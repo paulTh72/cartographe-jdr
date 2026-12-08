@@ -2,7 +2,8 @@
  * paths.drawing
  * Dessin des tracés (rivières évasées, routes…).
  */
-import { RS, pathTone } from '../core/render-style.js';
+import { RS, pathTone, worldCol } from '../core/render-style.js';
+import { TW } from '../models/terrain.model.js';
 
 export function trace(c, p) {
   c.beginPath();
@@ -36,26 +37,63 @@ export function smoothPts(p) {
   return o;
 }
 
+/** Couleur de l'eau des rivières : celle des lacs du style courant (même bleu partout). */
+export const riverCol = () => worldCol('l', TW.l.c);
+
+const mix = (a: string, b: string, t: number) => {
+  const A = hexRGB(a),
+    B = hexRGB(b);
+  return 'rgb(' + A.map((v, k) => Math.round(v + (B[k] - v) * t)).join(',') + ')';
+};
+const hexRGB = (h: string) => {
+  if (h.startsWith('rgb')) return h.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  const x = h.length === 4 ? h.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : h;
+  return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+};
+
+/**
+ * Rivière d'une seule couleur, sans berges. Sa largeur suit p.wd (une largeur par point,
+ * posée par le générateur selon le débit) ou, à défaut, s'évase de la source vers l'aval.
+ * Si p.into est une eau (mer, lac), la fin s'évase en estuaire et se fond dans sa couleur.
+ */
 export function taperRiver(c, p, w, pass?: number) {
+  // styles à l'encre ou en noir et blanc : un fin contour, sinon l'eau claire disparaît sur le papier
+  const inked = RS.s.mono || RS.s.icon === 'ink';
+  if (pass === 0 && !inked) return;
+  if (pass === undefined && inked) taperRiver(c, p, w, 0);
   const s = smoothPts(p.pts),
-    n = s.length;
+    n = s.length,
+    wd = Array.isArray(p.wd) && p.wd.length === p.pts.length ? p.wd : null,
+    outline = pass === 0,
+    col = outline ? '#2f5468' : riverCol(),
+    sea = !outline && p.into && TW[p.into] ? worldCol(p.into, TW[p.into].c) : null;
   c.lineCap = 'round';
-  const passes: [string, number][] = [
-    ['#3b7391', 1],
-    ['#6fa6c2', 0.45],
-  ];
-  for (const [col, k] of passes) {
-    // passe 0 : berges sombres ; passe 1 : eau claire (voir drawPath)
-    if ((pass === 0 && k < 1) || (pass === 1 && k === 1)) continue;
-    c.strokeStyle = pathTone(col);
-    for (let i = 1; i < n; i++) {
-      const t = i / (n - 1);
-      c.lineWidth = (1.2 + t * 2.8) * w * k * (k < 1 ? 1.1 : 1);
-      c.beginPath();
-      c.moveTo(s[i - 1][0], s[i - 1][1]);
-      c.lineTo(s[i][0], s[i][1]);
-      c.stroke();
+  // longueur restante jusqu'au bout, pour un estuaire de taille fixe
+  const rem = new Float32Array(n);
+  for (let i = n - 2; i >= 0; i--) rem[i] = rem[i + 1] + Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]);
+  const estL = Math.max(1, Math.min(rem[0] * 0.3, 30));
+  for (let i = 1; i < n; i++) {
+    const t = i / (n - 1);
+    let lw;
+    if (wd) {
+      const u = t * (wd.length - 1),
+        k = Math.min(wd.length - 2, Math.floor(u));
+      lw = wd[k] + (wd[k + 1] - wd[k]) * (u - k);
+    } else lw = (0.8 + t * 1.9) * w;
+    let cc = col;
+    if (sea) {
+      // estuaire : les derniers pas s'évasent et prennent la couleur de l'eau où la rivière se jette
+      const e = Math.max(0, 1 - rem[i] / estL);
+      lw *= 1 + e * e * 1.6;
+      if (e > 0) cc = mix(col, sea, e);
     }
+    if (outline && p.into && rem[i] < estL * 0.6) continue; // pas de contour sur l'estuaire, il se fond dans la mer
+    c.strokeStyle = pathTone(cc);
+    c.lineWidth = outline ? lw + 1.4 : lw;
+    c.beginPath();
+    c.moveTo(s[i - 1][0], s[i - 1][1]);
+    c.lineTo(s[i][0], s[i][1]);
+    c.stroke();
   }
 }
 
@@ -162,8 +200,20 @@ export function drawPath(c, p, kind, pass?: number) {
     switch (p.t) {
       case 'riviere':
         if (p.taper === false) {
-          L('#3b7391', 2.8 * w);
-          L('#6fa6c2', 1.3 * w);
+          const inked = RS.s.mono || RS.s.icon === 'ink';
+          c.setLineDash([]);
+          if (inked && pass !== 1) {
+            c.strokeStyle = pathTone('#2f5468');
+            c.lineWidth = 2.2 * w + 1.4;
+            trace(c, pts);
+            c.stroke();
+          }
+          if (pass !== 0) {
+            c.strokeStyle = pathTone(riverCol());
+            c.lineWidth = 2.2 * w;
+            trace(c, pts);
+            c.stroke();
+          }
         } else taperRiver(c, p, w, pass);
         break;
       case 'canal':

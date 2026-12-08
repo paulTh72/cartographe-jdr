@@ -26,7 +26,7 @@ import { openMap } from '../../services/maps.service.js';
 import { autoInfra } from '../../services/placement.service.js';
 import { addRealm, realmBorders, realmNames, realmOf, realmRename } from '../../services/realm.service.js';
 import { cityFor } from '../../services/region.service.js';
-import { autoRivers } from '../../services/rivers.service.js';
+import { autoRivers, clearAutoRivers } from '../../services/rivers.service.js';
 import { autoRoads } from '../../services/roads.service.js';
 import { req } from '../../services/scene.service.js';
 import { touch } from '../../services/storage.service.js';
@@ -852,11 +852,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           break;
         case 'clearriv':
           st.sel = null;
-          op(() => {
-            const n = st.M.paths.length;
-            st.M.paths = st.M.paths.filter((p) => p.auto !== 'river');
-            return st.M.paths.length < n;
-          }, 'Rivières automatiques effacées');
+          op(() => clearAutoRivers(), "Rivières automatiques effacées");
           break;
         case 'shallow':
           op(() => {
