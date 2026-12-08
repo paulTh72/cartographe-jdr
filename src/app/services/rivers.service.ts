@@ -22,10 +22,13 @@ export function autoRivers(quiet) {
   for (let i = 0; i < W * H; i++) {
     const c2 = C[i];
     if (isW(c2)) continue;
-    if ((c2 === 'm' || c2 === 'a' || c2 === 'h' || c2 === 'v') && hh(i, 7, 13 + rs) < 0.09 / (f * f)) src.push(i);
-    else if (h[i] >= 3 * f && hh(i, 8, 13 + rs) < 0.025 / (f * f)) src.push(i);
+    if ((c2 === 'm' || c2 === 'a' || c2 === 'h' || c2 === 'v') && hh(i, 7, 13 + rs) < 0.25 / (f * f)) src.push(i);
+    else if (h[i] >= 3 * f && hh(i, 8, 13 + rs) < 0.07 / (f * f)) src.push(i);
   }
-  src.sort((a, b) => h[b] - h[a] + (hh(a, rs, 2) - hh(b, rs, 2)) * 2 * f);
+  // ordre des sources : surtout aléatoire (sinon ce sont toujours les mêmes sommets qui gagnent),
+  // avec une légère préférence pour les points éloignés de la mer
+  const key = new Map(src.map((i) => [i, h[i] * (0.35 + hh(i, rs, 2))]));
+  src.sort((a, b) => key.get(b) - key.get(a));
   let made = 0;
   const maxR = Math.max(2, Math.round((W * H) / (f * f) / 600));
   for (const s0 of src) {
@@ -71,7 +74,7 @@ export function autoRivers(quiet) {
         break;
       }
     }
-    if (!end || path.length < 6 * f) continue;
+    if (!end || path.length < 4 * f) continue;
     made++;
     const pid = uid();
     for (const j of path) if (mask[j] < 0) mask[j] = made;
