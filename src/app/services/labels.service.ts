@@ -81,6 +81,44 @@ function mountainRanges(minCells: number) {
   return out.sort((a, b) => b.length - a.length);
 }
 
+/**
+ * Retire les noms de chaînes de montagnes qui ne nomment plus rien : quand les
+ * montagnes sous le nom ont été repeintes ou effacées. Renvoie le nombre de noms retirés.
+ */
+export function pruneRangeLabels() {
+  const M = st.M;
+  if (!M || !M.objs || !M.cells) return 0;
+  const W = M.w,
+    H = M.h,
+    C = M.cells,
+    CS = st.CS,
+    f = Math.max(1, Math.round(16 / CS)),
+    need = 6 * f * f;
+  const isM = (v) => v === 'm' || v === 'a' || v === 'v';
+  const alive = (o) => {
+    // zone autour du nom : sa demi-longueur approximative, plus une marge de deux cases
+    const half = Math.max(2 * CS, String(o.text || '').length * (o.size || 14) * 0.3) + 2 * CS,
+      x0 = Math.max(0, Math.floor((o.x - half) / CS)),
+      x1 = Math.min(W - 1, Math.floor((o.x + half) / CS)),
+      y0 = Math.max(0, Math.floor((o.y - half) / CS)),
+      y1 = Math.min(H - 1, Math.floor((o.y + half) / CS));
+    let n = 0;
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (!isM(C[y * W + x])) continue;
+        const dx = (x + 0.5) * CS - o.x,
+          dy = (y + 0.5) * CS - o.y;
+        if (dx * dx + dy * dy <= half * half && ++n >= need) return true;
+      }
+    return false;
+  };
+  const before = M.objs.length;
+  M.objs = M.objs.filter((o) => o.t !== 'text' || o.auto !== 'range' || alive(o));
+  const gone = before - M.objs.length;
+  if (gone && st.sel && st.sel.k === 'obj' && !M.objs.includes(st.sel.o)) st.sel = null;
+  return gone;
+}
+
 /** Pose (ou repose) le nom de chaque grande chaîne de montagnes, le long de son axe. */
 export function nameRanges() {
   const f = Math.max(1, Math.round(16 / st.CS)),

@@ -308,6 +308,8 @@ export function genWorld(W, H, cs) {
   if (mc.length) {
     const i = pick(mc);
     T('Monts ' + nm(2), ((i % W) + 0.5) * st.CS, (((i / W) | 0) + 0.5) * st.CS + 35, 15, 'plume');
+    // nom de chaîne : il disparaît si ses montagnes sont effacées
+    O[O.length - 1].auto = 'range';
   }
   const fc = [];
   for (let i = W * f + f; i < W * H - W * f - f; i++)

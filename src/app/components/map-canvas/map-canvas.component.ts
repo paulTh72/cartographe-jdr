@@ -21,6 +21,7 @@ import { genWorld } from '../../services/generators/world-generator.service.js';
 import { pushUndo, redo, undo, updUndo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { SNAP, snapObj, tapAction } from '../../services/placement.service.js';
+import { pruneRangeLabels } from '../../services/labels.service.js';
 import { realmFill, realmLine } from '../../services/realm.service.js';
 import { createRegion, zoneLabelHit } from '../../services/region.service.js';
 import { req } from '../../services/scene.service.js';
@@ -87,7 +88,10 @@ export function up(e, cancel) {
     }
     req();
   } else if (st.g.type === 'paint' || st.g.type === 'shapebrush') {
-    if (st.g.hit) touch();
+    if (st.g.hit) {
+      pruneRangeLabels();
+      touch();
+    }
     else {
       st.undoS.pop();
       updUndo();
@@ -99,7 +103,10 @@ export function up(e, cancel) {
   } else if (st.g.type === 'lasso') {
     if (!cancel && st.g.pts.length >= 3) {
       pushUndo();
-      if (fillLasso(st.g.pts)) touch();
+      if (fillLasso(st.g.pts)) {
+        pruneRangeLabels();
+        touch();
+      }
       else {
         st.undoS.pop();
         updUndo();
@@ -240,7 +247,10 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       const p = pt(e);
       ptrs.set(e.pointerId, p);
       if (ptrs.size === 2) {
-        if (st.g && (st.g.type === 'paint' || st.g.type === 'erase' || st.g.type === 'shapebrush') && st.g.hit) touch();
+        if (st.g && (st.g.type === 'paint' || st.g.type === 'erase' || st.g.type === 'shapebrush') && st.g.hit) {
+          if (st.g.type !== 'erase') pruneRangeLabels();
+          touch();
+        }
         if (st.g && st.g.type === 'erase' && !st.g.hit) {
           st.undoS.pop();
           updUndo();
@@ -294,7 +304,10 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
         case 'paint':
           pushUndo();
           if (opt.fill) {
-            if (fillAt(w)) touch();
+            if (fillAt(w)) {
+              pruneRangeLabels();
+              touch();
+            }
             else {
               st.undoS.pop();
               updUndo();
