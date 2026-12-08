@@ -17,7 +17,7 @@ import { drawLayout, hatch, paperNight, paperOld } from '../drawing/layout.drawi
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { drawPath, trace } from '../drawing/paths.drawing.js';
 import { circ } from '../drawing/primitives.js';
-import { drawLabel, drawText, fontOf } from '../drawing/text.drawing.js';
+import { drawLabels, drawText, fontOf } from '../drawing/text.drawing.js';
 import { seedOf } from '../drawing/watercolor.js';
 import { opt } from '../models/editor.model.js';
 import { STYLEF, lay } from '../models/layout.model.js';
@@ -221,12 +221,17 @@ export function drawScene(c, exp, vis) {
       }
       c.restore();
     }
-  if (!opt.hide.lieux)
+  if (!opt.hide.lieux) {
+    const items = [];
     for (const o of st.M.objs) {
       if (o.t === 'text' || !o.label) continue;
       const d = defOf(o.t);
-      if (d && inV(o, d.r * vsc(o, d, exp) + 90)) drawLabel(c, o, d, kind, vsc(o, d, exp), exp);
+      if (!d) continue;
+      const s = vsc(o, d, exp);
+      if (inV(o, d.r * s + 90)) items.push({ o, d, s });
     }
+    drawLabels(c, items, kind, exp);
+  }
   if (!opt.hide.textes) for (const o of st.M.objs) if (o.t === 'text') drawText(c, o);
   drawNotes(c, exp);
   if (st.g && st.g.type === 'annot' && st.g.pts.length > 1) drawNote(c, { t: opt.annT, pts: st.g.pts, col: opt.annCol });
