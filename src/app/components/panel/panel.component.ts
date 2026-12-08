@@ -29,6 +29,7 @@ import { cityFor } from '../../services/region.service.js';
 import { autoRivers, clearAutoRivers } from '../../services/rivers.service.js';
 import { autoRoads } from '../../services/roads.service.js';
 import { req } from '../../services/scene.service.js';
+import { autoDepths } from '../../services/sea.service.js';
 import { touch } from '../../services/storage.service.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
 import { toast } from '../../shared/toast.service.js';
@@ -176,7 +177,7 @@ export function panel() {
           `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
           blk(
             '',
-            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`,
+            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`,
           ) +
           `<label class="chk"><input type="checkbox" data-act="shade" ${st.M.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
           blk(
@@ -881,6 +882,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
             }
             return ch;
           }, 'Hauts-fonds tirés au hasard le long des côtes');
+          break;
+        case 'depths':
+          op(() => autoDepths(st.M.cells, st.M.w, st.M.h, st.CS), 'Profondeurs tirées : océan, haute mer, abysses');
           break;
         case 'auto':
           op(autoTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas');

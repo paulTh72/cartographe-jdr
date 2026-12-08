@@ -9,6 +9,7 @@ export const CATW: [string, string[]][] = [
   ['Relief remarquable', ['pic', 'massif', 'volcan']],
   ['Mer et littoral', ['port', 'phare', 'navire', 'bouee', 'ilot', 'arche']],
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
+  ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],
 ];
 

@@ -95,7 +95,8 @@ export function updateTiny() {
     wet = MD ? meadowWetness() : null,
     dry = MD ? rgb(MD.dry) : null,
     mid = MD ? rgb(MD.mid) : null,
-    lush = MD ? rgb(MD.lush) : null;
+    lush = MD ? rgb(MD.lush) : null,
+    DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
@@ -107,6 +108,30 @@ export function updateTiny() {
           [A, B, u] = t < 0.5 ? [dry, mid, t * 2] : [mid, lush, (t - 0.5) * 2];
         col = A.map((v, k2) => v + (B[k2] - v) * u);
         if (ch === 'c') col = col.map((v, k2) => v + (tcol('c')[k2] - v) * 0.4);
+      }
+      if (ch === 'o' || ch === 'x' || ch === 'z') {
+        // profondeurs fondues entre elles : moyenne des teintes du large alentour
+        let s0 = 0,
+          s1 = 0,
+          s2 = 0,
+          n = 0,
+          mixed = false;
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx,
+              ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const v = C[ny * W + nx];
+            if (v !== 'o' && v !== 'x' && v !== 'z') continue;
+            if (v !== ch) mixed = true;
+            const w = 3 - Math.max(Math.abs(dx), Math.abs(dy)),
+              t = DEEP[v];
+            s0 += t[0] * w;
+            s1 += t[1] * w;
+            s2 += t[2] * w;
+            n += w;
+          }
+        if (mixed) col = [s0 / n, s1 / n, s2 / n];
       }
       if (ch === 'o') {
         for (const [dx, dy] of N8) {

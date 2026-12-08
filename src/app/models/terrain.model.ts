@@ -7,9 +7,12 @@ import { rgb } from '../core/utils/color.util.js';
 export const TW = {
   o: { n: 'Océan', c: '#5c8da6' },
   e: { n: 'Eaux côtières', c: '#88b4c0' },
+  x: { n: 'Haute mer (grands fonds)', c: '#4a7894' },
+  z: { n: 'Abysses, fosse', c: '#365e7a' },
   l: { n: 'Lac', c: '#7fb3c6' },
   r: { n: 'Récifs', c: '#6aa7b2' },
   g: { n: 'Banquise', c: '#d6e6ee' },
+  i: { n: 'Glaces dérivantes', c: '#a3c4d2' },
   b: { n: 'Plage', c: '#e4d3a0' },
   p: { n: 'Prairie', c: '#b3cc84' },
   c: { n: 'Champs cultivés', c: '#cdbf78' },
@@ -29,7 +32,7 @@ export const TW = {
 };
 
 export const TWG: [string, string[]][] = [
-  ['Eaux', ['o', 'e', 'l', 'r', 'g']],
+  ['Eaux', ['e', 'o', 'x', 'z', 'l', 'r', 'g', 'i']],
   ['Plaines et cultures', ['p', 'c', 's', 'u', 'b']],
   ['Forêts', ['f', 't', 'j']],
   ['Relief', ['h', 'm', 'a', 'v', 'k']],
@@ -59,7 +62,13 @@ export const DIST = {
   7: { n: 'Militaire', c: '#b0383a' },
 };
 
-export const isW = (ch) => ch === 'o' || ch === 'e' || ch === 'l' || ch === 'r' || ch === 'g';
+/** Terrains d'eau du monde : mer à toutes profondeurs, lacs, récifs, glaces. */
+const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'g', 'i']);
+
+export const isW = (ch) => WATER.has(ch);
+
+/** Profondeur de la mer, des côtes vers le large (voir services/sea.service.ts). */
+export const DEPTHS = ['e', 'o', 'x', 'z'];
 
 export const N8 = [
   [-1, -1],

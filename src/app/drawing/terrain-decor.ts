@@ -687,38 +687,58 @@ export function wDecor(c, ch, x, y) {
         c.globalAlpha = 1;
       }
       break;
-    case 'g': {
-      const n = 1 + ((r * 2) | 0);
-      for (let k = 0; k < n; k++) {
-        const ax = X + 3 + hh(x, y, 50 + k) * 10,
-          ay = Y + 3 + hh(x, y, 60 + k) * 10,
-          s = 2.5 + hh(x, y, 70 + k) * 2.5;
-        wc(
-          c,
-          pp(c, [
-            ax - s,
-            ay,
-            ax - s * 0.4,
-            ay - s * 0.8,
-            ax + s * 0.7,
-            ay - s * 0.6,
-            ax + s,
-            ay + s * 0.2,
-            ax + s * 0.2,
-            ay + s * 0.8,
-            ax - s * 0.7,
-            ay + s * 0.6,
-          ]),
-          '#f4f8fa',
-          false,
-        );
-        c.globalAlpha = 0.35;
-        c.fillStyle = '#9fbccc';
-        c.fillRect(ax - s * 0.6, ay + s * 0.4, s * 1.4, 0.8);
-        c.globalAlpha = 1;
+    case 'x':
+    case 'z':
+      // grand large : houle longue et rare, plus sombre sur les abysses
+      if (r < (ch === 'z' ? 0.035 : 0.05)) {
+        c.strokeStyle = ch === 'z' ? 'rgba(20,45,65,.35)' : 'rgba(225,238,246,.45)';
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(X, Y + 8);
+        c.quadraticCurveTo(X + 4, Y + 5, X + 8, Y + 8);
+        c.quadraticCurveTo(X + 12, Y + 11, X + 16, Y + 8);
+        c.stroke();
       }
       break;
-    }
+    case 'g':
+      floes(c, x, y, X, Y, 1 + ((r * 2) | 0), 2.5, 2.5);
+      break;
+    case 'i':
+      // glaces dérivantes : quelques petits blocs épars sur l'eau libre
+      if (r < 0.5) floes(c, x, y, X, Y, 1 + ((q * 2.4) | 0), 1.1, 1.6);
+      break;
+  }
+}
+
+/** `n` plaques de glace dans la case (X, Y), de taille s0…s0+ds. */
+function floes(c, x, y, X, Y, n, s0, ds) {
+  for (let k = 0; k < n; k++) {
+    const ax = X + 3 + hh(x, y, 50 + k) * 10,
+      ay = Y + 3 + hh(x, y, 60 + k) * 10,
+      s = s0 + hh(x, y, 70 + k) * ds;
+    wc(
+      c,
+      pp(c, [
+        ax - s,
+        ay,
+        ax - s * 0.4,
+        ay - s * 0.8,
+        ax + s * 0.7,
+        ay - s * 0.6,
+        ax + s,
+        ay + s * 0.2,
+        ax + s * 0.2,
+        ay + s * 0.8,
+        ax - s * 0.7,
+        ay + s * 0.6,
+      ]),
+      '#f4f8fa',
+      false,
+    );
+    c.globalAlpha = 0.35;
+    c.fillStyle = '#9fbccc';
+    c.fillRect(ax - s * 0.6, ay + s * 0.4, s * 1.4, 0.8);
+    c.globalAlpha = 1;
   }
 }
 

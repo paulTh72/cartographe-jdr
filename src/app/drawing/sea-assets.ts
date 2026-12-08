@@ -64,7 +64,365 @@ function tentacle(c, x, b, h, dir, col) {
   c.globalAlpha = 1;
 }
 
+const ICE = '#f4f9fb',
+  ICE_SHADE = '#b7d2df',
+  ICE_DEEP = '#8fb8cc';
+
+/** Plaque de glace plate et irrégulière, centrée en (x, y), de demi-largeur s. */
+function floe(c, x, y, s) {
+  const j = () => (wsr() - 0.5) * s * 0.3;
+  wc(
+    c,
+    pp(c, [
+      x - s + j(), y,
+      x - s * 0.5 + j(), y - s * 0.45,
+      x + s * 0.6 + j(), y - s * 0.4,
+      x + s + j(), y + s * 0.05,
+      x + s * 0.4 + j(), y + s * 0.45,
+      x - s * 0.6 + j(), y + s * 0.4,
+    ]),
+    ICE,
+    false,
+  );
+  c.globalAlpha = 0.45;
+  c.fillStyle = ICE_DEEP;
+  c.fillRect(x - s * 0.6, y + s * 0.38, s * 1.2, 0.8);
+  c.globalAlpha = 1;
+}
+
 export const SEA = {
+  iceberg: {
+    n: 'Iceberg',
+    r: 11,
+    d(c, o) {
+      seedOf(o);
+      const flip = wsr() < 0.5 ? -1 : 1,
+        tabular = wsr() < 0.4,
+        k = 0.85 + wsr() * 0.3;
+      // masse immergée, devinée sous l'eau
+      c.globalAlpha = 0.35;
+      c.fillStyle = '#cfe8f0';
+      c.beginPath();
+      c.ellipse(0, 7.5, 13 * k, 4.2, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+      wwater(c, 0, 6.5, 13 * k, 3);
+      c.save();
+      c.scale(flip * k, k);
+      const j = () => (wsr() - 0.5) * 1.6;
+      let body: number[], shade: number[];
+      if (tabular) {
+        // iceberg tabulaire : falaises droites et sommet plat
+        body = [-11, 6.5, -10.5 + j(), -1.5, -8.5, -4 + j() * 0.4, 7.5, -4.6 + j() * 0.4, 10 + j() * 0.5, -1.8, 11, 6.5];
+        shade = [7.5, body[7], 10, -1.8, 11, 6.5, 5, 6.5, 4.5, -1];
+      } else {
+        // iceberg en pics
+        const p1 = -9 - wsr() * 3,
+          p2 = -5.5 - wsr() * 3;
+        body = [-9, 6.5, -7 + j(), 1, -4.5 + j(), -3.5, -1.5, p1, 1.2 + j(), -4.5, 3.6, p2, 6 + j(), -1, 9, 6.5];
+        shade = [-1.5, p1, 1.2, -4.5, 3.6, p2, 6, -1, 9, 6.5, 0.5, 6.5];
+      }
+      wc(c, pp(c, body), ICE);
+      c.globalAlpha = 0.6;
+      c.fillStyle = ICE_SHADE;
+      c.beginPath();
+      for (let i = 0; i < shade.length; i += 2) i ? c.lineTo(shade[i], shade[i + 1]) : c.moveTo(shade[i], shade[i + 1]);
+      c.closePath();
+      c.fill();
+      c.globalAlpha = 1;
+      // fissures bleutées
+      if (tabular)
+        wline(c, ICE_DEEP, 0.5, 0.7, [
+          [-6, -2.5, -5.5, 4],
+          [-1, -3, -1.4, 5],
+          [3.5, -3.2, 3, 3],
+        ]);
+      else
+        wline(c, ICE_DEEP, 0.5, 0.7, [
+          [-1.5, -6, -2.6, 2],
+          [-4.6, -2, -5, 4],
+        ]);
+      c.restore();
+      foam(c, 0, 6.8, 11 * k, 3);
+      // un ou deux glaçons détachés
+      const n = Math.floor(wsr() * 3);
+      for (let i = 0; i < n; i++) floe(c, (wsr() < 0.5 ? -1 : 1) * (10 + wsr() * 4), 8 + wsr() * 2, 1.4 + wsr());
+    },
+  },
+  glacons: {
+    n: 'Glaces flottantes',
+    r: 12,
+    d(c, o) {
+      seedOf(o);
+      const P = scat(4 + Math.floor(wsr() * 5), 12, 6, 2, 4).sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of P) floe(c, x, y, 1.6 + wsr() * 2.6);
+    },
+  },
+  phoques: {
+    n: 'Phoques sur la glace',
+    r: 11,
+    d(c, o) {
+      seedOf(o);
+      wwater(c, 0, 6, 14, 3.4);
+      floe(c, 0, 4.5, 11);
+      const n = 2 + Math.floor(wsr() * 2),
+        COLS = ['#7d7a74', '#6a6862', '#8f8a80'];
+      for (let i = 0; i < n; i++) {
+        const x = -6 + (12 * i) / Math.max(1, n - 1) + (wsr() - 0.5) * 2,
+          y = 3 + (wsr() - 0.5) * 2,
+          dir = wsr() < 0.5 ? -1 : 1,
+          col = COLS[Math.floor(wsr() * COLS.length)];
+        // nageoires arrière
+        wc(c, pp(c, [x - dir * 3, y, x - dir * 5, y - 1.2, x - dir * 4.6, y + 0.9]), lit(col, -0.2), false);
+        // corps dodu
+        wc(c, pe(c, x, y, 3.4, 1.5), col);
+        // tête relevée
+        wc(c, pc(c, x + dir * 3, y - 1.4, 1.25), col, false);
+        c.fillStyle = '#2a2622';
+        c.beginPath();
+        c.arc(x + dir * 3.5, y - 1.7, 0.3, 0, TAU);
+        c.fill();
+        // ventre clair
+        c.globalAlpha = 0.4;
+        c.fillStyle = lit(col, 0.5);
+        c.beginPath();
+        c.ellipse(x, y + 0.7, 2.4, 0.5, 0, 0, TAU);
+        c.fill();
+        c.globalAlpha = 1;
+      }
+      foam(c, 0, 7, 11, 3);
+    },
+  },
+  poissons: {
+    n: 'Banc de poissons',
+    r: 11,
+    d(c, o) {
+      seedOf(o);
+      const dir = wsr() < 0.5 ? -1 : 1,
+        col = ['#c9d6dc', '#d8c98a', '#a8c4cf'][Math.floor(wsr() * 3)];
+      // reflet du banc sous la surface
+      c.globalAlpha = 0.25;
+      c.fillStyle = '#2e5a72';
+      c.beginPath();
+      c.ellipse(0, 2, 12, 5.5, -0.15 * dir, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+      const P = scat(9 + Math.floor(wsr() * 5), 11, 4.5, 2, 2.6);
+      for (const [x, y] of P) {
+        const s = 1.4 + wsr() * 0.8;
+        c.globalAlpha = 0.9;
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, y, s, s * 0.42, -0.15 * dir, 0, TAU);
+        c.fill();
+        // queue
+        c.beginPath();
+        c.moveTo(x - dir * s * 0.9, y);
+        c.lineTo(x - dir * s * 1.6, y - s * 0.45);
+        c.lineTo(x - dir * s * 1.6, y + s * 0.45);
+        c.closePath();
+        c.fill();
+        c.globalAlpha = 1;
+      }
+      // remous en surface
+      c.globalAlpha = 0.7;
+      c.strokeStyle = '#eef7fa';
+      c.lineWidth = 0.6;
+      c.beginPath();
+      for (const [x, y] of scat(3, 10, 4, 2, 5)) {
+        c.moveTo(x - 1.6, y - 2);
+        c.quadraticCurveTo(x, y - 3, x + 1.6, y - 2);
+      }
+      c.stroke();
+      c.globalAlpha = 1;
+    },
+  },
+  varech: {
+    n: 'Forêt de varech',
+    r: 12,
+    d(c, o) {
+      seedOf(o);
+      // ombre verte sous l'eau
+      c.globalAlpha = 0.3;
+      c.fillStyle = '#3f6a4a';
+      c.beginPath();
+      c.ellipse(0, 2, 13, 6.5, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+      const COLS = ['#6b7a3a', '#5a6b34', '#7f7a3c', '#4f6a3e'];
+      const P = scat(6 + Math.floor(wsr() * 4), 11, 5, 2, 3).sort((a, b) => a[1] - b[1]);
+      c.lineCap = 'round';
+      for (const [x, y] of P) {
+        const h = 5 + wsr() * 5,
+          sway = (wsr() - 0.5) * 4,
+          col = COLS[Math.floor(wsr() * COLS.length)];
+        c.globalAlpha = 0.85;
+        c.strokeStyle = col;
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(x, y + 2);
+        c.bezierCurveTo(x - 2 + sway, y - h * 0.3, x + 2 + sway, y - h * 0.6, x + sway, y - h);
+        c.stroke();
+        // flotteurs
+        c.fillStyle = lit(col, 0.25);
+        c.beginPath();
+        c.ellipse(x + sway, y - h, 1, 0.65, 0, 0, TAU);
+        c.fill();
+        c.globalAlpha = 1;
+      }
+    },
+  },
+  fumerolle: {
+    n: 'Volcan sous-marin',
+    r: 12,
+    d(c, o) {
+      seedOf(o);
+      // eau sombre et chaude au-dessus de la cheminée
+      c.globalAlpha = 0.45;
+      c.fillStyle = '#2f4f5e';
+      c.beginPath();
+      c.ellipse(0, 5, 11, 4.2, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 0.35;
+      c.fillStyle = '#b8643a';
+      c.beginPath();
+      c.ellipse(0, 5, 4, 1.6, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+      // bulles
+      c.strokeStyle = '#eef7fa';
+      c.lineWidth = 0.6;
+      for (let i = 0; i < 9; i++) {
+        const x = (wsr() - 0.5) * 12,
+          y = 6 - wsr() * 5,
+          r = 0.5 + wsr() * 1.1;
+        c.globalAlpha = 0.85;
+        c.beginPath();
+        c.arc(x, y, r, 0, TAU);
+        c.stroke();
+      }
+      // panache de vapeur
+      c.fillStyle = '#f2f4f2';
+      for (let i = 0; i < 5; i++) {
+        c.globalAlpha = 0.55 - i * 0.08;
+        c.beginPath();
+        c.ellipse((wsr() - 0.5) * 2 + i * 0.8, 1 - i * 3.2, 2.4 + i * 0.9, 1.6 + i * 0.5, 0, 0, TAU);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      foam(c, 0, 5.5, 8, 3);
+    },
+  },
+  baleine: {
+    n: 'Baleine',
+    r: 12,
+    d(c, o) {
+      seedOf(o);
+      const flip = wsr() < 0.5 ? -1 : 1,
+        col = ['#5d7686', '#4f6272', '#6c7f8a'][Math.floor(wsr() * 3)];
+      wwater(c, 0, 6, 15, 3.6);
+      c.save();
+      c.scale(flip, 1);
+      if (wsr() < 0.6) {
+        // dos qui affleure et souffle
+        wc(
+          c,
+          () => {
+            c.moveTo(-12, 6);
+            c.quadraticCurveTo(-6, -2.5, 4, -1);
+            c.quadraticCurveTo(10, 0, 12, 6);
+            c.closePath();
+          },
+          col,
+        );
+        wc(c, pp(c, [5, -0.6, 7.4, -3.4, 7.6, 0]), lit(col, -0.25), false);
+        c.globalAlpha = 0.5;
+        c.strokeStyle = lit(col, 0.45);
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(-9, 3);
+        c.quadraticCurveTo(-4, -1, 2, -0.6);
+        c.stroke();
+        c.globalAlpha = 1;
+        // souffle
+        c.strokeStyle = '#eef7fa';
+        c.lineWidth = 0.9;
+        c.lineCap = 'round';
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        c.moveTo(-7, -1);
+        c.quadraticCurveTo(-7.5, -6, -10.5, -8.5);
+        c.moveTo(-7, -1);
+        c.quadraticCurveTo(-6.5, -6, -3.5, -8.5);
+        c.moveTo(-7, -1);
+        c.lineTo(-7, -9);
+        c.stroke();
+        c.globalAlpha = 1;
+      } else {
+        // queue qui plonge
+        wc(
+          c,
+          () => {
+            c.moveTo(-1.5, 6);
+            c.quadraticCurveTo(-1, 0, 0, -3);
+            c.quadraticCurveTo(-4, -5, -9, -10);
+            c.quadraticCurveTo(-4, -8.5, 0, -6.5);
+            c.quadraticCurveTo(4, -8.5, 9, -10);
+            c.quadraticCurveTo(4, -5, 0, -3);
+            c.quadraticCurveTo(1, 0, 1.5, 6);
+            c.closePath();
+          },
+          col,
+        );
+        // gouttes qui tombent de la nageoire
+        c.fillStyle = '#eef7fa';
+        for (let i = 0; i < 4; i++) {
+          c.beginPath();
+          c.arc(-7 + i * 4.5 + (wsr() - 0.5), -6 + wsr() * 5, 0.5, 0, TAU);
+          c.fill();
+        }
+      }
+      c.restore();
+      foam(c, 0, 6.4, 12, 4);
+    },
+  },
+  brume: {
+    n: 'Banc de brume',
+    r: 16,
+    d(c, o) {
+      seedOf(o);
+      const P = scat(6 + Math.floor(wsr() * 3), 13, 5, 0, 5);
+      // nappes laiteuses superposées
+      for (const [a, col] of [
+        [0.22, '#ffffff'],
+        [0.18, '#e4edf2'],
+      ] as [number, string][]) {
+        c.globalAlpha = a;
+        c.fillStyle = col;
+        for (const [x, y] of P) {
+          c.beginPath();
+          c.ellipse(x, y, 5 + wsr() * 4, 2.6 + wsr() * 1.8, 0, 0, TAU);
+          c.fill();
+        }
+      }
+      // volutes
+      c.globalAlpha = 0.75;
+      c.strokeStyle = '#f6fafc';
+      c.lineWidth = 0.8;
+      c.lineCap = 'round';
+      c.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const y = -4 + i * 4,
+          x0 = -12 + wsr() * 4,
+          x1 = 10 - wsr() * 4;
+        c.moveTo(x0, y);
+        c.bezierCurveTo(x0 + 6, y - 2.5, x1 - 6, y + 2.5, x1, y);
+        c.quadraticCurveTo(x1 + 2.5, y - 1.6, x1 + 1, y - 3);
+      }
+      c.stroke();
+      c.globalAlpha = 1;
+    },
+  },
   ecueil: {
     n: 'Rochers, écueils',
     r: 10,

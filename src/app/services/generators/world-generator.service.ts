@@ -11,6 +11,7 @@ import { N8, isW } from '../../models/terrain.model.js';
 import { de, nm } from '../names.service.js';
 import { autoRivers, withMap } from '../rivers.service.js';
 import { autoRoads } from '../roads.service.js';
+import { autoDepths } from '../sea.service.js';
 
 export function genWorld(W, H, cs) {
   cs = cs || 8;
@@ -340,6 +341,8 @@ export function genWorld(W, H, cs) {
     applyClimate({ C, E, W, H, f, sd, river: rm, keepBeach: true });
     autoRoads(true);
   });
+  // fonds marins : haute mer et abysses au large
+  autoDepths(C, W, H, cs, sd + 7);
   st.CS = pCS;
   return m;
 }
