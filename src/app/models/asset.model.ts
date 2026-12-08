@@ -1,0 +1,27 @@
+/**
+ * asset.model
+ * Catégories d’éléments et rangs des lieux habités.
+ */
+export const CATW: [string, string[]][] = [
+  ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
+  ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
+  ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
+  ['Relief remarquable', ['pic', 'massif', 'volcan']],
+  ['Mer et littoral', ['port', 'phare', 'navire', 'bouee', 'ilot', 'arche']],
+  ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
+  ['Décor', ['rose']],
+];
+
+export const CATC: [string, string[]][] = [
+  ['Habitations', ['maison', 'maisonL', 'demeure', 'grange', 'tente']],
+  ['Bâtiments publics', ['taverne', 'forge', 'marche', 'eglise', 'temple', 'chateau']],
+  ['Fortifications', ['tour', 'porte']],
+  ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
+  ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau']],
+];
+
+export const SETTLE = CATW[0][1];
+
+export const RANK = { hameau: 0, village: 1, bourg: 2, ville: 3, grandeville: 4, capitale: 5 };
+
+export const KEYCITY = ['eglise', 'temple', 'chateau', 'taverne', 'marche', 'forge', 'porte', 'fontaine', 'moulin'];

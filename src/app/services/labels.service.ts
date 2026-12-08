@@ -1,0 +1,113 @@
+/**
+ * labels.service
+ * Noms posés automatiquement le long de la forme d'une zone : royaumes,
+ * chaînes de montagnes. Le nom suit l'axe principal de la zone, avec une
+ * légère courbure quand la zone est allongée.
+ */
+import { st } from '../core/state.js';
+import { r1, uid } from '../core/utils/math.util.js';
+import { nm } from './names.service.js';
+
+/** Axe principal d'un ensemble de cases : centre, angle (lisible) et allongement. */
+export function zoneAxis(cells: number[]) {
+  const W = st.M.w;
+  let sx = 0,
+    sy = 0;
+  for (const i of cells) {
+    sx += i % W;
+    sy += (i / W) | 0;
+  }
+  const n = cells.length,
+    mx = sx / n,
+    my = sy / n;
+  let xx = 0,
+    yy = 0,
+    xy = 0;
+  for (const i of cells) {
+    const dx = (i % W) - mx,
+      dy = ((i / W) | 0) - my;
+    xx += dx * dx;
+    yy += dy * dy;
+    xy += dx * dy;
+  }
+  xx /= n;
+  yy /= n;
+  xy /= n;
+  const tr = xx + yy,
+    det = xx * yy - xy * xy,
+    l1 = tr / 2 + Math.sqrt(Math.max(0, (tr * tr) / 4 - det)),
+    l2 = Math.max(1e-3, tr - l1);
+  let a = 0.5 * Math.atan2(2 * xy, xx - yy);
+  // texte toujours lisible : jamais la tête en bas, inclinaison limitée
+  if (a > Math.PI / 2) a -= Math.PI;
+  if (a < -Math.PI / 2) a += Math.PI;
+  a = Math.max(-0.75, Math.min(0.75, a));
+  return { x: (mx + 0.5) * st.CS, y: (my + 0.5) * st.CS, angle: a, elong: Math.sqrt(l1 / l2), len: Math.sqrt(l1) * 4 * st.CS };
+}
+
+/** Courbure (‑100…100) à donner à un nom selon l'allongement de sa zone. */
+export const curveFor = (elong: number) => (elong > 2.2 ? 12 : elong > 1.5 ? 7 : 0);
+
+/** Chaînes de montagnes : ensembles connexes de cases de montagne. */
+function mountainRanges(minCells: number) {
+  const W = st.M.w,
+    H = st.M.h,
+    C = st.M.cells,
+    seen = new Uint8Array(W * H),
+    out: number[][] = [];
+  const isM = (i) => C[i] === 'm' || C[i] === 'a' || C[i] === 'v';
+  for (let s = 0; s < W * H; s++) {
+    if (seen[s] || !isM(s)) continue;
+    const comp = [s];
+    seen[s] = 1;
+    for (let h = 0; h < comp.length; h++) {
+      const i = comp[h],
+        x = i % W,
+        y = (i / W) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx;
+          if (!seen[j] && isM(j)) {
+            seen[j] = 1;
+            comp.push(j);
+          }
+        }
+    }
+    if (comp.length >= minCells) out.push(comp);
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+
+/** Pose (ou repose) le nom de chaque grande chaîne de montagnes, le long de son axe. */
+export function nameRanges() {
+  const f = Math.max(1, Math.round(16 / st.CS)),
+    ranges = mountainRanges(14 * f * f).slice(0, 12);
+  // garde les noms déjà donnés à la main : on ne remplace que les noms automatiques
+  const old = st.M.objs.filter((o) => o.auto === 'range');
+  st.M.objs = st.M.objs.filter((o) => o.auto !== 'range');
+  let n = 0;
+  for (const cells of ranges) {
+    const A = zoneAxis(cells),
+      prev = old.find((o) => Math.hypot(o.x - A.x, o.y - A.y) < A.len * 0.6),
+      name = prev ? prev.text : (A.elong > 1.8 ? 'Chaîne des ' : 'Monts ') + nm(2) + (A.elong > 1.8 ? 's' : '');
+    const size = Math.max(11, Math.min(30, Math.sqrt(cells.length) * st.CS * 0.06));
+    st.M.objs.push({
+      id: uid(),
+      t: 'text',
+      x: r1(A.x),
+      y: r1(A.y),
+      r: Math.round(A.angle * 100) / 100,
+      text: name,
+      size: Math.round(size),
+      font: 'titre',
+      col: '#4a3c30',
+      curve: curveFor(A.elong),
+      auto: 'range',
+    });
+    n++;
+  }
+  return n;
+}

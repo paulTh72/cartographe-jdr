@@ -1,0 +1,110 @@
+# Cartographe JDR
+
+Éditeur de cartes pour le jeu de rôle : cartes du monde (terrains, reliefs, rivières, royaumes) et plans de ville (quartiers, rues, bâtiments). Rendu aquarelle sur Canvas 2D, sans framework ni dépendance d'exécution.
+
+## Démarrer
+
+Il faut Node.js 20 ou plus récent.
+
+```bash
+npm install        # installe TypeScript (seule dépendance, de développement)
+npm run build      # compile src/ vers dist/
+npm start          # sert le dossier sur http://localhost:8080
+```
+
+`npm run watch` recompile à chaque modification. Comme l'app charge des modules ES, ouvrez-la toujours via un serveur, pas en double-cliquant sur `index.html`.
+
+Pas de Node sous la main ? `python3 -m http.server 8080` fait aussi l'affaire une fois `dist/` compilé.
+
+## Sur GitHub
+
+Le dépôt contient les sources (`src/`), pas le code compilé (`dist/` est ignoré par git).
+
+```bash
+git clone https://github.com/<votre-compte>/cartographe-jdr.git
+cd cartographe-jdr
+npm install && npm run build && npm start
+```
+
+**Version en ligne (GitHub Pages)** : le workflow `.github/workflows/pages.yml` compile et publie
+l'app à chaque `git push` sur `main`. À activer une seule fois dans le dépôt :
+*Settings → Pages → Source : GitHub Actions*. L'adresse sera
+`https://<votre-compte>.github.io/cartographe-jdr/`, utilisable depuis un téléphone.
+
+Les cartes sont enregistrées dans le navigateur (localStorage) : elles ne sont pas dans le dépôt.
+Pour passer une carte d'une version à l'autre (artefact Claude → votre site), utilisez *Exporter → Sauvegarder la carte (.json)* puis *Charger une carte (.json)*.
+
+## Organisation (façon Angular)
+
+```
+index.html               page hôte : <app-root> + dist/main.js
+src/
+  main.ts                point d'entrée : bootstrap des composants puis démarrage
+  styles.css             styles globaux
+  types/globals.d.ts     API de l'hôte (window.claude), facultative
+  app/
+    app.component.ts     composant racine, assemble la mise en page
+    core/
+      component.ts       ComponentDef + bootstrap() (le « mini-Angular »)
+      state.ts           store global `st` (carte courante, vue, sélection…)
+      constants.ts
+      utils/             dom, math, couleurs
+    models/              données et référentiels (terrains, lieux, chemins,
+                         royaumes, cultures de noms, carte…)
+    services/            logique métier (rendu du terrain, édition, historique,
+                         routes, rivières, royaumes, stockage, export…)
+      generators/        génération procédurale monde / ville
+    drawing/             fonctions de dessin Canvas (aquarelle, icônes,
+                         textes, cartouche…)
+    components/          un dossier par composant d'interface
+      header/  toolbar/  map-canvas/  panel/  selection-bar/  fiche/
+      dialogs/           maps, places, export, layout, output
+    shared/              toast
+```
+
+### Les composants
+
+Chaque composant exporte un objet `ComponentDef` :
+
+```ts
+export const HeaderComponent: ComponentDef = {
+  selector: 'app-header',   // balise remplacée dans le template parent
+  template: `<header>…</header>`,
+  styles: `…`,              // CSS propre au composant (facultatif)
+  init() { /* branchement des événements */ },
+};
+```
+
+`bootstrap([...])` dans `main.ts` insère les templates à la place des balises `<app-…>`, injecte les styles, puis appelle chaque `init()`. Pour ajouter un composant : créez son dossier, déclarez sa balise dans le template parent et ajoutez-le à la liste de `bootstrap`.
+
+### Le state
+
+Tout l'état partagé passe par `st` (`core/state.ts`) : `st.M` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `st.view` la vue (zoom, déplacement), `st.sel` la sélection. Les options de l'outil en cours sont dans `opt` (`models/editor.model.ts`). Après une modification, appelez `req()` (scene.service) pour redessiner.
+
+### Où chercher quoi
+
+| Pour…                                   | Regardez                                     |
+|-----------------------------------------|----------------------------------------------|
+| ajouter un terrain                      | `models/terrain.model.ts`                    |
+| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin) ou `city-assets.ts` |
+| ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
+| modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
+| un outil de la barre (clics sur la carte) | `components/map-canvas/`, `services/placement.service.ts` |
+| le panneau d'options de l'outil         | `components/panel/`                          |
+| ajouter ou régler un style de carte     | `models/style.model.ts` (palettes, côtes, étiquettes), `core/render-style.ts` (rendu des formes) |
+| la règle de voyage (vitesses, coûts du terrain) | `services/travel.service.ts`, `components/panel/measure-panel.ts` |
+| les versions d'une carte                | `services/versions.service.ts`               |
+| la version imprimable (PDF poster + index) | `services/print.service.ts`               |
+| le climat et les biomes des mondes générés | `services/generators/climate.ts`          |
+| annuler / rétablir                      | `services/history.service.ts`                |
+| sauvegarde, JSON                        | `services/storage.service.ts`, `services/export.service.ts` |
+
+## Thèmes de carte
+
+Chaque style a sa fiche (intention, palette, éléments, fichiers à modifier) dans [`docs/themes/`](docs/themes/README.md).
+
+## Données
+
+Les cartes sont enregistrées dans le `localStorage` du navigateur (clé `cartographe.maps.v1`). Utilisez **Sauvegarder → Exporter en JSON** pour garder une copie ou passer d'un navigateur à l'autre.
+
+Lancée comme artefact Claude, l'app synchronise aussi vos cartes avec le stockage de l'hôte (`window.claude`). En local cette API est absente et l'app s'en passe.

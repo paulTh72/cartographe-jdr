@@ -1,0 +1,23 @@
+/* styles.css — styles globaux : thème, typographie, éléments communs. */
+/* VOICE: atelier de cartographe, calme et précis, la carte est la star
+   IDEA: une table de travail sombre sur laquelle repose un parchemin
+   PICTURE: la carte elle-même, plein cadre, éditable au doigt
+   COLOUR and TYPE: vert-de-gris profond, accent cuivre-vert, Cinzel pour les titres, Alegreya Sans pour l'interface
+   LAYOUT: outils à gauche, carte au centre, options à droite ; sur téléphone outils en bas */
+:root{color-scheme:dark;--bg:#11262a;--bar:#0c1d20;--chip:#19363b;--chip2:#21444a;--ink:#ebf2ee;--mut:#a3bab3;--acc:#6cc6a5;--red:#ec7462;--line:rgba(235,242,238,.13)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "Alegreya Sans",system-ui,sans-serif;display:grid;height:100dvh;overflow:hidden;grid-template:"top top top" 54px "tools stage panel" minmax(0,1fr) / 80px minmax(0,1fr) 304px}
+@media(max-width:760px){body{grid-template:"top" 50px "stage" minmax(0,1fr) "panel" auto "tools" auto / minmax(0,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Règle de voyage */
+.msbox{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.msr{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 10px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.msr span{color:var(--mut)}.msr b{text-align:right;font-size:17px}
+.msr small{grid-column:1/-1;color:var(--mut);font-size:12px}

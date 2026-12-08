@@ -1,0 +1,168 @@
+/**
+ * maps-dialog.component
+ * Composant d’interface.
+ */
+import { ComponentDef } from '../../../core/component.js';
+import { st } from '../../../core/state.js';
+import { $, esc } from '../../../core/utils/dom.util.js';
+import { uid } from '../../../core/utils/math.util.js';
+import { blank, fromPlain } from '../../../models/map.model.js';
+import { genCity } from '../../../services/generators/city-generator.service.js';
+import { genWorld } from '../../../services/generators/world-generator.service.js';
+import { openMap } from '../../../services/maps.service.js';
+import { nm } from '../../../services/names.service.js';
+import { saveLocal, saveRemote } from '../../../services/storage.service.js';
+import { toast } from '../../../shared/toast.service.js';
+
+export function renderList() {
+  if (!st.M) return;
+  const L = [...st.maps].sort((a, b) => b.updated - a.updated);
+  $('#mapList').innerHTML = L.map(
+    (m) =>
+      `<div class="mi${m === st.M ? ' cur' : ''}" data-id="${esc(m.id)}"><button class="mo" data-act="open"><b>${esc(m.name)}</b><small>${m.kind === 'world' ? 'Carte du monde' : 'Plan de ville'} · ${m.w}×${m.h}${m.sample ? ' · exemple généré' : ''} · ${new Date(m.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></button><button class="ib" data-act="ren" title="Renommer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="ib" data-act="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><button class="ib" data-act="del" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
+  ).join('');
+}
+
+export function segPick(id) {
+  const el = $(id);
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  return () => el.querySelector('.on').dataset.v;
+}
+
+/** Composant MapsDialogComponent : template + styles + initialisation des interactions. */
+export const MapsDialogComponent: ComponentDef = {
+  selector: 'app-maps-dialog',
+  template: `
+<div class="ov" id="dMaps" hidden>
+  <div class="dlg" role="dialog" aria-label="Mes cartes">
+    <div class="dh"><h2>Mes cartes</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="mapList"></div>
+    <h3>Nouvelle carte</h3>
+    <div class="stack">
+      <div class="seg" id="nKind"><button data-v="world" class="on">Carte du monde</button><button data-v="city">Plan de ville</button></div>
+      <div class="seg" id="nSize"><button data-v="0">Petite</button><button data-v="1" class="on">Moyenne</button><button data-v="2">Grande</button></div>
+      <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
+      <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
+      <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
+      <button class="btn" id="impBtn" style="justify-content:center">Importer un fichier .json</button>
+      <input type="file" id="impFile" hidden>
+    </div>
+    <p class="note" id="syncNote">Vos cartes sont enregistrées dans ce navigateur.</p>
+  </div>
+</div>
+`,
+  styles: `
+.ov{position:fixed;inset:0;background:rgba(4,12,13,.62);display:grid;place-items:center;z-index:30;padding:14px}
+.dlg{background:#132b2f;border:1px solid var(--line);border-radius:16px;width:min(580px,100%);max-height:90dvh;overflow:auto;padding:18px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.dh{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.dh h2{font:600 21px Cinzel,serif;margin:0;flex:1}
+.dlg h3{font:600 15px Cinzel,serif;margin:20px 0 10px;letter-spacing:.03em;color:#d9e8e1}
+.mi{display:flex;align-items:center;gap:4px;border-radius:12px;padding:3px;background:var(--chip);margin-bottom:6px}
+.mi.cur{outline:2px solid var(--acc)}
+.mo{flex:1;text-align:left;background:none;border:0;padding:8px 10px;min-height:48px;display:flex;flex-direction:column;justify-content:center}
+.mo b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo small{color:var(--mut);font-size:13px}
+.mi .ib.warn{width:auto;padding:0 10px;color:var(--red);font-weight:700;font-size:14px}
+.stack{display:grid;gap:10px}
+.note{color:var(--mut);font-size:13px;margin:14px 0 0}
+.menu{display:grid;gap:8px}
+.menu .btn{justify-content:flex-start;min-height:50px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;font-size:14px}
+textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
+.pgrp{font:600 14px Cinzel,serif;color:var(--mut);margin:14px 0 6px}
+.pl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--chip);border:0;border-radius:11px;padding:6px 10px 6px 6px;margin-bottom:6px;min-height:52px}
+.pl:hover{background:var(--chip2)}.pl img,.pl .tg{width:48px;height:38px;border-radius:7px;flex:none}.pl .tg{display:grid;place-items:center;background:#e2d9bc;color:#2b231e;font:700 17px Cinzel,serif}
+.pl span{display:flex;flex-direction:column;min-width:0}.pl b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl small{color:var(--mut);font-size:13px}
+#imgOut{width:100%;border-radius:8px;display:block;margin-top:8px}
+#jsonOut{width:100%;height:180px;font:13px ui-monospace,monospace;background:#0a1719;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px}
+`,
+  init(): void {
+    st.gKind = segPick('#nKind');
+    st.gSize = segPick('#nSize');
+    st.gGen = segPick('#nGen');
+    $('#mapBtn').onclick = () => {
+      renderList();
+      $('#dMaps').hidden = false;
+    };
+    document.querySelectorAll('.ov').forEach((o) =>
+      o.addEventListener('click', (e) => {
+        if (e.target === o || (e.target as any).closest('[data-close]')) (o as any).hidden = true;
+      }),
+    );
+    $('#nCreate').onclick = () => {
+      const kind = st.gKind(),
+        sz = +st.gSize(),
+        gen = st.gGen() === '1';
+      const D =
+        kind === 'world'
+          ? [
+              [128, 88],
+              [192, 128],
+              [256, 176],
+            ]
+          : [
+              [48, 36],
+              [72, 54],
+              [96, 72],
+            ];
+      const [W, H] = D[sz];
+      const m = gen
+        ? kind === 'world'
+          ? genWorld(W, H, 8)
+          : genCity(W, H)
+        : blank(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
+      const nm = $('#nName').value.trim();
+      if (nm) m.name = nm.slice(0, 80);
+      st.maps.push(m);
+      openMap(m);
+      saveLocal();
+      saveRemote(m);
+      $('#nName').value = '';
+      $('#dMaps').hidden = true;
+      toast(gen ? 'Carte générée : retouchez-la à votre goût' : 'Carte vierge créée');
+    };
+    $('#impBtn').onclick = () => $('#impFile').click();
+    $('#impFile').onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        const raw = JSON.parse(await f.text()),
+          d = fromPlain(raw);
+        if (!d) throw 0;
+        const kids = (Array.isArray(raw.linked) ? raw.linked : []).map(fromPlain).filter(Boolean),
+          idm = {},
+          nid = () => 'map-' + Date.now().toString(36) + uid().slice(0, 6);
+        idm[d.id] = nid();
+        for (const k of kids) idm[k.id] = nid();
+        d.id = idm[d.id];
+        d.parent = st.maps.some((x) => x.id === d.parent) ? d.parent : '';
+        for (const k of kids) {
+          k.id = idm[k.id];
+          k.parent = d.id;
+          k.sample = false;
+          k.updated = Date.now();
+        }
+        for (const o of d.objs) o.link = o.link && idm[o.link] ? idm[o.link] : '';
+        d.sample = false;
+        d.updated = Date.now();
+        st.maps.push(d, ...kids);
+        for (const m of [d, ...kids]) saveRemote(m);
+        saveLocal();
+        openMap(d);
+        $('#dMaps').hidden = true;
+        toast(
+          'Carte chargée : ' +
+            d.name +
+            (kids.length ? ' (+ ' + kids.length + ' plan' + (kids.length > 1 ? 's' : '') + ' de ville)' : ''),
+        );
+      } catch (_) {
+        toast("Ce fichier n'est pas une carte valide");
+      }
+    };
+  },
+};

@@ -1,0 +1,47 @@
+# Aquarelle
+
+**Identifiant :** `aquarelle` · **Mode d'icône :** `wash` · **Thème par défaut**
+
+## Intention
+
+Une carte illustrée à la main, douce et lumineuse, comme une aquarelle de carnet de voyage : couleurs naturelles, lavis qui débordent légèrement, trait d'encre fin. C'est le style d'origine de l'app, et la référence pour tous les dessins d'icônes.
+
+## Ambiance
+
+- Lumineux, chaleureux, lisible de loin.
+- Rien n'est noir pur : l'encre est brun sombre (`#3a2c22`).
+- Les formes ont un « bord mouillé » (bord plus foncé) et un léger décalage de couleur, comme un lavis.
+
+## Palette
+
+| Élément | Couleur |
+|---|---|
+| Océan / eaux côtières | `#5c8da6` / `#88b4c0` |
+| Prairie | `#b3cc84` |
+| Forêt | `#8aaa6c` |
+| Montagnes | `#b6aa91` |
+| Désert | `#e7cc8e` |
+| Encre | `#3a2c22` |
+
+Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`) : le thème n'en redéfinit aucune.
+
+## Éléments
+
+- **Terrain :** lavis flou entre les cases, ombrage du relief à pleine force.
+- **Côtes :** liseré blanc translucide et trait gris-bleu.
+- **Montagnes :** triangles aquarellés, sommet enneigé pour les hauts pics ; hauteur selon la chaîne.
+- **Forêts :** arbres ronds aux verts variés, petite ombre au sol.
+- **Champs :** parcelles irrégulières avec sillons et haies.
+- **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons.
+- **Noms :** italique « IM Fell English » brun sur halo crème ; capitale en Cinzel.
+- **Royaumes :** lavis léger de la couleur du royaume, bord plus marqué.
+
+## À garder
+
+- Les icônes de référence se dessinent dans ce thème : un nouveau dessin doit d'abord être beau ici.
+- La douceur : pas de contours épais, pas de noir.
+
+## Pistes
+
+- Variante « croquis » : trait de plume libre sur lavis décalé.
+- Taches et coulures d'aquarelle sur le papier.

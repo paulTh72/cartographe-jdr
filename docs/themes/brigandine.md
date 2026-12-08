@@ -1,0 +1,55 @@
+# Brigandine
+
+**Identifiant :** `brigandine` · **Mode d'icône :** `paint` + `mono` · **Décor :** `brigandine`
+
+## Intention
+
+Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après la carte de **Thalios** (référence fournie). On doit lire d'un coup d'œil les royaumes, les chaînes et les villes, comme sur une carte de jeu de stratégie.
+
+## Ambiance
+
+- Niveaux de gris uniquement : rien de coloré, ni à l'écran ni dans les exports.
+- Contraste fort : mers presque blanches, terres grises peintes, montagnes sombres.
+- Typographie monumentale : capitales très espacées pour les royaumes.
+
+## Palette
+
+| Élément | Couleur |
+|---|---|
+| Mer | `#f4f4f2` (presque blanc) |
+| Plaines | `#a3a3a0` |
+| Forêts | `#8e8e8b` |
+| Montagnes (éclairé / ombre) | `#cfcfcb` / `#6b6b68` |
+| Encre | `#1c1c1c` |
+| Noms | blanc cerné de `#181818` |
+
+## Éléments
+
+- **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
+- **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
+- **Forêts :** bosquets serrés de cyprès en obus, ombrés à droite.
+- **Taïga :** sapins étagés · **Jungle :** palmiers · **Collines :** buttes hachurées.
+- **Villes :** étoile noire à six branches cernée de blanc, taille selon le rang ; capitale cerclée.
+- **Noms de lieux :** Cinzel gras, blanc cerné de noir, sous l'étoile.
+- **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
+- **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.
+- **Mise en page :** cadre en damier noir et blanc, ruban de titre gris avec la rose des vents, grain de papier.
+
+## Fichiers
+
+- Palette et réglages : `models/style.model.ts` (`brigandine`).
+- Décor : `drawing/brigandine-decor.ts` (`range`, `cypress`, `spruce`, `palm`, `hill`).
+- Ruban, navires, grain : `drawing/brigandine-extras.drawing.ts`.
+- Étoiles : `townStar()` dans `services/scene.service.ts`.
+
+## À garder
+
+- Le noir et blanc strict, y compris dans les aperçus du panneau.
+- Les côtes à double contour et les pointillés blancs : ce sont les signatures du thème.
+
+## Pistes
+
+- Montagnes encore plus serrées et chevauchantes dans les grands massifs.
+- Navires et monstres marins plus variés ; petites îles avec palmiers automatiques.
+- Barre d'échelle graduée « 100 km … 400 km » comme sur Thalios.
+- Lavis gris irrégulier, plus « peint », sur les terres.

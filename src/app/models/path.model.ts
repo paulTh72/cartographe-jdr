@@ -1,0 +1,29 @@
+/**
+ * path.model
+ * Types de tracés (rivières, routes, rues, remparts…).
+ */
+export const PW = {
+  riviere: { n: 'Rivière', hw: 1.5 },
+  canal: { n: 'Canal', hw: 1.3 },
+  route: { n: 'Route', hw: 1 },
+  chemin: { n: 'Sentier', hw: 0.8 },
+  frontiere: { n: 'Frontière', hw: 1.2 },
+  courant: { n: 'Courant marin', hw: 1.5 },
+  routemer: { n: 'Route maritime', hw: 1 },
+};
+
+/** Tracés qui se posent sur l'eau (aperçu sur fond de mer). */
+export const SEA_PATHS = ['courant', 'routemer'];
+
+/** Tracés d'eau que les ponts, gués et barrages enjambent. */
+export const WATER_PATHS = ['riviere', 'canal'];
+
+export const PC = {
+  riviere: { n: 'Rivière, canal', hw: 15 },
+  rue: { n: 'Rue pavée', hw: 8.5 },
+  ruelle: { n: 'Ruelle', hw: 4.5 },
+  rempart: { n: 'Rempart', hw: 5.5 },
+  palissade: { n: 'Palissade', hw: 2 },
+};
+
+export const LAYER = { riviere: 0, canal: 0, courant: 0, routemer: 1, route: 1, chemin: 1, rue: 1, ruelle: 1, frontiere: 2, rempart: 2, palissade: 2 };

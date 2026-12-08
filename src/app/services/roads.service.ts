@@ -1,0 +1,265 @@
+/**
+ * roads.service
+ * Réseau de routes automatique (A*).
+ */
+import { st } from '../core/state.js';
+import { hh, r1, uid } from '../core/utils/math.util.js';
+import { RANK } from '../models/asset.model.js';
+import { N8, isW } from '../models/terrain.model.js';
+import { autoInfra } from './placement.service.js';
+import { toast } from '../shared/toast.service.js';
+
+export const TCOST = {
+  o: 60,
+  e: 60,
+  l: 60,
+  r: 60,
+  g: 60,
+  b: 1.3,
+  p: 1,
+  c: 1.1,
+  s: 1.2,
+  u: 1.6,
+  f: 2,
+  t: 2.2,
+  j: 3,
+  h: 2.6,
+  m: 7,
+  a: 14,
+  v: 20,
+  k: 3,
+  d: 1.8,
+  n: 2.6,
+  w: 3.2,
+};
+
+export function astar(a, b, mask) {
+  const W = st.M.w,
+    H = st.M.h,
+    C = st.M.cells,
+    N = W * H,
+    g = new Float32Array(N).fill(Infinity),
+    from = new Int32Array(N).fill(-1),
+    closed = new Uint8Array(N),
+    bx = b % W,
+    by = (b / W) | 0,
+    hf = (i) => Math.hypot((i % W) - bx, ((i / W) | 0) - by) * 0.5;
+  const hp = [],
+    push = (i, f) => {
+      hp.push([f, i]);
+      let k = hp.length - 1;
+      while (k > 0) {
+        const q = (k - 1) >> 1;
+        if (hp[q][0] <= hp[k][0]) break;
+        [hp[q], hp[k]] = [hp[k], hp[q]];
+        k = q;
+      }
+    },
+    pop = () => {
+      const t = hp[0],
+        l = hp.pop();
+      if (hp.length) {
+        hp[0] = l;
+        let k = 0;
+        for (;;) {
+          const a2 = 2 * k + 1,
+            b2 = a2 + 1;
+          let m = k;
+          if (a2 < hp.length && hp[a2][0] < hp[m][0]) m = a2;
+          if (b2 < hp.length && hp[b2][0] < hp[m][0]) m = b2;
+          if (m === k) break;
+          [hp[m], hp[k]] = [hp[k], hp[m]];
+          k = m;
+        }
+      }
+      return t;
+    };
+  g[a] = 0;
+  push(a, hf(a));
+  while (hp.length) {
+    const i = pop()[1];
+    if (i === b) break;
+    if (closed[i]) continue;
+    closed[i] = 1;
+    const x = i % W,
+      y = (i / W) | 0;
+    for (const [dx, dy] of N8) {
+      const nx = x + dx,
+        ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx;
+      if (closed[j]) continue;
+      const ng = g[i] + (TCOST[C[j]] || 1.5) * (mask[j] ? 0.5 : 1) * (dx && dy ? 1.414 : 1);
+      if (ng < g[j]) {
+        g[j] = ng;
+        from[j] = i;
+        push(j, ng + hf(j));
+      }
+    }
+  }
+  if (a !== b && from[b] < 0) return null;
+  const out = [];
+  for (let i = b; i !== -1; i = from[i]) out.push(i);
+  return out.reverse();
+}
+
+export function autoRoads(quiet) {
+  const S = st.M.objs.filter((o) => RANK[o.t] !== undefined);
+  if (S.length < 2) {
+    if (!quiet) toast("Posez d'abord au moins deux lieux habités");
+    return false;
+  }
+  st.M.paths = st.M.paths.filter((p) => p.auto !== true);
+  const W = st.M.w,
+    H = st.M.h,
+    cell = (o) =>
+      Math.min(H - 1, Math.max(0, Math.floor(o.y / st.CS))) * W +
+      Math.min(W - 1, Math.max(0, Math.floor(o.x / st.CS))),
+    d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const edges = [],
+    keys = new Set(),
+    addE = (a, b, t) => {
+      const k = [a.id, b.id].sort().join('|');
+      if (a === b || keys.has(k)) return;
+      keys.add(k);
+      edges.push([a, b, t]);
+    };
+  const towns = S.filter((o) => RANK[o.t] >= 2);
+  if (towns.length > 1) {
+    const inT = [towns[0]],
+      rest = towns.slice(1);
+    while (rest.length) {
+      let best = null,
+        bd = 1e18,
+        bi = -1;
+      for (const a of inT)
+        rest.forEach((b, i) => {
+          const x = d(a, b);
+          if (x < bd) {
+            bd = x;
+            best = [a, b];
+            bi = i;
+          }
+        });
+      addE(best[0], best[1], 'route');
+      inT.push(rest.splice(bi, 1)[0]);
+    }
+    for (const a of towns) {
+      const s2 = towns.filter((b) => b !== a).sort((x, y) => d(a, x) - d(a, y));
+      if (s2[1] && d(a, s2[1]) < d(a, s2[0]) * 1.5) addE(a, s2[1], 'route');
+    }
+  }
+  for (const o of S.filter((o) => RANK[o.t] < 2)) {
+    const cand = S.filter((b) => b !== o && RANK[b.t] > RANK[o.t]),
+      pool = cand.length ? cand : S.filter((b) => b !== o);
+    let best = null,
+      bd = 1e18;
+    for (const b of pool) {
+      const x = d(o, b);
+      if (x < bd) {
+        bd = x;
+        best = b;
+      }
+    }
+    if (best) addE(o, best, 'chemin');
+  }
+  edges.sort(
+    (a, b) => (a[2] === 'route' ? 0 : 1) - (b[2] === 'route' ? 0 : 1) || d(a[0], a[1]) - d(b[0], b[1]),
+  );
+  const mask = new Uint8Array(W * H),
+    f = Math.max(1, Math.round(16 / st.CS));
+  let made = 0,
+    skip = 0;
+  for (const [a, b, t] of edges) {
+    const path = astar(cell(a), cell(b), mask);
+    if (!path) {
+      skip++;
+      continue;
+    }
+    let wn = 0;
+    for (const i of path) if (isW(st.M.cells[i])) wn++;
+    if (wn > 3 * f) {
+      skip++;
+      continue;
+    }
+    const runs = [];
+    let cur = [];
+    for (let k = 0; k < path.length; k++) {
+      const i = path[k],
+        onNet = mask[i] && k > 0 && k < path.length - 1;
+      if (onNet) {
+        if (cur.length) {
+          cur.push(i);
+          runs.push(cur);
+          cur = [];
+        }
+      } else {
+        if (!cur.length && k > 0) cur.push(path[k - 1]);
+        cur.push(i);
+      }
+    }
+    if (cur.length) runs.push(cur);
+    const cpt = (i) => [
+        r1(((i % W) + 0.5) * st.CS + (hh(i, 0, 3) - 0.5) * st.CS * 0.6),
+        r1((((i / W) | 0) + 0.5) * st.CS + (hh(i, 0, 4) - 0.5) * st.CS * 0.6),
+      ],
+      step = 3 * f;
+    let any = false;
+    const snap = (q) => {
+      let best = null,
+        bd = st.CS * f * 4;
+      for (const P of st.M.paths) {
+        if (P.auto !== true) continue;
+        const S2 = P.pts;
+        for (let k = 1; k < S2.length; k++) {
+          const ax = S2[k - 1][0],
+            ay = S2[k - 1][1],
+            bx = S2[k][0],
+            by = S2[k][1],
+            dx = bx - ax,
+            dy = by - ay,
+            l = dx * dx + dy * dy;
+          let t = l ? ((q[0] - ax) * dx + (q[1] - ay) * dy) / l : 0;
+          t = Math.max(0, Math.min(1, t));
+          const px = ax + dx * t,
+            py = ay + dy * t,
+            dd = Math.hypot(q[0] - px, q[1] - py);
+          if (dd < bd) {
+            bd = dd;
+            best = [r1(px), r1(py)];
+          }
+        }
+      }
+      return best || q;
+    };
+    for (const run of runs) {
+      if (run.length < 2) continue;
+      const pts = [run[0] === path[0] ? [a.x, a.y] : snap(cpt(run[0]))];
+      for (let k = step; k < run.length - step / 2; k += step) pts.push(cpt(run[k]));
+      const last = run[run.length - 1];
+      pts.push(last === path[path.length - 1] ? [b.x, b.y] : snap(cpt(last)));
+      st.M.paths.push({ id: uid(), t, pts, w: t === 'route' ? 1.1 : 1, auto: true });
+      any = true;
+    }
+    for (const i of path) {
+      const x = i % W,
+        y = (i / W) | 0;
+      for (let dy = -f; dy <= f; dy++)
+        for (let dx = -f; dx <= f; dx++) {
+          const nx = x + dx,
+            ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < W && ny < H) mask[ny * W + nx] = 1;
+        }
+    }
+    if (any) made++;
+  }
+  autoInfra('pont', true);
+  if (!quiet)
+    toast(
+      made +
+        ' liaison' +
+        (made > 1 ? 's tracées' : ' tracée') +
+        (skip ? ` · ${skip} liaison${skip > 1 ? 's' : ''} impossible${skip > 1 ? 's' : ''} (mer)` : ''),
+    );
+  return made > 0;
+}

@@ -1,0 +1,42 @@
+# DnD · encre
+
+**Identifiant :** `dnd_encre` · **Mode d'icône :** `ink`
+
+## Intention
+
+La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parchemin, dessin net et sobre, faite pour être imprimée et photocopiée.
+
+## Ambiance
+
+- Parchemin clair, encre presque noire, pas d'autre couleur.
+- Ombres par hachures, jamais par aplats sombres.
+- Lisible même petite et en noir et blanc.
+
+## Palette
+
+| Élément | Couleur |
+|---|---|
+| Mer | `#cfd2c4` |
+| Terres | `#ece0bf` (parchemin) et ses variantes |
+| Encre | `#241a12` |
+| Lignes d'eau | `rgba(36,26,18,.32)` |
+
+## Éléments
+
+- **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `wc()`).
+- **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
+- **Montagnes :** triangles parchemin, versant droit hachuré.
+- **Forêts :** houppiers festonnés, hachurés à droite (`inkTree`).
+- **Routes et rivières :** à l'encre, rivières en double trait.
+- **Blasons :** en encre, les couleurs deviennent les hachures héraldiques (gueules verticales, azur horizontales…).
+- **Noms :** « IM Fell English » italique, encre sur halo parchemin.
+
+## À garder
+
+- Une seule encre, des hachures, rien de flou.
+
+## Pistes
+
+- Décor dédié (`decor: 'encre'`) : montagnes en lignes de crête vues de profil, forêts en masses cernées.
+- Villes en plan vu du dessus (symboles de manuel).
+- Grille hexagonale optionnelle pour les déplacements.
