@@ -10,7 +10,7 @@ import { blk, cols, culOpts, rng, seg, sw } from './panel-ui.js';
 import { setStep, setTool } from '../toolbar/toolbar.component.js';
 import { st } from '../../core/state.js';
 import { $, esc } from '../../core/utils/dom.util.js';
-import { uid } from '../../core/utils/math.util.js';
+import { fbm, uid } from '../../core/utils/math.util.js';
 import { defOf } from '../../drawing/assets.js';
 import { AC } from '../../drawing/city-assets.js';
 import { AW } from '../../drawing/world-assets.js';
@@ -861,15 +861,30 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
         case 'shallow':
           op(() => {
             const dl = distFrom((c2) => !isW(c2)),
-              f = 16 / st.CS;
+              f = 16 / st.CS,
+              W = st.M.w,
+              C = st.M.cells,
+              sd = (Math.random() * 1e5) | 0,
+              base = 0.8 + Math.random() * 0.8,
+              shoals = 0.66 + Math.random() * 0.08;
+            // un nouveau tirage remplace les hauts-fonds côtiers précédents
+            for (let i = 0; i < C.length; i++) if (C[i] === 'e' && dl[i] > 0 && dl[i] <= 7 * f) C[i] = 'o';
             let ch = false;
-            for (let i = 0; i < st.M.cells.length; i++)
-              if (st.M.cells[i] === 'o' && dl[i] > 0 && dl[i] <= 2 * f) {
-                st.M.cells[i] = 'e';
+            for (let i = 0; i < C.length; i++) {
+              if (C[i] !== 'o' || dl[i] <= 0) continue;
+              const x = i % W,
+                y = (i / W) | 0,
+                // largeur de la bande qui varie le long de la côte
+                w = (base + fbm(x / (6 * f), y / (6 * f), sd) * 3) * f,
+                // bancs de sable isolés un peu plus au large
+                bank = dl[i] <= 7 * f && fbm(x / (3 * f), y / (3 * f), sd + 41) > shoals;
+              if (dl[i] <= w || bank) {
+                C[i] = 'e';
                 ch = true;
               }
+            }
             return ch;
-          }, 'Hauts-fonds ajoutés le long des côtes');
+          }, 'Hauts-fonds tirés au hasard le long des côtes');
           break;
         case 'auto':
           op(autoTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas');
@@ -967,7 +982,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           editSel((o) => (o.curve = n));
           break;
         case 'o-text':
-          editSel((o) => (o.text = String(v).slice(0, 80)));
+          editSel((o) => {
+            o.text = String(v).slice(0, 80);
+            // un nom de chaîne retouché à la main est gardé quand on renomme les chaînes
+            if (o.auto === 'range') o.hand = true;
+          });
           break;
         case 'o-label':
           editSel((o) => (o.label = String(v).slice(0, 60)));

@@ -91,7 +91,8 @@ export function nameRanges() {
   let n = 0;
   for (const cells of ranges) {
     const A = zoneAxis(cells),
-      prev = old.find((o) => Math.hypot(o.x - A.x, o.y - A.y) < A.len * 0.6),
+      // seuls les noms retouchés à la main sont gardés ; les autres sont retirés à chaque clic
+      prev = old.find((o) => o.hand && Math.hypot(o.x - A.x, o.y - A.y) < A.len * 0.6),
       name = prev ? prev.text : (A.elong > 1.8 ? 'Chaîne des ' : 'Monts ') + nm(2) + (A.elong > 1.8 ? 's' : '');
     const size = Math.max(11, Math.min(30, Math.sqrt(cells.length) * st.CS * 0.06));
     st.M.objs.push({
@@ -106,6 +107,7 @@ export function nameRanges() {
       col: '#4a3c30',
       curve: curveFor(A.elong),
       auto: 'range',
+      ...(prev ? { hand: true } : {}),
     });
     n++;
   }

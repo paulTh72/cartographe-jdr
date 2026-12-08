@@ -282,15 +282,32 @@ export function autoTerrain() {
     dw = distFrom(isW),
     sd = (Math.random() * 1e5) | 0,
     f = 16 / st.CS,
-    E = new Float32Array(W * H);
+    E = new Float32Array(W * H),
+    // chaque clic tire son propre caractère : poids de l'intérieur des terres,
+    // nombre et orientation des chaînes de montagnes
+    inland = 0.08 + Math.random() * 0.1,
+    rough = 0.3 + Math.random() * 0.15,
+    ridgeK = 0.45 + Math.random() * 0.35,
+    ang = Math.random() * Math.PI,
+    ca = Math.cos(ang),
+    sa = Math.sin(ang),
+    stretch = 1.5 + Math.random() * 1.5;
   let any = false;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (isW(C[i])) continue;
       any = true;
-      const d = dw[i] < 0 ? 99 : dw[i] / f,
-        e = 0.52 + (Math.min(d, 16) / 16) * 0.17 + (fbm(x / (9 * f), y / (9 * f), sd) - 0.5) * 0.3;
+      // coordonnées tournées et étirées : les crêtes s'alignent dans une direction tirée au hasard
+      const u = (x * ca + y * sa) / (16 * f),
+        v = ((-x * sa + y * ca) / (16 * f)) * stretch,
+        ridge = 1 - Math.abs(2 * fbm(u, v, sd + 77) - 1),
+        d = dw[i] < 0 ? 99 : dw[i] / f,
+        e =
+          0.52 +
+          (Math.min(d, 16) / 16) * inland +
+          (fbm(x / (9 * f), y / (9 * f), sd) - 0.5) * rough +
+          Math.max(0, ridge - 0.72) * ridgeK * Math.min(1, d / 3);
       E[i] = e;
       C[i] = d <= 1 && hh(x, y, sd) < 0.45 ? 'b' : 'p';
     }
