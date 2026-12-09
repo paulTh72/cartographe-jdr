@@ -48,9 +48,11 @@ export interface SettlementProfile {
   plazaWidth: number;
   plazaHeight: number;
   walls: CityWalls;
-  /** Rue circulaire à mi-chemin du centre et de l'enceinte, et ruelles entre les deux. */
+  /** Ville ronde : rue circulaire à mi-chemin du centre et de l'enceinte, et ruelles entre les deux. */
   hasRingStreet: boolean;
   hasAlleys: boolean;
+  /** Ville organique : nombre de rues secondaires qui partent des grandes routes et des autres rues. */
+  sideStreetCount: number;
   /** Fontaine, marché et statue sur la place (le puits est toujours là). */
   hasFountain: boolean;
   hasMarket: boolean;
@@ -58,6 +60,10 @@ export interface SettlementProfile {
   hasChurch: boolean;
   hasCastle: boolean;
   hasTemple: boolean;
+  /** Ville organique : grandes places en plus de celle du marché, petites places de quartier, parvis devant l'église. */
+  largeSquareCount: number;
+  smallSquareCount: number;
+  hasChurchSquare: boolean;
   /** Taille de l'église et du château : plus grands pour une capitale (cathédrale, palais). */
   landmarkScale: number;
   /** Essais pour remplir les îlots de maisons : moins il y en a, plus la ville est clairsemée. */
@@ -85,12 +91,16 @@ const TOWN: SettlementProfile = {
   walls: 'rampart',
   hasRingStreet: true,
   hasAlleys: true,
+  sideStreetCount: 32,
   hasFountain: true,
   hasMarket: true,
   hasStatue: true,
   hasChurch: true,
   hasCastle: true,
   hasTemple: true,
+  largeSquareCount: 0,
+  smallSquareCount: 3,
+  hasChurchSquare: true,
   landmarkScale: 1,
   houseFillAttempts: 900,
   hasFaubourgs: true,
@@ -120,6 +130,9 @@ const VILLAGE: SettlementProfile = {
   walls: 'none',
   hasRingStreet: false,
   hasAlleys: false,
+  sideStreetCount: 4,
+  smallSquareCount: 1,
+  hasChurchSquare: false,
   hasFountain: false,
   hasStatue: false,
   hasCastle: false,
@@ -153,6 +166,8 @@ export const SETTLEMENT_PROFILES: Record<SettlementType, SettlementProfile> = {
     hasMarket: false,
     hasChurch: false,
     houseFillAttempts: 12,
+    sideStreetCount: 0,
+    smallSquareCount: 0,
     fieldCount: 22,
     districts: null,
   },
@@ -167,6 +182,8 @@ export const SETTLEMENT_PROFILES: Record<SettlementType, SettlementProfile> = {
     plazaHeight: 4,
     walls: 'palisade',
     hasAlleys: false,
+    sideStreetCount: 14,
+    smallSquareCount: 2,
     hasStatue: false,
     hasCastle: false,
     hasTemple: false,
@@ -189,6 +206,9 @@ export const SETTLEMENT_PROFILES: Record<SettlementType, SettlementProfile> = {
     ...TOWN,
     mapWidth: 96,
     mapHeight: 72,
+    sideStreetCount: 42,
+    largeSquareCount: 1,
+    smallSquareCount: 4,
     titleSize: 40,
     districts: { ...TOWN.districts, eastWithoutWater: CRAFTSMEN, west: RELIGIOUS },
   },
@@ -197,6 +217,9 @@ export const SETTLEMENT_PROFILES: Record<SettlementType, SettlementProfile> = {
     ...TOWN,
     mapWidth: 112,
     mapHeight: 84,
+    sideStreetCount: 52,
+    largeSquareCount: 2,
+    smallSquareCount: 5,
     landmarkScale: 1.35,
     titleSize: 46,
     districts: { ...TOWN.districts, centerShare: 0.34, eastWithoutWater: MERCHANT, west: NOBLE },

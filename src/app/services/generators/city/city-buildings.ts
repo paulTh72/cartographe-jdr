@@ -7,16 +7,18 @@ import { appState } from '../../../core/state.js';
 import { densify, distToPolyline, pickRandom } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
+import { findParvis, pointsAroundSquare } from './city-squares.js';
 
 /** Règles de pose : une place libre pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
-  const { W, cityMap, footprints, heightPx, paths, plaza, pond, shoreDistance, widthPx } = c;
+  const { W, cityMap, footprints, heightPx, paths, plaza, pond, shoreDistance, squareCells, widthPx } = c;
   const STREET_HALF_WIDTH = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, quai: 7, ponton: 4.5 };
   const isFree = (x, y, r) => {
     if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
     if (x > plaza.x0 - r * 0.7 && x < plaza.x1 + r * 0.7 && y > plaza.y0 - r * 0.7 && y < plaza.y1 + r * 0.7)
       return false;
     if (shoreDistance(x, y) < r) return false;
+    if (squareCells.size && isOnSquare(c, x, y, r)) return false;
     if (pond) {
       const ci = Math.floor(y / appState.cellSize) * W + Math.floor(x / appState.cellSize);
       if (cityMap.cells[ci] === pond.code || Math.hypot(x - pond.x, y - pond.y) < pond.r * 0.9 + r) return false;
@@ -30,6 +32,20 @@ export function definePlacementRules(c: CityGen) {
   };
   const districtAt = (x: number, y: number) => findDistrict(c, x, y);
   Object.assign(c, { STREET_HALF_WIDTH, isFree, districtAt });
+}
+
+/** Une des autres places (parvis, petites places…) touche-t-elle un élément de ce rayon ? */
+function isOnSquare(c: CityGen, x: number, y: number, r: number): boolean {
+  const reach = r * 0.7;
+  return [
+    [x, y],
+    [x - reach, y],
+    [x + reach, y],
+    [x, y - reach],
+    [x, y + reach],
+  ].some(([px, py]) =>
+    c.squareCells.has(Math.floor(py / appState.cellSize) * c.W + Math.floor(px / appState.cellSize)),
+  );
 }
 
 /** Quartier d'un point : celui du centre près de la place, sinon celui du quart (est, sud, ouest, nord) où il se trouve. */
@@ -56,7 +72,9 @@ export function placeLandmarks(c: CityGen) {
 
 /** Fontaine, marché, statue et puits sur la grande place. Sans fontaine, le puits prend le centre de la place. */
 function placePlazaFeatures(c: CityGen) {
-  const { addItem, centerX, centerY, profile } = c;
+  const { addItem, plaza, profile } = c,
+    centerX = (plaza.x0 + plaza.x1) / 2,
+    centerY = (plaza.y0 + plaza.y1) / 2;
   if (profile.hasFountain) addItem('fontaine', centerX, centerY, 0, 1.3, 14);
   if (profile.hasMarket) addItem('marche', centerX - 30, centerY + 22, 0, 1, 20);
   if (profile.hasStatue) addItem('statue', centerX + 34, centerY + 24, 0, 1, 7);
@@ -64,15 +82,19 @@ function placePlazaFeatures(c: CityGen) {
   else addItem('puits', centerX, centerY, 0, 1, 7);
 }
 
-/** L'église (une cathédrale, plus grande, dans une capitale) et son cimetière, à un coin de la place. */
+/** L'église (une cathédrale, plus grande, dans une capitale) et son cimetière : au bord du parvis, sinon à un coin de la place. */
 function placeChurch(c: CityGen) {
   const { addItem, isFree, plaza, profile } = c;
-  const scale = profile.landmarkScale;
-  for (const [x, y] of [
-    [plaza.x1 + 40 * scale, plaza.y0 - 32 * scale],
-    [plaza.x0 - 40 * scale, plaza.y0 - 32 * scale],
-    [plaza.x1 + 40 * scale, plaza.y1 + 32 * scale],
-  ])
+  const scale = profile.landmarkScale,
+    parvis = findParvis(c);
+  const spots = parvis
+    ? pointsAroundSquare(parvis, parvis.radius + 30 * scale)
+    : [
+        [plaza.x1 + 40 * scale, plaza.y0 - 32 * scale],
+        [plaza.x0 - 40 * scale, plaza.y0 - 32 * scale],
+        [plaza.x1 + 40 * scale, plaza.y1 + 32 * scale],
+      ];
+  for (const [x, y] of spots)
     if (isFree(x, y, 28 * scale)) {
       addItem(
         'eglise',
@@ -88,12 +110,23 @@ function placeChurch(c: CityGen) {
     }
 }
 
+/** Essais pour poser le château ou le temple : les rues de la ville organique laissent peu de grandes places libres. */
+const LANDMARK_ATTEMPTS = 40;
+/** Après les 12 premiers essais, on cherche de plus en plus loin de la direction prévue. */
+const LANDMARK_FIRST_ATTEMPTS = 12;
+const LANDMARK_SPREAD_GROWTH = 0.12;
+
+/** Largeur (radians) de la zone où l'on cherche une place libre pour un monument, au t-ième essai. */
+function landmarkSpread(attempt: number, firstSpread: number): number {
+  return firstSpread + Math.max(0, attempt - LANDMARK_FIRST_ATTEMPTS) * LANDMARK_SPREAD_GROWTH;
+}
+
 /** Le château (un palais, plus grand, dans une capitale), au nord-ouest près de l'enceinte. */
 function placeCastle(c: CityGen) {
   const { addItem, centerX, centerY, isFree, profile, rand, wallRadius } = c;
   const scale = profile.landmarkScale;
-  for (let t = 0; t < 12; t++) {
-    const a = -2.3 + (rand() - 0.5) * 0.5,
+  for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
+    const a = -2.3 + (rand() - 0.5) * landmarkSpread(t, 0.5),
       d = wallRadius(a) * (0.72 + rand() * 0.06),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
@@ -108,8 +141,8 @@ function placeCastle(c: CityGen) {
 /** Le temple, au sud-ouest, entre la place et l'enceinte. */
 function placeTemple(c: CityGen) {
   const { addItem, centerX, centerY, isFree, rand, wallRadius } = c;
-  for (let t = 0; t < 12; t++) {
-    const a = 2.3 + (rand() - 0.5) * 0.6,
+  for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
+    const a = 2.3 + (rand() - 0.5) * landmarkSpread(t, 0.6),
       d = wallRadius(a) * (0.32 + rand() * 0.1),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
