@@ -41,37 +41,56 @@ export function smoothPts(p) {
 /** Couleur de l'eau des rivières : celle des lacs du style courant (même bleu partout). */
 export const riverCol = () => worldCol('l', TW.l.c);
 
-const mix = (a: string, b: string, t: number) => {
-  const A = hexRGB(a),
-    B = hexRGB(b);
-  return 'rgb(' + A.map((v, k) => Math.round(v + (B[k] - v) * t)).join(',') + ')';
-};
-const hexRGB = (h: string) => {
-  if (h.startsWith('rgb')) return h.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-  const x = h.length === 4 ? h.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : h;
-  return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
-};
+/** Contour des rivières : un trait noir fin, comme le trait de côte. */
+const RIVER_INK = '#2a2522',
+  RIVER_OW = 0.9;
 
 /**
- * Rivière d'une seule couleur, sans berges. Sa largeur suit p.wd (une largeur par point,
- * posée par le générateur selon le débit) ou, à défaut, s'évase de la source vers l'aval.
- * Si p.into est une eau (mer, lac), la fin s'évase en estuaire et se fond dans sa couleur.
+ * Ruban (polygone) le long du tracé lissé `s`, de largeur ws[i] en chaque point, de i0 à i1.
+ * Les bouts sont arrondis si demandé (source, rivière qui finit à terre).
+ */
+function ribbon(c, s: number[][], ws: number[], i0: number, i1: number, cap0: boolean, cap1: boolean) {
+  const Lp: number[][] = [],
+    Rp: number[][] = [];
+  for (let i = i0; i <= i1; i++) {
+    const a = s[Math.max(i0, i - 1)],
+      b = s[Math.min(i1, i + 1)],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      nx = -(b[1] - a[1]) / l,
+      ny = (b[0] - a[0]) / l,
+      h = ws[i] / 2;
+    Lp.push([s[i][0] + nx * h, s[i][1] + ny * h]);
+    Rp.push([s[i][0] - nx * h, s[i][1] - ny * h]);
+  }
+  c.beginPath();
+  Lp.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+  for (let k = Rp.length - 1; k >= 0; k--) c.lineTo(Rp[k][0], Rp[k][1]);
+  c.closePath();
+  for (const [on, i] of [
+    [cap0, i0],
+    [cap1, i1],
+  ] as [boolean, number][])
+    if (on && ws[i] > 0) {
+      c.moveTo(s[i][0] + ws[i] / 2, s[i][1]);
+      c.arc(s[i][0], s[i][1], ws[i] / 2, 0, Math.PI * 2);
+    }
+}
+
+/**
+ * Rivière bleu clair bordée d'un fin contour noir. Sa largeur suit p.wd (une largeur par point,
+ * posée par le générateur selon le débit) ou, à défaut, s'évase doucement de la source vers l'aval.
+ * Si elle se jette dans une eau (mer, lac), le contour s'arrête au rivage et l'eau s'ouvre dedans.
+ * pass 0 : contours seuls (dessinés sous toutes les rivières, pour des confluents propres) ;
+ * pass 1 : l'eau ; sans pass : les deux.
  */
 export function taperRiver(c, p, w, pass?: number) {
-  // styles à l'encre ou en noir et blanc : un fin contour, sinon l'eau claire disparaît sur le papier
-  const inked = RS.s.mono || RS.s.icon === 'ink';
-  if (pass === 0 && !inked) return;
-  if (pass === undefined && inked) taperRiver(c, p, w, 0);
+  if (pass === undefined) {
+    taperRiver(c, p, w, 0);
+    pass = 1;
+  }
   const s = smoothPts(p.pts),
     n = s.length,
-    wd = Array.isArray(p.wd) && p.wd.length === p.pts.length ? p.wd : null,
-    outline = pass === 0,
-    col = outline ? '#2f5468' : riverCol(),
-    sea = !outline && p.into && TW[p.into] ? worldCol(p.into, TW[p.into].c) : null;
-  c.lineCap = 'round';
-  // longueur restante jusqu'au bout, pour un estuaire de taille fixe
-  const rem = new Float32Array(n);
-  for (let i = n - 2; i >= 0; i--) rem[i] = rem[i + 1] + Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]);
+    wd = Array.isArray(p.wd) && p.wd.length === p.pts.length ? p.wd : null;
   const baseW = (i: number) => {
     const t = i / (n - 1);
     // rivière tracée à la main : elle s'élargit doucement (×1,8 de la source à l'embouchure)
@@ -80,89 +99,32 @@ export function taperRiver(c, p, w, pass?: number) {
       k = Math.min(wd.length - 2, Math.floor(u));
     return wd[k] + (wd[k + 1] - wd[k]) * (u - k);
   };
-  // embouchure en mer : premier point du tracé qui tombe dans l'eau (là où passe le trait de côte)
-  const mouth = p.into && p.into !== 'l' ? coastIndex(s) : -1;
-  if (mouth > 0) {
-    // l'estuaire s'ouvre en entonnoir jusqu'à la côte, puis l'eau douce s'efface dans la mer
-    const coastRem = rem[mouth],
-      estL = Math.max(1, Math.min((rem[0] - coastRem) * 0.4, 34)),
-      flare = (i: number) => {
-        const e = Math.max(0, 1 - (rem[i] - coastRem) / estL); // 0 en amont → 1 à la côte (et au-delà)
-        return baseW(i) * (1 + e * e * 2.2) + (rem[i] < coastRem ? (coastRem - rem[i]) * 0.9 : 0);
-      };
-    // couleur : l'eau douce vire peu à peu vers la couleur de la mer dans l'estuaire,
-    // elle en a déjà la moitié à la côte, puis l'éventail achève le passage
-    const toSea = (i: number) => {
-      if (!sea) return 0;
-      const e = Math.max(0, 1 - (rem[i] - coastRem) / (estL * 2));
-      return 0.55 * e * e;
-    };
-    // le lit, d'un seul tenant jusqu'à la côte
-    for (let i = 1; i <= mouth; i++) {
-      const lw = flare(i),
-        k = toSea(i);
-      c.strokeStyle = pathTone(k > 0 ? mix(col, sea!, k) : col);
-      c.lineWidth = outline ? lw + 1.4 : lw;
-      if (outline && rem[i] - coastRem < estL * 0.5) continue; // pas de berge encrée à l'embouchure
-      c.beginPath();
-      c.moveTo(s[i - 1][0], s[i - 1][1]);
-      c.lineTo(s[i][0], s[i][1]);
-      c.stroke();
-    }
-    if (outline) return;
-    // au-delà de la côte : un éventail plein, en dégradé de transparence, qui couvre le trait de côte
-    const left: number[][] = [],
-      right: number[][] = [];
-    for (let i = Math.max(0, mouth - 1); i < n; i++) {
-      const a = s[Math.max(0, i - 1)],
-        b = s[Math.min(n - 1, i + 1)],
-        L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        nx = -(b[1] - a[1]) / L,
-        ny = (b[0] - a[0]) / L,
-        h = flare(i) / 2;
-      left.push([s[i][0] + nx * h, s[i][1] + ny * h]);
-      right.push([s[i][0] - nx * h, s[i][1] - ny * h]);
-    }
-    const A = s[mouth],
-      B = s[n - 1],
-      g = c.createLinearGradient(A[0], A[1], B[0], B[1]),
-      tone = (t: number, a: number) =>
-        `rgba(${hexRGB(pathTone(sea ? mix(col, sea, t) : col)).join(',')},${a})`;
-    // dégradé de couleur (rivière → mer) et de transparence en même temps
-    g.addColorStop(0, tone(0.55, 1));
-    g.addColorStop(0.3, tone(0.75, 0.8));
-    g.addColorStop(0.65, tone(0.92, 0.4));
-    g.addColorStop(1, tone(1, 0));
-    c.fillStyle = g;
-    c.beginPath();
-    left.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
-    for (let k = right.length - 1; k >= 0; k--) c.lineTo(right[k][0], right[k][1]);
-    c.closePath();
+  // premier point du tracé qui tombe dans l'eau où la rivière se jette (là où passe le rivage)
+  const mouth = p.into ? coastIndex(s, p.into === 'l') : -1;
+  const rem = new Float32Array(n);
+  for (let i = n - 2; i >= 0; i--) rem[i] = rem[i + 1] + Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]);
+  const cr = mouth > 0 ? rem[mouth] : 0,
+    ws: number[] = [];
+  for (let i = 0; i < n; i++) {
+    // l'estuaire s'ouvre un peu sur les 20 derniers pixels avant le rivage
+    const e = mouth > 0 ? Math.max(0, 1 - (rem[i] - cr) / 20) : 0;
+    ws.push(baseW(i) * (1 + e * e * 0.8));
+  }
+  const open = mouth > 0,
+    oEnd = open ? mouth : n - 1,
+    fEnd = open ? Math.min(n - 1, mouth + 4) : n - 1;
+  if (pass === 0) {
+    c.fillStyle = pathTone(RIVER_INK);
+    ribbon(c, s, ws.map((v) => v + 2 * RIVER_OW), 0, oEnd, true, !open);
     c.fill();
     return;
   }
-  const estL = Math.max(1, Math.min(rem[0] * 0.3, 30));
-  for (let i = 1; i < n; i++) {
-    let lw = baseW(i);
-    let cc = col;
-    if (sea && p.into === 'l') {
-      // embouchure dans un lac : les derniers pas s'évasent et prennent la couleur de l'eau où la rivière se jette
-      const e = Math.max(0, 1 - rem[i] / estL);
-      lw *= 1 + e * e * 1.6;
-      if (e > 0) cc = mix(col, sea, e);
-    }
-    if (outline && p.into && rem[i] < estL * 0.6) continue; // pas de contour sur l'estuaire, il se fond dans la mer
-    c.strokeStyle = pathTone(cc);
-    c.lineWidth = outline ? lw + 1.4 : lw;
-    c.beginPath();
-    c.moveTo(s[i - 1][0], s[i - 1][1]);
-    c.lineTo(s[i][0], s[i][1]);
-    c.stroke();
-  }
+  c.fillStyle = pathTone(riverCol());
+  ribbon(c, s, ws, 0, fEnd, true, !open);
+  c.fill();
 }
-
-/** Indice du premier point du tracé (depuis la source) qui tombe en mer : le passage de la côte. */
-function coastIndex(s: number[][]): number {
+/** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
+function coastIndex(s: number[][], lake = false): number {
   const M = st.M,
     CS = st.CS;
   if (!M || !M.cells || !CS) return -1;
@@ -171,7 +133,7 @@ function coastIndex(s: number[][]): number {
       cy = Math.floor(y / CS);
     if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return true;
     const ch = M.cells[cy * M.w + cx];
-    return ch !== 'l' && isW(ch);
+    return lake ? ch === 'l' : ch !== 'l' && isW(ch);
   };
   // premier point en mer depuis la source (un marais posé après coup peut recouvrir le bout du tracé)
   const e = s[s.length - 1];
@@ -289,11 +251,10 @@ export function drawPath(c, p, kind, pass?: number) {
     switch (p.t) {
       case 'riviere':
         if (p.taper === false) {
-          const inked = RS.s.mono || RS.s.icon === 'ink';
           c.setLineDash([]);
-          if (inked && pass !== 1) {
-            c.strokeStyle = pathTone('#2f5468');
-            c.lineWidth = 2.2 * w + 1.4;
+          if (pass !== 1) {
+            c.strokeStyle = pathTone(RIVER_INK);
+            c.lineWidth = 2.2 * w + 2 * RIVER_OW;
             trace(c, pts);
             c.stroke();
           }
