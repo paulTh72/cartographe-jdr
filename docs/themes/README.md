@@ -40,5 +40,5 @@ Le choix d'un thème peut aussi régler la mise en page (cadre, cartouche) : voi
 1. Ajoutez une entrée dans `STYLES` et son identifiant dans `STYLE_IDS` (`models/style.model.ts`).
 2. Choisissez un mode d'icône existant ; n'en créez un nouveau que si aucun ne convient (`wc()` doit alors consommer deux tirages `wsr()` pour garder les variations identiques d'un thème à l'autre).
 3. Si le terrain a besoin de ses propres dessins, créez `drawing/<theme>-decor.ts` sur le modèle de `dnd-decor.ts` et branchez-le dans `wDecor()`.
-4. Le sélecteur (`components/dialogs/style-dialog`) dessine un aperçu ; adaptez `preview()` si le thème a un décor propre.
+4. Le sélecteur (`components/dialogs/style-dialog`) dessine un aperçu avec les fonctions de la carte (`wDecor()`, `drawPath()`, icône de ville) : il suit le thème sans retouche.
 5. Écrivez sa fiche ici, sur le modèle des autres.
