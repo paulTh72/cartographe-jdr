@@ -17,6 +17,9 @@ import { WATER_PATHS } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { createRiverBridge } from './bridge-fitting.service.js';
+import { softenPathAround } from './path-sinuosity.service.js';
+import { waterTestFor } from './path-water.service.js';
+import { mergeRiverContinuation } from './river-continuation.service.js';
 
 const ROADS = ['route', 'chemin'];
 
@@ -29,6 +32,8 @@ const WATER_SEARCH_FACTOR = 2.5;
  * s'ouvre dans la mer, comme pour les rivières générées.
  */
 const MOUTH_REACH_CELLS = 1.5;
+/** Une rivière tracée prolonge une autre si elle part de sa fin : marge en plus de l'embouchure, en distances de raccord. */
+const CONTINUATION_EXTRA_REACH_FACTOR = 1;
 /** Pas de la marche du bout de la rivière dans l'eau, en cases. */
 const MOUTH_STEP_CELLS = 0.25;
 /** Rayon de raccord d'une route à un lieu, en distances de raccord : un peu plus large qu'à une route. */
@@ -62,7 +67,8 @@ const snapD = () => Math.max(10, 16 / appState.viewport.s);
  */
 function junctionCut(pts, types, self, D) {
   const at = [0];
-  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  for (let i = 1; i < pts.length; i++)
+    at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = at[at.length - 1],
     tail = Math.max(3 * D, 0.3 * L);
   let best = null;
@@ -139,7 +145,10 @@ function bridges(p) {
   if (!types || appState.currentMap.kind !== 'world') return 0;
   let n = 0;
   for (const X of crossingsOf(p, types)) {
-    if (appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
+    if (
+      appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)
+    )
+      continue;
     appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.roadAng));
     n++;
   }
@@ -294,16 +303,26 @@ function connectRiverMouth(river: MapPath, snapDistance: number): boolean {
   return true;
 }
 
-/** Rivière tracée : dans le bon sens, puis jetée dans une autre rivière, ou à défaut dans la mer ou un lac. */
+/** Rivière tracée : soudée à celle qu'elle prolonge, dans le bon sens, puis jetée dans une autre rivière ou la mer. */
 function finishRiverTrace(river: MapPath, snapDistance: number, messages: string[]) {
+  // la fin d'une rivière compte l'embouchure qu'elle a pu pousser jusque dans l'eau
+  const endReach =
+      (WATER_SEARCH_FACTOR + CONTINUATION_EXTRA_REACH_FACTOR) * snapDistance + MOUTH_REACH_CELLS * appState.cellSize,
+    joint = mergeRiverContinuation(river, snapDistance, endReach);
+  if (joint) {
+    messages.push('rivière prolongée');
+    softenPathAround(river, appState.cellSize, joint, null);
+  }
   orientRiverDownstream(river, snapDistance);
   const confluence = connectTributary(river, snapDistance);
-  if (confluence) messages.push('affluent raccordé');
-  else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
+  if (confluence) {
+    messages.push('affluent raccordé');
+    softenPathAround(river, appState.cellSize, river.pts[river.pts.length - 1], null);
+  } else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
   autoWidth(river, confluence);
 }
 
-/** Raccorde les deux bouts d'une route ou d'un chemin à une route proche, sinon à un lieu proche. */
+/** Raccorde les deux bouts d'une route ou d'un chemin à une route proche, sinon à un lieu proche, sans cran. */
 function connectRoadEnds(road: MapPath, snapDistance: number) {
   for (const atEnd of [false, true]) {
     const point = atEnd ? road.pts[road.pts.length - 1] : road.pts[0],
@@ -318,6 +337,7 @@ function connectRoadEnds(road: MapPath, snapDistance: number) {
     if (!target) continue;
     if (atEnd) road.pts.push([round1(target.x), round1(target.y)]);
     else road.pts.unshift([round1(target.x), round1(target.y)]);
+    softenPathAround(road, appState.cellSize, [target.x, target.y], waterTestFor(road));
   }
 }
 
