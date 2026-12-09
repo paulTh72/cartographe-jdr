@@ -8,7 +8,7 @@ import { activeMapStyle } from '../core/render-style.js';
 import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
 import { drawMeasure } from '../drawing/measure.drawing.js';
 import { useStyle } from '../core/render-style.js';
-import { activePointers } from '../components/map-canvas/map-canvas.component.js';
+import { activePointers } from '../components/map-canvas/gestures/pointers.js';
 import { updateSelectionBar } from '../components/selection-bar/selection-bar.component.js';
 import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';

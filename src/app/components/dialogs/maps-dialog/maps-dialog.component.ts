@@ -12,6 +12,7 @@ import { genWorld } from '../../../services/generators/world-generator.service.j
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
+import { onMapListClick } from './map-list-actions.js';
 
 export function renderMapList() {
   if (!appState.currentMap) return;
@@ -82,6 +83,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
 #jsonOut{width:100%;height:180px;font:13px ui-monospace,monospace;background:#0a1719;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px}
 `,
   init(): void {
+    $('#mapList').addEventListener('click', onMapListClick);
     appState.newMapKind = segPick('#nKind');
     appState.newMapSize = segPick('#nSize');
     appState.newMapGenerate = segPick('#nGen');

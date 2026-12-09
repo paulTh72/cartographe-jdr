@@ -1,4 +1,5 @@
 import type { MapData, MapItem, MapPath } from '../models/map.model.js';
+import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
 
 /** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
@@ -45,10 +46,8 @@ interface AppState {
   activeTool: string;
   /** Élément sélectionné (lieu, tracé, texte…) ou null. */
   selectedItem: Selection | null;
-  /** Geste en cours avec la souris ou les doigts, ou null. Son champ `type` dit lequel :
-   *  'pan' (déplacer la vue), 'pinch' (zoomer à deux doigts), 'paint', 'erase', 'move' (déplacer un élément),
-   *  'gmove' (déplacer une sélection), 'box' / 'rbox' (cadre de sélection ou de région)… */
-  pointerGesture: any;
+  /** Geste en cours avec la souris ou les doigts, ou null. Son champ `type` dit lequel (voir PointerGesture). */
+  pointerGesture: PointerGesture | null;
   /** Position de la souris à l'écran (pour l'aperçu du pinceau), ou null. */
   hoverPoint: { x: number; y: number } | null;
   /** Mode présentation : la carte en plein écran, sans édition. */

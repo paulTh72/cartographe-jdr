@@ -1,0 +1,116 @@
+/**
+ * map-list-actions
+ * Boutons de chaque carte dans la liste « Mes cartes » : ouvrir, renommer, dupliquer, supprimer.
+ */
+import { appState } from '../../../core/state.js';
+import { $ } from '../../../core/utils/dom.util.js';
+import { newUniqueId } from '../../../core/utils/math.util.js';
+import { fromPlain, toPlain } from '../../../models/map.model.js';
+import type { MapData } from '../../../models/map.model.js';
+import { genWorld } from '../../../services/generators/world-generator.service.js';
+import { openMap } from '../../../services/maps.service.js';
+import { saveLocal, saveRemote } from '../../../services/storage.service.js';
+import { toast } from '../../../shared/toast.service.js';
+import { renderMapList } from './maps-dialog.component.js';
+
+/** Le bouton Supprimer demande confirmation pendant ce temps (ms), puis redevient normal. */
+const DELETE_CONFIRM_MS = 3500;
+
+/** Clic dans la liste des cartes : applique le bouton touché à la carte de sa ligne. */
+export function onMapListClick(e: MouseEvent) {
+  const target = e.target as HTMLElement,
+    button = target.closest<HTMLElement>('[data-act]'),
+    row = target.closest<HTMLElement>('.mi');
+  if (!button || !row) return;
+  const map = appState.savedMaps.find((x) => x.id === row.dataset.id);
+  if (!map) return;
+  switch (button.dataset.act) {
+    case 'open':
+      openMap(map);
+      $('#dMaps').hidden = true;
+      break;
+    case 'ren':
+      startRenaming(map, row);
+      break;
+    case 'dup':
+      duplicateMap(map);
+      break;
+    case 'del':
+      deleteMapAfterConfirm(map, button);
+      break;
+  }
+}
+
+/** Remplace le nom de la carte par un champ texte ; Entrée valide, Échap annule. */
+function startRenaming(map: MapData, row: HTMLElement) {
+  const nameElement = row.querySelector('.mo b');
+  const input = document.createElement('input');
+  input.className = 'txt';
+  input.value = map.name;
+  input.maxLength = 80;
+  nameElement.replaceWith(input);
+  input.focus();
+  input.select();
+  const finishRenaming = () => {
+    const name = input.value.trim();
+    if (name && name !== map.name) {
+      map.name = name;
+      map.updated = Date.now();
+      map.sample = false;
+      saveLocal();
+      saveRemote(map);
+      if (map === appState.currentMap) $('#mapName').textContent = name;
+    }
+    renderMapList();
+  };
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') input.blur();
+    if (ev.key === 'Escape') {
+      input.value = map.name;
+      input.blur();
+    }
+  });
+  input.addEventListener('blur', finishRenaming);
+  input.addEventListener('click', (ev) => ev.stopPropagation());
+}
+
+/** Ajoute une copie de la carte à la liste. */
+function duplicateMap(map: MapData) {
+  const copy = fromPlain({
+    ...toPlain(map),
+    id: 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 4),
+    name: map.name + ' (copie)',
+    created: Date.now(),
+    updated: Date.now(),
+    sample: false,
+  });
+  appState.savedMaps.push(copy);
+  saveLocal();
+  saveRemote(copy);
+  renderMapList();
+}
+
+/** Premier clic : le bouton demande « Supprimer ? ». Second clic : la carte est supprimée (partout). */
+function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
+  if (!button.classList.contains('warn')) {
+    button.classList.add('warn');
+    button.textContent = 'Supprimer ?';
+    setTimeout(() => {
+      if (button.isConnected) renderMapList();
+    }, DELETE_CONFIRM_MS);
+    return;
+  }
+  appState.savedMaps = appState.savedMaps.filter((x) => x !== map);
+  if (appState.remoteDb && appState.remoteUserId)
+    appState.remoteDb
+      .collection('data/users/' + appState.remoteUserId)
+      .doc(map.id)
+      .delete()
+      .catch(() => {});
+  // il reste toujours au moins une carte à afficher
+  if (!appState.savedMaps.length) appState.savedMaps.push(genWorld(192, 128, 8));
+  if (map === appState.currentMap) openMap(appState.savedMaps[0]);
+  saveLocal();
+  renderMapList();
+  toast('Carte supprimée');
+}
