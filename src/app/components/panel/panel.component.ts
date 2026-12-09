@@ -30,6 +30,7 @@ import { addRealm, realmBorders, realmNames, realmByColor, realmRename } from '.
 import { cityMapOf } from '../../services/region.service.js';
 import { autoRivers, clearAutoRivers } from '../../services/rivers.service.js';
 import { autoRoads } from '../../services/roads.service.js';
+import { autoSettlements, clearAutoSettlements } from '../../services/settlements.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { autoDepths } from '../../services/sea.service.js';
 import { markMapModified } from '../../services/storage.service.js';
@@ -463,6 +464,23 @@ export function renderOptionsPanel() {
             )) +
         (world
           ? blockHtml(
+              'Peupler la carte',
+              segmentedHtml(
+                'settledens',
+                [
+                  [1, 'Peu'],
+                  [2, 'Normal'],
+                  [3, 'Beaucoup'],
+                ],
+                toolOptions.settleDensity,
+              ) +
+                `<label class="chk"><input type="checkbox" data-act="settletowns" ${toolOptions.settleTowns ? 'checked' : ''}>Aussi des villes et des bourgs</label>` +
+                `<label class="chk"><input type="checkbox" data-act="settleroads" ${toolOptions.settleRoads ? 'checked' : ''}>Les relier par des routes</label>` +
+                `<div class="btns"><button class="btn pri" data-act="autosettle">Placer villages et villes</button><button class="btn" data-act="clearsettle">Effacer les lieux auto</button></div><p class="help" style="margin-top:8px">Sur votre carte telle qu'elle est : près des rivières, des côtes et des routes, jamais en mer ni en montagne. Vos lieux sont gardés. Relancer ne remplace que les lieux posés ici.</p>`,
+            )
+          : '') +
+        (world
+          ? blockHtml(
               'Routes automatiques',
               `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
             )
@@ -815,6 +833,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
         case 'o-reroll':
           editSel((o) => (o.v = Math.random()));
           return;
+        case 'settledens':
+          toolOptions.settleDensity = +v;
+          break;
+        case 'autosettle':
+          appState.selectedItem = null;
+          editMapWithUndo(autoSettlements, null);
+          break;
+        case 'clearsettle':
+          appState.selectedItem = null;
+          editMapWithUndo(clearAutoSettlements, 'Lieux automatiques effacés');
+          break;
         case 'autoroads':
           appState.selectedItem = null;
           editMapWithUndo(autoRoads, null);
@@ -1017,6 +1046,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           break;
         case 'landOnly':
           toolOptions.paintLandOnly = v;
+          break;
+        case 'settletowns':
+          toolOptions.settleTowns = !!v;
+          break;
+        case 'settleroads':
+          toolOptions.settleRoads = !!v;
           break;
         case 'label':
           toolOptions.placeName = v;
