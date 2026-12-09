@@ -103,13 +103,17 @@ function startMovingItem(item: MapItem, w: MapPoint) {
   appState.pointerGesture = { type: 'move', o: item, w0: w, x0: item.x, y0: item.y, pushed: false };
 }
 
-/** Outil Déplacer et modifier : cadre de région, collage, sélection multiple, déplacement d'icône ou de la vue. */
+/** Outil Déplacer et modifier : cadre (région, partie de tracé, sélection multiple), collage, déplacement. */
 function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent) {
   if (toolOptions.regionDrawMode) {
     appState.pointerGesture = { type: 'rbox', w0: w, w1: w };
     return;
   }
   if (toolOptions.pasteMode) return startPan(screen, w, { tap: true });
+  if (appState.selectedItem && appState.selectedItem.kind === 'path' && appState.selectedItem.portionMode) {
+    appState.pointerGesture = { type: 'portionbox', w0: w, w1: w };
+    return;
+  }
   if (toolOptions.multiSelect || e.shiftKey) {
     if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
       const item = itemAt(w);

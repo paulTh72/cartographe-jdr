@@ -6,6 +6,7 @@
 import { finishTrace } from '../../../services/junctions.service.js';
 import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
+import { selectPathPortion } from '../../panel/panel-actions/selection-actions.js';
 import { appState } from '../../../core/state.js';
 import type { PointerGesture } from '../../../models/pointer-gesture.model.js';
 import { distToSegment, newUniqueId } from '../../../core/utils/math.util.js';
@@ -49,6 +50,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   } else if (gesture.type === 'gmove' && gesture.pushed) markMapModified();
   else if (gesture.type === 'rbox') finishRegionBox(gesture, cancel);
   else if (gesture.type === 'box' && !cancel) finishSelectionBox(gesture);
+  else if (gesture.type === 'portionbox' && !cancel) finishPortionBox(gesture);
   else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
   else if (gesture.type === 'realm') keepUndoStepIfChanged(gesture.hit);
@@ -198,6 +200,29 @@ function finishSelectionBox(gesture: PointerGesture) {
     );
     appState.selectedItem = { kind: 'multi', items, rect: [x0, y0, x1, y1] };
   }
+  renderOptionsPanel();
+}
+
+/**
+ * Cadre tracé en mode « Une partie » : choisit la partie du tracé sélectionné que la sinuosité modifiera.
+ * Un simple toucher sélectionne le tracé touché, comme d'habitude.
+ */
+function finishPortionBox(gesture: PointerGesture) {
+  const width = Math.abs(gesture.w1.x - gesture.w0.x) * appState.viewport.s,
+    height = Math.abs(gesture.w1.y - gesture.w0.y) * appState.viewport.s;
+  if (width < TINY_BOX_PIXELS && height < TINY_BOX_PIXELS) {
+    const path = pathAt(gesture.w0);
+    appState.selectedItem = path ? { kind: 'path', path } : null;
+    renderOptionsPanel();
+    return;
+  }
+  const box = [
+    Math.min(gesture.w0.x, gesture.w1.x),
+    Math.min(gesture.w0.y, gesture.w1.y),
+    Math.max(gesture.w0.x, gesture.w1.x),
+    Math.max(gesture.w0.y, gesture.w1.y),
+  ];
+  if (!selectPathPortion(box)) toast('Le cadre doit entourer un bout du tracé sélectionné');
   renderOptionsPanel();
 }
 

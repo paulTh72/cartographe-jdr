@@ -141,6 +141,30 @@ export function applySinuosity(edit: SinuosityEdit, amount: number) {
 }
 
 /**
+ * Limite le réglage à la partie du tracé comprise dans le cadre [x0, y0, x1, y1] : du premier au dernier point
+ * du tracé qui y tombent. Renvoie false si le cadre ne contient pas au moins deux points du tracé.
+ */
+export function restrictSinuosityToBox(edit: SinuosityEdit, box: number[]): boolean {
+  const [x0, y0, x1, y1] = box,
+    insideIndices: number[] = [];
+  edit.evenPoints.forEach((point, index) => {
+    if (point[0] >= x0 && point[0] <= x1 && point[1] >= y0 && point[1] <= y1) insideIndices.push(index);
+  });
+  if (insideIndices.length < 2) return false;
+  edit.firstIndex = insideIndices[0];
+  edit.lastIndex = insideIndices[insideIndices.length - 1];
+  return true;
+}
+
+/** Points de la partie choisie, tels qu'ils sont dessinés, pour la montrer ; null si le réglage porte sur tout le tracé. */
+export function sinuosityPortionPoints(edit: SinuosityEdit): number[][] | null {
+  if (edit.firstIndex === 0 && edit.lastIndex === edit.evenPoints.length - 1) return null;
+  // à 0, le tracé a repris ses points d'origine : la partie se montre sur sa copie à pas réguliers, de même forme
+  const points = edit.amount === 0 ? edit.evenPoints : edit.path.pts;
+  return points.slice(edit.firstIndex, edit.lastIndex + 1);
+}
+
+/**
  * Points de la courbe telle que le tracé est dessiné (voir tracePolyline) : un arc de parabole autour de chaque
  * point intérieur, d'un milieu de segment au suivant. Les largeurs suivent.
  */

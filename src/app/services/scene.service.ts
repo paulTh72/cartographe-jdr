@@ -29,6 +29,10 @@ import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
+import { sinuosityPortionPoints } from './path-sinuosity.service.js';
+
+/** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
+const PATH_PORTION_COLOR = '#f0a020';
 
 /** Lieux qui arborent le fanion de leur royaume (styles qui le demandent). */
 const FLAG_T = new Set([...SETTLE, 'chateau', 'tour', 'poste']);
@@ -361,6 +365,13 @@ export function renderFrame() {
       appState.canvasCtx.lineWidth = 2.4 / appState.viewport.s;
       tracePolyline(appState.canvasCtx, appState.selectedItem.path.pts);
       appState.canvasCtx.stroke();
+      const portion = appState.selectedItem.sinuosity && sinuosityPortionPoints(appState.selectedItem.sinuosity);
+      if (portion) {
+        appState.canvasCtx.strokeStyle = PATH_PORTION_COLOR;
+        appState.canvasCtx.lineWidth = 4 / appState.viewport.s;
+        tracePolyline(appState.canvasCtx, portion);
+        appState.canvasCtx.stroke();
+      }
     } else if (appState.selectedItem.kind === 'multi') {
       for (const o of appState.selectedItem.items) {
         const d = assetDefinition(o.t),
@@ -375,7 +386,12 @@ export function renderFrame() {
     }
     appState.canvasCtx.setLineDash([]);
   }
-  if (appState.pointerGesture && (appState.pointerGesture.type === 'box' || appState.pointerGesture.type === 'rbox')) {
+  if (
+    appState.pointerGesture &&
+    (appState.pointerGesture.type === 'box' ||
+      appState.pointerGesture.type === 'rbox' ||
+      appState.pointerGesture.type === 'portionbox')
+  ) {
     appState.canvasCtx.setLineDash([6 / appState.viewport.s, 4 / appState.viewport.s]);
     appState.canvasCtx.strokeStyle = '#e0503c';
     appState.canvasCtx.lineWidth = 1.6 / appState.viewport.s;

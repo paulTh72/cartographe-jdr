@@ -46,6 +46,7 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
       return updatePan(gesture, screen, isMouse ? MOUSE_DRAG_PIXELS : FINGER_DRAG_PIXELS);
     case 'box':
     case 'rbox':
+    case 'portionbox':
       gesture.w1 = w;
       return requestMapRedraw();
     case 'gmove':

@@ -13,6 +13,7 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
+import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 
 /** Ce que la détection d'eau a trouvé autour d'une ville. */
 function portHelp(o, d) {
@@ -26,13 +27,21 @@ function portHelp(o, d) {
     : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
 }
 
+/** Ce que règle le curseur « Sinuosité » : tout le tracé, ou la partie choisie par un cadre. */
+const SINUOSITY_PARTS = [
+  ['0', 'Tout le tracé'],
+  ['1', 'Une partie'],
+];
+
 /** Réglages du tracé sélectionné : épaisseur, sinuosité, sens d'une rivière. */
 function pathSelectionOptionsHtml(world: boolean): string {
   const selection = appState.selectedItem,
     path = selection.path,
     pathTypes = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
     // le réglage repart de 0 quand on sélectionne à nouveau le tracé (ou après une annulation)
-    sinuosity = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity.amount : 0,
+    edit = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity : null,
+    sinuosity = edit ? edit.amount : 0,
+    portionChosen = !!(edit && sinuosityPortionPoints(edit)),
     riverButtons =
       path.t === 'riviere' && world
         ? `<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">${path.taper === false ? "Largeur qui s'évase" : 'Largeur constante'}</button>`
@@ -40,6 +49,10 @@ function pathSelectionOptionsHtml(world: boolean): string {
   return (
     `<p class="help"><b>${escapeHtml(pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé')}</b> sélectionné.</p>` +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
+    blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
+    (selection.portionMode
+      ? `<p class="help">${portionChosen ? 'Partie choisie, en orange. Glissez à nouveau pour en choisir une autre.' : '<b>Tracez un cadre</b> du doigt autour de la partie du tracé à modifier.'}</p>`
+      : '') +
     rangeHtml('p-sin', 'Sinuosité', -100, 100, 5, sinuosity, '') +
     `<p class="help">À gauche, le tracé se redresse ; à droite, il serpente davantage. Ses deux bouts ne bougent pas.</p>` +
     `<div class="btns">${riverButtons}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`

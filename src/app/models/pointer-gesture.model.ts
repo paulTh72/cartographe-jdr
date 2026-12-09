@@ -16,7 +16,7 @@ export interface MapPoint {
  * Les types de geste :
  * 'pan' déplacer la vue (ou simple toucher), 'pinch' zoomer à deux doigts,
  * 'move' déplacer une icône, 'gmove' déplacer une sélection multiple,
- * 'box' cadre de sélection, 'rbox' cadre d'une carte de région,
+ * 'box' cadre de sélection, 'rbox' cadre d'une carte de région, 'portionbox' cadre d'une partie du tracé sélectionné,
  * 'paint' pinceau de terrain, 'shapebrush' pinceau de forme, 'erase' gomme, 'deco' pinceau de décor, 'realm' pinceau de royaume,
  * 'trace' tracé, 'lasso' lasso de forme, 'flasso' lasso de remplissage d'un plan de ville,
  * 'annot' annotation à main levée, 'acirc' annotation en cercle.
@@ -28,6 +28,7 @@ export type PointerGestureType =
   | 'gmove'
   | 'box'
   | 'rbox'
+  | 'portionbox'
   | 'paint'
   | 'shapebrush'
   | 'erase'
@@ -62,7 +63,7 @@ export interface PointerGesture {
   d?: number;
   mx?: number;
   my?: number;
-  /** move, gmove, box, rbox : point de départ ; box, rbox : coin opposé. */
+  /** move, gmove, box, rbox, portionbox : point de départ ; box, rbox, portionbox : coin opposé. */
   w0?: MapPoint;
   w1?: MapPoint;
   /** move : l'icône déplacée et sa position de départ. */
