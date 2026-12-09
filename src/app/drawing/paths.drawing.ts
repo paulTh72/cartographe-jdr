@@ -3,7 +3,8 @@
  * Dessin des tracés (rivières évasées, routes…).
  */
 import { RS, pathTone, worldCol } from '../core/render-style.js';
-import { TW } from '../models/terrain.model.js';
+import { TW, isW } from '../models/terrain.model.js';
+import { st } from '../core/state.js';
 
 export function trace(c, p) {
   c.beginPath();
@@ -71,18 +72,70 @@ export function taperRiver(c, p, w, pass?: number) {
   // longueur restante jusqu'au bout, pour un estuaire de taille fixe
   const rem = new Float32Array(n);
   for (let i = n - 2; i >= 0; i--) rem[i] = rem[i + 1] + Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]);
+  const baseW = (i: number) => {
+    const t = i / (n - 1);
+    if (!wd) return (0.8 + t * 1.9) * w;
+    const u = t * (wd.length - 1),
+      k = Math.min(wd.length - 2, Math.floor(u));
+    return wd[k] + (wd[k + 1] - wd[k]) * (u - k);
+  };
+  // embouchure en mer : premier point du tracé qui tombe dans l'eau (là où passe le trait de côte)
+  const mouth = p.into && p.into !== 'l' ? coastIndex(s) : -1;
+  if (mouth > 0) {
+    // l'estuaire s'ouvre en entonnoir jusqu'à la côte, puis l'eau douce s'efface dans la mer
+    const coastRem = rem[mouth],
+      estL = Math.max(1, Math.min((rem[0] - coastRem) * 0.4, 34)),
+      flare = (i: number) => {
+        const e = Math.max(0, 1 - (rem[i] - coastRem) / estL); // 0 en amont → 1 à la côte (et au-delà)
+        return baseW(i) * (1 + e * e * 2.2) + (rem[i] < coastRem ? (coastRem - rem[i]) * 0.9 : 0);
+      };
+    // le lit, d'un seul tenant jusqu'à la côte
+    for (let i = 1; i <= mouth; i++) {
+      const lw = flare(i);
+      c.strokeStyle = pathTone(col);
+      c.lineWidth = outline ? lw + 1.4 : lw;
+      if (outline && rem[i] - coastRem < estL * 0.5) continue; // pas de berge encrée à l'embouchure
+      c.beginPath();
+      c.moveTo(s[i - 1][0], s[i - 1][1]);
+      c.lineTo(s[i][0], s[i][1]);
+      c.stroke();
+    }
+    if (outline) return;
+    // au-delà de la côte : un éventail plein, en dégradé de transparence, qui couvre le trait de côte
+    const left: number[][] = [],
+      right: number[][] = [];
+    for (let i = Math.max(0, mouth - 1); i < n; i++) {
+      const a = s[Math.max(0, i - 1)],
+        b = s[Math.min(n - 1, i + 1)],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        nx = -(b[1] - a[1]) / L,
+        ny = (b[0] - a[0]) / L,
+        h = flare(i) / 2;
+      left.push([s[i][0] + nx * h, s[i][1] + ny * h]);
+      right.push([s[i][0] - nx * h, s[i][1] - ny * h]);
+    }
+    const A = s[mouth],
+      B = s[n - 1],
+      g = c.createLinearGradient(A[0], A[1], B[0], B[1]),
+      rgb = hexRGB(pathTone(col)).join(',');
+    g.addColorStop(0, `rgba(${rgb},1)`);
+    g.addColorStop(0.3, `rgba(${rgb},.75)`);
+    g.addColorStop(0.65, `rgba(${rgb},.3)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g;
+    c.beginPath();
+    left.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+    for (let k = right.length - 1; k >= 0; k--) c.lineTo(right[k][0], right[k][1]);
+    c.closePath();
+    c.fill();
+    return;
+  }
   const estL = Math.max(1, Math.min(rem[0] * 0.3, 30));
   for (let i = 1; i < n; i++) {
-    const t = i / (n - 1);
-    let lw;
-    if (wd) {
-      const u = t * (wd.length - 1),
-        k = Math.min(wd.length - 2, Math.floor(u));
-      lw = wd[k] + (wd[k + 1] - wd[k]) * (u - k);
-    } else lw = (0.8 + t * 1.9) * w;
+    let lw = baseW(i);
     let cc = col;
-    if (sea) {
-      // estuaire : les derniers pas s'évasent et prennent la couleur de l'eau où la rivière se jette
+    if (sea && p.into === 'l') {
+      // embouchure dans un lac : les derniers pas s'évasent et prennent la couleur de l'eau où la rivière se jette
       const e = Math.max(0, 1 - rem[i] / estL);
       lw *= 1 + e * e * 1.6;
       if (e > 0) cc = mix(col, sea, e);
@@ -95,6 +148,31 @@ export function taperRiver(c, p, w, pass?: number) {
     c.lineTo(s[i][0], s[i][1]);
     c.stroke();
   }
+}
+
+/** Indice du premier point du tracé (depuis la source) qui tombe en mer : le passage de la côte. */
+function coastIndex(s: number[][]): number {
+  const M = st.M,
+    CS = st.CS;
+  if (!M || !M.cells || !CS) return -1;
+  const wet = (x: number, y: number) => {
+    const cx = Math.floor(x / CS),
+      cy = Math.floor(y / CS);
+    if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return true;
+    const ch = M.cells[cy * M.w + cx];
+    return ch !== 'l' && isW(ch);
+  };
+  // premier point en mer depuis la source (un marais posé après coup peut recouvrir le bout du tracé)
+  const e = s[s.length - 1];
+  if (!wet(e[0], e[1])) return -1;
+  for (let i = 1; i < s.length; i++)
+    if (wet(s[i][0], s[i][1])) {
+      // la suite du tracé doit être surtout en mer, sinon il n'y a plus de côte ici (marais, terre ajoutée)
+      let k = 0;
+      for (let j = i; j < s.length; j++) if (wet(s[j][0], s[j][1])) k++;
+      return k >= (s.length - i) * 0.5 ? i : -1;
+    }
+  return -1;
 }
 
 /** Échantillonne un tracé lissé tous les `step` unités : [x, y, angle]. */

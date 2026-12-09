@@ -33,6 +33,13 @@ export const TCOST = {
   w: 3.2,
 };
 
+/**
+ * Coût d'une case d'eau pour le tracé automatique : assez fort pour qu'une route
+ * fasse le tour d'une baie ou d'un lac par la terre plutôt que de la traverser
+ * (et d'y poser un pont). Elle ne traverse que si aucun détour raisonnable n'existe.
+ */
+const WATER_STEP = 400;
+
 export function astar(a, b, mask) {
   const W = st.M.w,
     H = st.M.h,
@@ -89,7 +96,11 @@ export function astar(a, b, mask) {
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
       if (closed[j]) continue;
-      const ng = g[i] + (TCOST[C[j]] || 1.5) * (mask[j] ? 0.5 : 1) * (dx && dy ? 1.414 : 1);
+      // l'eau ne profite pas de la remise des routes déjà tracées ; un pas en diagonale
+      // entre deux cases d'eau coupe la côte : il compte comme une traversée
+      const wet = isW(C[j]) || (dx && dy && isW(C[y * W + nx]) && isW(C[ny * W + x]));
+      const ng =
+        g[i] + (wet ? WATER_STEP : (TCOST[C[j]] || 1.5) * (mask[j] ? 0.5 : 1)) * (dx && dy ? 1.414 : 1);
       if (ng < g[j]) {
         g[j] = ng;
         from[j] = i;
@@ -101,6 +112,25 @@ export function astar(a, b, mask) {
   const out = [];
   for (let i = b; i !== -1; i = from[i]) out.push(i);
   return out.reverse();
+}
+
+/**
+ * Le segment p→q passe-t-il sur l'eau alors que les cases du tracé entre run[i] et run[k]
+ * sont toutes à terre ? (sinon la traversée est voulue et le pont légitime)
+ */
+function cutsWater(p, q, run, i, k) {
+  const W = st.M.w,
+    H = st.M.h,
+    C = st.M.cells,
+    CS = st.CS;
+  for (let m = i; m <= k; m++) if (isW(C[run[m]])) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (CS / 4)));
+  for (let s = 1; s < n; s++) {
+    const x = Math.floor((p[0] + ((q[0] - p[0]) * s) / n) / CS),
+      y = Math.floor((p[1] + ((q[1] - p[1]) * s) / n) / CS);
+    if (x >= 0 && y >= 0 && x < W && y < H && isW(C[y * W + x])) return true;
+  }
+  return false;
 }
 
 export function autoRoads(quiet) {
@@ -235,7 +265,18 @@ export function autoRoads(quiet) {
     for (const run of runs) {
       if (run.length < 2) continue;
       const pts = [run[0] === path[0] ? [a.x, a.y] : snap(cpt(run[0]))];
-      for (let k = step; k < run.length - step / 2; k += step) pts.push(cpt(run[k]));
+      // un point toutes les `step` cases, mais plus serré là où la corde couperait l'eau
+      // (une route qui longe une côte découpée ne doit pas traverser les anses)
+      for (let li = 0; ; ) {
+        let k = Math.min(li + step, run.length - 1);
+        if (k >= run.length - 1 - step / 2) {
+          k = run.length - 1;
+          while (k > li + 1 && cutsWater(cpt(run[li]), cpt(run[k]), run, li, k)) k--;
+          if (k === run.length - 1) break;
+        } else while (k > li + 1 && cutsWater(cpt(run[li]), cpt(run[k]), run, li, k)) k--;
+        pts.push(cpt(run[k]));
+        li = k;
+      }
       const last = run[run.length - 1];
       pts.push(last === path[path.length - 1] ? [b.x, b.y] : snap(cpt(last)));
       st.M.paths.push({ id: uid(), t, pts, w: t === 'route' ? 1.1 : 1, auto: true });
