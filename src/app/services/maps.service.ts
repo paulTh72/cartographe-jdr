@@ -23,6 +23,8 @@ export function openMap(m) {
   hideFiche();
   $('#backBtn').hidden = !(m.parent && appState.savedMaps.some((x) => x.id === m.parent));
   appState.selectedItem = null;
+  // le cadre « carte de région » se trace sur la carte du monde où on l'a demandé, pas sur la carte qu'on ouvre
+  toolOptions.regionDrawMode = false;
   [appState.undoStack, appState.redoStack] = undoHistoryByMap[m.id] || [[], []];
   updateUndoButtons();
   setupTerrainCanvas();
