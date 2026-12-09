@@ -31,7 +31,7 @@ const RESAMPLE_STEP_IN_CELLS = 0.5;
 const POINTS_PER_CURVE_ARC = 8;
 /** Portée du lissage de « Adoucir » à 100, en cases : un cran ou un angle plus court que ça disparaît. */
 const MAX_SOFTENING_IN_CELLS = 2.5;
-/** Longueur, en cases, adoucie au bout d'un tracé qu'on vient de raccorder à un autre. */
+/** Longueur, en cases, adoucie de chaque côté d'un raccord entre deux tracés. */
 const JOIN_SOFTENING_LENGTH_IN_CELLS = 6;
 /** Pour redresser, la ligne moyenne lisse les détours plus courts que la longueur du tracé divisée par ce nombre. */
 const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
@@ -156,22 +156,37 @@ export function applySoftness(edit: SinuosityEdit, softness: number) {
 }
 
 /**
- * Adoucit le bout d'un tracé qu'on vient de raccorder à un autre tracé ou à un lieu (`atEnd` : sa fin, sinon
- * son début) : le cran laissé par le raccord devient un virage doux. Le bout lui-même ne bouge pas.
+ * Adoucit le tracé autour d'un point de raccord (un bout raccordé, ou la jonction de deux tracés mis bout à bout) :
+ * le cran laissé par le raccord devient un virage doux. Les bouts du tracé ne bougent pas.
  */
-export function softenJoinedEnd(
+export function softenPathAround(
   path: MapPath,
   cellSize: number,
-  atEnd: boolean,
+  joint: number[],
   isWaterAt: ((x: number, y: number) => boolean) | null,
 ) {
   const edit = startSinuosityEdit(path, cellSize, [], isWaterAt),
     lastIndex = edit.evenPoints.length - 1,
-    softenedPoints = Math.round(JOIN_SOFTENING_LENGTH_IN_CELLS / RESAMPLE_STEP_IN_CELLS);
+    reach = Math.round(JOIN_SOFTENING_LENGTH_IN_CELLS / RESAMPLE_STEP_IN_CELLS),
+    jointIndex = nearestPointIndex(edit.evenPoints, joint);
   if (lastIndex < 2) return;
-  if (atEnd) edit.firstIndex = Math.max(0, lastIndex - softenedPoints);
-  else edit.lastIndex = Math.min(lastIndex, softenedPoints);
+  edit.firstIndex = Math.max(0, jointIndex - reach);
+  edit.lastIndex = Math.min(lastIndex, jointIndex + reach);
   applySoftness(edit, 100);
+}
+
+/** Indice du point de la liste le plus proche de `target`. */
+function nearestPointIndex(points: number[][], target: number[]): number {
+  let nearestIndex = 0;
+  points.forEach((point, index) => {
+    const nearest = points[nearestIndex];
+    if (
+      Math.hypot(point[0] - target[0], point[1] - target[1]) <
+      Math.hypot(nearest[0] - target[0], nearest[1] - target[1])
+    )
+      nearestIndex = index;
+  });
+  return nearestIndex;
 }
 
 /** Donne au tracé la forme des deux réglages (sinuosité et douceur) ; tous deux à 0, il redevient intact. */

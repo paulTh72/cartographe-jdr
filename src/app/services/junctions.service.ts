@@ -17,7 +17,7 @@ import { WATER_PATHS } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { createRiverBridge } from './bridge-fitting.service.js';
-import { softenJoinedEnd } from './path-sinuosity.service.js';
+import { softenPathAround } from './path-sinuosity.service.js';
 import { waterTestFor } from './path-water.service.js';
 
 const ROADS = ['route', 'chemin'];
@@ -31,6 +31,8 @@ const WATER_SEARCH_FACTOR = 2.5;
  * s'ouvre dans la mer, comme pour les rivières générées.
  */
 const MOUTH_REACH_CELLS = 1.5;
+/** Une rivière tracée prolonge une autre si elle part de sa fin : marge en plus de l'embouchure, en distances de raccord. */
+const CONTINUATION_EXTRA_REACH_FACTOR = 1;
 /** Pas de la marche du bout de la rivière dans l'eau, en cases. */
 const MOUTH_STEP_CELLS = 0.25;
 /** Rayon de raccord d'une route à un lieu, en distances de raccord : un peu plus large qu'à une route. */
@@ -64,7 +66,8 @@ const snapD = () => Math.max(10, 16 / appState.viewport.s);
  */
 function junctionCut(pts, types, self, D) {
   const at = [0];
-  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  for (let i = 1; i < pts.length; i++)
+    at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = at[at.length - 1],
     tail = Math.max(3 * D, 0.3 * L);
   let best = null;
@@ -141,7 +144,10 @@ function bridges(p) {
   if (!types || appState.currentMap.kind !== 'world') return 0;
   let n = 0;
   for (const X of crossingsOf(p, types)) {
-    if (appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
+    if (
+      appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)
+    )
+      continue;
     appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.roadAng));
     n++;
   }
@@ -296,15 +302,75 @@ function connectRiverMouth(river: MapPath, snapDistance: number): boolean {
   return true;
 }
 
-/** Rivière tracée : dans le bon sens, puis jetée dans une autre rivière (sans cran), sinon dans la mer ou un lac. */
+/**
+ * Rivière tracée dans le prolongement d'une autre (commencée ou finie à l'un de ses bouts) : les deux n'en font
+ * plus qu'une, la nouvelle, pour que la largeur et la courbe suivent sans marche à la jonction.
+ * Renvoie le point de jonction, ou null.
+ */
+function mergeRiverContinuation(river: MapPath, snapDistance: number): number[] | null {
+  for (const other of appState.currentMap.paths) {
+    if (other === river || other.t !== 'riviere' || other.pts.length < 2) continue;
+    const joined = joinEndToEnd(other.pts, river.pts, snapDistance);
+    if (!joined) continue;
+    river.pts = joined.points;
+    appState.currentMap.paths = appState.currentMap.paths.filter((path) => path !== other);
+    return joined.joint;
+  }
+  return null;
+}
+
+/**
+ * Met `added` dans le prolongement de `existing` si l'un de ses bouts touche la fin ou le début de `existing`.
+ * `existing` est coupé là où on le reprend : une embouchure qu'il avait poussée dans l'eau disparaît.
+ */
+function joinEndToEnd(existing: number[][], added: number[][], snapDistance: number) {
+  const reversedAdded = added.slice().reverse();
+  for (const existingInOrder of [existing, existing.slice().reverse()]) {
+    for (const addedInOrder of [added, reversedAdded]) {
+      const cut = indexNearEnd(existingInOrder, addedInOrder[0], snapDistance);
+      if (cut < 0) continue;
+      const points = [...existingInOrder.slice(0, cut + 1), ...addedInOrder.slice(1)];
+      // garde le sens de la rivière existante quand on l'a prise à rebours
+      return { points: existingInOrder === existing ? points : points.reverse(), joint: existingInOrder[cut] };
+    }
+  }
+  return null;
+}
+
+/**
+ * Indice du point de `points`, parmi ceux de sa fin, le plus proche de `target` s'il en est à moins d'une distance
+ * de raccord ; -1 sinon. La fin compte l'embouchure qu'une rivière a pu pousser jusque dans l'eau.
+ */
+function indexNearEnd(points: number[][], target: number[], snapDistance: number): number {
+  const reach =
+    (WATER_SEARCH_FACTOR + CONTINUATION_EXTRA_REACH_FACTOR) * snapDistance + MOUTH_REACH_CELLS * appState.cellSize;
+  let bestIndex = -1,
+    bestDistance = snapDistance,
+    fromEnd = 0;
+  for (let i = points.length - 1; i >= 0 && fromEnd <= reach; i--) {
+    const distance = Math.hypot(points[i][0] - target[0], points[i][1] - target[1]);
+    if (distance <= bestDistance) {
+      bestDistance = distance;
+      bestIndex = i;
+    }
+    if (i > 0) fromEnd += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return bestIndex;
+}
+
+/** Rivière tracée : soudée à celle qu'elle prolonge, dans le bon sens, puis jetée dans une autre rivière ou la mer. */
 function finishRiverTrace(river: MapPath, snapDistance: number, messages: string[]) {
+  const joint = mergeRiverContinuation(river, snapDistance);
+  if (joint) {
+    messages.push('rivière prolongée');
+    softenPathAround(river, appState.cellSize, joint, null);
+  }
   orientRiverDownstream(river, snapDistance);
   const confluence = connectTributary(river, snapDistance);
   if (confluence) {
     messages.push('affluent raccordé');
-    softenJoinedEnd(river, appState.cellSize, true, null);
-  }
-  else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
+    softenPathAround(river, appState.cellSize, river.pts[river.pts.length - 1], null);
+  } else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
   autoWidth(river, confluence);
 }
 
@@ -323,7 +389,7 @@ function connectRoadEnds(road: MapPath, snapDistance: number) {
     if (!target) continue;
     if (atEnd) road.pts.push([round1(target.x), round1(target.y)]);
     else road.pts.unshift([round1(target.x), round1(target.y)]);
-    softenJoinedEnd(road, appState.cellSize, atEnd, waterTestFor(road));
+    softenPathAround(road, appState.cellSize, [target.x, target.y], waterTestFor(road));
   }
 }
 
