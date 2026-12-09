@@ -3,13 +3,14 @@
  * Catégories d’éléments et rangs des lieux habités.
  */
 import { SHOP_KEYS } from '../drawing/shop-assets.js';
+import { SHIP_KEYS } from '../drawing/ship-assets.js';
 
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
   ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
   ['Relief remarquable', ['pic', 'massif', 'volcan']],
-  ['Mer et littoral', ['port', 'phare', 'navire', 'bouee', 'ilot', 'arche']],
+  ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'ilot', 'arche']],
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
   ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],

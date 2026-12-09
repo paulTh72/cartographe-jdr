@@ -7,6 +7,7 @@ import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
+import { SHIP_ASSETS } from './ship-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
 import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
@@ -615,39 +616,7 @@ export const WORLD_ASSETS = {
       fillShapeInMapStyle(c, rectPath(c, -4.2, -7.4, 8.4, 1.2), '#4a3a30', false);
     },
   },
-  navire: {
-    n: 'Navire',
-    r: 13,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 9, 16, 4);
-      fillShapeInMapStyle(c, polyPath(c, [-13, 4, 13, 4, 9, 9.5, -9, 9.5]), '#8a5d3b');
-      wline(c, '#5b4128', 0.5, 0.7, [[-12, 6, 12, 6]]);
-      wline(c, '#4a3a30', 1, 1, [
-        [0, 4, 0, -14],
-        [-6, 4, -6, -6],
-      ]);
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(0.8, -13);
-          c.quadraticCurveTo(10, -5, 0.8, 2);
-          c.closePath();
-        },
-        '#f1e6cf',
-      );
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(-5.4, -5.5);
-          c.quadraticCurveTo(1, -1, -5.4, 2.5);
-          c.closePath();
-        },
-        '#f1e6cf',
-      );
-      fillShapeInMapStyle(c, polyPath(c, [0, -14, 5, -13, 0, -12]), W_RED, false);
-    },
-  },
+  ...SHIP_ASSETS,
   rose: {
     n: 'Rose des vents',
     r: 40,

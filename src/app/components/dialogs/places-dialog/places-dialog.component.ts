@@ -9,6 +9,7 @@ import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
+import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES, KEYCITY, SETTLE } from '../../../models/asset.model.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { openMap } from '../../../services/maps.service.js';
@@ -43,7 +44,7 @@ function renderPlaces() {
         (o) =>
           ks.includes(o.t) &&
           o.t !== 'rose' &&
-          (world ? o.label || o.note || o.t !== 'navire' : o.label || o.note || KEYCITY.includes(o.t)) &&
+          (world ? o.label || o.note || !SHIP_KEYS.includes(o.t) : o.label || o.note || KEYCITY.includes(o.t)) &&
           ok(o),
       )
       .sort(
