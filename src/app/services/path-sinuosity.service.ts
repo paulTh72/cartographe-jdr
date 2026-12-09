@@ -1,0 +1,270 @@
+/**
+ * path-sinuosity.service
+ * Rend un tracé (route, rivière, frontière…) plus droit ou plus sinueux, en entier ou sur une partie.
+ *
+ * Étapes :
+ * 1. le tracé est repris à pas réguliers, pour que l'effet soit le même partout (resampleEvenly) ;
+ * 2. on en tire deux lignes moyennes (smoothCenterLine) : une très lissée, qui ne garde que le chemin général,
+ *    et une peu lissée, qui garde les grands détours ;
+ * 3. plus droit : l'écart du tracé à la ligne très lissée est réduit ;
+ *    plus sinueux : l'écart à la ligne peu lissée est agrandi, pour accentuer les petits virages sans jeter
+ *    les grands détours à la mer ;
+ * 4. pour « plus sinueux », des méandres s'ajoutent, pour qu'un trait tout droit puisse onduler aussi ;
+ * 5. sur une partie seulement, l'effet s'estompe aux deux bouts de la partie pour que le tracé reste continu.
+ *
+ * Le réglage part toujours du tracé tel qu'il était au début : revenir à 0 le rend intact.
+ * Les deux bouts du tracé ne bougent jamais, ni ses points d'attache (affluent, route qui s'y raccorde, pont…),
+ * pour que le reste de la carte reste raccordé.
+ */
+import type { MapPath } from '../models/map.model.js';
+import { randomAt, round1 } from '../core/utils/math.util.js';
+
+/** Écart entre deux points du tracé repris, en cases. Plus petit, les méandres sont plus doux mais le tracé plus lourd. */
+const RESAMPLE_STEP_IN_CELLS = 0.5;
+/** Pour redresser, la ligne moyenne lisse les détours plus courts que la longueur du tracé divisée par ce nombre. */
+const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
+/** Lissage minimal de la ligne qui sert à redresser, en cases, pour qu'un petit tracé ait aussi des détours à redresser. */
+const MIN_STRAIGHT_LINE_SMOOTHING_IN_CELLS = 3;
+/** Lissage de la ligne qui sert à faire serpenter, en cases : seuls les virages plus courts sont accentués. */
+const WINDING_LINE_SMOOTHING_IN_CELLS = 2;
+/** Limite le calcul de la ligne moyenne sur les très longs tracés. */
+const MAX_SMOOTHING_PASSES = 800;
+/** À +100, les détours existants sont agrandis de ce facteur en plus (×2,5). Au-delà, le tracé se recoupe souvent. */
+const MAX_DETOUR_GAIN = 1.5;
+/** Écart des méandres ajoutés de part et d'autre de la ligne moyenne à +100, en cases. */
+const MEANDER_AMPLITUDE_IN_CELLS = 1.4;
+/** Longueur d'une ondulation complète des méandres ajoutés, en cases. */
+const MEANDER_WAVELENGTH_IN_CELLS = 10;
+/** Un tracé court ondule quand même : au moins ce nombre d'ondulations sur sa longueur. */
+const MIN_MEANDERS_PER_PATH = 2;
+/** Un point d'attache à moins de cette distance du tracé, en cases, le tient en place. */
+const ANCHOR_DISTANCE_IN_CELLS = 1;
+/** Longueur, en cases, sur laquelle le tracé se libère autour d'un point d'attache. */
+const ANCHOR_FADE_IN_CELLS = 3;
+/** Part d'une seconde vague plus courte dans les méandres : plus grande, ils paraissent moins réguliers. */
+const SECOND_WAVE_SHARE = 0.25;
+/** Longueur de la seconde vague, par rapport à la première (pas une fraction simple, pour ne pas se répéter). */
+const SECOND_WAVE_LENGTH_RATIO = 0.37;
+/** Longueur, en cases, sur laquelle l'effet s'estompe au bord d'une partie modifiée. */
+const PORTION_FADE_IN_CELLS = 4;
+
+/** Un réglage de sinuosité en cours sur un tracé, gardé tant que le tracé reste sélectionné. */
+export interface SinuosityEdit {
+  /** Le tracé modifié. */
+  path: MapPath;
+  /** Points et largeurs du tracé au début du réglage, pour le rendre intact à 0. */
+  originalPoints: number[][];
+  originalWidths: number[] | null;
+  /** Le même tracé repris à pas réguliers, et ses largeurs reprises au même pas. */
+  evenPoints: number[][];
+  evenWidths: number[] | null;
+  /** Lignes moyennes du tracé repris (même nombre de points) : très lissée pour redresser, peu lissée pour serpenter. */
+  straightLine: number[][];
+  windingLine: number[][];
+  /** Écart entre deux points repris, en unités de dessin. */
+  step: number;
+  /** Longueur d'une ondulation des méandres ajoutés, en unités de dessin. */
+  meanderWavelength: number;
+  /** Indices des points repris qui ne bougent pas : là où s'attachent un affluent, une route, un pont… */
+  anchorIndices: number[];
+  /** Taille d'une case, en unités de dessin. */
+  cellSize: number;
+  /** Réglage actuel, de -100 (droit) à 100 (très sinueux). */
+  amount: number;
+  /** Partie modifiée : indices du premier et du dernier point repris (tout le tracé par défaut). */
+  firstIndex: number;
+  lastIndex: number;
+}
+
+/**
+ * Prépare le réglage de sinuosité d'un tracé, à partir de sa forme actuelle.
+ * `anchors` : points de la carte qui doivent rester sur le tracé (bouts des tracés qui s'y raccordent, ponts…).
+ */
+export function startSinuosityEdit(path: MapPath, cellSize: number, anchors: number[][]): SinuosityEdit {
+  const step = RESAMPLE_STEP_IN_CELLS * cellSize,
+    originalWidths = Array.isArray(path.wd) && path.wd.length === path.pts.length ? path.wd.slice() : null,
+    even = resampleEvenly(path.pts, originalWidths, step),
+    length = pathLength(path.pts),
+    straightSmoothing = Math.max(
+      MIN_STRAIGHT_LINE_SMOOTHING_IN_CELLS * cellSize,
+      length / STRAIGHT_LINE_LENGTH_DIVISOR,
+    );
+  return {
+    path,
+    originalPoints: path.pts.map((point) => point.slice()),
+    originalWidths,
+    evenPoints: even.points,
+    evenWidths: even.widths,
+    straightLine: smoothCenterLine(even.points, straightSmoothing / step),
+    windingLine: smoothCenterLine(even.points, (WINDING_LINE_SMOOTHING_IN_CELLS * cellSize) / step),
+    step,
+    meanderWavelength: Math.min(MEANDER_WAVELENGTH_IN_CELLS * cellSize, length / MIN_MEANDERS_PER_PATH),
+    anchorIndices: findAnchorIndices(even.points, anchors, ANCHOR_DISTANCE_IN_CELLS * cellSize),
+    cellSize,
+    amount: 0,
+    firstIndex: 0,
+    lastIndex: even.points.length - 1,
+  };
+}
+
+/** Donne au tracé la sinuosité voulue, de -100 (droit) à 100 (très sinueux), 0 le laissant tel qu'au début. */
+export function applySinuosity(edit: SinuosityEdit, amount: number) {
+  edit.amount = amount;
+  const path = edit.path;
+  if (amount === 0 || edit.evenPoints.length < 2) {
+    path.pts = edit.originalPoints.map((point) => point.slice());
+    if (edit.originalWidths) path.wd = edit.originalWidths.slice();
+    return;
+  }
+  const strength = amount / 100,
+    detourFactor = strength < 0 ? 1 + strength : 1 + strength * MAX_DETOUR_GAIN,
+    // un tracé court a des méandres plus serrés, donc moins larges, pour garder leur allure
+    meanderScale = edit.meanderWavelength / (MEANDER_WAVELENGTH_IN_CELLS * edit.cellSize),
+    meanderAmplitude = Math.max(0, strength) * MEANDER_AMPLITUDE_IN_CELLS * edit.cellSize * meanderScale,
+    seed = seedOfPath(path.id),
+    centerLine = strength < 0 ? edit.straightLine : edit.windingLine;
+  path.pts = edit.evenPoints.map((point, index) => {
+    const weight = portionWeight(edit, index) * anchorWeight(edit, index);
+    if (weight === 0) return point.slice();
+    const center = centerLine[index],
+      normal = normalAt(centerLine, index),
+      meander = meanderAmplitude * meanderWave(edit, index, seed) * endFade(edit, index),
+      x = center[0] + (point[0] - center[0]) * detourFactor + normal[0] * meander,
+      y = center[1] + (point[1] - center[1]) * detourFactor + normal[1] * meander;
+    return [round1(point[0] + (x - point[0]) * weight), round1(point[1] + (y - point[1]) * weight)];
+  });
+  if (edit.evenWidths) path.wd = edit.evenWidths.slice();
+}
+
+/** Reprend le tracé avec des points espacés de `step`, en gardant ses deux bouts ; les largeurs suivent. */
+function resampleEvenly(points: number[][], widths: number[] | null, step: number) {
+  const evenPoints = [points[0].slice()],
+    evenWidths = widths ? [widths[0]] : null;
+  let carried = 0;
+  for (let i = 1; i < points.length; i++) {
+    const start = points[i - 1],
+      end = points[i],
+      segment = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    let along = step - carried;
+    for (; along < segment; along += step) {
+      const t = along / segment;
+      evenPoints.push([start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t]);
+      if (evenWidths) evenWidths.push(widths[i - 1] + (widths[i] - widths[i - 1]) * t);
+    }
+    carried = segment - (along - step);
+  }
+  evenPoints.push(points[points.length - 1].slice());
+  if (evenWidths) evenWidths.push(widths[widths.length - 1]);
+  return { points: evenPoints, widths: evenWidths };
+}
+
+/**
+ * Ligne moyenne : le tracé lissé de nombreuses fois par la moyenne de chaque point avec ses voisins,
+ * bouts fixes. `smoothingInPoints` est la portée du lissage, en nombre de points.
+ */
+function smoothCenterLine(points: number[][], smoothingInPoints: number): number[][] {
+  // chaque passe (¼, ½, ¼) étale comme une cloche de variance ½ : il en faut 2 × portée² pour cette portée
+  const passes = Math.min(MAX_SMOOTHING_PASSES, Math.round(2 * smoothingInPoints * smoothingInPoints));
+  let line = points.map((point) => point.slice());
+  for (let pass = 0; pass < passes; pass++) {
+    const next = line.map((point) => point.slice());
+    for (let i = 1; i < line.length - 1; i++) {
+      next[i][0] = (line[i - 1][0] + 2 * line[i][0] + line[i + 1][0]) / 4;
+      next[i][1] = (line[i - 1][1] + 2 * line[i][1] + line[i + 1][1]) / 4;
+    }
+    line = next;
+  }
+  return line;
+}
+
+/** Direction perpendiculaire à la ligne moyenne au point `index` (longueur 1). */
+function normalAt(line: number[][], index: number): number[] {
+  const before = line[Math.max(0, index - 1)],
+    after = line[Math.min(line.length - 1, index + 1)],
+    dx = after[0] - before[0],
+    dy = after[1] - before[1],
+    length = Math.hypot(dx, dy) || 1;
+  return [-dy / length, dx / length];
+}
+
+/** Ondulation des méandres ajoutés, entre -1 et 1 : deux vagues de longueurs différentes, pour qu'elle soit moins régulière. */
+function meanderWave(edit: SinuosityEdit, index: number, seed: number): number {
+  const distance = index * edit.step,
+    wavelength = edit.meanderWavelength,
+    phase = randomAt(1, 0, seed) * Math.PI * 2,
+    secondPhase = randomAt(2, 0, seed) * Math.PI * 2;
+  return (
+    (1 - SECOND_WAVE_SHARE) * Math.sin((distance / wavelength) * Math.PI * 2 + phase) +
+    SECOND_WAVE_SHARE * Math.sin((distance / (wavelength * SECOND_WAVE_LENGTH_RATIO)) * Math.PI * 2 + secondPhase)
+  );
+}
+
+/** Les méandres ajoutés s'éteignent près des bouts du tracé, sur un quart d'ondulation, pour que les bouts ne bougent pas. */
+function endFade(edit: SinuosityEdit, index: number): number {
+  const fadeInPoints = Math.max(1, edit.meanderWavelength / 4 / edit.step),
+    fromEnd = Math.min(index, edit.evenPoints.length - 1 - index);
+  return smoothStep(fromEnd / fadeInPoints);
+}
+
+/** Part de l'effet appliquée au point `index` : 1 dans la partie modifiée, 0 hors d'elle, en fondu à ses bords. */
+function portionWeight(edit: SinuosityEdit, index: number): number {
+  if (index < edit.firstIndex || index > edit.lastIndex) return 0;
+  const fadeInPoints = Math.max(
+      1,
+      Math.min((PORTION_FADE_IN_CELLS * edit.cellSize) / edit.step, (edit.lastIndex - edit.firstIndex) / 2),
+    ),
+    lastPoint = edit.evenPoints.length - 1,
+    // un bord de partie qui est aussi un bout du tracé n'a pas besoin de fondu : le bout est déjà fixe
+    fromStart = edit.firstIndex === 0 ? Infinity : index - edit.firstIndex,
+    fromEnd = edit.lastIndex === lastPoint ? Infinity : edit.lastIndex - index;
+  return smoothStep(Math.min(fromStart, fromEnd) / fadeInPoints);
+}
+
+/** Indices des points du tracé les plus proches de chaque point d'attache qui touche le tracé ailleurs qu'à ses bouts. */
+function findAnchorIndices(points: number[][], anchors: number[][], maxDistance: number): number[] {
+  const indices: number[] = [];
+  for (const anchor of anchors) {
+    let nearestIndex = -1,
+      nearestDistance = maxDistance;
+    points.forEach((point, index) => {
+      const distance = Math.hypot(point[0] - anchor[0], point[1] - anchor[1]);
+      if (distance <= nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    // les bouts du tracé sont déjà fixes : un tracé qui s'y raccorde ne retient pas le reste
+    if (nearestIndex > 0 && nearestIndex < points.length - 1) indices.push(nearestIndex);
+  }
+  return indices;
+}
+
+/** Part de l'effet laissée au point `index` par les points d'attache : 0 sur eux, 1 assez loin d'eux. */
+function anchorWeight(edit: SinuosityEdit, index: number): number {
+  const fadeInPoints = Math.max(1, (ANCHOR_FADE_IN_CELLS * edit.cellSize) / edit.step);
+  let weight = 1;
+  for (const anchorIndex of edit.anchorIndices)
+    weight = Math.min(weight, smoothStep(Math.abs(index - anchorIndex) / fadeInPoints));
+  return weight;
+}
+
+/** Passage en douceur de 0 à 1 quand `t` va de 0 à 1. */
+function smoothStep(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+/** Longueur totale d'une ligne brisée. */
+function pathLength(points: number[][]): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++)
+    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  return length;
+}
+
+/** Graine tirée de l'identifiant du tracé : le même tracé ondule toujours de la même façon. */
+function seedOfPath(id: string): number {
+  let seed = 0;
+  for (let i = 0; i < id.length; i++) seed = (Math.imul(seed, 31) + id.charCodeAt(i)) | 0;
+  return seed;
+}

@@ -9,6 +9,9 @@ import { newUniqueId } from '../../../core/utils/math.util.js';
 import { copyZone } from '../../../services/clipboard.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { openMap } from '../../../services/maps.service.js';
+import type { MapPath } from '../../../models/map.model.js';
+import { SNAP_TO_PATHS } from '../../../services/placement.service.js';
+import { applySinuosity, startSinuosityEdit } from '../../../services/path-sinuosity.service.js';
 import { cityMapOf } from '../../../services/region.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -25,6 +28,25 @@ export function editSelectedItem(fn) {
   fn(appState.selectedItem.kind === 'obj' ? appState.selectedItem.item : appState.selectedItem.path);
   markMapModified();
   requestMapRedraw();
+}
+
+/** Points de la carte qui tiennent un tracé en place : bouts des autres tracés, ponts, gués, barrages, postes-frontière. */
+function anchorsOnPath(path: MapPath): number[][] {
+  const anchors: number[][] = [];
+  for (const other of appState.currentMap.paths)
+    if (other !== path && other.pts.length) anchors.push(other.pts[0], other.pts[other.pts.length - 1]);
+  for (const item of appState.currentMap.objs) if (SNAP_TO_PATHS[item.t]) anchors.push([item.x, item.y]);
+  return anchors;
+}
+
+/** Rend le tracé sélectionné plus droit (amount < 0) ou plus sinueux (amount > 0) que lorsqu'on l'a sélectionné. */
+export function setSelectedPathSinuosity(amount: number) {
+  const selection = appState.selectedItem;
+  if (!selection || selection.kind !== 'path') return;
+  // premier mouvement du curseur depuis la sélection : on part de la forme actuelle du tracé
+  if (!selection.sinuosity || selection.sinuosity.path !== selection.path)
+    selection.sinuosity = startSinuosityEdit(selection.path, appState.cellSize, anchorsOnPath(selection.path));
+  editSelectedItem(() => applySinuosity(selection.sinuosity, amount));
 }
 
 /** Duplique l’élément ou la zone sélectionnés, un peu décalés, et sélectionne la copie. */
