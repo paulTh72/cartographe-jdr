@@ -10,9 +10,18 @@ import { de, nm } from '../names.service.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
 export type CityShape = 'organique' | 'ronde';
+/** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
+export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
 
-export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
+export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWater | 'hasard' } = {}) {
   const organic = opts.shape !== 'ronde';
+  const water: CityWater =
+    opts.water && opts.water !== 'hasard'
+      ? opts.water
+      : (() => {
+          const r = Math.random();
+          return r < 0.45 ? 'riviere' : r < 0.65 ? 'mer' : r < 0.82 ? 'lac' : 'aucune';
+        })();
   const pCS = st.CS;
   st.CS = 16;
   const m = blank('city', W, H, ''),
@@ -36,12 +45,36 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     py0 = Math.round(cy / st.CS - 2.5);
   for (let y = py0; y < py0 + 5; y++) for (let x = px0; x < px0 + 7; x++) m.cells[y * W + x] = 'q';
   const pl = { x0: px0 * st.CS, y0: py0 * st.CS, x1: (px0 + 7) * st.CS, y1: (py0 + 5) * st.CS };
-  const rv0 = cx + R * (organic ? 0.72 + R0() * 0.14 : 0.66),
+  const rv0 = cx + R * (organic || water !== 'riviere' ? 0.72 + R0() * 0.14 : 0.66),
     ph = R0() * 10,
-    rvx = (y) => rv0 + Math.sin(y / 140 + ph) * 34 + Math.sin(y / 53) * 8;
-  const rp = [];
-  for (let y = -30; y <= Hu + 30; y += 24) rp.push([r1(rvx(y)), y]);
-  P.push({ id: uid(), t: 'riviere', pts: rp, w: 1 });
+    rvx = (y) => rv0 + Math.sin(y / 140 + ph) * 34 + Math.sin(y / 53) * 8,
+    coastX = (y) => rv0 + 10 + Math.sin(y / 170 + ph) * 42 + Math.sin(y / 61 + ph * 2) * 14,
+    lake = {
+      x: cx + R * (1.55 + R0() * 0.2),
+      y: cy + (R0() - 0.5) * R * 0.6,
+      r: R * (1.0 + R0() * 0.2),
+    },
+    lakeR = (t) => lake.r * (1 + 0.12 * Math.sin(2 * t + ph) + 0.07 * Math.sin(3 * t + ph * 2));
+  // Distance signée au bord de l'eau : positive sur la terre ferme, négative dans l'eau.
+  const shoreD = (x, y) =>
+    water === 'riviere'
+      ? Math.abs(x - rvx(y)) - 16
+      : water === 'mer'
+        ? coastX(y) - x
+        : water === 'lac'
+          ? Math.hypot(x - lake.x, y - lake.y) - lakeR(Math.atan2(y - lake.y, x - lake.x))
+          : 1e9;
+  if (water === 'riviere') {
+    const rp = [];
+    for (let y = -30; y <= Hu + 30; y += 24) rp.push([r1(rvx(y)), y]);
+    P.push({ id: uid(), t: 'riviere', pts: rp, w: 1 });
+  } else if (water !== 'aucune')
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const d = shoreD((x + 0.5) * st.CS, (y + 0.5) * st.CS);
+        if (d < 0) m.cells[y * W + x] = 'e';
+        else if (d < 14 && water === 'mer') m.cells[y * W + x] = 's';
+      }
   // Grands axes : 4 en croix pour la ville ronde ; 3 à 5, irréguliers, pour la ville organique.
   let A;
   if (organic) {
@@ -51,6 +84,15 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     for (let i = 0; i < n; i++) A.push(a0 + ((i + (R0() - 0.5) * 0.5) * TAU) / n);
   } else A = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((a) => a + (R0() - 0.5) * 0.25);
   const angD = (a, b) => Math.abs(((((a - b) % TAU) + TAU + Math.PI) % TAU) - Math.PI);
+  // Mer ou lac : une grande rue descend toujours vers l'eau (port, jetée).
+  if (water === 'mer' || water === 'lac') {
+    const wa = water === 'mer' ? 0 : Math.atan2(lake.y - cy, lake.x - cx);
+    if (A.every((a) => angD(a, wa) > 0.45)) {
+      const k = A.reduce((bi, a, i) => (angD(a, wa) < angD(A[bi], wa) ? i : bi), 0);
+      if (organic && A.length > 3) A[k] = wa + (R0() - 0.5) * 0.2;
+      else A.push(wa + (R0() - 0.5) * 0.2);
+    }
+  }
   // Obstacle naturel (étang ou butte rocheuse) dans le plus grand vide entre deux axes, loin de la rivière.
   let obs = null;
   if (organic) {
@@ -70,7 +112,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
       obs.r = R * (0.24 + R0() * 0.12);
       obs.x = cx + Math.cos(obs.a) * obs.d;
       obs.y = cy + Math.sin(obs.a) * obs.d;
-      obs.code = R0() < 0.7 ? 'e' : 'r';
+      obs.code = R0() < (water === 'lac' || water === 'mer' ? 0.25 : 0.7) ? 'e' : 'r';
       obs.ph = R0() * TAU;
     } else obs = null;
   }
@@ -93,7 +135,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
         x = obs.x + Math.cos(t) * d,
         y = obs.y + Math.sin(t) * d,
         ty = obs.code === 'r' ? (R0() < 0.85 ? 'rocher' : 'buisson') : R0() < 0.8 ? 'roseaux' : 'herbes';
-      if (x > 0 && y > 0 && x < Wu && y < Hu) m.deco.push([ty, r1(x), r1(y), r1(1.6 + R0() * 1.2), r1(R0() * 1000) / 1000]);
+      if (x > 0 && y > 0 && x < Wu && y < Hu)
+        m.deco.push([ty, r1(x), r1(y), r1(1.6 + R0() * 1.2), r1(R0() * 1000) / 1000]);
     }
   }
   // Rayon de la ville selon la direction : contour irrégulier, étiré le long des routes, creusé par l'obstacle.
@@ -115,11 +158,12 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
       const x = cx + Math.cos(a) * d,
         y = cy + Math.sin(a) * d;
       // Berge de la rivière, ou bord de la carte (marge en haut pour le nom de la ville).
-      if (x > rvx(y) - 24 || x < 30 || x > Wu - 30 || y < 96 || y > Hu - 30) return Math.max(R * 0.45, d);
+      if (shoreD(x, y) < 8 || x < 30 || x > Wu - 30 || y < 96 || y > Hu - 30) return Math.max(R * 0.45, d);
     }
     return rmax;
   };
-  const wallR = organic ? (a) => toRiver(a, R * coreF(a)) : () => R;
+  const wallR =
+    organic || water === 'mer' || water === 'lac' ? (a) => toRiver(a, R * (organic ? coreF(a) : 1)) : () => R;
   // Faubourgs : la ville déborde du rempart le long des grandes routes.
   const extR = organic
     ? (a) => {
@@ -139,7 +183,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
   }
   wall.push(wall[0].slice());
   P.push({ id: uid(), t: 'rempart', pts: wall, w: 1 });
-  const streets = [];
+  const streets = [],
+    jetties = [];
   for (const a0 of A) {
     const pts = [];
     let o = 0,
@@ -165,6 +210,19 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
         o = Math.max(-18, Math.min(18, o));
         pts.push([r1(cx + Math.cos(a) * d + nx * o), r1(cy + Math.sin(a) * d + ny * o)]);
       }
+    if (water === 'mer' || water === 'lac') {
+      const k = pts.findIndex((q) => shoreD(q[0], q[1]) < 6);
+      if (k >= 0) {
+        if (k >= 2) {
+          const q = pts[k - 1],
+            ja = Math.atan2(q[1] - pts[k - 2][1], q[0] - pts[k - 2][0]),
+            jx = q[0] + Math.cos(ja) * 26,
+            jy = q[1] + Math.sin(ja) * 26;
+          if (shoreD(jx, jy) < 0) jetties.push([jx, jy, ja]);
+        }
+        pts.length = Math.max(2, k);
+      }
+    }
     streets.push({ t: 'rue', pts, w: 1 });
   }
   const rph = R0() * TAU,
@@ -198,7 +256,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2 + Math.PI / 4 + (R0() - 0.5) * 0.3,
       pts = [];
-    for (let d = R * 0.22; d <= rrA(a); d += 26) pts.push([r1(cx + Math.cos(a) * d), r1(cy + Math.sin(a) * d)]);
+    for (let d = R * 0.22; d <= rrA(a); d += 26)
+      pts.push([r1(cx + Math.cos(a) * d), r1(cy + Math.sin(a) * d)]);
     if (pts.length > 1) streets.push({ t: 'ruelle', pts, w: 1 });
   }
   for (const s of streets) P.push({ id: uid(), ...s });
@@ -207,7 +266,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     if (x < r || y < r || x > Wu - r || y > Hu - r) return false;
     if (x > pl.x0 - r * 0.7 && x < pl.x1 + r * 0.7 && y > pl.y0 - r * 0.7 && y < pl.y1 + r * 0.7)
       return false;
-    if (Math.abs(x - rvx(y)) < 16 + r) return false;
+    if (shoreD(x, y) < r) return false;
     if (obs) {
       const ci = Math.floor(y / st.CS) * W + Math.floor(x / st.CS);
       if (m.cells[ci] === obs.code || Math.hypot(x - obs.x, y - obs.y) < obs.r * 0.9 + r) return false;
@@ -287,11 +346,11 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     if (
       i % 2 === 0 &&
       gates.every((g2) => Math.hypot(g2[0] - q[0], g2[1] - q[1]) > 44) &&
-      Math.abs(q[0] - rvx(q[1])) > 24
+      shoreD(q[0], q[1]) > 8
     )
       add('tour', q[0], q[1], 0, 0.85, 10);
   });
-  for (const s of streets) {
+  for (const s of water === 'riviere' ? streets : []) {
     for (let i = 1; i < s.pts.length; i++) {
       const a = s.pts[i - 1],
         b = s.pts[i],
@@ -305,12 +364,34 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
       }
     }
   }
-  for (const yy of [Hu * 0.16, Hu * 0.84]) {
-    add('bateau', rvx(yy), yy, Math.PI / 2 + 0.08, 0.9, 14);
+  if (water === 'riviere')
+    for (const yy of [Hu * 0.16, Hu * 0.84]) {
+      add('bateau', rvx(yy), yy, Math.PI / 2 + 0.08, 0.9, 14);
+    }
+  // Mer ou lac : jetées au bout des rues qui descendent à l'eau, barques au mouillage.
+  for (const j of jetties) {
+    add('pont', j[0], j[1], j[2], 1.4, 18);
+    for (const side of [-1, 1])
+      if (R0() < 0.75) {
+        const bx = j[0] + Math.cos(j[2]) * 10 - Math.sin(j[2]) * side * 20,
+          by = j[1] + Math.sin(j[2]) * 10 + Math.cos(j[2]) * side * 20;
+        if (shoreD(bx, by) < -10) add('bateau', bx, by, j[2] + (R0() - 0.5) * 0.4, 0.9, 12);
+      }
   }
-  for (let t = 0; t < 20; t++) {
+  if (water === 'mer' || water === 'lac')
+    for (let t = 0, n = 0; t < 300 && n < (water === 'mer' ? 7 : 5); t++) {
+      const x = R0() * Wu,
+        y = R0() * Hu,
+        d = shoreD(x, y);
+      if (d < -24 && d > -160 && col.every((c) => Math.hypot(x - c[0], y - c[1]) > 40)) {
+        add('bateau', x, y, R0() * TAU, 0.9, 14);
+        n++;
+      }
+    }
+  for (let t = 0; t < (water === 'aucune' ? 0 : 40); t++) {
     const y = cy + (R0() - 0.5) * R,
-      x = rvx(y) - 30;
+      x = cx + (R0() - 0.2) * R * 1.4;
+    if (shoreD(x, y) > 26 || shoreD(x, y) < 12) continue;
     if (inWall(x, y, 14) && ok(x, y, 9)) {
       add('caisses', x, y, R0() * TAU, 1, 9);
       break;
@@ -397,7 +478,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     const a = angOf(X, Y);
     return (
       Math.hypot(X - cx, Y - cy) > Math.max(wallR(a) + 22, organic ? extR(a) + 10 : 0) &&
-      Math.abs(X - rvx(Y)) > 26 &&
+      shoreD(X, Y) > 10 &&
       !(obs && m.cells[y * W + x] === obs.code)
     );
   };
@@ -415,7 +496,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     if (R0() < 0.4) {
       const gx = (fx - 1) * st.CS,
         gy = (fy + fh / 2) * st.CS;
-      if (ok(gx, gy, 20) && Math.hypot(gx - cx, gy - cy) > wallR(angOf(gx, gy)) + 20) add('grange', gx, gy, Math.PI / 2, 1, 20);
+      if (ok(gx, gy, 20) && Math.hypot(gx - cx, gy - cy) > wallR(angOf(gx, gy)) + 20)
+        add('grange', gx, gy, Math.PI / 2, 1, 20);
     }
   }
   const freeCell = (x, y) => {
@@ -449,10 +531,11 @@ export function genCity(W, H, name?, opts: { shape?: CityShape } = {}) {
     }
   const T = (text, x, y, size, font) =>
     O.push({ id: uid(), t: 'text', x: r1(x), y: r1(y), r: 0, text, size, font, col: INK });
-  const TP = (text, a, k) => T(text, cx + Math.cos(a) * wallR(a) * k, cy + Math.sin(a) * wallR(a) * k, 17, 'plume');
+  const TP = (text, a, k) =>
+    T(text, cx + Math.cos(a) * wallR(a) * k, cy + Math.sin(a) * wallR(a) * k, 17, 'plume');
   T(m.name.toUpperCase(), cx, Math.max(34, cy - Math.max(wallR(-Math.PI / 2), R) - 44), 32, 'titre');
   TP('Haute-Ville', -1.71, 0.73);
-  TP('Quartier du Port', 0.15, organic ? 0.68 : 0.81);
+  TP(water === 'aucune' ? 'Quartier Neuf' : 'Quartier du Port', 0.15, organic ? 0.68 : 0.81);
   TP('Quartier des Artisans', Math.PI / 2, 0.74);
   TP('Bas-Quartier', Math.PI - 0.07, 0.74);
   T('Le Marché', cx, pl.y1 + 14, 14, 'plume');

@@ -4,10 +4,11 @@
  */
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
 import { st } from '../core/state.js';
-import { fbm, r1, uid } from '../core/utils/math.util.js';
+import { distPoly, fbm, r1, uid } from '../core/utils/math.util.js';
 import { RANK } from '../models/asset.model.js';
 import { opt } from '../models/editor.model.js';
 import { blank } from '../models/map.model.js';
+import { isW } from '../models/terrain.model.js';
 import { genCity } from './generators/city-generator.service.js';
 import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
@@ -172,13 +173,34 @@ export function drawZones(c) {
   }
 }
 
+/** Eau autour d'un lieu de la carte du monde : mer, lac, rivière ou aucune (pour son plan de ville). */
+function waterAround(o) {
+  const M = st.M,
+    cs = st.CS,
+    gx = Math.floor(o.x / cs),
+    gy = Math.floor(o.y / cs);
+  let sea = 0,
+    lake = 0;
+  for (let y = gy - 3; y <= gy + 3; y++)
+    for (let x = gx - 3; x <= gx + 3; x++) {
+      if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
+      const ch = M.cells[y * M.w + x];
+      if (ch === 'l') lake++;
+      else if (isW(ch)) sea++;
+    }
+  if (sea) return sea >= lake ? 'mer' : 'lac';
+  if (lake) return 'lac';
+  if ((M.paths || []).some((p) => p.t === 'riviere' && distPoly(o.x, o.y, p.pts) < cs * 3)) return 'riviere';
+  return 'aucune';
+}
+
 export function cityFor(o) {
   const big = ['grandeville', 'capitale'].includes(o.t),
     small = ['hameau', 'village'].includes(o.t),
     [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
   if (!o.label) o.label = nm(2);
   pushUndo();
-  const c = genCity(W, H, o.label, { shape: st.gShape ? st.gShape() : 'organique' });
+  const c = genCity(W, H, o.label, { shape: st.gShape ? st.gShape() : 'organique', water: waterAround(o) });
   c.parent = st.M.id;
   o.link = c.id;
   touch();

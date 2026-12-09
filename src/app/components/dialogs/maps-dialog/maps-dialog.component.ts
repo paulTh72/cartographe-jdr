@@ -46,6 +46,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg" id="nKind"><button data-v="world" class="on">Carte du monde</button><button data-v="city">Plan de ville</button></div>
       <div class="seg" id="nSize"><button data-v="0">Petite</button><button data-v="1" class="on">Moyenne</button><button data-v="2">Grande</button></div>
       <div class="seg" id="nShape" hidden><button data-v="organique" class="on" title="Contour irrégulier qui suit la rivière, le relief et les routes">Ville organique</button><button data-v="ronde" title="Ville circulaire, rempart rond">Ville ronde</button></div>
+      <div class="seg wrap" id="nWater" hidden><button data-v="hasard" class="on">Eau au hasard</button><button data-v="riviere">Rivière</button><button data-v="mer">Bord de mer</button><button data-v="lac">Grand lac</button><button data-v="aucune">Sans eau</button></div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
@@ -86,7 +87,9 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     st.gSize = segPick('#nSize');
     st.gGen = segPick('#nGen');
     st.gShape = segPick('#nShape');
-    const shapeVis = () => ($('#nShape').hidden = st.gKind() !== 'city' || st.gGen() !== '1');
+    st.gWater = segPick('#nWater');
+    const shapeVis = () =>
+      ($('#nShape').hidden = $('#nWater').hidden = st.gKind() !== 'city' || st.gGen() !== '1');
     $('#nKind').addEventListener('click', shapeVis);
     $('#nGen').addEventListener('click', shapeVis);
     $('#mapBtn').onclick = () => {
@@ -118,7 +121,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       const m = gen
         ? kind === 'world'
           ? genWorld(W, H, 8)
-          : genCity(W, H, undefined, { shape: st.gShape() })
+          : genCity(W, H, undefined, { shape: st.gShape(), water: st.gWater() })
         : blank(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
       const nm = $('#nName').value.trim();
       if (nm) m.name = nm.slice(0, 80);
