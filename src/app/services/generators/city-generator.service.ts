@@ -4,7 +4,7 @@
  */
 import { INK, TAU } from '../../core/constants.js';
 import { appState } from '../../core/state.js';
-import { densify, distToPolyline, pickRandom, round1, newUniqueId } from '../../core/utils/math.util.js';
+import { densify, distToPolyline, pickRandom, round1, newUniqueId, shuffle } from '../../core/utils/math.util.js';
 import { newMap } from '../../models/map.model.js';
 import { nameWithDe, randomName } from '../names.service.js';
 
@@ -575,11 +575,14 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
   }
   // Faubourgs pauvres hors les murs : masures sur terre battue, devant les portes, le long des routes.
   const fbg = [],
-    roadsOut = streets
-      .slice(0, A.length)
-      .map((s) => densify(s.pts, 6))
-      .filter((dp) => dp.length > 12)
-      .sort(() => R0() - 0.5),
+    // Ordre des routes mélangé au hasard (mélange de Fisher-Yates : un tri avec un comparateur
+    // au hasard ne donne pas toujours le même résultat pour les mêmes tirages).
+    roadsOut = shuffle(
+      streets
+        .slice(0, A.length)
+        .map((s) => densify(s.pts, 6))
+        .filter((dp) => dp.length > 12),
+    ),
     nF = Math.min(roadsOut.length, 1 + ((R0() * 2) | 0) + (R0() < 0.35 ? 1 : 0));
   for (const dp of roadsOut) {
     if (fbg.length >= nF) break;
@@ -736,14 +739,14 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
   TP('Quartier des Artisans', Math.PI / 2, 0.74);
   TP('Bas-Quartier', Math.PI - 0.07, 0.74);
   // Noms des faubourgs, à l'écart de la route.
-  const fNames = [
+  const fNames = shuffle([
     'Les Masures',
     'Faubourg Saint-' + randomName(2),
     'La Bourbe',
     'Faubourg des Tanneurs',
     'Les Gueux',
     'Bas-Faubourg',
-  ].sort(() => R0() - 0.5);
+  ]);
   fbg.forEach((f, i) => {
     const lx = f.x - Math.sin(f.a) * f.r * 0.55,
       ly = f.y + Math.cos(f.a) * f.r * 0.55;
