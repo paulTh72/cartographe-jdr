@@ -13,6 +13,66 @@ import { autoRivers, withMap } from '../rivers.service.js';
 import { autoRoads } from '../roads.service.js';
 import { autoDepths } from '../sea.service.js';
 
+/**
+ * Petites eaux enclavées : une flaque de quelques cases devient de la terre, une mare plus
+ * grande devient un lac. Sinon les rivières les prennent pour la mer et semblent finir au
+ * milieu des terres, dans une eau à peine visible.
+ */
+function inlandWaters(C: string[], E: Float32Array, W: number, H: number, f: number) {
+  const seen = new Uint8Array(W * H);
+  for (let s = 0; s < W * H; s++) {
+    if (seen[s] || !isW(C[s])) continue;
+    const q = [s];
+    seen[s] = 1;
+    let edge = false;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h],
+        x = i % W,
+        y = (i / W) | 0;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
+      for (const [dx, dy] of N8) {
+        const nx = x + dx,
+          ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (!seen[j] && isW(C[j])) {
+          seen[j] = 1;
+          q.push(j);
+        }
+      }
+    }
+    if (edge || q.length >= 12 * f * f) continue;
+    const fill = q.length < 3 * f * f;
+    for (const i of q) {
+      C[i] = fill ? 'p' : 'l';
+      if (fill) E[i] = 0.52;
+    }
+    // la plage d'une flaque comblée redevient de la prairie
+    if (fill)
+      for (const i of q) {
+        const x = i % W,
+          y = (i / W) | 0;
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx,
+              ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || C[ny * W + nx] !== 'b') continue;
+            let wet = false;
+            for (let ey = -2; ey <= 2 && !wet; ey++)
+              for (let ex = -2; ex <= 2; ex++) {
+                const bx = nx + ex,
+                  by = ny + ey;
+                if (bx >= 0 && by >= 0 && bx < W && by < H && isW(C[by * W + bx])) {
+                  wet = true;
+                  break;
+                }
+              }
+            if (!wet) C[ny * W + nx] = 'p';
+          }
+      }
+  }
+}
+
 export function genWorld(W, H, cs) {
   cs = cs || 8;
   const pCS = st.CS;
@@ -38,6 +98,7 @@ export function genWorld(W, H, cs) {
       // la terre reçoit son biome plus bas, une fois les rivières creusées
       C[i] = e < 0.44 ? 'o' : e < 0.5 ? 'e' : e < 0.515 ? 'b' : 'p';
     }
+  inlandWaters(C, E, W, H, f);
   const kingdom = nm(R0() < 0.4 ? 3 : 2);
   m.name = 'Royaume ' + de(kingdom);
   const ctr = (x, y) => [r1((x + 0.5) * st.CS), r1((y + 0.5) * st.CS)];
@@ -339,6 +400,14 @@ export function genWorld(W, H, cs) {
         }
     }
     applyClimate({ C, E, W, H, f, sd, river: rm, keepBeach: true });
+    // le marais d'embouchure posé par les rivières survit à la seconde passe de climat
+    for (const p of st.M.paths)
+      if (p.auto === 'river' && Array.isArray(p.marsh))
+        for (const e of p.marsh)
+          if (!isW(C[e[0]]) && C[e[0]] !== 'b') {
+            e[1] = C[e[0]];
+            C[e[0]] = 'w';
+          }
     autoRoads(true);
   });
   // fonds marins : haute mer et abysses au large
