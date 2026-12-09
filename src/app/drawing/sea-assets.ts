@@ -5,7 +5,7 @@
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { W_RED, W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, rectPath, scatterPoints, seedIconRandom, paintIconShape, wline, iconRandom, wwater } from './watercolor.js';
+import { W_RED, W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, rectPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 /** Écume : petits arcs blancs autour d'un point. */
 function foam(c, x, y, rx, n = 3) {
@@ -29,7 +29,7 @@ function foam(c, x, y, rx, n = 3) {
 function rock(c, x, b, hw, h, col = W_ROCK) {
   const j = () => (iconRandom() - 0.5) * hw * 0.35;
   const pts = [x - hw, b, x - hw * 0.6 + j(), b - h * 0.55, x - hw * 0.1 + j(), b - h, x + hw * 0.45 + j(), b - h * 0.7, x + hw, b];
-  paintIconShape(c, polyPath(c, pts), col);
+  fillShapeInMapStyle(c, polyPath(c, pts), col);
   // face ombrée
   c.globalAlpha = 0.35;
   c.fillStyle = lightenOrDarken(col, -0.35);
@@ -71,7 +71,7 @@ const ICE = '#f4f9fb',
 /** Plaque de glace plate et irrégulière, centrée en (x, y), de demi-largeur s. */
 function floe(c, x, y, s) {
   const j = () => (iconRandom() - 0.5) * s * 0.3;
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     polyPath(c, [
       x - s + j(), y,
@@ -122,7 +122,7 @@ export const SEA_ASSETS = {
         body = [-9, 6.5, -7 + j(), 1, -4.5 + j(), -3.5, -1.5, p1, 1.2 + j(), -4.5, 3.6, p2, 6 + j(), -1, 9, 6.5];
         shade = [-1.5, p1, 1.2, -4.5, 3.6, p2, 6, -1, 9, 6.5, 0.5, 6.5];
       }
-      paintIconShape(c, polyPath(c, body), ICE);
+      fillShapeInMapStyle(c, polyPath(c, body), ICE);
       c.globalAlpha = 0.6;
       c.fillStyle = ICE_SHADE;
       c.beginPath();
@@ -173,11 +173,11 @@ export const SEA_ASSETS = {
           dir = iconRandom() < 0.5 ? -1 : 1,
           col = COLS[Math.floor(iconRandom() * COLS.length)];
         // nageoires arrière
-        paintIconShape(c, polyPath(c, [x - dir * 3, y, x - dir * 5, y - 1.2, x - dir * 4.6, y + 0.9]), lightenOrDarken(col, -0.2), false);
+        fillShapeInMapStyle(c, polyPath(c, [x - dir * 3, y, x - dir * 5, y - 1.2, x - dir * 4.6, y + 0.9]), lightenOrDarken(col, -0.2), false);
         // corps dodu
-        paintIconShape(c, ellipsePath(c, x, y, 3.4, 1.5), col);
+        fillShapeInMapStyle(c, ellipsePath(c, x, y, 3.4, 1.5), col);
         // tête relevée
-        paintIconShape(c, circPath(c, x + dir * 3, y - 1.4, 1.25), col, false);
+        fillShapeInMapStyle(c, circPath(c, x + dir * 3, y - 1.4, 1.25), col, false);
         c.fillStyle = '#2a2622';
         c.beginPath();
         c.arc(x + dir * 3.5, y - 1.7, 0.3, 0, TAU);
@@ -325,7 +325,7 @@ export const SEA_ASSETS = {
       c.scale(flip, 1);
       if (iconRandom() < 0.6) {
         // dos qui affleure et souffle
-        paintIconShape(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(-12, 6);
@@ -335,7 +335,7 @@ export const SEA_ASSETS = {
           },
           col,
         );
-        paintIconShape(c, polyPath(c, [5, -0.6, 7.4, -3.4, 7.6, 0]), lightenOrDarken(col, -0.25), false);
+        fillShapeInMapStyle(c, polyPath(c, [5, -0.6, 7.4, -3.4, 7.6, 0]), lightenOrDarken(col, -0.25), false);
         c.globalAlpha = 0.5;
         c.strokeStyle = lightenOrDarken(col, 0.45);
         c.lineWidth = 0.8;
@@ -360,7 +360,7 @@ export const SEA_ASSETS = {
         c.globalAlpha = 1;
       } else {
         // queue qui plonge
-        paintIconShape(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(-1.5, 6);
@@ -447,7 +447,7 @@ export const SEA_ASSETS = {
       const flip = iconRandom() < 0.5 ? -1 : 1;
       c.save();
       c.scale(flip, 1);
-      paintIconShape(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(-11, 7);
@@ -525,7 +525,7 @@ export const SEA_ASSETS = {
           }
         } else {
           // corail rond (cerveau)
-          paintIconShape(c, ellipsePath(c, x, y - 1.6, 2.6, 1.9), col);
+          fillShapeInMapStyle(c, ellipsePath(c, x, y - 1.6, 2.6, 1.9), col);
           wline(c, lightenOrDarken(col, -0.4), 0.4, 0.7, [
             [x - 1.6, y - 1.8, x + 1.4, y - 1.4],
             [x - 1.2, y - 0.9, x + 1.6, y - 2.4],
@@ -547,7 +547,7 @@ export const SEA_ASSETS = {
       c.translate(0, 6);
       c.rotate(-tilt);
       // coque à moitié engloutie
-      paintIconShape(c, polyPath(c, [-12, -1, 9, -1, 6, 3.5, -9, 3.5]), lightenOrDarken(W_WOOD, -0.1));
+      fillShapeInMapStyle(c, polyPath(c, [-12, -1, 9, -1, 6, 3.5, -9, 3.5]), lightenOrDarken(W_WOOD, -0.1));
       wline(c, '#4a3a30', 0.5, 0.7, [
         [-10, 1, 7, 1],
         [-4, -1, -4.5, 3.5],
@@ -557,7 +557,7 @@ export const SEA_ASSETS = {
       wline(c, '#4a3a30', 1.1, 1, [[-2, -1, -1, -11]]);
       wline(c, '#4a3a30', 0.8, 1, [[-1, -11, 3, -13]]);
       // voile déchirée
-      paintIconShape(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(-0.6, -10);
@@ -578,7 +578,7 @@ export const SEA_ASSETS = {
       c.globalAlpha = 1;
       foam(c, flip * 6, 7, 5, 2);
       // débris flottants
-      for (const [x, y] of scatterPoints(2, 12, 1, 9, 6)) paintIconShape(c, polyPath(c, [x - 1.6, y, x + 1.6, y - 0.4, x + 1.4, y + 0.6, x - 1.4, y + 0.9]), W_WOOD, false);
+      for (const [x, y] of scatterPoints(2, 12, 1, 9, 6)) fillShapeInMapStyle(c, polyPath(c, [x - 1.6, y, x + 1.6, y - 0.4, x + 1.4, y + 0.6, x - 1.4, y + 0.9]), W_WOOD, false);
     },
   },
   tourbillon: {
@@ -651,10 +651,10 @@ export const SEA_ASSETS = {
           c.stroke();
         }
         // nageoire dorsale
-        paintIconShape(c, polyPath(c, [x - 1.4, 6 - h * 0.8, x - 0.2, 6 - h * 0.8 - 3, x + 1.2, 6 - h * 0.8]), lightenOrDarken(col, -0.25), false);
+        fillShapeInMapStyle(c, polyPath(c, [x - 1.4, 6 - h * 0.8, x - 0.2, 6 - h * 0.8 - 3, x + 1.2, 6 - h * 0.8]), lightenOrDarken(col, -0.25), false);
       }
       // cou et tête
-      paintIconShape(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(3, 6);
@@ -666,8 +666,8 @@ export const SEA_ASSETS = {
         },
         col,
       );
-      paintIconShape(c, polyPath(c, [7.5, -7, 6.5, -11, 9.5, -7.6]), lightenOrDarken(col, -0.2), false);
-      paintIconShape(c, circPath(c, 10.6, -6.4, 0.7), '#f2d36b', false);
+      fillShapeInMapStyle(c, polyPath(c, [7.5, -7, 6.5, -11, 9.5, -7.6]), lightenOrDarken(col, -0.2), false);
+      fillShapeInMapStyle(c, circPath(c, 10.6, -6.4, 0.7), '#f2d36b', false);
       // ventre clair
       c.globalAlpha = 0.5;
       c.strokeStyle = lightenOrDarken(col, 0.45);
@@ -709,7 +709,7 @@ export const SEA_ASSETS = {
     d(c, o) {
       seedIconRandom(o);
       wwater(c, 0, 6, 14, 4);
-      paintIconShape(c, ellipsePath(c, 0, 5, 9, 3), '#e4d3a0');
+      fillShapeInMapStyle(c, ellipsePath(c, 0, 5, 9, 3), '#e4d3a0');
       const kind = iconRandom();
       if (kind < 0.6) {
         // palmier(s)
@@ -728,7 +728,7 @@ export const SEA_ASSETS = {
             const a = -Math.PI / 2 + ((k - 2) * Math.PI) / 3.2;
             const tx = x + lean + Math.cos(a) * 5.5,
               ty = -6 + Math.sin(a) * 3 + 1.6;
-            paintIconShape(
+            fillShapeInMapStyle(
               c,
               () => {
                 c.moveTo(x + lean, -6);
@@ -743,7 +743,7 @@ export const SEA_ASSETS = {
       } else {
         // rocher et touffe d'herbe
         rock(c, -1, 4.5, 5, 6);
-        paintIconShape(c, ellipsePath(c, 3.5, 3.6, 2.6, 1.4), '#8aaa6c', false);
+        fillShapeInMapStyle(c, ellipsePath(c, 3.5, 3.6, 2.6, 1.4), '#8aaa6c', false);
       }
       foam(c, 0, 6.5, 9, 3);
     },
@@ -755,10 +755,10 @@ export const SEA_ASSETS = {
       seedIconRandom(o);
       wwater(c, 0, 6, 8, 2.6);
       const col = iconRandom() < 0.5 ? W_RED : '#3f8a5a';
-      paintIconShape(c, polyPath(c, [-3, 6, -1.6, -3, 1.6, -3, 3, 6]), col);
-      paintIconShape(c, rectPath(c, -2.4, 0.5, 4.8, 1.6), '#f3ead6', false);
+      fillShapeInMapStyle(c, polyPath(c, [-3, 6, -1.6, -3, 1.6, -3, 3, 6]), col);
+      fillShapeInMapStyle(c, rectPath(c, -2.4, 0.5, 4.8, 1.6), '#f3ead6', false);
       wline(c, '#4a3a30', 0.8, 1, [[0, -3, 0, -7]]);
-      paintIconShape(c, circPath(c, 0, -7.6, 1.4), '#f6d36a');
+      fillShapeInMapStyle(c, circPath(c, 0, -7.6, 1.4), '#f6d36a');
     },
   },
 };

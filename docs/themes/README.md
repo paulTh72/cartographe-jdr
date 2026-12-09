@@ -16,7 +16,7 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 
 | Réglage | Rôle | Lu par |
 |---|---|---|
-| `icon` | Manière de peindre chaque forme : `wash` (lavis), `ink` (encre), `cel` (aplat contouré), `paint` (modelé) | `paintIconShape()` et `wline()` dans `drawing/watercolor.ts` |
+| `icon` | Manière de peindre chaque forme : `wash` (lavis), `ink` (encre), `cel` (aplat contouré), `paint` (modelé) | `fillShapeInMapStyle()` et `wline()` dans `drawing/watercolor.ts` |
 | `world`, `city` | Couleur de chaque terrain (par lettre, voir `models/terrain.model.ts`) | `services/terrain-render.service.ts`, `drawing/terrain-decor.ts` |
 | `coast` | Trait de côte : liseré, trait, lignes d'eau parallèles (`ripples`) | `coast()` ; les côtes lissées viennent de `services/contour.service.ts` |
 | `realm` | Opacité du lavis des royaumes `[intérieur, bord]` sur 255 | `updateRealmTint()` |
@@ -38,7 +38,7 @@ Le choix d'un thème peut aussi régler la mise en page (cadre, cartouche) : voi
 ## Ajouter un thème
 
 1. Ajoutez une entrée dans `STYLES` et son identifiant dans `STYLE_IDS` (`models/style.model.ts`).
-2. Choisissez un mode d'icône existant ; n'en créez un nouveau que si aucun ne convient (`paintIconShape()` doit alors consommer deux tirages `iconRandom()` pour garder les variations identiques d'un thème à l'autre).
+2. Choisissez un mode d'icône existant ; n'en créez un nouveau que si aucun ne convient (`fillShapeInMapStyle()` doit alors consommer deux tirages `iconRandom()` pour garder les variations identiques d'un thème à l'autre).
 3. Si le terrain a besoin de ses propres dessins, créez `drawing/<theme>-decor.ts` sur le modèle de `dnd-decor.ts` et branchez-le dans `wDecor()`.
 4. Le sélecteur (`components/dialogs/style-dialog`) dessine un aperçu ; adaptez `preview()` si le thème a un décor propre.
 5. Écrivez sa fiche ici, sur le modèle des autres.

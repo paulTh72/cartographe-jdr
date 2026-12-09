@@ -25,7 +25,7 @@ import {
   scatterPoints,
   seedIconRandom,
   wbanner,
-  paintIconShape,
+  fillShapeInMapStyle,
   wgnd,
   wline,
   iconRandom,
@@ -55,7 +55,7 @@ export function glow(c, x, y, r, col, a = 0.35) {
 /** Flamme en goutte, de base (x, y) et de hauteur h. */
 export function flame(c, x, y, h) {
   glow(c, x, y - h * 0.5, h * 1.6, '#ffd27a', 0.45);
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(x - h * 0.38, y);
@@ -66,7 +66,7 @@ export function flame(c, x, y, h) {
     '#e9823a',
     false,
   );
-  paintIconShape(c, ellipsePath(c, x, y - h * 0.3, h * 0.18, h * 0.3), '#fbe08a', false);
+  fillShapeInMapStyle(c, ellipsePath(c, x, y - h * 0.3, h * 0.18, h * 0.3), '#fbe08a', false);
 }
 
 /** Brasero sur pied, avec sa flamme. */
@@ -75,14 +75,14 @@ function brazier(c, x, y) {
     [x - 1.2, y, x, y - 2.6],
     [x + 1.2, y, x, y - 2.6],
   ]);
-  paintIconShape(c, polyPath(c, [x - 1.9, y - 3.6, x + 1.9, y - 3.6, x + 1.2, y - 2.4, x - 1.2, y - 2.4]), '#8a6a3a');
+  fillShapeInMapStyle(c, polyPath(c, [x - 1.9, y - 3.6, x + 1.9, y - 3.6, x + 1.2, y - 2.4, x - 1.2, y - 2.4]), '#8a6a3a');
   flame(c, x, y - 3.6, 3.4);
 }
 
 /** Cyprès élancé. */
 export function cypress(c, x, y, h) {
   wline(c, '#6b4e34', 0.8, 1, [[x, y, x, y - 1.5]]);
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(x, y - h);
@@ -105,13 +105,13 @@ export function cypress(c, x, y, h) {
 /** Sapin sombre (pour les collines des mines). */
 export function pine(c, x, y, h) {
   wline(c, '#5b4128', 0.7, 1, [[x, y, x, y - 1.2]]);
-  paintIconShape(c, polyPath(c, [x, y - h, x + h * 0.34, y - h * 0.35, x - h * 0.34, y - h * 0.35]), '#4d6e4a', false);
-  paintIconShape(c, polyPath(c, [x, y - h * 0.72, x + h * 0.42, y - 1, x - h * 0.42, y - 1]), '#5b7f52');
+  fillShapeInMapStyle(c, polyPath(c, [x, y - h, x + h * 0.34, y - h * 0.35, x - h * 0.34, y - h * 0.35]), '#4d6e4a', false);
+  fillShapeInMapStyle(c, polyPath(c, [x, y - h * 0.72, x + h * 0.42, y - 1, x - h * 0.42, y - 1]), '#5b7f52');
 }
 
 /** Colonne cannelée avec chapiteau et base. */
 export function column(c, x, top, bot, w) {
-  paintIconShape(c, rectPath(c, x, top, w, bot - top), MARBLE, false);
+  fillShapeInMapStyle(c, rectPath(c, x, top, w, bot - top), MARBLE, false);
   c.globalAlpha = 0.28;
   c.fillStyle = '#6b5a44';
   c.fillRect(x + w * 0.62, top, w * 0.38, bot - top);
@@ -126,8 +126,8 @@ export function column(c, x, top, bot, w) {
   c.strokeStyle = 'rgba(72,48,32,.55)';
   c.lineWidth = 0.4;
   c.strokeRect(x, top, w, bot - top);
-  paintIconShape(c, rectPath(c, x - 0.45, top - 0.9, w + 0.9, 0.95), W_STONE, false);
-  paintIconShape(c, rectPath(c, x - 0.35, bot - 0.1, w + 0.7, 0.8), W_STONE, false);
+  fillShapeInMapStyle(c, rectPath(c, x - 0.45, top - 0.9, w + 0.9, 0.95), W_STONE, false);
+  fillShapeInMapStyle(c, rectPath(c, x - 0.35, bot - 0.1, w + 0.7, 0.8), W_STONE, false);
 }
 
 /** Marches de pierre empilées : [demi-largeur, hauteur] du bas vers le haut. */
@@ -135,7 +135,7 @@ function steps(c, y, tiers: [number, number][]) {
   let yy = y;
   for (const [hw, h] of tiers) {
     yy -= h;
-    paintIconShape(c, rectPath(c, -hw, yy, hw * 2, h), W_STONE);
+    fillShapeInMapStyle(c, rectPath(c, -hw, yy, hw * 2, h), W_STONE);
     c.globalAlpha = 0.55;
     c.fillStyle = '#fbf6ea';
     c.fillRect(-hw, yy, hw * 2, 0.45);
@@ -162,13 +162,13 @@ function templeClassic(c) {
     [12.2, 1.8],
   ]);
   // cella dans l'ombre derrière les colonnes
-  paintIconShape(c, rectPath(c, -11, -6.5, 22, base + 6.5), '#cdbb98', false);
+  fillShapeInMapStyle(c, rectPath(c, -11, -6.5, 22, base + 6.5), '#cdbb98', false);
   c.globalAlpha = 0.35;
   c.fillStyle = '#5a4632';
   c.fillRect(-11, -6.5, 22, 2.2);
   c.globalAlpha = 1;
   // porte dorée
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-2.2, base);
@@ -182,14 +182,14 @@ function templeClassic(c) {
   glow(c, 0, base - 2, 3, '#ffd27a', 0.5);
   for (let i = 0; i < 6; i++) column(c, -11.2 + i * 4.1, -6.2, base, 2.3);
   // entablement et frise à triglyphes
-  paintIconShape(c, rectPath(c, -12.6, -9.4, 25.2, 3), W_STONE);
+  fillShapeInMapStyle(c, rectPath(c, -12.6, -9.4, 25.2, 3), W_STONE);
   const tg = [];
   for (let x = -11.6; x < 12; x += 2.1) tg.push([x, -8.9, x, -7.3]);
   wline(c, '#8a7a62', 0.45, 0.8, tg);
   wline(c, '#fbf6ea', 0.5, 0.7, [[-12.4, -9.2, 12.4, -9.2]]);
   // fronton
-  paintIconShape(c, polyPath(c, [-13.8, -9.4, 0, -16.6, 13.8, -9.4]), roof);
-  paintIconShape(c, polyPath(c, [-10.6, -10.2, 0, -15.2, 10.6, -10.2]), lightenOrDarken(roof, 0.35), false);
+  fillShapeInMapStyle(c, polyPath(c, [-13.8, -9.4, 0, -16.6, 13.8, -9.4]), roof);
+  fillShapeInMapStyle(c, polyPath(c, [-10.6, -10.2, 0, -15.2, 10.6, -10.2]), lightenOrDarken(roof, 0.35), false);
   // soleil sculpté dans le tympan
   c.strokeStyle = W_GOLD;
   c.lineWidth = 0.5;
@@ -200,14 +200,14 @@ function templeClassic(c) {
     c.lineTo(Math.cos(a) * 3, -11 + Math.sin(a) * 3);
   }
   c.stroke();
-  paintIconShape(c, circPath(c, 0, -11.2, 1.3), W_GOLD, false);
+  fillShapeInMapStyle(c, circPath(c, 0, -11.2, 1.3), W_GOLD, false);
   // acrotères
   for (const [x, y] of [
     [0, -16.6],
     [-13.8, -9.4],
     [13.8, -9.4],
   ])
-    paintIconShape(c, polyPath(c, [x - 1, y + 0.2, x, y - 2, x + 1, y + 0.2]), W_GOLD, false);
+    fillShapeInMapStyle(c, polyPath(c, [x - 1, y + 0.2, x, y - 2, x + 1, y + 0.2]), W_GOLD, false);
   brazier(c, -13.4, 8.4);
   brazier(c, 13.4, 8.4);
 }
@@ -223,13 +223,13 @@ function templeDome(c) {
     [11.8, 2],
   ]);
   // tambour (mur circulaire)
-  paintIconShape(c, rectPath(c, -10, -4.4, 20, base + 4.4), W_WALL);
+  fillShapeInMapStyle(c, rectPath(c, -10, -4.4, 20, base + 4.4), W_WALL);
   c.globalAlpha = 0.3;
   c.fillStyle = '#6b5a44';
   c.fillRect(4, -4.4, 6, base + 4.4);
   c.globalAlpha = 1;
   // porte en arc
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-2, base);
@@ -252,9 +252,9 @@ function templeDome(c) {
   ])
     column(c, x, -3.6, base, w);
   // corniche
-  paintIconShape(c, ellipsePath(c, 0, -4.6, 11.6, 1.6), W_STONE);
+  fillShapeInMapStyle(c, ellipsePath(c, 0, -4.6, 11.6, 1.6), W_STONE);
   // coupole
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-9.6, -4.8);
@@ -283,10 +283,10 @@ function templeDome(c) {
   c.stroke();
   c.globalAlpha = 1;
   // lanterne et flèche
-  paintIconShape(c, rectPath(c, -1.5, -16.8, 3, 2.8), W_STONE);
-  paintIconShape(c, polyPath(c, [-2, -16.8, 0, -18.6, 2, -16.8]), dome, false);
+  fillShapeInMapStyle(c, rectPath(c, -1.5, -16.8, 3, 2.8), W_STONE);
+  fillShapeInMapStyle(c, polyPath(c, [-2, -16.8, 0, -18.6, 2, -16.8]), dome, false);
   wline(c, W_GOLD, 0.6, 1, [[0, -18.6, 0, -20.6]]);
-  paintIconShape(c, circPath(c, 0, -20.9, 0.7), W_GOLD, false);
+  fillShapeInMapStyle(c, circPath(c, 0, -20.9, 0.7), W_GOLD, false);
 }
 
 /** Pyramide à degrés : terrasses, grand escalier, sanctuaire et feu sacré. */
@@ -304,7 +304,7 @@ function templeZiggurat(c) {
   ];
   for (const [hw, y, h] of tiers) {
     const top = hw - 1.6;
-    paintIconShape(c, polyPath(c, [-hw, y, hw, y, top, y - h, -top, y - h]), stone);
+    fillShapeInMapStyle(c, polyPath(c, [-hw, y, hw, y, top, y - h, -top, y - h]), stone);
     // flanc droit dans l'ombre
     c.globalAlpha = 0.25;
     c.fillStyle = '#5a4632';
@@ -320,14 +320,14 @@ function templeZiggurat(c) {
     wline(c, lightenOrDarken(stone, -0.3), 0.35, 0.6, [[-hw + 0.8, y - h * 0.5, hw - 0.8, y - h * 0.5]]);
   }
   // escalier central
-  paintIconShape(c, polyPath(c, [-2.6, 10.5, 2.6, 10.5, 1.8, -4.6, -1.8, -4.6]), lightenOrDarken(stone, 0.25));
+  fillShapeInMapStyle(c, polyPath(c, [-2.6, 10.5, 2.6, 10.5, 1.8, -4.6, -1.8, -4.6]), lightenOrDarken(stone, 0.25));
   const st = [];
   for (let y = 9.6; y > -4.4; y -= 1.15) st.push([-2.3 + (10.5 - y) * 0.05, y, 2.3 - (10.5 - y) * 0.05, y]);
   wline(c, lightenOrDarken(stone, -0.35), 0.35, 0.8, st);
   // sanctuaire au sommet
-  paintIconShape(c, rectPath(c, -4.4, -9.8, 8.8, 5.2), W_WALL);
-  paintIconShape(c, rectPath(c, -1.3, -8, 2.6, 3.4), W_DARK, false);
-  paintIconShape(c, polyPath(c, [-5.6, -9.8, 0, -13.2, 5.6, -9.8]), pickSeeded([W_RED, '#3d6c9c', '#4f7d4a']));
+  fillShapeInMapStyle(c, rectPath(c, -4.4, -9.8, 8.8, 5.2), W_WALL);
+  fillShapeInMapStyle(c, rectPath(c, -1.3, -8, 2.6, 3.4), W_DARK, false);
+  fillShapeInMapStyle(c, polyPath(c, [-5.6, -9.8, 0, -13.2, 5.6, -9.8]), pickSeeded([W_RED, '#3d6c9c', '#4f7d4a']));
   wline(c, W_GOLD, 0.5, 1, [[-4.4, -5.2, 4.4, -5.2]]);
   // feu sacré et étendards
   flame(c, -6.6, -4.4, 3.4);
@@ -374,8 +374,8 @@ const ORES: [string, string][] = [
 
 /** Tas de minerai : cailloux et éclats brillants. */
 function oreHeap(c, x, y, rx, ore: [string, string]) {
-  paintIconShape(c, ellipsePath(c, x, y - rx * 0.25, rx, rx * 0.45), lightenOrDarken(ore[0], 0.1));
-  for (const [px, py] of scatterPoints(7, rx * 0.8, rx * 0.25, y - rx * 0.35, 1.3)) paintIconShape(c, circPath(c, x + px, py, 0.7 + iconRandom() * 0.5), ore[0], false);
+  fillShapeInMapStyle(c, ellipsePath(c, x, y - rx * 0.25, rx, rx * 0.45), lightenOrDarken(ore[0], 0.1));
+  for (const [px, py] of scatterPoints(7, rx * 0.8, rx * 0.25, y - rx * 0.35, 1.3)) fillShapeInMapStyle(c, circPath(c, x + px, py, 0.7 + iconRandom() * 0.5), ore[0], false);
   c.fillStyle = ore[1];
   for (let i = 0; i < 4; i++) {
     const px = x + (iconRandom() - 0.5) * rx * 1.4,
@@ -393,7 +393,7 @@ function oreHeap(c, x, y, rx, ore: [string, string]) {
 /** Wagonnet chargé de minerai. */
 function cart(c, x, y, ore: [string, string]) {
   oreHeap(c, x, y - 3.2, 3, ore);
-  paintIconShape(c, polyPath(c, [x - 3.6, y - 3.6, x + 3.6, y - 3.6, x + 2.8, y - 0.8, x - 2.8, y - 0.8]), '#7a5a40');
+  fillShapeInMapStyle(c, polyPath(c, [x - 3.6, y - 3.6, x + 3.6, y - 3.6, x + 2.8, y - 0.8, x - 2.8, y - 0.8]), '#7a5a40');
   wline(c, '#4a3a30', 0.45, 0.8, [
     [x - 3.3, y - 2.4, x + 3.3, y - 2.4],
     [x - 1, y - 3.6, x - 1, y - 0.8],
@@ -433,7 +433,7 @@ function tools(c, x, y) {
     [x, y, x + 2.6, y - 6.5],
     [x + 2.4, y, x + 3.6, y - 6.6],
   ]);
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(x + 0.6, y - 7.4);
@@ -444,14 +444,14 @@ function tools(c, x, y) {
     '#8c8f94',
     false,
   );
-  paintIconShape(c, ellipsePath(c, x + 2.3, y - 0.2, 0.9, 1.3), '#8c8f94', false);
+  fillShapeInMapStyle(c, ellipsePath(c, x + 2.3, y - 0.2, 0.9, 1.3), '#8c8f94', false);
 }
 
 /** Lanterne suspendue. */
 function lantern(c, x, y) {
   glow(c, x, y, 4.2, '#ffd27a', 0.5);
   wline(c, '#3d2f26', 0.4, 1, [[x, y - 2, x, y - 1]]);
-  paintIconShape(c, rectPath(c, x - 0.8, y - 1, 1.6, 2), '#f6d36a', false);
+  fillShapeInMapStyle(c, rectPath(c, x - 0.8, y - 1, 1.6, 2), '#f6d36a', false);
   c.strokeStyle = '#3d2f26';
   c.lineWidth = 0.35;
   c.strokeRect(x - 0.8, y - 1, 1.6, 2);
@@ -465,7 +465,7 @@ function mineAdit(c) {
   c.scale(flip, 1);
   wgnd(c, 0, 11, 18, 4.2);
   // colline rocheuse
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-17, 10);
@@ -496,11 +496,11 @@ function mineAdit(c) {
   pine(c, -2.4, -11.6, 6.5);
   if (iconRandom() < 0.6) pine(c, 3.5, -11, 5);
   // entrée sombre et boisage
-  paintIconShape(c, polyPath(c, [-4.2, 10, -3.8, -1.4, 3.8, -1.4, 4.2, 10]), '#1f1813');
+  fillShapeInMapStyle(c, polyPath(c, [-4.2, 10, -3.8, -1.4, 3.8, -1.4, 4.2, 10]), '#1f1813');
   glow(c, 0, 6, 4, '#c98a3a', 0.35);
-  paintIconShape(c, rectPath(c, -5.6, -1.8, 1.7, 12), W_WOOD);
-  paintIconShape(c, rectPath(c, 3.9, -1.8, 1.7, 12), W_WOOD);
-  paintIconShape(c, rectPath(c, -6.6, -3.6, 13.2, 2), lightenOrDarken(W_WOOD, -0.1));
+  fillShapeInMapStyle(c, rectPath(c, -5.6, -1.8, 1.7, 12), W_WOOD);
+  fillShapeInMapStyle(c, rectPath(c, 3.9, -1.8, 1.7, 12), W_WOOD);
+  fillShapeInMapStyle(c, rectPath(c, -6.6, -3.6, 13.2, 2), lightenOrDarken(W_WOOD, -0.1));
   wline(c, '#5b4128', 0.5, 0.8, [
     [-5.6, 1, -3.9, -1.6],
     [5.6, 1, 3.9, -1.6],
@@ -523,7 +523,7 @@ function mineShaft(c) {
   c.scale(flip, 1);
   wgnd(c, 0, 11, 18, 4.2);
   // terril derrière
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-17, 9);
@@ -537,10 +537,10 @@ function mineShaft(c) {
     [-11, 6, -9, 5.5],
   ]);
   // cabane du treuil
-  paintIconShape(c, rectPath(c, 6, 2.5, 10, 8), '#c9ab80');
-  paintIconShape(c, polyPath(c, [5, 2.8, 11, -2.8, 17, 2.8]), pickSeeded(['#8a5d3b', '#6d8299', '#9a6a48']));
-  paintIconShape(c, rectPath(c, 9.6, 5.6, 2.6, 4.9), W_DARK, false);
-  paintIconShape(c, rectPath(c, 13.2, 4.4, 1.8, 1.8), '#f6d36a', false);
+  fillShapeInMapStyle(c, rectPath(c, 6, 2.5, 10, 8), '#c9ab80');
+  fillShapeInMapStyle(c, polyPath(c, [5, 2.8, 11, -2.8, 17, 2.8]), pickSeeded(['#8a5d3b', '#6d8299', '#9a6a48']));
+  fillShapeInMapStyle(c, rectPath(c, 9.6, 5.6, 2.6, 4.9), W_DARK, false);
+  fillShapeInMapStyle(c, rectPath(c, 13.2, 4.4, 1.8, 1.8), '#f6d36a', false);
   wline(c, '#7d6648', 0.35, 0.7, [
     [6, 5, 16, 5],
     [6, 7.6, 16, 7.6],
@@ -575,17 +575,17 @@ function mineShaft(c) {
     c.lineTo(Math.cos(a) * 3, -13.4 + Math.sin(a) * 3);
   }
   c.stroke();
-  paintIconShape(c, circPath(c, 0, -13.4, 0.7), '#8c8f94', false);
+  fillShapeInMapStyle(c, circPath(c, 0, -13.4, 0.7), '#8c8f94', false);
   // câbles : vers le puits et vers la cabane
   wline(c, '#3d2f26', 0.35, 0.9, [
     [-3, -13.4, -3, 6.4],
     [2.8, -12.4, 7.5, 3.2],
   ]);
   // margelle du puits
-  paintIconShape(c, ellipsePath(c, 0, 9, 5.2, 1.9), W_STONE);
-  paintIconShape(c, ellipsePath(c, 0, 8.8, 3.6, 1.1), '#1f1813', false);
+  fillShapeInMapStyle(c, ellipsePath(c, 0, 9, 5.2, 1.9), W_STONE);
+  fillShapeInMapStyle(c, ellipsePath(c, 0, 8.8, 3.6, 1.1), '#1f1813', false);
   // cage qui remonte
-  paintIconShape(c, rectPath(c, -4.2, 4.6, 2.4, 2.2), '#7a5a40', false);
+  fillShapeInMapStyle(c, rectPath(c, -4.2, 4.6, 2.4, 2.2), '#7a5a40', false);
   // wagonnet et tas
   cart(c, -10, 11.6, ore);
   oreHeap(c, 12.5, 11.8, 2.6, ore);
@@ -598,7 +598,7 @@ function mineDwarf(c) {
     crys = pickSeeded(['#7fd0e0', '#b48ae0', '#e07fa6', '#8ae0a4']);
   wgnd(c, 0, 11, 18, 4.2);
   // falaise
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-17, 10);
@@ -631,13 +631,13 @@ function mineDwarf(c) {
     [-6, -10, -2, -12],
   ]);
   // façade taillée
-  paintIconShape(c, polyPath(c, [-9, 10, -9, -4, 0, -10, 9, -4, 9, 10]), W_STONE);
+  fillShapeInMapStyle(c, polyPath(c, [-9, 10, -9, -4, 0, -10, 9, -4, 9, 10]), W_STONE);
   wline(c, '#a89a82', 0.45, 0.8, [
     [-9, -4, 9, -4],
     [-9, 1, 9, 1],
   ]);
   // grande porte en arc, à double battant entrouvert
-  paintIconShape(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-4.4, 10);
@@ -649,8 +649,8 @@ function mineDwarf(c) {
     '#1f1813',
   );
   glow(c, 0, 5, 5, '#ffb35a', 0.45);
-  paintIconShape(c, polyPath(c, [-4.4, 10, -4.4, 0.2, -2.2, -2.2, -2.2, 10]), '#7a6a58', false);
-  paintIconShape(c, polyPath(c, [4.4, 10, 4.4, 0.2, 2.6, -1.8, 2.6, 10]), '#7a6a58', false);
+  fillShapeInMapStyle(c, polyPath(c, [-4.4, 10, -4.4, 0.2, -2.2, -2.2, -2.2, 10]), '#7a6a58', false);
+  fillShapeInMapStyle(c, polyPath(c, [4.4, 10, 4.4, 0.2, 2.6, -1.8, 2.6, 10]), '#7a6a58', false);
   // runes dorées sur l'arc
   c.strokeStyle = W_GOLD;
   c.lineWidth = 0.45;
@@ -668,9 +668,9 @@ function mineDwarf(c) {
   // statues gardiennes
   for (const s of [-1, 1]) {
     const x = s * 7;
-    paintIconShape(c, rectPath(c, x - 1.4, 2.4, 2.8, 7.6), W_STONES);
-    paintIconShape(c, circPath(c, x, 1.2, 1.3), W_STONES, false);
-    paintIconShape(c, polyPath(c, [x - 1.4, 3.4, x, 7.6, x + 1.4, 3.4]), lightenOrDarken(W_STONES, -0.15), false);
+    fillShapeInMapStyle(c, rectPath(c, x - 1.4, 2.4, 2.8, 7.6), W_STONES);
+    fillShapeInMapStyle(c, circPath(c, x, 1.2, 1.3), W_STONES, false);
+    fillShapeInMapStyle(c, polyPath(c, [x - 1.4, 3.4, x, 7.6, x + 1.4, 3.4]), lightenOrDarken(W_STONES, -0.15), false);
   }
   // cristaux
   const cr = (x, y, h, a) => {
@@ -678,7 +678,7 @@ function mineDwarf(c) {
     c.translate(x, y);
     c.rotate(a);
     glow(c, 0, -h * 0.5, h, crys, 0.4);
-    paintIconShape(c, polyPath(c, [-0.9, 0, -0.9, -h * 0.75, 0, -h, 0.9, -h * 0.75, 0.9, 0]), crys);
+    fillShapeInMapStyle(c, polyPath(c, [-0.9, 0, -0.9, -h * 0.75, 0, -h, 0.9, -h * 0.75, 0.9, 0]), crys);
     c.globalAlpha = 0.6;
     c.fillStyle = '#ffffff';
     c.fillRect(-0.6, -h * 0.7, 0.35, h * 0.55);

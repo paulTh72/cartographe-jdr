@@ -6,7 +6,7 @@ import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { tuft } from './primitives.js';
 import { wPine, wTree } from './terrain-decor.js';
-import { circPath, ellipsePath, polyPath, paintIconShape, wline } from './watercolor.js';
+import { circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
 
 export function drawDeco(c, d) {
   const [t, x, y, s, v] = d;
@@ -19,12 +19,12 @@ export function drawDeco(c, d) {
       wPine(c, x, y, 3.8 * s, ['#3d6b52', '#335e46', '#4a785c', '#2e5440'][(v * 4) | 0]);
       break;
     case 'buisson':
-      paintIconShape(c, circPath(c, x - 1.3 * s, y, 1.6 * s), '#6f9a5a');
-      paintIconShape(c, circPath(c, x + 1.2 * s, y - 0.4 * s, 1.5 * s), '#5f8c52');
+      fillShapeInMapStyle(c, circPath(c, x - 1.3 * s, y, 1.6 * s), '#6f9a5a');
+      fillShapeInMapStyle(c, circPath(c, x + 1.2 * s, y - 0.4 * s, 1.5 * s), '#5f8c52');
       break;
     case 'rocher': {
       const k = s * (0.8 + v * 0.6);
-      paintIconShape(
+      fillShapeInMapStyle(
         c,
         polyPath(c, [
           x - 3 * k,
@@ -51,7 +51,7 @@ export function drawDeco(c, d) {
       c.fill();
       c.globalAlpha = 1;
       if (v > 0.5)
-        paintIconShape(
+        fillShapeInMapStyle(
           c,
           polyPath(c, [x + 2.4 * k, y + 1.2 * k, x + 3 * k, y - 0.2 * k, x + 4.4 * k, y + 1.2 * k]),
           '#a8a194',
@@ -92,7 +92,7 @@ export function drawDeco(c, d) {
       }
       break;
     case 'dune':
-      paintIconShape(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(x - 5 * s, y + 1);
@@ -106,14 +106,14 @@ export function drawDeco(c, d) {
       wline(c, '#b8955b', 0.5, 0.6, [[x - 3 * s, y, x + 3 * s, y - 0.6 * s]]);
       break;
     case 'souche':
-      paintIconShape(c, ellipsePath(c, x, y, 1.8 * s, 1.1 * s), '#8a6648');
+      fillShapeInMapStyle(c, ellipsePath(c, x, y, 1.8 * s, 1.1 * s), '#8a6648');
       c.strokeStyle = '#5b4128';
       c.lineWidth = 0.4;
       c.beginPath();
       c.ellipse(x, y - 0.1, 1 * s, 0.6 * s, 0, 0, TAU);
       c.stroke();
       if (v > 0.4) {
-        paintIconShape(
+        fillShapeInMapStyle(
           c,
           polyPath(c, [x + 2 * s, y + 0.6, x + 6 * s, y - 0.6 * s, x + 6.2 * s, y + 0.2 * s, x + 2.2 * s, y + 1.4]),
           '#7a5a40',
@@ -126,7 +126,7 @@ export function drawDeco(c, d) {
         [0, -0.5, 5.5],
         [2.5, 0, 3.6],
       ])
-        paintIconShape(
+        fillShapeInMapStyle(
           c,
           polyPath(c, [
             x + (a - 0.9) * s,
