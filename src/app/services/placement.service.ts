@@ -21,6 +21,8 @@ import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SETTLE } from '../models/asset.model.js';
 import { harborOf } from './harbor.service.js';
+import { createRiverBridge, fitBridgeOverRiver, fitBridgeOverStrait } from './bridge-fitting.service.js';
+import { BRIDGE_UNIT_LENGTH } from '../models/bridge.model.js';
 
 export const SNAP_TO_PATHS = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
@@ -66,9 +68,6 @@ function crossings(aT, bT) {
 
 /** Cases d'eau qu'un pont peut enjamber (mer, eaux côtières, lac, récifs). */
 const BRIDGEABLE = 'oelr';
-
-/** Longueur du tablier d'un pont à l'échelle 1 (voir l'icône « pont »). */
-const BRIDGE_LEN = 24;
 
 /**
  * Traversées d'eau par les routes et chemins : chaque passage d'une rive à l'autre
@@ -131,7 +130,7 @@ function bridgeOver(o, run) {
   o.x = round1(run.x);
   o.y = round1(run.y);
   o.r = run.aA;
-  o.span = Math.round(Math.max(1, (run.len + appState.cellSize * 0.9) / (BRIDGE_LEN * (o.s || 1))) * 100) / 100;
+  fitBridgeOverStrait(o, run.len);
 }
 
 export function snapItemToPath(o, quiet?) {
@@ -172,6 +171,7 @@ export function snapItemToPath(o, quiet?) {
       o.x = round1(X.x);
       o.y = round1(X.y);
       o.r = X.aA;
+      if (o.t === 'pont') fitBridgeOverRiver(o);
       return true;
     }
   }
@@ -180,7 +180,13 @@ export function snapItemToPath(o, quiet?) {
     o.x = round1(n.x);
     o.y = round1(n.y);
     o.r = o.t === 'poste' ? 0 : o.t === 'barrage' ? n.ang - Math.PI / 2 : n.ang + Math.PI / 2;
+    if (o.t === 'pont') fitBridgeOverRiver(o);
     return true;
+  }
+  // posé loin de l'eau : le pont reprend son dessin et sa taille ordinaires
+  if (o.bridgeKind) {
+    delete o.bridgeKind;
+    o.s = 1;
   }
   if (!quiet)
     toast(
@@ -207,21 +213,10 @@ export function generateInfrastructure(kind, quiet?) {
       if (near('pont', X.x, X.y)) continue;
       // la même route qui recoupe la même rivière tout près (elle serpente le long de l'eau) :
       // un seul pont
-      if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_LEN * 1.6)) continue;
+      if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_UNIT_LENGTH * 1.6)) continue;
       if (onTown(X.x, X.y)) continue;
       made.push({ x: X.x, y: X.y, pair: X.pair });
-      appState.currentMap.objs.push({
-        id: newUniqueId(),
-        t: 'pont',
-        x: round1(X.x),
-        y: round1(X.y),
-        r: X.aA,
-        s: 1,
-        v: Math.random(),
-        label: '',
-        note: '',
-        auto: true,
-      });
+      appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.aA));
       n++;
     }
     // détroits et lacs traversés par une route (jusqu'à 12 cases de large)

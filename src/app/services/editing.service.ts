@@ -10,6 +10,7 @@ import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
+import { keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
 import { requestMapRedraw, textBounds } from './scene.service.js';
@@ -511,7 +512,7 @@ export function itemAt(w) {
     const o = objs[i];
     if (o.t === 'text' || !isItemVisible(o)) continue;
     const d = assetDefinition(o.t);
-    if (o.span > 1) {
+    if (keepsTrueLength(o)) {
       // pont étiré : test dans son rectangle, dans l'axe du pont
       const k = iconScale(o, d, false),
         dx = w.x - o.x,

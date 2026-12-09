@@ -7,12 +7,13 @@
  *  - un pont est posé à chaque croisement entre une route et une rivière (ou un canal).
  */
 import { appState } from '../core/state.js';
-import { round1, segmentIntersection, newUniqueId } from '../core/utils/math.util.js';
+import { round1, segmentIntersection } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { toolOptions } from '../models/editor.model.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { nearestPointOnPaths } from './placement.service.js';
+import { createRiverBridge } from './bridge-fitting.service.js';
 
 const ROADS = ['route', 'chemin'];
 
@@ -99,7 +100,7 @@ function bridges(p) {
   let n = 0;
   for (const X of crossingsOf(p, types)) {
     if (appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
-    appState.currentMap.objs.push({ id: newUniqueId(), t: 'pont', x: round1(X.x), y: round1(X.y), r: X.roadAng, s: 1, v: Math.random(), label: '', note: '', auto: true });
+    appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.roadAng));
     n++;
   }
   return n;

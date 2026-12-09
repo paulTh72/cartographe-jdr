@@ -43,8 +43,9 @@ export function smoothPts(p) {
 const riverCol = () => worldTerrainColor('l', WORLD_TERRAINS.l.c);
 
 /** Contour des rivières : un trait noir fin, comme le trait de côte. */
-const RIVER_INK = '#2a2522',
-  RIVER_OW = 0.9;
+const RIVER_INK = '#2a2522';
+/** Épaisseur du contour noir, de chaque côté de l'eau d'une rivière. */
+export const RIVER_OUTLINE_WIDTH = 0.9;
 
 /** Trace le tracé lissé `s` de i0 à i1, segment par segment, en largeur ws[i] + extra (bouts ronds). */
 function strokeRiver(c, s: number[][], ws: number[], i0: number, i1: number, extra: number) {
@@ -124,7 +125,7 @@ function taperRiver(c, p, w, pass?: number) {
       }
     if (best) {
       const wm = ws[j],
-        L = best[2] + wm / 2 + RIVER_OW + 2;
+        L = best[2] + wm / 2 + RIVER_OUTLINE_WIDTH + 2;
       s.length = ws.length = j + 1;
       for (let d = 1; d <= L; d += 1) {
         s.push([px + best[0] * d, py + best[1] * d]);
@@ -144,7 +145,7 @@ function taperRiver(c, p, w, pass?: number) {
       c.clip('evenodd');
     }
     c.strokeStyle = pathColor(RIVER_INK);
-    strokeRiver(c, s, ws, 0, end, 2 * RIVER_OW);
+    strokeRiver(c, s, ws, 0, end, 2 * RIVER_OUTLINE_WIDTH);
     if (open) c.restore();
     return;
   }
@@ -367,7 +368,7 @@ export function drawPath(c, p, kind, pass?: number) {
           c.setLineDash([]);
           if (pass !== 1) {
             c.strokeStyle = pathColor(RIVER_INK);
-            c.lineWidth = 2.2 * w + 2 * RIVER_OW;
+            c.lineWidth = 2.2 * w + 2 * RIVER_OUTLINE_WIDTH;
             tracePolyline(c, pts);
             c.stroke();
           }
