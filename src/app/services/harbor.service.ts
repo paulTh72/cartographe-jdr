@@ -7,10 +7,14 @@ import { st } from '../core/state.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { nearestOn } from './placement.service.js';
 
-/** Côté de l'eau : -1 à gauche, 1 à droite, 0 devant ; `sea` : mer (sinon lac ou rivière). */
+/**
+ * Côté de l'eau : -1 à gauche, 1 à droite, 0 devant, 2 derrière (au nord) ;
+ * `sea` : mer (sinon lac ou rivière) ; `river` : point du lit le plus proche (rivière seulement).
+ */
 export interface Harbor {
-  side: -1 | 0 | 1;
+  side: -1 | 0 | 1 | 2;
   sea: boolean;
+  river?: [number, number];
 }
 
 /** Cases de mer (les glaces dérivantes et les récifs comptent) et de lac. */
@@ -19,9 +23,18 @@ const SEA = 'oexzri',
 
 const cache = new Map<string, { key: string; h: Harbor | null }>();
 
-function sideOf(vx: number, vy: number): -1 | 0 | 1 {
-  if (vy > 0 && vy > Math.abs(vx) * 1.2) return 0;
+function sideOf(vx: number, vy: number): -1 | 0 | 1 | 2 {
+  if (Math.abs(vy) > Math.abs(vx) * 1.2) return vy > 0 ? 0 : 2;
   return vx < 0 ? -1 : 1;
+}
+
+/** Ce point de la carte est-il dans l'eau (mer ou lac) ? */
+export function wetAt(x: number, y: number) {
+  const cx = Math.floor(x / st.CS),
+    cy = Math.floor(y / st.CS);
+  if (cx < 0 || cy < 0 || cx >= st.M.w || cy >= st.M.h) return false;
+  const ch = st.M.cells[cy * st.M.w + cx];
+  return SEA.includes(ch) || ch === LAKE;
 }
 
 /** Eau au bord d'un lieu de rayon d'icône `r` (en unités de carte), ou null. */
@@ -30,7 +43,7 @@ function detect(o, r: number): Harbor | null {
     W = st.M.w,
     H = st.M.h,
     C = st.M.cells,
-    R = r * 1.4 + CS * 0.75,
+    R = r * 1.6 + 24,
     x0 = Math.max(0, Math.floor((o.x - R) / CS)),
     x1 = Math.min(W - 1, Math.floor((o.x + R) / CS)),
     y0 = Math.max(0, Math.floor((o.y - R) / CS)),
@@ -59,7 +72,22 @@ function detect(o, r: number): Harbor | null {
   if (sea + lake >= Math.max(2, all * 0.06)) return { side: sideOf(vx, vy), sea: sea >= lake };
   // pas d'étendue d'eau : une rivière ou un canal qui passe tout près ?
   const n = nearestOn(o.x, o.y, WATER_PATHS);
-  if (n && n.d < r * 1.1) return { side: sideOf(n.x - o.x, n.y - o.y), sea: false };
+  if (n && n.d < R) {
+    const side = sideOf(n.x - o.x, n.y - o.y);
+    let px = n.x,
+      py = n.y;
+    // rivière devant ou derrière : le bateau s'amarre plus loin sur le lit, pas sous le nom ni sur la ville
+    if (side === 0 || side === 2) {
+      const ux = Math.cos(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
+        uy = Math.sin(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
+        q = nearestOn(n.x + ux * (r * 1.1 + 14), n.y + uy * (r * 1.1 + 14), WATER_PATHS);
+      if (q) {
+        px = q.x;
+        py = q.y;
+      }
+    }
+    return { side, sea: false, river: [px, py] };
+  }
   return null;
 }
 
