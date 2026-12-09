@@ -2,9 +2,9 @@
  * terrain.model
  * Catalogue des terrains (monde et ville), quartiers et hauteurs.
  */
-import { rgb } from '../core/utils/color.util.js';
+import { hexToRgb } from '../core/utils/color.util.js';
 
-export const TW = {
+export const WORLD_TERRAINS = {
   o: { n: 'Océan', c: '#5c8da6' },
   e: { n: 'Eaux côtières', c: '#88b4c0' },
   x: { n: 'Haute mer (grands fonds)', c: '#4a7894' },
@@ -31,7 +31,7 @@ export const TW = {
   w: { n: 'Marais', c: '#98ac82' },
 };
 
-export const TWG: [string, string[]][] = [
+export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Eaux', ['e', 'o', 'x', 'z', 'l', 'r', 'g', 'i']],
   ['Plaines et cultures', ['p', 'c', 's', 'u', 'b']],
   ['Forêts', ['f', 't', 'j']],
@@ -39,7 +39,7 @@ export const TWG: [string, string[]][] = [
   ['Déserts, neiges, marais', ['d', 'n', 'w']],
 ];
 
-export const TC = {
+export const CITY_TERRAINS = {
   g: { n: 'Herbe', c: '#a5c182' },
   d: { n: 'Terre battue', c: '#cbb088' },
   c: { n: 'Pavés', c: '#b8afa1' },
@@ -51,7 +51,7 @@ export const TC = {
   r: { n: 'Roche', c: '#a29c90' },
 };
 
-export const DIST = {
+export const DISTRICTS = {
   0: { n: 'Aucun (effacer)', c: '#55666a' },
   1: { n: 'Noble', c: '#9b6fd0' },
   2: { n: 'Marchand', c: '#e0a53c' },
@@ -65,12 +65,9 @@ export const DIST = {
 /** Terrains d'eau du monde : mer à toutes profondeurs, lacs, récifs, glaces. */
 const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'g', 'i']);
 
-export const isW = (ch) => WATER.has(ch);
+export const isWater = (ch) => WATER.has(ch);
 
-/** Profondeur de la mer, des côtes vers le large (voir services/sea.service.ts). */
-export const DEPTHS = ['e', 'o', 'x', 'z'];
-
-export const N8 = [
+export const NEIGHBORS_8 = [
   [-1, -1],
   [0, -1],
   [1, -1],
@@ -81,8 +78,8 @@ export const N8 = [
   [1, 1],
 ];
 
-export const RGBW: Record<string, any> = {};
+export const WORLD_TERRAIN_RGB: Record<string, any> = {};
 
-for (const k in TW) RGBW[k] = rgb(TW[k].c);
+for (const k in WORLD_TERRAINS) WORLD_TERRAIN_RGB[k] = hexToRgb(WORLD_TERRAINS[k].c);
 
-export const HT = { m: 7, a: 10, v: 8, h: 3, k: 2, t: 1, j: 0.6, f: 0.5, u: 0.6, n: 1.5 };
+export const TERRAIN_HEIGHT = { m: 7, a: 10, v: 8, h: 3, k: 2, t: 1, j: 0.6, f: 0.5, u: 0.6, n: 1.5 };

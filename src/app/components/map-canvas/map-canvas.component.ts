@@ -4,49 +4,49 @@
  */
 import { finishTrace } from '../../services/junctions.service.js';
 import { ComponentDef } from '../../core/component.js';
-import { renderList } from '../dialogs/maps-dialog/maps-dialog.component.js';
+import { renderMapList } from '../dialogs/maps-dialog/maps-dialog.component.js';
 import { hideFiche, showFiche } from '../fiche/fiche.component.js';
 import { setPresent } from '../header/header.component.js';
-import { delSel, panel } from '../panel/panel.component.js';
-import { allowed, setTool } from '../toolbar/toolbar.component.js';
-import { st } from '../../core/state.js';
+import { deleteSelection, renderOptionsPanel } from '../panel/panel.component.js';
+import { allowedTools, setTool } from '../toolbar/toolbar.component.js';
+import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { distSeg, r1, uid } from '../../core/utils/math.util.js';
+import { distToSegment, round1, newUniqueId } from '../../core/utils/math.util.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
-import { opt } from '../../models/editor.model.js';
+import { toolOptions } from '../../models/editor.model.js';
 import { fromPlain, toPlain } from '../../models/map.model.js';
 import { fillZone } from '../../services/city-fill.service.js';
 import { copyZone } from '../../services/clipboard.service.js';
-import { brushLine, curPath, decoAt, eraseAt, eraseLine, fillAt, fillLasso, hitObj, hitPath, paintLine, shapeF, visObj } from '../../services/editing.service.js';
+import { brushLine, currentPathType, decorationAt, eraseAt, eraseLine, fillAt, fillLasso, itemAt, pathAt, paintLine, shapeBrushEffect, isItemVisible } from '../../services/editing.service.js';
 import { genWorld } from '../../services/generators/world-generator.service.js';
-import { pushUndo, redo, undo, updUndo } from '../../services/history.service.js';
+import { pushUndo, redo, undo, updateUndoButtons } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
-import { SNAP, snapObj, tapAction } from '../../services/placement.service.js';
+import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../services/placement.service.js';
 import { pruneRangeLabels } from '../../services/labels.service.js';
 import { realmFill, realmLine } from '../../services/realm.service.js';
 import { createRegion, zoneLabelHit } from '../../services/region.service.js';
-import { req } from '../../services/scene.service.js';
-import { saveLocal, saveRemote, touch } from '../../services/storage.service.js';
-import { clampS, fit, resize, toWorld, zoomAt } from '../../services/view.service.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
+import { saveLocal, saveRemote, markMapModified } from '../../services/storage.service.js';
+import { clampZoom, fitView, resize, toWorld, zoomAt } from '../../services/view.service.js';
 import { toast } from '../../shared/toast.service.js';
 
-export const ptrs = new Map();
+export const activePointers = new Map();
 
-export const pt = (e) => {
-  const r = st.cv.getBoundingClientRect();
+export const pointerScreenPos = (e) => {
+  const r = appState.canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 };
 
 /** Retire les arbres et buissons posés à la main qui tombent dans le lit d'une rivière. */
 function clearTreesUnder(p) {
-  if (!st.M.deco || !st.M.deco.length) return;
+  if (!appState.currentMap.deco || !appState.currentMap.deco.length) return;
   const P = p.pts,
     wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
-  st.M.deco = st.M.deco.filter((d) => {
+  appState.currentMap.deco = appState.currentMap.deco.filter((d) => {
     if (d[0] !== 'arbre' && d[0] !== 'buisson') return true;
     for (let i = 1; i < P.length; i++) {
       const half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + 5;
-      if (distSeg(d[1], d[2], P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < half) return false;
+      if (distToSegment(d[1], d[2], P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < half) return false;
     }
     return true;
   });
@@ -55,146 +55,146 @@ function clearTreesUnder(p) {
 /** Barre d'espace enfoncée (main temporaire). */
 let spaceDown = false;
 
-export function up(e, cancel) {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId);
-  if (!st.g) return;
-  if (st.g.type === 'pinch') {
-    if (ptrs.size < 2) st.g = null;
+function up(e, cancel) {
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.delete(e.pointerId);
+  if (!appState.pointerGesture) return;
+  if (appState.pointerGesture.type === 'pinch') {
+    if (activePointers.size < 2) appState.pointerGesture = null;
     return;
   }
-  if (st.g.type === 'pan' && !st.g.moved && !st.g.free && !cancel && st.g.hold) {
+  if (appState.pointerGesture.type === 'pan' && !appState.pointerGesture.moved && !appState.pointerGesture.free && !cancel && appState.pointerGesture.hold) {
     // toucher une icône avec l'outil Placer : on la sélectionne au lieu d'en poser une autre dessus
-    st.sel = { k: 'obj', o: st.g.hold };
-    st.g = null;
-    panel();
-    req();
+    appState.selectedItem = { kind: 'obj', item: appState.pointerGesture.hold };
+    appState.pointerGesture = null;
+    renderOptionsPanel();
+    requestMapRedraw();
     return;
   }
-  if (st.g.type === 'pan' && !st.g.moved && !st.g.free && !cancel) {
-    const zh = !st.g.tap && zoneLabelHit(st.g.w);
+  if (appState.pointerGesture.type === 'pan' && !appState.pointerGesture.moved && !appState.pointerGesture.free && !cancel) {
+    const zh = !appState.pointerGesture.tap && zoneLabelHit(appState.pointerGesture.w);
     if (zh) {
-      const rm = st.maps.find((m) => m.id === zh.link);
+      const rm = appState.savedMaps.find((m) => m.id === zh.link);
       if (rm) {
         openMap(rm);
-        st.g = null;
-        req();
+        appState.pointerGesture = null;
+        requestMapRedraw();
         return;
       }
     }
-    if (st.g.pres) {
-      const o = hitObj(st.g.w);
+    if (appState.pointerGesture.pres) {
+      const o = itemAt(appState.pointerGesture.w);
       if (o && o.t !== 'text') showFiche(o);
       else hideFiche();
-    } else if (st.g.tap) tapAction(st.g.w);
-    else if (st.tool === 'main') {
-      const ph = hitPath(st.g.w);
-      st.sel = ph ? { k: 'path', p: ph } : null;
-      panel();
-      req();
+    } else if (appState.pointerGesture.tap) handleMapTap(appState.pointerGesture.w);
+    else if (appState.activeTool === 'main') {
+      const ph = pathAt(appState.pointerGesture.w);
+      appState.selectedItem = ph ? { kind: 'path', path: ph } : null;
+      renderOptionsPanel();
+      requestMapRedraw();
     }
-  } else if (st.g.type === 'trace') {
-    if (!cancel && st.g.pts.length >= 2) {
+  } else if (appState.pointerGesture.type === 'trace') {
+    if (!cancel && appState.pointerGesture.pts.length >= 2) {
       pushUndo();
-      const np = { id: uid(), t: curPath(), pts: st.g.pts, w: opt.pw },
+      const np = { id: newUniqueId(), t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth },
         msg = finishTrace(np);
-      st.M.paths.push(np);
+      appState.currentMap.paths.push(np);
       if (np.t === 'riviere') {
         clearTreesUnder(np);
         // le terrain se redessine sans les arbres de forêt qui tombaient dans le lit
-        renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
+        renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
       }
-      touch();
+      markMapModified();
       if (msg) toast(msg.charAt(0).toUpperCase() + msg.slice(1));
     }
-    req();
-  } else if (st.g.type === 'paint' || st.g.type === 'shapebrush') {
-    if (st.g.hit) {
+    requestMapRedraw();
+  } else if (appState.pointerGesture.type === 'paint' || appState.pointerGesture.type === 'shapebrush') {
+    if (appState.pointerGesture.hit) {
       pruneRangeLabels();
-      touch();
+      markMapModified();
     }
     else {
-      st.undoS.pop();
-      updUndo();
+      appState.undoStack.pop();
+      updateUndoButtons();
     }
-  } else if (st.g.type === 'flasso') {
-    opt.fillMode = false;
-    if (!cancel && st.g.pts.length >= 3) fillZone(st.g.pts);
-    panel();
-  } else if (st.g.type === 'lasso') {
-    if (!cancel && st.g.pts.length >= 3) {
+  } else if (appState.pointerGesture.type === 'flasso') {
+    toolOptions.cityFillMode = false;
+    if (!cancel && appState.pointerGesture.pts.length >= 3) fillZone(appState.pointerGesture.pts);
+    renderOptionsPanel();
+  } else if (appState.pointerGesture.type === 'lasso') {
+    if (!cancel && appState.pointerGesture.pts.length >= 3) {
       pushUndo();
-      if (fillLasso(st.g.pts)) {
+      if (fillLasso(appState.pointerGesture.pts)) {
         pruneRangeLabels();
-        touch();
+        markMapModified();
       }
       else {
-        st.undoS.pop();
-        updUndo();
+        appState.undoStack.pop();
+        updateUndoButtons();
       }
     }
-  } else if (st.g.type === 'move' && st.g.pushed) {
-    if (SNAP[st.g.o.t]) snapObj(st.g.o, true);
-    touch();
-  } else if (st.g.type === 'gmove' && st.g.pushed) touch();
-  else if (st.g.type === 'rbox') {
-    opt.regionMode = false;
-    panel();
+  } else if (appState.pointerGesture.type === 'move' && appState.pointerGesture.pushed) {
+    if (SNAP_TO_PATHS[appState.pointerGesture.o.t]) snapItemToPath(appState.pointerGesture.o, true);
+    markMapModified();
+  } else if (appState.pointerGesture.type === 'gmove' && appState.pointerGesture.pushed) markMapModified();
+  else if (appState.pointerGesture.type === 'rbox') {
+    toolOptions.regionDrawMode = false;
+    renderOptionsPanel();
     if (!cancel)
       createRegion(
-        Math.min(st.g.w0.x, st.g.w1.x),
-        Math.min(st.g.w0.y, st.g.w1.y),
-        Math.max(st.g.w0.x, st.g.w1.x),
-        Math.max(st.g.w0.y, st.g.w1.y),
+        Math.min(appState.pointerGesture.w0.x, appState.pointerGesture.w1.x),
+        Math.min(appState.pointerGesture.w0.y, appState.pointerGesture.w1.y),
+        Math.max(appState.pointerGesture.w0.x, appState.pointerGesture.w1.x),
+        Math.max(appState.pointerGesture.w0.y, appState.pointerGesture.w1.y),
       );
-  } else if (st.g.type === 'box' && !cancel) {
-    const x0 = Math.min(st.g.w0.x, st.g.w1.x),
-      x1 = Math.max(st.g.w0.x, st.g.w1.x),
-      y0 = Math.min(st.g.w0.y, st.g.w1.y),
-      y1 = Math.max(st.g.w0.y, st.g.w1.y);
-    if ((x1 - x0) * st.view.s < 6 && (y1 - y0) * st.view.s < 6) {
-      const o = hitObj(st.g.w0);
-      st.sel = o ? { k: 'multi', list: [o], rect: [o.x - 10, o.y - 10, o.x + 10, o.y + 10] } : null;
+  } else if (appState.pointerGesture.type === 'box' && !cancel) {
+    const x0 = Math.min(appState.pointerGesture.w0.x, appState.pointerGesture.w1.x),
+      x1 = Math.max(appState.pointerGesture.w0.x, appState.pointerGesture.w1.x),
+      y0 = Math.min(appState.pointerGesture.w0.y, appState.pointerGesture.w1.y),
+      y1 = Math.max(appState.pointerGesture.w0.y, appState.pointerGesture.w1.y);
+    if ((x1 - x0) * appState.viewport.s < 6 && (y1 - y0) * appState.viewport.s < 6) {
+      const o = itemAt(appState.pointerGesture.w0);
+      appState.selectedItem = o ? { kind: 'multi', items: [o], rect: [o.x - 10, o.y - 10, o.x + 10, o.y + 10] } : null;
     } else {
-      const list = st.M.objs.filter((o) => visObj(o) && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
-      st.sel = { k: 'multi', list, rect: [x0, y0, x1, y1] };
+      const list = appState.currentMap.objs.filter((o) => isItemVisible(o) && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
+      appState.selectedItem = { kind: 'multi', items: list, rect: [x0, y0, x1, y1] };
     }
-    panel();
-  } else if (st.g.type === 'annot') {
-    if (!cancel && st.g.pts.length >= (opt.annT === 'zone' ? 3 : 2)) {
+    renderOptionsPanel();
+  } else if (appState.pointerGesture.type === 'annot') {
+    if (!cancel && appState.pointerGesture.pts.length >= (toolOptions.annotationType === 'zone' ? 3 : 2)) {
       pushUndo();
-      if (!st.M.notes) st.M.notes = [];
-      st.M.notes.push({ id: uid(), t: opt.annT, pts: st.g.pts, col: opt.annCol });
-      touch();
+      if (!appState.currentMap.notes) appState.currentMap.notes = [];
+      appState.currentMap.notes.push({ id: newUniqueId(), t: toolOptions.annotationType, pts: appState.pointerGesture.pts, col: toolOptions.annotationColor });
+      markMapModified();
     }
-    req();
-  } else if (st.g.type === 'acirc') {
-    if (!cancel && st.g.r * st.view.s > 6) {
+    requestMapRedraw();
+  } else if (appState.pointerGesture.type === 'acirc') {
+    if (!cancel && appState.pointerGesture.r * appState.viewport.s > 6) {
       pushUndo();
-      if (!st.M.notes) st.M.notes = [];
-      st.M.notes.push({ id: uid(), t: 'circle', x: st.g.x, y: st.g.y, r: st.g.r, col: opt.annCol });
-      touch();
+      if (!appState.currentMap.notes) appState.currentMap.notes = [];
+      appState.currentMap.notes.push({ id: newUniqueId(), t: 'circle', x: appState.pointerGesture.x, y: appState.pointerGesture.y, r: appState.pointerGesture.r, col: toolOptions.annotationColor });
+      markMapModified();
     }
-    req();
-  } else if (st.g.type === 'realm') {
-    if (st.g.hit) touch();
+    requestMapRedraw();
+  } else if (appState.pointerGesture.type === 'realm') {
+    if (appState.pointerGesture.hit) markMapModified();
     else {
-      st.undoS.pop();
-      updUndo();
+      appState.undoStack.pop();
+      updateUndoButtons();
     }
-  } else if (st.g.type === 'erase' || st.g.type === 'deco') {
-    if (st.g.hit) {
+  } else if (appState.pointerGesture.type === 'erase' || appState.pointerGesture.type === 'deco') {
+    if (appState.pointerGesture.hit) {
       // une rivière gommée : les arbres de la forêt repoussent à sa place
-      if (st.g.type === 'erase' && /paths/i.test(st.g.mode || '')) renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-      touch();
+      if (appState.pointerGesture.type === 'erase' && /paths/i.test(appState.pointerGesture.mode || '')) renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+      markMapModified();
     }
     else {
-      st.undoS.pop();
-      updUndo();
+      appState.undoStack.pop();
+      updateUndoButtons();
     }
   }
-  st.g = null;
-  req();
+  appState.pointerGesture = null;
+  requestMapRedraw();
 }
 
 /** Composant MapCanvasComponent : template + styles + initialisation des interactions. */
@@ -252,321 +252,321 @@ body.present{grid-template:"stage" minmax(0,1fr)/minmax(0,1fr)!important}
 body.present #top,body.present #tools,body.present #panel,body.present .zoom{display:none}
 `,
   init(): void {
-    st.cv = $('#cv');
-    st.ctx = st.cv.getContext('2d');
-    st.stage = $('#stage');
-    new ResizeObserver(resize).observe(st.stage);
+    appState.canvas = $('#cv');
+    appState.canvasCtx = appState.canvas.getContext('2d');
+    appState.canvasContainer = $('#stage');
+    new ResizeObserver(resize).observe(appState.canvasContainer);
     $('#fUndo').onclick = undo;
     $('#fRedo').onclick = redo;
     $('#fHand').onclick = () => {
-      st.hand = !st.hand;
-      $('#fHand').classList.toggle('on', st.hand);
-      toast(st.hand ? 'Main : un doigt déplace la carte' : 'Outil repris');
+      appState.handMode = !appState.handMode;
+      $('#fHand').classList.toggle('on', appState.handMode);
+      toast(appState.handMode ? 'Main : un doigt déplace la carte' : 'Outil repris');
     };
-    st.cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    st.cv.addEventListener('pointerdown', (e) => {
-      if (!st.M) return;
+    appState.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    appState.canvas.addEventListener('pointerdown', (e) => {
+      if (!appState.currentMap) return;
       try {
-        st.cv.setPointerCapture(e.pointerId);
+        appState.canvas.setPointerCapture(e.pointerId);
       } catch (_) {}
-      const p = pt(e);
-      ptrs.set(e.pointerId, p);
-      if (ptrs.size === 2) {
-        if (st.g && (st.g.type === 'paint' || st.g.type === 'erase' || st.g.type === 'shapebrush') && st.g.hit) {
-          if (st.g.type !== 'erase') pruneRangeLabels();
-          touch();
+      const p = pointerScreenPos(e);
+      activePointers.set(e.pointerId, p);
+      if (activePointers.size === 2) {
+        if (appState.pointerGesture && (appState.pointerGesture.type === 'paint' || appState.pointerGesture.type === 'erase' || appState.pointerGesture.type === 'shapebrush') && appState.pointerGesture.hit) {
+          if (appState.pointerGesture.type !== 'erase') pruneRangeLabels();
+          markMapModified();
         }
-        if (st.g && st.g.type === 'erase' && !st.g.hit) {
-          st.undoS.pop();
-          updUndo();
+        if (appState.pointerGesture && appState.pointerGesture.type === 'erase' && !appState.pointerGesture.hit) {
+          appState.undoStack.pop();
+          updateUndoButtons();
         }
-        const [a, b] = [...ptrs.values()];
-        st.g = {
+        const [a, b] = [...activePointers.values()];
+        appState.pointerGesture = {
           type: 'pinch',
           d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
           mx: (a.x + b.x) / 2,
           my: (a.y + b.y) / 2,
-          v: { ...st.view },
+          v: { ...appState.viewport },
         };
         return;
       }
-      if (ptrs.size > 2) return;
+      if (activePointers.size > 2) return;
       const w = toWorld(p.x, p.y);
-      if (st.present || e.button === 1 || e.button === 2 || st.hand || spaceDown) {
-        st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, free: !st.present, pres: st.present, w };
+      if (appState.presentationMode || e.button === 1 || e.button === 2 || appState.handMode || spaceDown) {
+        appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, free: !appState.presentationMode, pres: appState.presentationMode, w };
         return;
       }
-      switch (st.tool) {
+      switch (appState.activeTool) {
         case 'main': {
-          if (opt.regionMode) {
-            st.g = { type: 'rbox', w0: w, w1: w };
+          if (toolOptions.regionDrawMode) {
+            appState.pointerGesture = { type: 'rbox', w0: w, w1: w };
             break;
           }
-          if (opt.pasting) {
-            st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          if (toolOptions.pasteMode) {
+            appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w, tap: true };
             break;
           }
-          if (opt.multi || e.shiftKey) {
-            if (st.sel && st.sel.k === 'multi') {
-              const o = hitObj(w);
-              if (o && st.sel.list.includes(o)) {
-                st.g = { type: 'gmove', w0: w, orig: st.sel.list.map((q) => [q, q.x, q.y]), pushed: false };
+          if (toolOptions.multiSelect || e.shiftKey) {
+            if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
+              const o = itemAt(w);
+              if (o && appState.selectedItem.items.includes(o)) {
+                appState.pointerGesture = { type: 'gmove', w0: w, orig: appState.selectedItem.items.map((q) => [q, q.x, q.y]), pushed: false };
                 break;
               }
             }
-            st.g = { type: 'box', w0: w, w1: w };
+            appState.pointerGesture = { type: 'box', w0: w, w1: w };
             break;
           }
-          const o = hitObj(w);
+          const o = itemAt(w);
           if (o) {
-            st.sel = { k: 'obj', o };
-            st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
-            panel();
-            req();
-          } else st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w };
+            appState.selectedItem = { kind: 'obj', item: o };
+            appState.pointerGesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+            renderOptionsPanel();
+            requestMapRedraw();
+          } else appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w };
           break;
         }
         case 'paint':
           pushUndo();
-          if (opt.fill) {
+          if (toolOptions.bucketFill) {
             if (fillAt(w)) {
               pruneRangeLabels();
-              touch();
+              markMapModified();
             }
             else {
-              st.undoS.pop();
-              updUndo();
+              appState.undoStack.pop();
+              updateUndoButtons();
             }
-            st.g = null;
+            appState.pointerGesture = null;
           } else {
-            st.g = { type: 'paint', last: w, hit: false };
+            appState.pointerGesture = { type: 'paint', last: w, hit: false };
             paintLine(w, w);
           }
           break;
         case 'erase':
           pushUndo();
-          st.g = { type: 'erase', hit: false, last: w };
+          appState.pointerGesture = { type: 'erase', hit: false, last: w };
           eraseAt(w);
           break;
         case 'deco':
           pushUndo();
-          st.g = { type: 'deco', hit: false };
-          decoAt(w, true);
+          appState.pointerGesture = { type: 'deco', hit: false };
+          decorationAt(w, true);
           break;
         case 'realm':
-          if (!opt.realmErase && !(st.M.realms || []).some((r) => r.c === opt.realmC)) {
+          if (!toolOptions.realmEraseMode && !(appState.currentMap.realms || []).some((r) => r.c === toolOptions.realmCode)) {
             toast("Créez ou choisissez d'abord un royaume");
-            st.g = null;
+            appState.pointerGesture = null;
             break;
           }
           pushUndo();
-          if (opt.fill) {
-            if (realmFill(w)) touch();
+          if (toolOptions.bucketFill) {
+            if (realmFill(w)) markMapModified();
             else {
-              st.undoS.pop();
-              updUndo();
+              appState.undoStack.pop();
+              updateUndoButtons();
             }
-            st.g = null;
+            appState.pointerGesture = null;
           } else {
-            st.g = { type: 'realm', last: w, hit: false };
+            appState.pointerGesture = { type: 'realm', last: w, hit: false };
             realmLine(w, w);
           }
           break;
         case 'measure':
-          st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w, tap: true };
           break;
         case 'annot':
-          if (opt.annT === 'note') {
-            st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          if (toolOptions.annotationType === 'note') {
+            appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w, tap: true };
             break;
           }
-          if (opt.annT === 'circle') {
-            st.g = { type: 'acirc', x: r1(w.x), y: r1(w.y), r: 0 };
+          if (toolOptions.annotationType === 'circle') {
+            appState.pointerGesture = { type: 'acirc', x: round1(w.x), y: round1(w.y), r: 0 };
             break;
           }
-          st.g = { type: 'annot', pts: [[r1(w.x), r1(w.y)]] };
+          appState.pointerGesture = { type: 'annot', pts: [[round1(w.x), round1(w.y)]] };
           break;
         case 'shape':
-          if (opt.shapeMode === 'lasso') st.g = { type: 'lasso', pts: [[r1(w.x), r1(w.y)]] };
+          if (toolOptions.landShapeMode === 'lasso') appState.pointerGesture = { type: 'lasso', pts: [[round1(w.x), round1(w.y)]] };
           else {
             pushUndo();
-            st.g = { type: 'shapebrush', last: w, hit: false };
-            brushLine(w, w, opt.size, st.M.cells, shapeF());
+            appState.pointerGesture = { type: 'shapebrush', last: w, hit: false };
+            brushLine(w, w, toolOptions.brushSize, appState.currentMap.cells, shapeBrushEffect());
           }
           break;
         case 'trace':
-          if (opt.traceErase) {
+          if (toolOptions.pathEraseMode) {
             // outil Tracer en mode gomme : efface les tracés sous le doigt
             pushUndo();
-            const tm = st.M.kind === 'world' ? (opt.step === 'terrain' ? 'terrainPaths' : 'detailPaths') : 'paths';
-            st.g = { type: 'erase', hit: false, mode: tm, last: w };
+            const tm = appState.currentMap.kind === 'world' ? (toolOptions.worldBuildStep === 'terrain' ? 'terrainPaths' : 'detailPaths') : 'paths';
+            appState.pointerGesture = { type: 'erase', hit: false, mode: tm, last: w };
             eraseAt(w, tm);
             break;
           }
-          st.g = { type: 'trace', pts: [[r1(w.x), r1(w.y)]] };
+          appState.pointerGesture = { type: 'trace', pts: [[round1(w.x), round1(w.y)]] };
           break;
         default: {
-          if (st.tool === 'place' && opt.fillMode && st.M.kind === 'city') {
-            st.g = { type: 'flasso', pts: [[r1(w.x), r1(w.y)]] };
+          if (appState.activeTool === 'place' && toolOptions.cityFillMode && appState.currentMap.kind === 'city') {
+            appState.pointerGesture = { type: 'flasso', pts: [[round1(w.x), round1(w.y)]] };
             break;
           }
-          const o = hitObj(w);
-          if (o && st.tool === 'place') {
+          const o = itemAt(w);
+          if (o && appState.activeTool === 'place') {
             // outil Placer : glisser déplace la vue ; un appui long prend l'icône ; un toucher la sélectionne
-            const g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true, hold: o };
-            st.g = g;
+            const g = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w, tap: true, hold: o };
+            appState.pointerGesture = g;
             setTimeout(() => {
-              if (st.g !== g || g.moved) return;
-              st.sel = { k: 'obj', o };
-              st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+              if (appState.pointerGesture !== g || g.moved) return;
+              appState.selectedItem = { kind: 'obj', item: o };
+              appState.pointerGesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
               if (navigator.vibrate) navigator.vibrate(15);
-              panel();
-              req();
+              renderOptionsPanel();
+              requestMapRedraw();
             }, 380);
             break;
           }
           if (o) {
-            st.sel = { k: 'obj', o };
-            st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
-            req();
+            appState.selectedItem = { kind: 'obj', item: o };
+            appState.pointerGesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+            requestMapRedraw();
             break;
           }
-          st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          appState.pointerGesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...appState.viewport }, moved: false, w, tap: true };
         }
       }
     });
-    st.cv.addEventListener('pointermove', (e) => {
-      const p = pt(e);
-      if (e.pointerType === 'mouse') st.hover = p;
-      if (!ptrs.has(e.pointerId)) {
-        if (st.tool === 'paint' || st.tool === 'erase' || st.tool === 'shape' || st.tool === 'deco' || st.tool === 'realm')
-          req();
+    appState.canvas.addEventListener('pointermove', (e) => {
+      const p = pointerScreenPos(e);
+      if (e.pointerType === 'mouse') appState.hoverPoint = p;
+      if (!activePointers.has(e.pointerId)) {
+        if (appState.activeTool === 'paint' || appState.activeTool === 'erase' || appState.activeTool === 'shape' || appState.activeTool === 'deco' || appState.activeTool === 'realm')
+          requestMapRedraw();
         return;
       }
-      ptrs.set(e.pointerId, p);
-      if (!st.g) return;
-      if (st.g.type === 'pinch') {
-        if (ptrs.size < 2) return;
-        const [a, b] = [...ptrs.values()],
+      activePointers.set(e.pointerId, p);
+      if (!appState.pointerGesture) return;
+      if (appState.pointerGesture.type === 'pinch') {
+        if (activePointers.size < 2) return;
+        const [a, b] = [...activePointers.values()],
           d = Math.hypot(a.x - b.x, a.y - b.y),
           mx = (a.x + b.x) / 2,
           my = (a.y + b.y) / 2,
-          s = clampS((st.g.v.s * d) / st.g.d),
-          wx = (st.g.mx - st.g.v.x) / st.g.v.s,
-          wy = (st.g.my - st.g.v.y) / st.g.v.s;
-        st.view.s = s;
-        st.view.x = mx - wx * s;
-        st.view.y = my - wy * s;
-        req();
+          s = clampZoom((appState.pointerGesture.v.s * d) / appState.pointerGesture.d),
+          wx = (appState.pointerGesture.mx - appState.pointerGesture.v.x) / appState.pointerGesture.v.s,
+          wy = (appState.pointerGesture.my - appState.pointerGesture.v.y) / appState.pointerGesture.v.s;
+        appState.viewport.s = s;
+        appState.viewport.x = mx - wx * s;
+        appState.viewport.y = my - wy * s;
+        requestMapRedraw();
         return;
       }
       const w = toWorld(p.x, p.y);
-      switch (st.g.type) {
+      switch (appState.pointerGesture.type) {
         case 'pan':
-          if (Math.hypot(p.x - st.g.sx, p.y - st.g.sy) > (e.pointerType === 'mouse' ? 6 : 12)) st.g.moved = true;
-          if (st.g.moved) {
-            st.view.x = st.g.v.x + p.x - st.g.sx;
-            st.view.y = st.g.v.y + p.y - st.g.sy;
-            req();
+          if (Math.hypot(p.x - appState.pointerGesture.sx, p.y - appState.pointerGesture.sy) > (e.pointerType === 'mouse' ? 6 : 12)) appState.pointerGesture.moved = true;
+          if (appState.pointerGesture.moved) {
+            appState.viewport.x = appState.pointerGesture.v.x + p.x - appState.pointerGesture.sx;
+            appState.viewport.y = appState.pointerGesture.v.y + p.y - appState.pointerGesture.sy;
+            requestMapRedraw();
           }
           break;
         case 'box':
         case 'rbox':
-          st.g.w1 = w;
-          req();
+          appState.pointerGesture.w1 = w;
+          requestMapRedraw();
           break;
         case 'gmove': {
-          if (!st.g.pushed) {
-            if (Math.hypot(w.x - st.g.w0.x, w.y - st.g.w0.y) * st.view.s < 4) break;
+          if (!appState.pointerGesture.pushed) {
+            if (Math.hypot(w.x - appState.pointerGesture.w0.x, w.y - appState.pointerGesture.w0.y) * appState.viewport.s < 4) break;
             pushUndo();
-            st.g.pushed = true;
+            appState.pointerGesture.pushed = true;
           }
-          const dx = w.x - st.g.w0.x,
-            dy = w.y - st.g.w0.y;
-          for (const [q, x, y] of st.g.orig) {
-            q.x = r1(x + dx);
-            q.y = r1(y + dy);
+          const dx = w.x - appState.pointerGesture.w0.x,
+            dy = w.y - appState.pointerGesture.w0.y;
+          for (const [q, x, y] of appState.pointerGesture.orig) {
+            q.x = round1(x + dx);
+            q.y = round1(y + dy);
           }
-          req();
+          requestMapRedraw();
           break;
         }
         case 'move':
-          if (!st.g.pushed) {
-            if (Math.hypot(w.x - st.g.w0.x, w.y - st.g.w0.y) * st.view.s < 4) break;
+          if (!appState.pointerGesture.pushed) {
+            if (Math.hypot(w.x - appState.pointerGesture.w0.x, w.y - appState.pointerGesture.w0.y) * appState.viewport.s < 4) break;
             pushUndo();
-            st.g.pushed = true;
+            appState.pointerGesture.pushed = true;
           }
-          st.g.o.x = r1(st.g.x0 + w.x - st.g.w0.x);
-          st.g.o.y = r1(st.g.y0 + w.y - st.g.w0.y);
-          req();
+          appState.pointerGesture.o.x = round1(appState.pointerGesture.x0 + w.x - appState.pointerGesture.w0.x);
+          appState.pointerGesture.o.y = round1(appState.pointerGesture.y0 + w.y - appState.pointerGesture.w0.y);
+          requestMapRedraw();
           break;
         case 'paint':
-          paintLine(st.g.last, w);
-          st.g.last = w;
+          paintLine(appState.pointerGesture.last, w);
+          appState.pointerGesture.last = w;
           break;
         case 'erase':
-          eraseLine(st.g.last || w, w, st.g.mode);
-          st.g.last = w;
-          req();
+          eraseLine(appState.pointerGesture.last || w, w, appState.pointerGesture.mode);
+          appState.pointerGesture.last = w;
+          requestMapRedraw();
           break;
         case 'deco':
-          decoAt(w, false);
+          decorationAt(w, false);
           break;
         case 'realm':
-          realmLine(st.g.last, w);
-          st.g.last = w;
+          realmLine(appState.pointerGesture.last, w);
+          appState.pointerGesture.last = w;
           break;
         case 'annot': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = appState.pointerGesture.pts[appState.pointerGesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / appState.viewport.s)) {
+            appState.pointerGesture.pts.push([round1(w.x), round1(w.y)]);
+            requestMapRedraw();
           }
           break;
         }
         case 'acirc':
-          st.g.r = r1(Math.hypot(w.x - st.g.x, w.y - st.g.y));
-          req();
+          appState.pointerGesture.r = round1(Math.hypot(w.x - appState.pointerGesture.x, w.y - appState.pointerGesture.y));
+          requestMapRedraw();
           break;
         case 'shapebrush':
-          brushLine(st.g.last, w, opt.size, st.M.cells, shapeF());
-          st.g.last = w;
+          brushLine(appState.pointerGesture.last, w, toolOptions.brushSize, appState.currentMap.cells, shapeBrushEffect());
+          appState.pointerGesture.last = w;
           break;
         case 'flasso':
         case 'lasso': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = appState.pointerGesture.pts[appState.pointerGesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / appState.viewport.s)) {
+            appState.pointerGesture.pts.push([round1(w.x), round1(w.y)]);
+            requestMapRedraw();
           }
           break;
         }
         case 'trace': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(3, 8 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = appState.pointerGesture.pts[appState.pointerGesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(3, 8 / appState.viewport.s)) {
+            appState.pointerGesture.pts.push([round1(w.x), round1(w.y)]);
+            requestMapRedraw();
           }
           break;
         }
       }
     });
-    st.cv.addEventListener('pointerup', (e) => up(e, false));
-    st.cv.addEventListener('pointercancel', (e) => up(e, true));
-    st.cv.addEventListener('pointerleave', () => {
-      st.hover = null;
-      req();
+    appState.canvas.addEventListener('pointerup', (e) => up(e, false));
+    appState.canvas.addEventListener('pointercancel', (e) => up(e, true));
+    appState.canvas.addEventListener('pointerleave', () => {
+      appState.hoverPoint = null;
+      requestMapRedraw();
     });
-    st.cv.addEventListener(
+    appState.canvas.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        const p = pt(e);
+        const p = pointerScreenPos(e);
         zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), p.x, p.y);
       },
       { passive: false },
     );
-    st.cv.addEventListener(
+    appState.canvas.addEventListener(
       'pointerdown',
       () => {
         const a = document.activeElement;
@@ -574,9 +574,9 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       },
       true,
     );
-    $('#zIn').onclick = () => zoomAt(1.35, st.cv.clientWidth / 2, st.cv.clientHeight / 2);
-    $('#zOut').onclick = () => zoomAt(1 / 1.35, st.cv.clientWidth / 2, st.cv.clientHeight / 2);
-    $('#zFit').onclick = () => st.M && fit();
+    $('#zIn').onclick = () => zoomAt(1.35, appState.canvas.clientWidth / 2, appState.canvas.clientHeight / 2);
+    $('#zOut').onclick = () => zoomAt(1 / 1.35, appState.canvas.clientWidth / 2, appState.canvas.clientHeight / 2);
+    $('#zFit').onclick = () => appState.currentMap && fitView();
     // barre d'espace maintenue : main temporaire (ordinateur)
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space') spaceDown = false;
@@ -594,16 +594,16 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
             ((tg as any).tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes((tg as any).type)));
       if (typing) return;
       const k = (e.key || '').toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'c' && st.sel && st.sel.k === 'multi') {
+      if ((e.ctrlKey || e.metaKey) && k === 'c' && appState.selectedItem && appState.selectedItem.kind === 'multi') {
         e.preventDefault();
         copyZone();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && k === 'v' && st.CLIP) {
+      if ((e.ctrlKey || e.metaKey) && k === 'v' && appState.mapClipboard) {
         e.preventDefault();
-        if (st.tool !== 'main') setTool('main');
-        opt.pasting = true;
-        panel();
+        if (appState.activeTool !== 'main') setTool('main');
+        toolOptions.pasteMode = true;
+        renderOptionsPanel();
         toast("Touchez la carte à l'endroit où coller");
         return;
       }
@@ -623,9 +623,9 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
         redo();
         return;
       }
-      if ((k === 'delete' || k === 'backspace') && st.sel) {
+      if ((k === 'delete' || k === 'backspace') && appState.selectedItem) {
         e.preventDefault();
-        delSel();
+        deleteSelection();
         return;
       }
       if (k === 'escape') {
@@ -633,16 +633,16 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
           hideFiche();
           return;
         }
-        if (st.present) setPresent(false);
+        if (appState.presentationMode) setPresent(false);
         else {
-          st.sel = null;
-          panel();
-          req();
+          appState.selectedItem = null;
+          renderOptionsPanel();
+          requestMapRedraw();
         }
         return;
       }
       const i = '123456'.indexOf(k),
-        al = allowed();
+        al = allowedTools();
       if (i >= 0 && i < al.length && !e.ctrlKey && !e.metaKey) setTool(al[i]);
     });
     $('#exitPres').onclick = () => setPresent(false);
@@ -650,7 +650,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       const b = e.target.closest('[data-act]'),
         row = e.target.closest('.mi');
       if (!b || !row) return;
-      const m = st.maps.find((x) => x.id === row.dataset.id);
+      const m = appState.savedMaps.find((x) => x.id === row.dataset.id);
       if (!m) return;
       switch (b.dataset.act) {
         case 'open':
@@ -674,9 +674,9 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
               m.sample = false;
               saveLocal();
               saveRemote(m);
-              if (m === st.M) $('#mapName').textContent = v;
+              if (m === appState.currentMap) $('#mapName').textContent = v;
             }
-            renderList();
+            renderMapList();
           };
           inp.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter') inp.blur();
@@ -692,16 +692,16 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
         case 'dup': {
           const d = fromPlain({
             ...toPlain(m),
-            id: 'map-' + Date.now().toString(36) + uid().slice(0, 4),
+            id: 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 4),
             name: m.name + ' (copie)',
             created: Date.now(),
             updated: Date.now(),
             sample: false,
           });
-          st.maps.push(d);
+          appState.savedMaps.push(d);
           saveLocal();
           saveRemote(d);
-          renderList();
+          renderMapList();
           break;
         }
         case 'del':
@@ -709,23 +709,23 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
             b.classList.add('warn');
             b.textContent = 'Supprimer ?';
             setTimeout(() => {
-              if (b.isConnected) renderList();
+              if (b.isConnected) renderMapList();
             }, 3500);
             return;
           }
-          st.maps = st.maps.filter((x) => x !== m);
-          if (st.db && st.dbUid)
-            st.db.collection('data/users/' + st.dbUid)
+          appState.savedMaps = appState.savedMaps.filter((x) => x !== m);
+          if (appState.remoteDb && appState.remoteUserId)
+            appState.remoteDb.collection('data/users/' + appState.remoteUserId)
               .doc(m.id)
               .delete()
               .catch(() => {});
-          if (!st.maps.length) {
+          if (!appState.savedMaps.length) {
             const n = genWorld(192, 128, 8);
-            st.maps.push(n);
+            appState.savedMaps.push(n);
           }
-          if (m === st.M) openMap(st.maps[0]);
+          if (m === appState.currentMap) openMap(appState.savedMaps[0]);
           saveLocal();
-          renderList();
+          renderMapList();
           toast('Carte supprimée');
           break;
       }

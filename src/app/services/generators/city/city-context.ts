@@ -1,0 +1,158 @@
+/**
+ * city-context
+ * Données partagées par les étapes de la génération d'une ville, et premières étapes : forme, eau, carte vide et grande place.
+ */
+import { appState } from '../../../core/state.js';
+import { pickRandom, round1, newUniqueId } from '../../../core/utils/math.util.js';
+import { newMap } from '../../../models/map.model.js';
+import { randomName } from '../../names.service.js';
+import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
+
+/** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
+export type CityShape = 'organique' | 'ronde';
+/** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
+export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
+/** Choix de la fenêtre « Nouvelle carte » pour une ville. */
+export interface CityOptions {
+  shape?: CityShape;
+  water?: CityWater | 'hasard';
+}
+
+/**
+ * Tout ce que les étapes de la génération se transmettent.
+ * Chaque étape lit ce dont elle a besoin et y ajoute ce qu'elle a construit.
+ */
+export interface CityGen {
+  /** Largeur et hauteur de la carte, en cases. */
+  W: number;
+  H: number;
+  /** Nom demandé pour la ville (sinon tiré au hasard). */
+  name: string | undefined;
+  /** Choix de la fenêtre « Nouvelle carte » : forme et eau. */
+  opts: CityOptions;
+  /** Ville organique (vrai) ou ronde (faux). */
+  organic: boolean;
+  /** Eau qui borde la ville. */
+  water: CityWater;
+  /** La carte en construction. */
+  cityMap: MapData;
+  /** Tirage au hasard (Math.random au moment de la génération). */
+  rand: () => number;
+  /** Largeur et hauteur de la carte, en unités de dessin. */
+  widthPx: number;
+  heightPx: number;
+  /** Centre de la ville (milieu de la grande place). */
+  centerX: number;
+  centerY: number;
+  /** Rayon de base de la ville. */
+  radius: number;
+  /** Éléments et tracés de la carte (raccourcis vers cityMap.objs et cityMap.paths). */
+  items: MapItem[];
+  paths: MapPath[];
+  /** Emprise des éléments déjà posés [x, y, rayon], pour ne pas les superposer. */
+  footprints: number[][];
+  /** Pose un élément (bâtiment, arbre, bateau…) et note son emprise. */
+  addItem: (t: string, x: number, y: number, r: number, s: number, footprint: number, label?: string) => MapItem;
+  /** Rectangle de la grande place, en unités de dessin. */
+  plaza: { x0: number; y0: number; x1: number; y1: number };
+  /** Largeur de la rivière (1 = normale). */
+  riverWidth: number;
+  /** Abscisse du milieu de la rivière à une hauteur y. */
+  riverX: (y: number) => number;
+  /** Abscisse du trait de côte à une hauteur y (ville au bord de la mer). */
+  coastX: (y: number) => number;
+  /** Centre et rayon moyen du lac, et rayon du lac dans une direction. */
+  lake: { x: number; y: number; r: number };
+  lakeRadiusAt: (angle: number) => number;
+  /** Distance signée au bord de l'eau : positive sur la terre ferme, négative dans l'eau. */
+  shoreDistance: (x: number, y: number) => number;
+  /** Directions (angles) des grandes rues qui partent du centre. */
+  axes: number[];
+  /** Écart entre deux angles, entre 0 et π. */
+  angleDiff: (a: number, b: number) => number;
+  /** Étang de la ville organique (centre, rayon, forme), ou null. */
+  pond: any;
+  /** Rayon du rempart et rayon jusqu'où s'étendent les faubourgs, selon la direction. */
+  wallRadius: (angle: number) => number;
+  outerRadius: (angle: number) => number;
+  /** Direction d'un point vu du centre de la ville. */
+  angleFromCenter: (x: number, y: number) => number;
+  /** Le point est-il à l'intérieur du rempart (avec une marge) ? */
+  insideWalls: (x: number, y: number, margin?: number) => boolean;
+  /** Points du rempart, et leur nombre (sans le point de fermeture). */
+  wallPts: number[][];
+  wallPointCount: number;
+  /** Rues tracées (grandes rues d'abord, dans l'ordre des axes). */
+  streets: { t: string; pts: number[][]; w: number }[];
+  /** Demi-largeur de chaque type de tracé, pour garder les bâtiments hors des rues. */
+  STREET_HALF_WIDTH: Record<string, number>;
+  /** La place est-elle libre pour un élément de ce rayon (hors de l'eau, des rues et des autres bâtiments) ? */
+  isFree: (x: number, y: number, r: number) => boolean;
+  /** Quartier d'un point de la ville intérieure (code de DISTRICTS). */
+  districtAt: (x: number, y: number) => string;
+  /** Faubourgs posés (centre, rayon, direction de la route), pour placer leurs noms. */
+  faubourgs: { x: number; y: number; r: number; a: number; ph: number }[];
+}
+
+/** Forme (organique ou ronde) et eau de la ville : tirée au hasard si on ne l'a pas choisie. */
+export function chooseCityBasics(c: CityGen) {
+  const { opts } = c;
+  const organic = opts.shape !== 'ronde';
+  const water: CityWater =
+    opts.water && opts.water !== 'hasard'
+      ? opts.water
+      : (() => {
+          const r = Math.random();
+          return r < 0.45 ? 'riviere' : r < 0.65 ? 'mer' : r < 0.82 ? 'lac' : 'aucune';
+        })();
+  Object.assign(c, { organic, water });
+}
+
+/** Carte vide, nom de la ville, outil de pose des éléments et grande place au centre. */
+export function startCityMap(c: CityGen) {
+  const { H, W, name, water } = c;
+  const cityMap = newMap('city', W, H, ''),
+    rand = Math.random,
+    widthPx = W * appState.cellSize,
+    heightPx = H * appState.cellSize,
+    centerX = (Math.floor((widthPx * 0.45) / appState.cellSize) + 0.5) * appState.cellSize,
+    centerY = (Math.floor((heightPx * 0.53) / appState.cellSize) + 0.5) * appState.cellSize,
+    radius = Math.min(widthPx, heightPx) * 0.36,
+    items = cityMap.objs,
+    paths = cityMap.paths,
+    footprints = [];
+  cityMap.name =
+    name ||
+    randomName(2) +
+      pickRandom(['', 'bourg', 'ville', 'mont', water === 'aucune' ? 'bourg' : 'port', 'castel', 'val', '']);
+  const addItem = (t, x, y, r, s, rr, label?) => {
+    const o = { id: newUniqueId(), t, x: round1(x), y: round1(y), r: r || 0, s: s || 1, v: rand(), label: label || '' };
+    items.push(o);
+    footprints.push([x, y, rr]);
+    return o;
+  };
+  const plazaCellX = Math.round(centerX / appState.cellSize - 3.5),
+    plazaCellY = Math.round(centerY / appState.cellSize - 2.5);
+  for (let y = plazaCellY; y < plazaCellY + 5; y++)
+    for (let x = plazaCellX; x < plazaCellX + 7; x++) cityMap.cells[y * W + x] = 'q';
+  const plaza = {
+    x0: plazaCellX * appState.cellSize,
+    y0: plazaCellY * appState.cellSize,
+    x1: (plazaCellX + 7) * appState.cellSize,
+    y1: (plazaCellY + 5) * appState.cellSize,
+  };
+  Object.assign(c, {
+    cityMap,
+    rand,
+    widthPx,
+    heightPx,
+    centerX,
+    centerY,
+    radius,
+    items,
+    paths,
+    footprints,
+    addItem,
+    plaza,
+  });
+}

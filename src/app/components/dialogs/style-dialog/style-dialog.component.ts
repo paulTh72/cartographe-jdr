@@ -3,18 +3,18 @@
  * Choix du style de rendu de la carte, avec un aperçu dessiné dans chaque style.
  */
 import { drawPath } from '../../../drawing/paths.drawing.js';
-import { seedOf } from '../../../drawing/watercolor.js';
+import { seedIconRandom } from '../../../drawing/watercolor.js';
 import { stylePixels } from '../../../drawing/layout.drawing.js';
 import { townDot, townStar, vignette } from '../../../services/scene.service.js';
 import { ComponentDef } from '../../../core/component.js';
-import { RS, useStyle, worldCol } from '../../../core/render-style.js';
-import { st } from '../../../core/state.js';
+import { activeMapStyle, useStyle, worldTerrainColor } from '../../../core/render-style.js';
+import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
-import { AW } from '../../../drawing/world-assets.js';
-import { wDecor } from '../../../drawing/terrain-decor.js';
+import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
+import { drawWorldCellDecor } from '../../../drawing/terrain-decor.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
-import { TW } from '../../../models/terrain.model.js';
-import { panel } from '../../panel/panel.component.js';
+import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
+import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { setIcons, setStyle, styleOf } from '../../../services/style.service.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
@@ -31,7 +31,7 @@ function previewCell(x: number, y: number): string {
  * icône de ville (illustrée, étoile ou point), bords roussis et noir et blanc.
  */
 function preview(cv: HTMLCanvasElement, id: string) {
-  const prev = RS.s,
+  const prev = activeMapStyle.current,
     dpr = Math.min(2, window.devicePixelRatio || 1),
     W = 168,
     H = 96;
@@ -40,9 +40,9 @@ function preview(cv: HTMLCanvasElement, id: string) {
   const c = cv.getContext('2d');
   useStyle(id);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const S = RS.s;
+  const S = activeMapStyle.current;
   // mer et terre
-  c.fillStyle = worldCol('o', TW.o.c);
+  c.fillStyle = worldTerrainColor('o', WORLD_TERRAINS.o.c);
   c.fillRect(0, 0, W, H);
   const land = () => {
     c.beginPath();
@@ -59,14 +59,14 @@ function preview(cv: HTMLCanvasElement, id: string) {
       c.strokeStyle = S.coast.ripples.col;
       c.lineWidth = k * S.coast.ripples.gap * 2 + 1;
       c.stroke();
-      c.strokeStyle = worldCol('o', TW.o.c);
+      c.strokeStyle = worldTerrainColor('o', WORLD_TERRAINS.o.c);
       c.lineWidth = k * S.coast.ripples.gap * 2 - 0.4;
       c.stroke();
     }
     c.restore();
   }
   land();
-  c.fillStyle = S.meadow ? S.meadow.mid : worldCol('p', TW.p.c);
+  c.fillStyle = S.meadow ? S.meadow.mid : worldTerrainColor('p', WORLD_TERRAINS.p.c);
   c.fill();
   c.save();
   land();
@@ -117,25 +117,25 @@ function preview(cv: HTMLCanvasElement, id: string) {
   c.save();
   land();
   c.clip();
-  for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) wDecor(c, previewCell(x, y), x, y);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) drawWorldCellDecor(c, previewCell(x, y), x, y);
   c.restore();
   // ville, comme sur la carte : étoile, point ou icône illustrée
   c.save();
   c.translate(108, 76);
-  seedOf({ v: 0.3 });
+  seedIconRandom({ v: 0.3 });
   if (S.stars || S.dots) {
     c.scale(1.4, 1.4);
     if (S.stars) townStar(c, 'grandeville');
     else townDot(c, 'grandeville');
   } else {
     c.scale(0.8, 0.8);
-    AW.grandeville.d(c, { v: 0.3, s: 1 });
+    WORLD_ASSETS.grandeville.d(c, { v: 0.3, s: 1 });
   }
   c.restore();
   if (S.vignette) vignette(c, W, H);
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (S.mono) stylePixels(cv, 'mono');
-  RS.s = prev;
+  activeMapStyle.current = prev;
 }
 
 export function openStyles() {
@@ -146,7 +146,7 @@ export function openStyles() {
       <canvas width="168" height="96"></canvas>
       <b>${STYLES[id].name}</b><small>${STYLES[id].desc}</small></button>`,
   ).join('');
-  document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (st.M.icons || '') === b.dataset.v));
+  document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (appState.currentMap.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
   $('#dStyle').hidden = false;
 }
@@ -186,7 +186,7 @@ export const StyleDialogComponent: ComponentDef = {
       if (!b) return;
       setStyle(b.dataset.style);
       $('#dStyle').hidden = true;
-      panel();
+      renderOptionsPanel();
     });
   },
 };

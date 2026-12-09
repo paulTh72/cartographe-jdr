@@ -3,42 +3,42 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../../core/component.js';
-import { focusObj } from '../../fiche/fiche.component.js';
-import { chipAsset } from '../../panel/chips.js';
-import { panel } from '../../panel/panel.component.js';
-import { st } from '../../../core/state.js';
-import { $, esc } from '../../../core/utils/dom.util.js';
-import { defOf } from '../../../drawing/assets.js';
-import { CATC, CATW, KEYCITY, SETTLE } from '../../../models/asset.model.js';
+import { focusOnItem } from '../../fiche/fiche.component.js';
+import { assetChipHtml } from '../../panel/chips.js';
+import { renderOptionsPanel } from '../../panel/panel.component.js';
+import { appState } from '../../../core/state.js';
+import { $, escapeHtml } from '../../../core/utils/dom.util.js';
+import { assetDefinition } from '../../../drawing/assets.js';
+import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES, KEYCITY, SETTLE } from '../../../models/asset.model.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { openMap } from '../../../services/maps.service.js';
-import { req } from '../../../services/scene.service.js';
-import { touch } from '../../../services/storage.service.js';
+import { requestMapRedraw } from '../../../services/scene.service.js';
+import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
-export const norm = (s) =>
+const norm = (s) =>
   String(s || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-export const DELB = (id) =>
-  `<button class="ib" data-del="${esc(id)}" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
+const DELB = (id) =>
+  `<button class="ib" data-del="${escapeHtml(id)}" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
 
-export function renderPlaces() {
-  st.GRP = [];
+function renderPlaces() {
+  appState.placeGroups = [];
   const q = norm($('#pSearch').value.trim()),
-    world = st.M.kind === 'world',
-    cats = world ? CATW : CATC;
+    world = appState.currentMap.kind === 'world',
+    cats = world ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES;
   let h = '';
   const ok = (o) =>
     !q ||
     norm(o.label).includes(q) ||
     norm(o.text).includes(q) ||
     norm(o.note).includes(q) ||
-    (defOf(o.t) && norm(defOf(o.t).n).includes(q));
+    (assetDefinition(o.t) && norm(assetDefinition(o.t).n).includes(q));
   for (const [lab, ks] of cats) {
-    const L = st.M.objs
+    const L = appState.currentMap.objs
       .filter(
         (o) =>
           ks.includes(o.t) &&
@@ -52,36 +52,36 @@ export function renderPlaces() {
           String(a.label).localeCompare(String(b.label), 'fr'),
       );
     if (!L.length) continue;
-    st.GRP.push(L.map((o) => o.id));
+    appState.placeGroups.push(L.map((o) => o.id));
     h +=
-      `<p class="pgrp"><span>${esc(lab)} · ${L.length}</span><button class="pclr" data-clr="${st.GRP.length - 1}">Tout effacer</button></p>` +
+      `<p class="pgrp"><span>${escapeHtml(lab)} · ${L.length}</span><button class="pclr" data-clr="${appState.placeGroups.length - 1}">Tout effacer</button></p>` +
       L.map((o) => {
-        const d = defOf(o.t),
+        const d = assetDefinition(o.t),
           bits = [d.n];
         if (o.note) bits.push('notes');
-        if (o.link && st.maps.some((x) => x.id === o.link)) bits.push('plan de ville');
-        return `<div class="plr"><button class="pl" data-id="${esc(o.id)}"><img src="${chipAsset(o.t)}" alt=""><span><b>${esc(o.label || d.n)}</b><small>${esc(bits.join(' · '))}</small></span></button>${DELB(o.id)}</div>`;
+        if (o.link && appState.savedMaps.some((x) => x.id === o.link)) bits.push('plan de ville');
+        return `<div class="plr"><button class="pl" data-id="${escapeHtml(o.id)}"><img src="${assetChipHtml(o.t)}" alt=""><span><b>${escapeHtml(o.label || d.n)}</b><small>${escapeHtml(bits.join(' · '))}</small></span></button>${DELB(o.id)}</div>`;
       }).join('');
   }
-  const Z = (st.M.zones || []).filter(
-    (z) => st.maps.some((m) => m.id === z.link) && (!q || norm(z.name).includes(q)),
+  const Z = (appState.currentMap.zones || []).filter(
+    (z) => appState.savedMaps.some((m) => m.id === z.link) && (!q || norm(z.name).includes(q)),
   );
   if (Z.length)
     h =
       `<p class="pgrp"><span>Régions détaillées · ${Z.length}</span></p>` +
       Z.map(
         (z) =>
-          `<div class="plr"><button class="pl" data-zone="${esc(z.link)}"><span class="tg">R</span><span><b>${esc(z.name)}</b><small>Carte de région · ouvrir</small></span></button></div>`,
+          `<div class="plr"><button class="pl" data-zone="${escapeHtml(z.link)}"><span class="tg">R</span><span><b>${escapeHtml(z.name)}</b><small>Carte de région · ouvrir</small></span></button></div>`,
       ).join('') +
       h;
-  const T = st.M.objs.filter((o) => o.t === 'text' && ok(o));
+  const T = appState.currentMap.objs.filter((o) => o.t === 'text' && ok(o));
   if (T.length) {
-    st.GRP.push(T.map((o) => o.id));
+    appState.placeGroups.push(T.map((o) => o.id));
     h +=
-      `<p class="pgrp"><span>Noms sur la carte · ${T.length}</span><button class="pclr" data-clr="${st.GRP.length - 1}">Tout effacer</button></p>` +
+      `<p class="pgrp"><span>Noms sur la carte · ${T.length}</span><button class="pclr" data-clr="${appState.placeGroups.length - 1}">Tout effacer</button></p>` +
       T.map(
         (o) =>
-          `<div class="plr"><button class="pl" data-id="${esc(o.id)}"><span class="tg">T</span><span><b>${esc(o.text)}</b><small>Texte</small></span></button>${DELB(o.id)}</div>`,
+          `<div class="plr"><button class="pl" data-id="${escapeHtml(o.id)}"><span class="tg">T</span><span><b>${escapeHtml(o.text)}</b><small>Texte</small></span></button>${DELB(o.id)}</div>`,
       ).join('');
   }
   $('#pList').innerHTML =
@@ -112,7 +112,7 @@ export const PlacesDialogComponent: ComponentDef = {
     $('#pList').addEventListener('click', (e) => {
       const zb = e.target.closest('[data-zone]');
       if (zb) {
-        const rm = st.maps.find((m) => m.id === zb.dataset.zone);
+        const rm = appState.savedMaps.find((m) => m.id === zb.dataset.zone);
         if (rm) {
           $('#dPlaces').hidden = true;
           openMap(rm);
@@ -134,14 +134,14 @@ export const PlacesDialogComponent: ComponentDef = {
           arm();
           return;
         }
-        let ids = x.dataset.del ? [x.dataset.del] : st.GRP[+x.dataset.clr] || [];
+        let ids = x.dataset.del ? [x.dataset.del] : appState.placeGroups[+x.dataset.clr] || [];
         pushUndo();
-        st.M.objs = st.M.objs.filter((o) => !ids.includes(o.id));
-        if (st.sel && st.sel.k === 'obj' && ids.includes(st.sel.o.id)) st.sel = null;
-        touch();
+        appState.currentMap.objs = appState.currentMap.objs.filter((o) => !ids.includes(o.id));
+        if (appState.selectedItem && appState.selectedItem.kind === 'obj' && ids.includes(appState.selectedItem.item.id)) appState.selectedItem = null;
+        markMapModified();
         renderPlaces();
-        panel();
-        req();
+        renderOptionsPanel();
+        requestMapRedraw();
         toast(
           ids.length > 1
             ? ids.length + ' éléments supprimés (Annuler pour revenir)'
@@ -151,10 +151,10 @@ export const PlacesDialogComponent: ComponentDef = {
       }
       const b = e.target.closest('.pl');
       if (!b) return;
-      const o = st.M.objs.find((x) => x.id === b.dataset.id);
+      const o = appState.currentMap.objs.find((x) => x.id === b.dataset.id);
       if (!o) return;
       $('#dPlaces').hidden = true;
-      focusObj(o);
+      focusOnItem(o);
     });
   },
 };

@@ -6,7 +6,7 @@ import { ComponentDef } from '../../../core/component.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { toast } from '../../../shared/toast.service.js';
 
-export function showOut(img, json) {
+export function showOutputDialog(img, json) {
   $('#dMore').hidden = true;
   $('#dOut').hidden = false;
   $('#outTitle').textContent = img ? 'Image de la carte' : 'Sauvegarde .json';

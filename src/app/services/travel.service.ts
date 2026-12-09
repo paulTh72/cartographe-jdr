@@ -3,11 +3,11 @@
  * Règle de voyage : un trajet en plusieurs étapes, sa distance à l'échelle de la carte
  * et la durée du voyage selon le moyen de transport, le terrain traversé et les routes.
  */
-import { st } from '../core/state.js';
-import { defOf } from '../drawing/assets.js';
+import { appState } from '../core/state.js';
+import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
-import { lay } from '../models/layout.model.js';
-import { isW } from '../models/terrain.model.js';
+import { currentMapLayout } from '../models/layout.model.js';
+import { isWater } from '../models/terrain.model.js';
 
 /** Coût de marche hors route, par terrain du monde (1 = sur une route). */
 const COST: Record<string, number> = {
@@ -31,10 +31,10 @@ const COST: Record<string, number> = {
 };
 
 /** Vitesses de voyage, en km par jour de route (environ 8 h de marche). */
-export const SPEEDS = { pied: 30, cheval: 60, chariot: 35, bateau: 120 };
+const SPEEDS = { pied: 30, cheval: 60, chariot: 35, bateau: 120 };
 
 /** Kilomètres dans une unité de distance saisie dans la mise en page. */
-export function unitKm(u: string) {
+function unitKm(u: string) {
   const s = (u || 'km').toLowerCase().trim();
   if (/^m(è|e)?t?r?e?s?$/.test(s) || s === 'm') return 0.001;
   if (s.startsWith('mi')) return 1.609;
@@ -44,14 +44,14 @@ export function unitKm(u: string) {
 
 /** Ajoute une étape ; se cale sur un lieu proche pour mesurer « de ville à ville ». */
 export function addMeasurePoint(w) {
-  if (!st.meas) st.meas = [];
+  if (!appState.travelSteps) appState.travelSteps = [];
   let x = w.x,
     y = w.y;
-  const lim = 16 / st.view.s;
+  const lim = 16 / appState.viewport.s;
   let best = null,
     bd = Infinity;
-  for (const o of st.M.objs) {
-    if (o.t === 'text' || !defOf(o.t)) continue;
+  for (const o of appState.currentMap.objs) {
+    if (o.t === 'text' || !assetDefinition(o.t)) continue;
     const d = Math.hypot(o.x - x, o.y - y);
     if (d < lim && d < bd) {
       bd = d;
@@ -62,16 +62,16 @@ export function addMeasurePoint(w) {
     x = best.x;
     y = best.y;
   }
-  st.meas.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, best ? best.label || '' : '']);
+  appState.travelSteps.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, best ? best.label || '' : '']);
 }
 
 /** Cases traversées par les routes (1) et les chemins (2). */
 function roadGrid() {
-  const W = st.M.w,
-    H = st.M.h,
-    CS = st.CS,
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    CS = appState.cellSize,
     g = new Uint8Array(W * H);
-  for (const p of st.M.paths) {
+  for (const p of appState.currentMap.paths) {
     const k = p.t === 'route' ? 1 : p.t === 'chemin' ? 2 : 0;
     if (!k || !p.pts || p.pts.length < 2) continue;
     const s = smoothPts(p.pts);
@@ -91,7 +91,7 @@ function roadGrid() {
   return g;
 }
 
-export interface TravelStats {
+interface TravelStats {
   km: number;
   dist: number;
   unit: string;
@@ -108,14 +108,14 @@ export interface TravelStats {
 /** Distance et durées du trajet `pts` (coordonnées de la carte). */
 export function travelStats(pts: number[][]): TravelStats | null {
   if (!pts || pts.length < 2) return null;
-  const L = lay(),
+  const L = currentMapLayout(),
     per = +L.per || 10,
     unit = L.unit || 'km',
     k = unitKm(unit),
-    CS = st.CS,
-    W = st.M.w,
-    H = st.M.h,
-    world = st.M.kind === 'world';
+    CS = appState.cellSize,
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    world = appState.currentMap.kind === 'world';
   // une case de la carte = CS unités ; la barre d'échelle compte « per » unités pour 16
   const toDist = (u) => (u / 16) * per;
   const roads = world ? roadGrid() : null;
@@ -138,8 +138,8 @@ export function travelStats(pts: number[][]): TravelStats | null {
       if (!world) continue;
       const cx = Math.max(0, Math.min(W - 1, Math.floor(x / CS))),
         cy = Math.max(0, Math.min(H - 1, Math.floor(y / CS))),
-        ch = st.M.cells[cy * W + cx];
-      if (isW(ch) && ch !== 'g') {
+        ch = appState.currentMap.cells[cy * W + cx];
+      if (isWater(ch) && ch !== 'g') {
         seaKm += piece;
         continue;
       }
@@ -175,7 +175,7 @@ export function travelStats(pts: number[][]): TravelStats | null {
 }
 
 /** « 3 j ½ », « 5 h », « 2 sem. » : durée lisible (un jour de voyage = 8 h). */
-export function fmtDays(d: number) {
+export function formatTravelTime(d: number) {
   if (d < 1 / 8) return 'moins d’1 h';
   if (d < 1) return Math.round(d * 8) + ' h';
   if (d >= 14) return Math.round(d) + ' j (≈ ' + Math.round(d / 7) + ' sem.)';
@@ -187,7 +187,7 @@ export function fmtDays(d: number) {
 }
 
 /** Distance lisible dans l'unité de la carte. */
-export function fmtDist(v: number, unit: string) {
+export function formatDistance(v: number, unit: string) {
   const r = v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100;
   return r.toLocaleString('fr-FR') + ' ' + unit;
 }

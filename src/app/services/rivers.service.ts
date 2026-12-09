@@ -17,15 +17,15 @@
  *  - les villes attirent les rivières ; ponts là où une route traverse ; noms des grands fleuves.
  * Une graine tirée à chaque appel donne un nouveau réseau à chaque clic.
  */
-import { st } from '../core/state.js';
-import { fbm, hh, r1, uid } from '../core/utils/math.util.js';
-import { N8, isW } from '../models/terrain.model.js';
-import { RANK } from '../models/asset.model.js';
-import { distFrom } from './editing.service.js';
-import { autoInfra } from './placement.service.js';
-import { nm } from './names.service.js';
+import { appState } from '../core/state.js';
+import { fractalNoise, randomAt, round1, newUniqueId } from '../core/utils/math.util.js';
+import { NEIGHBORS_8, isWater } from '../models/terrain.model.js';
+import { TOWN_RANK } from '../models/asset.model.js';
+import { distanceField } from './editing.service.js';
+import { generateInfrastructure } from './placement.service.js';
+import { randomName } from './names.service.js';
 import { toast } from '../shared/toast.service.js';
-import { opt } from '../models/editor.model.js';
+import { toolOptions } from '../models/editor.model.js';
 
 /** Altitude de chaque terrain (sans unité). */
 const ALT = { a: 10, v: 9, m: 7.5, h: 4, k: 3, n: 3, u: 1.8, t: 1.8, f: 1.4, j: 1.1, d: 1.4, s: 1, p: 0.8, c: 0.6, b: 0.2, w: 0.1, l: 0.3 };
@@ -33,7 +33,7 @@ const ALT = { a: 10, v: 9, m: 7.5, h: 4, k: 3, n: 3, u: 1.8, t: 1.8, f: 1.4, j: 
 const RAIN = { a: 2.2, v: 1.4, m: 2.4, h: 1.7, k: 0.35, n: 1.2, u: 0.6, t: 1.1, f: 1.3, j: 1.8, d: 0.1, s: 0.55, p: 1, c: 0.9, b: 0.4, w: 1.3, l: 1 };
 const isRelief = (ch) => ch === 'h' || ch === 'm' || ch === 'a' || ch === 'v';
 /** Eaux salées / ouvertes : là où les rivières finissent (les lacs, eux, sont traversés). */
-const isSea = (ch) => ch !== 'l' && isW(ch);
+const isSea = (ch) => ch !== 'l' && isWater(ch);
 
 /** Tas binaire minimal (clé, case). */
 class Heap {
@@ -108,14 +108,14 @@ function blur(a: Float32Array, W: number, H: number, r: number) {
 
 /** Retire les rivières automatiques, leurs noms et les marais qu'elles avaient créés. */
 export function clearAutoRivers() {
-  const C = st.M.cells;
-  for (const p of st.M.paths)
+  const C = appState.currentMap.cells;
+  for (const p of appState.currentMap.paths)
     if (p.auto === 'river' && Array.isArray(p.marsh))
       for (const [i, ch] of p.marsh) if (C[i] === 'w') C[i] = ch;
-  const n = st.M.paths.length;
-  st.M.paths = st.M.paths.filter((p) => p.auto !== 'river');
-  st.M.objs = st.M.objs.filter((o) => !(o.auto === 'rivername' && !o.hand));
-  return st.M.paths.length < n;
+  const n = appState.currentMap.paths.length;
+  appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== 'river');
+  appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto === 'rivername' && !o.hand));
+  return appState.currentMap.paths.length < n;
 }
 
 /** Graine du dernier réseau tracé : un réglage modifié retrace le même réseau. */
@@ -124,23 +124,23 @@ let lastSeed = 0;
 const DENS = [0.4, 0.65, 1, 1.6, 2.5];
 
 export function autoRivers(quiet, sameSeed = false) {
-  const oldNames = st.M.objs.filter((o) => o.auto === 'rivername' && o.hand);
+  const oldNames = appState.currentMap.objs.filter((o) => o.auto === 'rivername' && o.hand);
   clearAutoRivers();
-  st.M.objs = st.M.objs.filter((o) => o.auto !== 'rivername');
-  const W = st.M.w,
-    H = st.M.h,
+  appState.currentMap.objs = appState.currentMap.objs.filter((o) => o.auto !== 'rivername');
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
     N = W * H,
-    C = st.M.cells,
-    CS = st.CS,
+    C = appState.currentMap.cells,
+    CS = appState.cellSize,
     f = Math.max(1, Math.round(16 / CS)),
-    hs = distFrom(isSea),
+    hs = distanceField(isSea),
     rs = sameSeed && lastSeed ? lastSeed : (Math.random() * 1e6) | 0,
-    dens = Math.min(5, Math.max(1, Math.round(opt.rivDens ?? 3))),
+    dens = Math.min(5, Math.max(1, Math.round(toolOptions.riverAmount ?? 3))),
     dk = DENS[dens - 1],
     // sinuosité : 0 (presque droites) à 1,5 (méandres très amples)
-    sinK = Math.min(5, Math.max(0, +(opt.rivSin ?? 3))) * 0.22,
+    sinK = Math.min(5, Math.max(0, +(toolOptions.riverWindiness ?? 3))) * 0.22,
     // longueur : 1 = petits fleuves côtiers, 5 = grands bassins qui traversent le continent
-    lenK = [0, 0.6, 1.2, 1.9, 2.7][Math.min(5, Math.max(1, Math.round(opt.rivLen ?? 3))) - 1];
+    lenK = [0, 0.6, 1.2, 1.9, 2.7][Math.min(5, Math.max(1, Math.round(toolOptions.riverLength ?? 3))) - 1];
   lastSeed = rs;
 
   // 1. relief : altitude du terrain, adoucie en massifs, + distance à la mer + un peu de bruit
@@ -172,19 +172,19 @@ export function autoRivers(quiet, sameSeed = false) {
           // la pente vers la côte la plus proche fait des fleuves courts : elle s'efface quand
           // la longueur augmente, au profit de grandes vallées qui drainent de vastes bassins
           (hs[i] * 0.35) / (1 + lenK) +
-          (fbm(x / (24 * f), y / (24 * f), (rs + 71) % 9973) - 0.5) * 3.5 * f * lenK +
-          fbm(x / (9 * f), y / (9 * f), rs % 9973) * 2.5 * f +
+          (fractalNoise(x / (24 * f), y / (24 * f), (rs + 71) % 9973) - 0.5) * 3.5 * f * lenK +
+          fractalNoise(x / (9 * f), y / (9 * f), rs % 9973) * 2.5 * f +
           // relief fin : les cours d'eau hésitent et serpentent au lieu de filer tout droit
-          (fbm(x / (3.5 * f), y / (3.5 * f), (rs + 313) % 9973) - 0.5) * (0.6 + 0.6 * sinK) * f +
-          hh(i, rs, 11) * 0.3;
+          (fractalNoise(x / (3.5 * f), y / (3.5 * f), (rs + 313) % 9973) - 0.5) * (0.6 + 0.6 * sinK) * f +
+          randomAt(i, rs, 11) * 0.3;
   }
   // les villes attirent les rivières : elles creusent un peu le relief autour d'elles. Le creux
   // le plus profond forme un anneau à r0 du centre : la rivière longe la ville au lieu de passer
   // sous son icône (et le pont de la route ne tombe pas sur la ville).
   const R = 5 * f,
     r0 = 2 * f;
-  for (const o of st.M.objs) {
-    if ((RANK[o.t] ?? -1) < 2) continue;
+  for (const o of appState.currentMap.objs) {
+    if ((TOWN_RANK[o.t] ?? -1) < 2) continue;
     const cx = Math.floor(o.x / CS),
       cy = Math.floor(o.y / CS);
     for (let dy = -R; dy <= R; dy++)
@@ -195,7 +195,7 @@ export function autoRivers(quiet, sameSeed = false) {
         if (x < 0 || y < 0 || x >= W || y >= H || d > R) continue;
         const i = y * W + x;
         if (!isSea(C[i]) && C[i] !== 'l')
-          E[i] -= 2.5 * f * (d < r0 ? (d / r0) * (1 - r0 / R) : 1 - d / R) * (RANK[o.t] / 5 + 0.4);
+          E[i] -= 2.5 * f * (d < r0 ? (d / r0) * (1 - r0 / R) : 1 - d / R) * (TOWN_RANK[o.t] / 5 + 0.4);
       }
   }
 
@@ -210,7 +210,7 @@ export function autoRivers(quiet, sameSeed = false) {
     done[i] = 1;
     const x = i % W,
       y = (i / W) | 0;
-    for (const [dx, dy] of N8) {
+    for (const [dx, dy] of NEIGHBORS_8) {
       const nx = x + dx,
         ny = y + dy;
       if (nx >= 0 && ny >= 0 && nx < W && ny < H && !isSea(C[ny * W + nx])) {
@@ -224,7 +224,7 @@ export function autoRivers(quiet, sameSeed = false) {
       x = i % W,
       y = (i / W) | 0;
     if (!isSea(C[i])) order.push(i);
-    for (const [dx, dy] of N8) {
+    for (const [dx, dy] of NEIGHBORS_8) {
       const nx = x + dx,
         ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -255,7 +255,7 @@ export function autoRivers(quiet, sameSeed = false) {
 
   // 3 bis. rivières trop voisines : la plus petite est détournée vers la plus grande là où elles
   // se rapprochent ; elles ne font plus qu'une rivière, plus grosse, qui prend moins de place.
-  if (opt.rivMerge !== false) {
+  if (toolOptions.mergeCloseRivers !== false) {
     const idx = new Int32Array(N).fill(-1);
     order.forEach((c, k) => (idx[c] = k));
     const Tch = Math.max(1.2 * f * f, Math.max(3 * f * f, land / 700) / dk) * 0.6, // seuil d'un cours visible
@@ -333,7 +333,7 @@ export function autoRivers(quiet, sameSeed = false) {
       const i = q[h],
         x = i % W,
         y = (i / W) | 0;
-      for (const [dx, dy] of N8) {
+      for (const [dx, dy] of NEIGHBORS_8) {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -402,8 +402,8 @@ export function autoRivers(quiet, sameSeed = false) {
   const place = (i) => {
     const x = ((i % W) + 0.5) * CS,
       y = (((i / W) | 0) + 0.5) * CS;
-    const wx = x + (fbm(x / warpS, y / warpS, s1) - 0.5) * 2 * warpA,
-      wy = y + (fbm(x / warpS, y / warpS, s2) - 0.5) * 2 * warpA;
+    const wx = x + (fractalNoise(x / warpS, y / warpS, s1) - 0.5) * 2 * warpA,
+      wy = y + (fractalNoise(x / warpS, y / warpS, s2) - 0.5) * 2 * warpA;
     // le décalage ne pousse pas une case de terre dans la mer
     return !isSea(C[i]) && seaAt(wx, wy) ? [x, y] : [wx, wy];
   };
@@ -490,7 +490,7 @@ export function autoRivers(quiet, sameSeed = false) {
     for (let k = 1; k < ks.length; k++) if (keep.has(ks[k])) conf.push(sAt[Math.min(m - 1, k * SUB)]);
     const off = new Float32Array(m),
       nrm: number[][] = [];
-    let ph = hh(cells[0], rs, 21) * Math.PI * 2,
+    let ph = randomAt(cells[0], rs, 21) * Math.PI * 2,
       fl = -1;
     for (let i = 1; i < m - 1; i++) {
       const ch = C[cc[i]],
@@ -500,8 +500,8 @@ export function autoRivers(quiet, sameSeed = false) {
       const x = P[i][0],
         y = P[i][1],
         lam = U * (1.7 + 0.9 * (wd[i] / S)),
-        nz = fbm(x / (U * 6), y / (U * 6), s3),
-        nz2 = fbm(x / (U * 4), y / (U * 4), s4);
+        nz = fractalNoise(x / (U * 6), y / (U * 6), s3),
+        nz2 = fractalNoise(x / (U * 4), y / (U * 4), s4);
       ph += ((Math.PI * 2 * (sAt[i] - sAt[i - 1])) / lam) * (0.7 + 0.6 * nz);
       let env = Math.max(0, Math.min(1, sAt[i] / (0.6 * lam), (Ltot - sAt[i]) / (0.6 * lam)));
       for (const s0 of conf) env = Math.min(env, Math.abs(sAt[i] - s0) / (0.2 * lam));
@@ -538,16 +538,16 @@ export function autoRivers(quiet, sameSeed = false) {
     // position finale de chaque sommet du tracé : un affluent y arrive pile sur la rivière dessinée
     for (let k = 0; k < ks.length; k++) posOf.set(ks[k], pts[k * SUB]);
     const p: any = {
-      id: uid(),
+      id: newUniqueId(),
       t: 'riviere',
-      pts: pts.map(([x, y]) => [r1(x), r1(y)]),
+      pts: pts.map(([x, y]) => [round1(x), round1(y)]),
       wd: wd.map((v) => Math.round(v * 100) / 100),
       w: Math.round((wd[wd.length - 1] / 2.7) * 100) / 100,
       auto: 'river',
       taper: true,
     };
     if (into) p.into = into;
-    st.M.paths.push(p);
+    appState.currentMap.paths.push(p);
     made++;
     if (isMain) mains.push({ p, acc: acc[cells[cells.length - 1]], cells });
     return p;
@@ -598,7 +598,7 @@ export function autoRivers(quiet, sameSeed = false) {
     let itEnd = it.end,
       itMain = it.main,
       cutAt = n - 1;
-    for (let s = 0; s < n && opt.rivMerge !== false; s++) {
+    for (let s = 0; s < n && toolOptions.mergeCloseRivers !== false; s++) {
       if (n - 1 - s < 3.5 * f) break; // l'approche finale, c'est la confluence normale
       const c = seq[s];
       if (C[c] === 'l') continue;
@@ -650,7 +650,7 @@ export function autoRivers(quiet, sameSeed = false) {
       if (run.length) {
         const last = k === kept.length;
         const end = last ? itEnd : c,
-          into = last ? (itEnd !== it.end ? undefined : isW(endCh) ? endCh : toLake ? 'l' : undefined) : 'l';
+          into = last ? (itEnd !== it.end ? undefined : isWater(endCh) ? endCh : toLake ? 'l' : undefined) : 'l';
         emit(run, end, into, itMain && last);
         run = [];
       }
@@ -658,7 +658,7 @@ export function autoRivers(quiet, sameSeed = false) {
   }
 
   // 5 bis. un affluent finit sur la rivière qu'il rejoint, pas à quelques pixels d'elle
-  const riv = st.M.paths.filter((p) => p.auto === 'river');
+  const riv = appState.currentMap.paths.filter((p) => p.auto === 'river');
   for (const p of riv) {
     if (p.into) continue;
     const e = p.pts[p.pts.length - 1];
@@ -682,7 +682,7 @@ export function autoRivers(quiet, sameSeed = false) {
         }
       }
     }
-    if (best && bd > 1 && bd < 4 * CS) p.pts[p.pts.length - 1] = [r1(best[0]), r1(best[1])];
+    if (best && bd > 1 && bd < 4 * CS) p.pts[p.pts.length - 1] = [round1(best[0]), round1(best[1])];
   }
 
   // 6. delta ou marais pour le plus grand fleuve, s'il finit en plaine
@@ -692,7 +692,7 @@ export function autoRivers(quiet, sameSeed = false) {
     const cells = big.cells,
       tail = cells.slice(-4 * f),
       lowland = tail.every((c) => (ALT[C[c]] ?? 1) <= 1.5),
-      r = hh(rs, 3, 3);
+      r = randomAt(rs, 3, 3);
     if (lowland && cells.length > 14 * f && r < 0.5) {
       // les bras se séparent à terre, un peu en amont de la côte, et découpent la plaine
       // jusqu'à la mer en s'écartant du lit principal
@@ -736,10 +736,10 @@ export function autoRivers(quiet, sameSeed = false) {
         if (!arm) continue;
         const E2 = arm[arm.length - 1],
           ci = Math.floor(E2[1] / CS) * W + Math.floor(E2[0] / CS);
-        st.M.paths.push({
-          id: uid(),
+        appState.currentMap.paths.push({
+          id: newUniqueId(),
           t: 'riviere',
-          pts: arm.map(([x, y]) => [r1(x), r1(y)]),
+          pts: arm.map(([x, y]) => [round1(x), round1(y)]),
           wd: arm.map((_, k) => Math.round(bw * (0.85 - (0.25 * k) / 8) * 100) / 100),
           w: bw / 2.7,
           into: C[ci],
@@ -760,8 +760,8 @@ export function autoRivers(quiet, sameSeed = false) {
             y = my + dy,
             i = y * W + x;
           if (x < 0 || y < 0 || x >= W || y >= H) continue;
-          if (Math.hypot(dx, dy) > rad * (0.6 + hh(i, rs, 17) * 0.5)) continue;
-          if ((ALT[C[i]] ?? 9) > 1.5 || isW(C[i]) || C[i] === 'b' || C[i] === 'w') continue;
+          if (Math.hypot(dx, dy) > rad * (0.6 + randomAt(i, rs, 17) * 0.5)) continue;
+          if ((ALT[C[i]] ?? 9) > 1.5 || isWater(C[i]) || C[i] === 'b' || C[i] === 'w') continue;
           changed.push([i, C[i]]);
           C[i] = 'w';
         }
@@ -786,13 +786,13 @@ export function autoRivers(quiet, sameSeed = false) {
       x = pts[k][0] + Math.sin(ang) * off,
       y = pts[k][1] - Math.cos(ang) * off,
       prev = oldNames.find((o) => Math.hypot(o.x - x, o.y - y) < CS * 10 * f);
-    st.M.objs.push({
-      id: uid(),
+    appState.currentMap.objs.push({
+      id: newUniqueId(),
       t: 'text',
-      x: r1(x),
-      y: r1(y),
+      x: round1(x),
+      y: round1(y),
       r: Math.round(ang * 100) / 100,
-      text: prev ? prev.text : nm(2),
+      text: prev ? prev.text : randomName(2),
       size,
       font: 'plume',
       col: '#2f5f7a',
@@ -804,7 +804,7 @@ export function autoRivers(quiet, sameSeed = false) {
   }
 
   // 8. ponts là où les routes traversent les nouvelles rivières
-  if (st.M.paths.some((p) => p.t === 'route' || p.t === 'chemin')) autoInfra('pont', true);
+  if (appState.currentMap.paths.some((p) => p.t === 'route' || p.t === 'chemin')) generateInfrastructure('pont', true);
 
   if (!quiet)
     toast(
@@ -817,15 +817,15 @@ export function autoRivers(quiet, sameSeed = false) {
   return made > 0;
 }
 
-export function withMap(m, fn) {
-  const pM = st.M,
-    pC = st.CS;
-  st.M = m;
-  st.CS = m.cs || 16;
+export function withTemporaryMap(m, fn) {
+  const pM = appState.currentMap,
+    pC = appState.cellSize;
+  appState.currentMap = m;
+  appState.cellSize = m.cs || 16;
   try {
     fn();
   } finally {
-    st.M = pM;
-    st.CS = pC;
+    appState.currentMap = pM;
+    appState.cellSize = pC;
   }
 }

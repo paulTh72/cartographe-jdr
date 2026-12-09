@@ -2,19 +2,18 @@
  * layout.drawing
  * Papier, cadre, cartouche, échelle, légende et styles.
  */
-import { RS } from '../core/render-style.js';
+import { activeMapStyle } from '../core/render-style.js';
 import { ribbonTitle } from './brigandine-extras.drawing.js';
-import { seg } from '../components/panel/panel-ui.js';
 import { INK, TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
-import { hh } from '../core/utils/math.util.js';
-import { defOf } from './assets.js';
-import { seedOf } from './watercolor.js';
-import { CATC, CATW } from '../models/asset.model.js';
-import { lay } from '../models/layout.model.js';
+import { appState } from '../core/state.js';
+import { randomAt } from '../core/utils/math.util.js';
+import { assetDefinition } from './assets.js';
+import { seedIconRandom } from './watercolor.js';
+import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../models/asset.model.js';
+import { currentMapLayout } from '../models/layout.model.js';
 
 export function paperNight(c, Wu, Hu) {
-  if (lay().paper !== 'nuit') return;
+  if (currentMapLayout().paper !== 'nuit') return;
   c.save();
   c.globalCompositeOperation = 'multiply';
   c.fillStyle = 'rgba(60,78,128,.78)';
@@ -23,7 +22,7 @@ export function paperNight(c, Wu, Hu) {
 }
 
 export function paperOld(c, Wu, Hu) {
-  const L = lay();
+  const L = currentMapLayout();
   if (L.paper === 'clair') return;
   c.save();
   c.globalCompositeOperation = 'multiply';
@@ -31,9 +30,9 @@ export function paperOld(c, Wu, Hu) {
     c.fillStyle = 'rgba(232,205,150,.55)';
     c.fillRect(0, 0, Wu, Hu);
     for (let k = 0; k < 9; k++) {
-      const x = hh(k, 1, 17) * Wu,
-        y = hh(k, 2, 17) * Hu,
-        r = 40 + hh(k, 3, 17) * Math.min(Wu, Hu) * 0.12,
+      const x = randomAt(k, 1, 17) * Wu,
+        y = randomAt(k, 2, 17) * Hu,
+        r = 40 + randomAt(k, 3, 17) * Math.min(Wu, Hu) * 0.12,
         g2 = c.createRadialGradient(x, y, r * 0.2, x, y, r);
       g2.addColorStop(0, 'rgba(165,120,60,.22)');
       g2.addColorStop(0.7, 'rgba(185,140,80,.1)');
@@ -58,7 +57,7 @@ export function paperOld(c, Wu, Hu) {
 }
 
 export function drawLayout(c, Wu, Hu) {
-  const L = lay(),
+  const L = currentMapLayout(),
     k = Math.max(1, Math.min(Wu, Hu) / 900),
     B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0,
     P = '#f3e7c8';
@@ -159,16 +158,16 @@ export function drawLayout(c, Wu, Hu) {
     c.strokeStyle = INK;
     c.lineWidth = 2.4;
     c.strokeRect(0, 0, Wu, Hu);
-    if (st.M.kind === 'world') {
+    if (appState.currentMap.kind === 'world') {
       c.lineWidth = 0.8;
       c.strokeRect(5, 5, Wu - 10, Hu - 10);
     }
   }
   const m = B + 18 * k;
-  if (L.cart && RS.s.ribbon) ribbonTitle(c, L.title || st.M.name, L.sub, k, Wu, Hu, B);
+  if (L.cart && activeMapStyle.current.ribbon) ribbonTitle(c, L.title || appState.currentMap.name, L.sub, k, Wu, Hu, B);
   else if (L.cart) {
     const T = Math.round(24 * k),
-      title = L.title || st.M.name,
+      title = L.title || appState.currentMap.name,
       sub = L.sub;
     c.save();
     c.font = `600 ${T}px Cinzel, serif`;
@@ -245,10 +244,10 @@ export function drawLayout(c, Wu, Hu) {
     c.restore();
   }
   if (L.legend) {
-    const cats = st.M.kind === 'world' ? CATW : CATC,
+    const cats = appState.currentMap.kind === 'world' ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES,
       types = [];
     for (const [, ks] of cats)
-      for (const t of ks) if (t !== 'rose' && st.M.objs.some((o) => o.t === t)) types.push(t);
+      for (const t of ks) if (t !== 'rose' && appState.currentMap.objs.some((o) => o.t === t)) types.push(t);
     if (types.length) {
       const L2 = types.slice(0, 14),
         rh = 24 * k,
@@ -270,13 +269,13 @@ export function drawLayout(c, Wu, Hu) {
       c.textBaseline = 'middle';
       c.fillText('Légende', x + w / 2, y + 15 * k);
       L2.forEach((t, i) => {
-        const d = defOf(t),
+        const d = assetDefinition(t),
           cy = y + 34 * k + rh * i + rh / 2 - 4 * k,
           sc = Math.min(0.55, 10 / d.r) * k;
         c.save();
         c.translate(x + 20 * k, cy);
         c.scale(sc, sc);
-        seedOf({ v: 0.37 });
+        seedIconRandom({ v: 0.37 });
         d.d(c, { v: 0.37, s: 1 });
         c.restore();
         c.fillStyle = INK;
@@ -337,9 +336,9 @@ export function stylePixels(cv2, styleName) {
   }
 }
 
-export function hatch(c, Wu, Hu) {
-  if (lay().style !== 'gravure') return;
-  if (!st.hatchPat) {
+export function fillHatching(c, Wu, Hu) {
+  if (currentMapLayout().style !== 'gravure') return;
+  if (!appState.hatchPattern) {
     const p = document.createElement('canvas');
     p.width = p.height = 10;
     const x = p.getContext('2d');
@@ -349,12 +348,12 @@ export function hatch(c, Wu, Hu) {
     x.moveTo(0, 10);
     x.lineTo(10, 0);
     x.stroke();
-    st.hatchPat = c.createPattern(p, 'repeat');
+    appState.hatchPattern = c.createPattern(p, 'repeat');
   }
   c.save();
   c.globalAlpha = 0.16;
   c.globalCompositeOperation = 'multiply';
-  c.fillStyle = st.hatchPat;
+  c.fillStyle = appState.hatchPattern;
   c.fillRect(0, 0, Wu, Hu);
   c.restore();
 }

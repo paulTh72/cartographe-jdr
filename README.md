@@ -46,7 +46,7 @@ src/
     app.component.ts     composant racine, assemble la mise en page
     core/
       component.ts       ComponentDef + bootstrap() (le « mini-Angular »)
-      state.ts           store global `st` (carte courante, vue, sélection…)
+      state.ts           store global `appState` (carte courante, vue, sélection…)
       constants.ts
       utils/             dom, math, couleurs
     models/              données et référentiels (terrains, lieux, chemins,
@@ -77,9 +77,9 @@ export const HeaderComponent: ComponentDef = {
 
 `bootstrap([...])` dans `main.ts` insère les templates à la place des balises `<app-…>`, injecte les styles, puis appelle chaque `init()`. Pour ajouter un composant : créez son dossier, déclarez sa balise dans le template parent et ajoutez-le à la liste de `bootstrap`.
 
-### Le state
+### L'état de l'application
 
-Tout l'état partagé passe par `st` (`core/state.ts`) : `st.M` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `st.view` la vue (zoom, déplacement), `st.sel` la sélection. Les options de l'outil en cours sont dans `opt` (`models/editor.model.ts`). Après une modification, appelez `req()` (scene.service) pour redessiner.
+Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est expliqué) : `appState.currentMap` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `appState.viewport` la vue (zoom, déplacement), `appState.selectedItem` la sélection. Les options de l'outil en cours sont dans `toolOptions` (`models/editor.model.ts`). Après une modification, appelez `requestMapRedraw()` (scene.service) pour redessiner.
 
 ### Où chercher quoi
 
@@ -98,6 +98,35 @@ Tout l'état partagé passe par `st` (`core/state.ts`) : `st.M` est la carte ouv
 | le climat et les biomes des mondes générés | `services/generators/climate.ts`          |
 | annuler / rétablir                      | `services/history.service.ts`                |
 | sauvegarde, JSON                        | `services/storage.service.ts`, `services/export.service.ts` |
+
+## Vérifier qu'on n'a rien cassé
+
+```bash
+npm run test:rendu
+```
+
+Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
+
+Il tourne aussi sur GitHub à chaque pull request (workflow `.github/workflows/verifier.yml`). La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
+
+### Conventions de nommage
+
+- `MAJUSCULES` : catalogues et constantes (`WORLD_TERRAINS`, `CITY_ASSETS`, `PATH_LAYER`…).
+- Préfixe `w` dans `drawing/` : pièces d'icône peintes dans le style courant (`wTree`, `wwall`, `wpeak`…), toutes construites avec `fillShapeInMapStyle()`. Leur hasard vient de `iconRandom()`, réglé par `seedIconRandom(objet)` pour qu'une icône soit toujours dessinée pareil.
+- Suffixe `Path` : fonctions qui tracent une forme sans la peindre (`circlePath`, `polyPath`…).
+- Suffixe `Html` dans `components/panel/` : petits morceaux d'interface (`rangeHtml`, `swatchHtml`…).
+- Les terrains sont enregistrés dans les cartes sous forme d'une lettre par case. Ces lettres font partie du format de sauvegarde et ne changent pas. Leur nom est dans `WORLD_TERRAINS` et `CITY_TERRAINS` (`models/terrain.model.ts`) :
+
+| Monde | | | |
+|---|---|---|---|
+| `o` océan | `e` eaux côtières | `x` haute mer | `z` abysses |
+| `l` lac | `r` récifs | `g` banquise | `i` glaces dérivantes |
+| `b` plage | `p` prairie | `c` champs | `s` savane |
+| `u` toundra | `f` forêt | `t` taïga | `j` jungle |
+| `h` collines | `m` montagnes | `a` pics enneigés | `v` volcan |
+| `k` canyon | `d` désert | `n` neige | `w` marais |
+
+Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 
 ## Thèmes de carte
 

@@ -3,13 +3,13 @@
  * Dessin des annotations MJ.
  */
 import { TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
-import { trace } from './paths.drawing.js';
-import { opt } from '../models/editor.model.js';
+import { appState } from '../core/state.js';
+import { tracePolyline } from './paths.drawing.js';
+import { toolOptions } from '../models/editor.model.js';
 
 export function drawNotes(c, exp) {
-  if (!st.M.notes || !st.M.notes.length || opt.hide.notes || (st.present && !exp)) return;
-  for (const n of st.M.notes) drawNote(c, n);
+  if (!appState.currentMap.notes || !appState.currentMap.notes.length || toolOptions.hiddenLayers.notes || (appState.presentationMode && !exp)) return;
+  for (const n of appState.currentMap.notes) drawNote(c, n);
 }
 
 export function drawNote(c, n) {
@@ -21,7 +21,7 @@ export function drawNote(c, n) {
     c.lineJoin = 'round';
     if (n.t === 'arrow' && n.pts.length > 1) {
       c.lineWidth = 3;
-      trace(c, n.pts);
+      tracePolyline(c, n.pts);
       c.stroke();
       const p = n.pts,
         a = p[p.length - 1],

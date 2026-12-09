@@ -5,10 +5,11 @@
  * pluviométrique des montagnes), proximité de la mer et des rivières.
  * Utilisé par la génération de monde et par « Colorier automatiquement ».
  */
-import { fbm } from '../../core/utils/math.util.js';
-import { isW } from '../../models/terrain.model.js';
+import { fractalNoise } from '../../core/utils/math.util.js';
+import { toolOptions } from '../../models/editor.model.js';
+import { isWater } from '../../models/terrain.model.js';
 
-export interface ClimateInput {
+interface ClimateInput {
   /** Cases de la carte (modifiées sur place pour les terres). */
   C: string[];
   /** Altitude de chaque case (eau < 0,5 environ, sommets vers 0,8). */
@@ -22,6 +23,18 @@ export interface ClimateInput {
   river?: Uint8Array;
   /** Ne pas toucher aux plages déjà posées. */
   keepBeach?: boolean;
+  /** Quantité de collines (1 à 5) ; par défaut, le réglage de l'éditeur. */
+  hills?: number;
+}
+
+/**
+ * Décalage du seuil d'altitude des collines selon la quantité voulue (1 à 5).
+ * 3 garde l'ancien partage ; en dessous, la bande de collines s'amincit par le bas
+ * (les piémonts redeviennent prairies ou forêts), au-dessus elle s'élargit.
+ */
+const HILL_SHIFT = [0.045, 0.02, 0, -0.015, -0.03];
+function hillShift(level?: number) {
+  return HILL_SHIFT[Math.min(5, Math.max(1, Math.round(level ?? 2))) - 1];
 }
 
 /** Distance (en cases) à l'eau la plus proche, par propagation. */
@@ -29,7 +42,7 @@ function distWater(C: string[], W: number, H: number) {
   const d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (isW(C[i])) {
+    if (isWater(C[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -67,7 +80,7 @@ function moisture(I: ClimateInput, dw: Int16Array) {
       const x = fromWest ? k : W - 1 - k,
         i = y * W + x,
         px = fromWest ? x - 1 : x + 1;
-      if (isW(C[i])) {
+      if (isWater(C[i])) {
         budget = Math.min(1, budget + 0.06 / f);
         M[i] = 1;
         continue;
@@ -81,11 +94,11 @@ function moisture(I: ClimateInput, dw: Int16Array) {
     }
   }
   for (let i = 0; i < W * H; i++) {
-    if (isW(C[i])) continue;
+    if (isWater(C[i])) continue;
     const x = i % W,
       y = (i / W) | 0,
       coast = dw[i] >= 0 ? Math.max(0, 1 - dw[i] / (5 * f)) : 0,
-      n = fbm(x / (10 * f) + 70, y / (10 * f), sd + 21) - 0.5;
+      n = fractalNoise(x / (10 * f) + 70, y / (10 * f), sd + 21) - 0.5;
     let m = M[i] * 0.85 + coast * 0.18 + n * 0.34;
     if (river && river[i]) m += 0.25;
     M[i] = Math.max(0, Math.min(1, m));
@@ -103,7 +116,7 @@ function moisture(I: ClimateInput, dw: Int16Array) {
             ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const j = ny * W + nx;
-          if (!isW(C[j])) M[j] = Math.min(1, M[j] + 0.12 * (1 - Math.hypot(dx, dy) / (r + 1)));
+          if (!isWater(C[j])) M[j] = Math.min(1, M[j] + 0.12 * (1 - Math.hypot(dx, dy) / (r + 1)));
         }
     }
   return M;
@@ -113,11 +126,11 @@ function moisture(I: ClimateInput, dw: Int16Array) {
  * Biome d'une case de terre.
  * T : 0 glacial … 1 torride ; Mo : 0 aride … 1 détrempé ; rid : crêtes (0…1).
  */
-export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number) {
+function biomeOf(e: number, rid: number, T: number, Mo: number, n: number, hs = 0) {
   if (e > 0.78 && rid > 0.75) return T < 0.55 ? 'a' : 'm';
   if (e > 0.82 && n > 0.86) return 'v';
   if (e > 0.73 || (rid > 0.9 && e > 0.58)) return T < 0.08 ? 'a' : 'm';
-  if (e > 0.65 || (rid > 0.84 && e > 0.55)) return T > 0.68 && Mo < 0.3 ? 'k' : 'h';
+  if (e > 0.65 + hs || (rid > 0.84 + hs * 1.5 && e > 0.55 + hs)) return T > 0.68 && Mo < 0.3 ? 'k' : 'h';
   if (T < 0.12) return 'n';
   if (T < 0.24) return Mo > 0.55 ? 't' : 'u';
   if (T < 0.42) return Mo > 0.5 ? 't' : Mo > 0.3 ? 'p' : 'u';
@@ -138,21 +151,22 @@ export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number
 export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
     dw = distWater(C, W, H),
-    M = moisture(I, dw);
+    M = moisture(I, dw),
+    hs = hillShift(I.hills ?? toolOptions.hillAmount);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (isW(C[i]) || (I.keepBeach && C[i] === 'b')) continue;
+      if (isWater(C[i]) || (I.keepBeach && C[i] === 'b')) continue;
       const X = x / f,
         Y = y / f,
         lat = y / H,
         e = E[i],
-        rid = 1 - Math.abs(2 * fbm(X / 11, Y / 11, sd + 9) - 1),
-        tn = (fbm(X / 18 + 11, Y / 18, sd + 33) - 0.5) * 0.16,
+        rid = 1 - Math.abs(2 * fractalNoise(X / 11, Y / 11, sd + 9) - 1),
+        tn = (fractalNoise(X / 18 + 11, Y / 18, sd + 33) - 0.5) * 0.16,
         // nord froid, sud chaud ; on perd de la chaleur en montant
         T = Math.max(0, Math.min(1, lat * 1.05 - 0.03 - Math.max(0, e - 0.55) * 1.4 + tn)),
-        n = fbm(X / 5 + 3, Y / 5, sd + 51);
-      C[i] = biomeOf(e, rid, T, M[i], n);
+        n = fractalNoise(X / 5 + 3, Y / 5, sd + 51);
+      C[i] = biomeOf(e, rid, T, M[i], n, hs);
     }
 }
 

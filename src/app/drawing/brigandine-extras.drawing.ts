@@ -3,9 +3,9 @@
  * Finitions du style Brigandine : bandeau de titre en ruban avec rose des vents,
  * navires dessinés dans les grandes mers, grain de papier.
  */
-import { st } from '../core/state.js';
-import { hh } from '../core/utils/math.util.js';
-import { isW } from '../models/terrain.model.js';
+import { appState } from '../core/state.js';
+import { randomAt } from '../core/utils/math.util.js';
+import { isWater } from '../models/terrain.model.js';
 import { coastKey } from '../services/contour.service.js';
 
 const INK = '#161616';
@@ -41,11 +41,11 @@ export function ribbonTitle(c, title: string, sub: string, k: number, Wu: number
     ];
   const land = ([sx, sy]: number[]) => {
     let n = 0;
-    const CS = st.CS,
-      W = st.M.w;
-    for (let yy = Math.max(0, Math.floor((sy - T * 2) / CS)); yy < Math.min(st.M.h, Math.ceil((sy + h * 1.6) / CS)); yy++)
+    const CS = appState.cellSize,
+      W = appState.currentMap.w;
+    for (let yy = Math.max(0, Math.floor((sy - T * 2) / CS)); yy < Math.min(appState.currentMap.h, Math.ceil((sy + h * 1.6) / CS)); yy++)
       for (let xx = Math.max(0, Math.floor((sx - tail) / CS)); xx < Math.min(W, Math.ceil((sx + w + tail) / CS)); xx++)
-        if (!isW(st.M.cells[yy * W + xx])) n++;
+        if (!isWater(appState.currentMap.cells[yy * W + xx])) n++;
     return n;
   };
   const [x, y] = spots.reduce((best, s2) => (land(s2) < land(best) ? s2 : best));
@@ -91,9 +91,9 @@ export function ribbonTitle(c, title: string, sub: string, k: number, Wu: number
   c.clip();
   // usure : taches et rayures du ruban
   for (let i = 0; i < 40; i++) {
-    c.fillStyle = `rgba(${hh(i, 1, 5) < 0.5 ? '255,255,255' : '40,40,40'},${0.05 + hh(i, 2, 5) * 0.1})`;
+    c.fillStyle = `rgba(${randomAt(i, 1, 5) < 0.5 ? '255,255,255' : '40,40,40'},${0.05 + randomAt(i, 2, 5) * 0.1})`;
     c.beginPath();
-    c.ellipse(x + hh(i, 3, 5) * w, y + hh(i, 4, 5) * h, T * (0.2 + hh(i, 5, 5) * 0.6), T * 0.12, 0, 0, Math.PI * 2);
+    c.ellipse(x + randomAt(i, 3, 5) * w, y + randomAt(i, 4, 5) * h, T * (0.2 + randomAt(i, 5, 5) * 0.6), T * 0.12, 0, 0, Math.PI * 2);
     c.fill();
   }
   c.fillStyle = 'rgba(30,30,30,.25)';
@@ -169,14 +169,14 @@ let shipCache: { key: string; pts: number[][] } | null = null;
 function shipSpots() {
   const key = coastKey();
   if (shipCache && shipCache.key === key) return shipCache.pts;
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
-    f = Math.max(1, Math.round(16 / st.CS)),
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
+    f = Math.max(1, Math.round(16 / appState.cellSize)),
     d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (!isW(C[i])) {
+    if (!isWater(C[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -207,14 +207,14 @@ function shipSpots() {
       const i = y * W + x;
       if (d[i] >= 5 * f || (d[i] < 0 && q.length === 0)) cand.push(i);
     }
-  cand.sort((a, b) => hh(a, 3, 71) - hh(b, 3, 71));
+  cand.sort((a, b) => randomAt(a, 3, 71) - randomAt(b, 3, 71));
   const max = Math.min(5, Math.floor(cand.length / (900 * f * f)) + (cand.length > 200 * f * f ? 1 : 0)),
     pts: number[][] = [];
   for (const i of cand) {
     if (pts.length >= max) break;
-    const x = ((i % W) + 0.5) * st.CS,
-      y = (((i / W) | 0) + 0.5) * st.CS;
-    if (pts.every((p) => Math.hypot(p[0] - x, p[1] - y) > 26 * 16)) pts.push([x, y, hh(i, 9, 71) < 0.5 ? -1 : 1]);
+    const x = ((i % W) + 0.5) * appState.cellSize,
+      y = (((i / W) | 0) + 0.5) * appState.cellSize;
+    if (pts.every((p) => Math.hypot(p[0] - x, p[1] - y) > 26 * 16)) pts.push([x, y, randomAt(i, 9, 71) < 0.5 ? -1 : 1]);
   }
   shipCache = { key, pts };
   return pts;
@@ -333,10 +333,10 @@ export function paperGrain(c, Wu: number, Hu: number) {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, 192, 192);
     for (let i = 0; i < 900; i++) {
-      const v = 170 + Math.floor(hh(i, 1, 33) * 70);
-      g.fillStyle = `rgba(${v},${v},${v},${0.25 + hh(i, 2, 33) * 0.4})`;
+      const v = 170 + Math.floor(randomAt(i, 1, 33) * 70);
+      g.fillStyle = `rgba(${v},${v},${v},${0.25 + randomAt(i, 2, 33) * 0.4})`;
       g.beginPath();
-      g.arc(hh(i, 3, 33) * 192, hh(i, 4, 33) * 192, 0.4 + hh(i, 5, 33) * 1.4, 0, Math.PI * 2);
+      g.arc(randomAt(i, 3, 33) * 192, randomAt(i, 4, 33) * 192, 0.4 + randomAt(i, 5, 33) * 1.4, 0, Math.PI * 2);
       g.fill();
     }
   }

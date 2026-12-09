@@ -1,0 +1,101 @@
+/**
+ * city-water
+ * Génération d'une ville : l'eau (rivière, mer, lac) et l'étang.
+ */
+import { TAU } from '../../../core/constants.js';
+import { appState } from '../../../core/state.js';
+import { round1, newUniqueId } from '../../../core/utils/math.util.js';
+import type { CityGen } from './city-context.js';
+
+/** Rivière, bord de mer ou lac : tracé de l'eau et distance au rivage. */
+export function layOutWater(c: CityGen) {
+  const { H, W, centerX, centerY, cityMap, heightPx, organic, paths, radius, rand, water } = c;
+  const riverBaseX = centerX + radius * (organic || water !== 'riviere' ? 0.72 + rand() * 0.14 : 0.66),
+    shapePhase = rand() * 10,
+    // largeur et tracé de la rivière : variés d'une ville à l'autre (tirés de ph, sans nouveau tirage)
+    riverWidth = 0.8 + ((shapePhase * 7.31) % 1) * 0.55,
+    riverAmplitude = 24 + ((shapePhase * 3.77) % 1) * 16,
+    riverX = (y) =>
+      riverBaseX + Math.sin(y / 140 + shapePhase) * riverAmplitude + Math.sin(y / 53 + shapePhase * 1.7) * 8,
+    coastX = (y) => riverBaseX + 10 + Math.sin(y / 170 + shapePhase) * 42 + Math.sin(y / 61 + shapePhase * 2) * 14,
+    lake = {
+      x: centerX + radius * (1.55 + rand() * 0.2),
+      y: centerY + (rand() - 0.5) * radius * 0.6,
+      r: radius * (1.0 + rand() * 0.2),
+    },
+    lakeRadiusAt = (t) => lake.r * (1 + 0.12 * Math.sin(2 * t + shapePhase) + 0.07 * Math.sin(3 * t + shapePhase * 2));
+  // Distance signée au bord de l'eau : positive sur la terre ferme, négative dans l'eau.
+  const shoreDistance = (x, y) =>
+    water === 'riviere'
+      ? Math.abs(x - riverX(y)) - 16 * riverWidth
+      : water === 'mer'
+        ? coastX(y) - x
+        : water === 'lac'
+          ? Math.hypot(x - lake.x, y - lake.y) - lakeRadiusAt(Math.atan2(y - lake.y, x - lake.x))
+          : 1e9;
+  if (water === 'riviere') {
+    const rp = [];
+    for (let y = -30; y <= heightPx + 30; y += 24) rp.push([round1(riverX(y)), y]);
+    paths.push({ id: newUniqueId(), t: 'riviere', pts: rp, w: round1(riverWidth * 100) / 100 });
+  } else if (water !== 'aucune')
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const d = shoreDistance((x + 0.5) * appState.cellSize, (y + 0.5) * appState.cellSize);
+        if (d < 0) cityMap.cells[y * W + x] = 'e';
+        else if (d < 14 && water === 'mer') cityMap.cells[y * W + x] = 's';
+      }
+  Object.assign(c, { riverWidth, riverX, coastX, lake, lakeRadiusAt, shoreDistance });
+}
+
+/** Ville organique : parfois un étang dans le plus grand vide entre deux grandes rues, bordé de roseaux. */
+export function addPond(c: CityGen) {
+  const { H, W, angleDiff, axes, centerX, centerY, cityMap, heightPx, organic, radius, rand, water, widthPx } = c;
+  // Obstacle naturel (étang ou butte rocheuse) dans le plus grand vide entre deux axes, loin de la rivière.
+  let pond = null;
+  if (organic) {
+    const so = [...axes].map((a) => ((a % TAU) + TAU) % TAU).sort((a, b) => a - b);
+    let best = -1;
+    for (let i = 0; i < so.length; i++) {
+      const a = so[i],
+        b = i + 1 < so.length ? so[i + 1] : so[0] + TAU,
+        mid = (a + b) / 2;
+      if (b - a > best && angleDiff(mid, 0) > 0.9) {
+        best = b - a;
+        pond = { a: mid };
+      }
+    }
+    // Obstacle : uniquement un étang (pas de butte rocheuse), jamais pour une ville « Sans eau ».
+    if (pond && water !== 'aucune' && rand() < (water === 'riviere' ? 0.6 : 0.3)) {
+      pond.d = radius * (1.0 + rand() * 0.12);
+      pond.r = radius * (0.24 + rand() * 0.12);
+      pond.x = centerX + Math.cos(pond.a) * pond.d;
+      pond.y = centerY + Math.sin(pond.a) * pond.d;
+      pond.code = 'e';
+      pond.ph = rand() * TAU;
+    } else pond = null;
+  }
+  if (pond)
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const X = (x + 0.5) * appState.cellSize,
+          Y = (y + 0.5) * appState.cellSize,
+          t = Math.atan2(Y - pond.y, X - pond.x),
+          lim = pond.r * (1 + 0.16 * Math.sin(3 * t + pond.ph) + 0.08 * Math.sin(5 * t + pond.ph * 2));
+        if (Math.hypot(X - pond.x, Y - pond.y) < lim) cityMap.cells[y * W + x] = pond.code;
+      }
+  if (pond) {
+    // Habillage : rochers et pierres sur la butte, roseaux sur les rives de l'étang.
+    cityMap.deco = cityMap.deco || [];
+    const n = pond.code === 'r' ? 70 : 55;
+    for (let k = 0; k < n; k++) {
+      const t = rand() * TAU,
+        d = pond.code === 'r' ? Math.sqrt(rand()) * pond.r * 0.95 : pond.r * (0.92 + rand() * 0.2),
+        x = pond.x + Math.cos(t) * d,
+        y = pond.y + Math.sin(t) * d,
+        ty = pond.code === 'r' ? (rand() < 0.85 ? 'rocher' : 'buisson') : rand() < 0.8 ? 'roseaux' : 'herbes';
+      if (x > 0 && y > 0 && x < widthPx && y < heightPx)
+        cityMap.deco.push([ty, round1(x), round1(y), round1(1.6 + rand() * 1.2), round1(rand() * 1000) / 1000]);
+    }
+  }
+  Object.assign(c, { pond });
+}

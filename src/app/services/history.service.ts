@@ -2,18 +2,18 @@
  * history.service
  * Annuler / rétablir.
  */
-import { panel } from '../components/panel/panel.component.js';
-import { st } from '../core/state.js';
+import { renderOptionsPanel } from '../components/panel/panel.component.js';
+import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
-import { fromPlain, ser } from '../models/map.model.js';
-import { req } from './scene.service.js';
-import { touch } from './storage.service.js';
+import { fromPlain, serializeForHistory } from '../models/map.model.js';
+import { requestMapRedraw } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export function updUndo() {
-  const u = !st.undoS.length,
-    r = !st.redoS.length;
+export function updateUndoButtons() {
+  const u = !appState.undoStack.length,
+    r = !appState.redoStack.length;
   $('#undo').disabled = u;
   $('#redo').disabled = r;
   $('#fUndo').disabled = u;
@@ -21,46 +21,46 @@ export function updUndo() {
 }
 
 export function pushUndo() {
-  st.undoS.push(ser(st.M));
-  if (st.undoS.length > 100) st.undoS.shift();
-  st.redoS = [];
-  updUndo();
+  appState.undoStack.push(serializeForHistory(appState.currentMap));
+  if (appState.undoStack.length > 100) appState.undoStack.shift();
+  appState.redoStack = [];
+  updateUndoButtons();
 }
 
-export function restore(str) {
+export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
   if (!d) return;
-  Object.assign(st.M, { cells: d.cells, dist: d.dist, objs: d.objs, paths: d.paths, name: d.name, style: d.style, icons: d.icons, relief: d.relief });
-  st.sel = null;
-  renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-  touch();
-  panel();
-  req();
+  Object.assign(appState.currentMap, { cells: d.cells, dist: d.dist, objs: d.objs, paths: d.paths, name: d.name, style: d.style, icons: d.icons, relief: d.relief });
+  appState.selectedItem = null;
+  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
 export function undo() {
-  if (!st.undoS.length) {
+  if (!appState.undoStack.length) {
     toast('Rien à annuler');
     return;
   }
-  st.redoS.push(ser(st.M));
-  restore(st.undoS.pop());
-  updUndo();
+  appState.redoStack.push(serializeForHistory(appState.currentMap));
+  restoreFromHistory(appState.undoStack.pop());
+  updateUndoButtons();
   toast(
     'Annulé' +
-      (st.undoS.length ? ' · encore ' + st.undoS.length + ' possible' + (st.undoS.length > 1 ? 's' : '') : ''),
+      (appState.undoStack.length ? ' · encore ' + appState.undoStack.length + ' possible' + (appState.undoStack.length > 1 ? 's' : '') : ''),
   );
 }
 
 export function redo() {
-  if (!st.redoS.length) {
+  if (!appState.redoStack.length) {
     toast('Rien à rétablir');
     return;
   }
-  st.undoS.push(ser(st.M));
-  restore(st.redoS.pop());
-  updUndo();
+  appState.undoStack.push(serializeForHistory(appState.currentMap));
+  restoreFromHistory(appState.redoStack.pop());
+  updateUndoButtons();
   toast('Rétabli');
 }
 
-export const HIST: Record<string, any> = {};
+export const undoHistoryByMap: Record<string, any> = {};

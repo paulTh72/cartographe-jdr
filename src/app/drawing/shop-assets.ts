@@ -6,8 +6,8 @@
  * (aquarelle, encre, peint…).
  */
 import { TAU } from '../core/constants.js';
-import { lit } from '../core/utils/color.util.js';
-import { pc, wc } from './watercolor.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
+import { circPath, fillShapeInMapStyle } from './watercolor.js';
 
 /** Couleur claire des pictogrammes, et leur contour. */
 const GLYPH = '#f6ecd2',
@@ -27,9 +27,9 @@ function sign(c, o, col, glyph: (c) => void) {
   c.arc(1.4, 1.6, SIGN_R, 0, TAU);
   c.fill();
   c.globalAlpha = 1;
-  wc(c, pc(c, 0, 0, SIGN_R), col);
+  fillShapeInMapStyle(c, circPath(c, 0, 0, SIGN_R), col);
   // cerclage
-  c.strokeStyle = lit(col, -0.45);
+  c.strokeStyle = lightenOrDarken(col, -0.45);
   c.lineWidth = 0.9;
   c.beginPath();
   c.arc(0, 0, SIGN_R - 0.2, 0, TAU);
@@ -472,7 +472,7 @@ const G = {
   },
 };
 
-export type ShopGlyph = keyof typeof G;
+type ShopGlyph = keyof typeof G;
 
 /* ---- catalogue -------------------------------------------------------- */
 

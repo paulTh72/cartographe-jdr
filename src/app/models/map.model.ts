@@ -3,14 +3,93 @@
  * Modèle de carte : création, sérialisation et validation.
  */
 import { STYLES } from './style.model.js';
-import { uid } from '../core/utils/math.util.js';
-import { defOf } from '../drawing/assets.js';
-import { CULT } from './culture.model.js';
-import { DECO } from './deco.model.js';
-import { ACOL } from './editor.model.js';
-import { PC, PW } from './path.model.js';
-import { RCODES, RCOL } from './realm.model.js';
-import { DIST, TC, TW } from './terrain.model.js';
+import { newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition } from '../drawing/assets.js';
+import { CULTURES } from './culture.model.js';
+import { DECORATIONS } from './deco.model.js';
+import { ANNOTATION_COLORS } from './editor.model.js';
+import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
+import { RCODES, REALM_COLORS } from './realm.model.js';
+import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
+
+/**
+ * Un élément posé sur la carte : lieu, bâtiment, pont, texte…
+ * Les champs propres à certains types (port, vocation, police…) sont facultatifs.
+ */
+export interface MapItem {
+  id: string;
+  /** Type d'élément : clé de WORLD_ASSETS ou CITY_ASSETS, ou 'text'. */
+  t: string;
+  /** Position, en unités de dessin. */
+  x: number;
+  y: number;
+  /** Rotation en radians. */
+  r?: number;
+  /** Taille (1 = normale). */
+  s?: number;
+  /** Nombre au hasard entre 0 et 1, tiré à la pose : il fixe les variations du dessin de l'icône. */
+  v?: number;
+  /** Nom affiché. */
+  label?: string;
+  /** Notes du MJ et lien vers une autre carte (plan de ville, région). */
+  note?: string;
+  link?: string;
+  /** Texte, police, taille, couleur et courbure (éléments 'text'). */
+  text?: string;
+  font?: string;
+  size?: number;
+  col?: string;
+  curve?: number;
+  /** Port : '' automatique, 'oui' ou 'non'. */
+  port?: string;
+  /** Vocation d'une ville (place forte, cité sainte, cité minière…). */
+  role?: string;
+  /** Longueur d'un pont (1 = normale). */
+  span?: number;
+  /** Élément posé automatiquement : true, ou le générateur qui l'a posé ('realm', 'range', 'rivername'…). */
+  auto?: boolean | string;
+  [key: string]: any;
+}
+
+/** Un tracé : rivière, route, rue, rempart, frontière… */
+export interface MapPath {
+  id: string;
+  /** Type de tracé : clé de WORLD_PATH_TYPES ou CITY_PATH_TYPES. */
+  t: string;
+  /** Points du tracé [x, y], en unités de dessin. */
+  pts: number[][];
+  /** Épaisseur (1 = normale). */
+  w?: number;
+  /** Largeur en chaque point (rivières générées, qui s'élargissent vers l'aval). */
+  wd?: number[];
+  /** Rivière qui s'affine vers sa source. */
+  taper?: boolean;
+  /** Terrain où se jette une rivière générée (lettre de terrain). */
+  into?: string;
+  /** Tracé posé automatiquement : true (routes), ou le générateur qui l'a posé ('river', 'border'…). */
+  auto?: boolean | string;
+  [key: string]: any;
+}
+
+/** Un royaume : code (une lettre, voir RCODES), nom, couleur et culture des noms. */
+export interface Realm {
+  c: string;
+  name: string;
+  col: string;
+  cul: string;
+}
+
+/** Une région de la carte reliée à une carte détaillée. */
+export interface MapZone {
+  id: string;
+  link: string;
+  /** Rectangle [x0, y0, x1, y1]. */
+  rect: number[];
+  name: string;
+}
+
+/** Un élément de décor peint : [type (clé de DECORATIONS), x, y, …]. */
+export type DecorItem = any[];
 
 /** Une carte (monde ou ville) telle qu'elle vit en mémoire. */
 export interface MapData {
@@ -24,18 +103,30 @@ export interface MapData {
   cells: string[];
   /** Quartiers (cartes de ville) : un code par case. */
   dist: string[] | null;
-  objs: any[];
-  paths: any[];
-  deco?: any[];
-  zones?: any[];
+  /** Éléments posés (lieux, bâtiments, textes…). */
+  objs: MapItem[];
+  /** Tracés (rivières, routes, rues…). */
+  paths: MapPath[];
+  /** Décor peint (arbres, rochers…). */
+  deco?: DecorItem[];
+  /** Régions reliées à des cartes détaillées. */
+  zones?: MapZone[];
+  /** Annotations du MJ (flèches, zones, cercles, notes). */
   notes?: any[];
+  /** Royaume de chaque case (code, '0' = aucun) et liste des royaumes. */
   realm?: string[];
-  realms?: any[];
+  realms?: Realm[];
+  /** Culture des noms de la carte (clé de CULTURES). */
   culture?: string;
+  /** Carte dont celle-ci est une région détaillée. */
   parent?: string;
+  /** Taille du décor peint (1 à 3). */
   dscale?: number;
+  /** Ombrage du relief. */
   shade?: boolean;
+  /** Mise en page (cadre, cartouche, échelle…), voir models/layout.model.ts. */
   lay?: any;
+  /** Carte d'exemple créée au premier lancement. */
   sample?: boolean;
   /** Versions enregistrées de la carte (voir services/versions.service.ts). */
   versions?: { id: string; name: string; at: number; data: string }[];
@@ -50,10 +141,10 @@ export interface MapData {
   [key: string]: any;
 }
 
-export function blank(kind, W, H, name, cs?): MapData {
+export function newMap(kind, W, H, name, cs?): MapData {
   const now = Date.now();
   return {
-    id: 'map-' + now.toString(36) + uid().slice(0, 5),
+    id: 'map-' + now.toString(36) + newUniqueId().slice(0, 5),
     name,
     kind,
     w: W,
@@ -104,19 +195,19 @@ export function fromPlain(d) {
     H = d.h | 0;
   if (W < 8 || H < 8 || W > 400 || H > 400 || typeof d.cells !== 'string' || d.cells.length !== W * H)
     return null;
-  const T = d.kind === 'world' ? TW : TC;
+  const T = d.kind === 'world' ? WORLD_TERRAINS : CITY_TERRAINS;
   const cells = [...d.cells].map((ch) => (T[ch] ? ch : d.kind === 'world' ? 'o' : 'g'));
   const dist =
     d.kind === 'city'
       ? typeof d.dist === 'string' && d.dist.length === W * H
-        ? [...d.dist].map((ch) => (DIST[ch] ? ch : '0'))
+        ? [...d.dist].map((ch) => (DISTRICTS[ch] ? ch : '0'))
         : Array(W * H).fill('0')
       : null;
   const objs = (Array.isArray(d.objs) ? d.objs : [])
-    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || defOf(o.t)))
+    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || assetDefinition(o.t)))
     .map((o) => ({
       ...o,
-      id: String(o.id || uid()),
+      id: String(o.id || newUniqueId()),
       label: typeof o.label === 'string' ? o.label : '',
       note: typeof o.note === 'string' ? o.note : '',
       link: typeof o.link === 'string' ? o.link : '',
@@ -127,11 +218,11 @@ export function fromPlain(d) {
       p &&
       Array.isArray(p.pts) &&
       p.pts.length > 1 &&
-      (PW[p.t] || PC[p.t]) &&
+      (WORLD_PATH_TYPES[p.t] || CITY_PATH_TYPES[p.t]) &&
       p.pts.every((q) => Array.isArray(q) && typeof q[0] === 'number' && typeof q[1] === 'number'),
   );
   const deco = (Array.isArray(d.deco) ? d.deco : [])
-    .filter((q) => Array.isArray(q) && DECO[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
+    .filter((q) => Array.isArray(q) && DECORATIONS[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
     .slice(0, 8000);
   const zones = (Array.isArray(d.zones) ? d.zones : [])
     .filter(
@@ -143,7 +234,7 @@ export function fromPlain(d) {
         z.rect.every((v) => typeof v === 'number'),
     )
     .map((z) => ({
-      id: String(z.id || uid()),
+      id: String(z.id || newUniqueId()),
       link: z.link,
       rect: z.rect,
       name: String(z.name || 'Région').slice(0, 80),
@@ -157,14 +248,14 @@ export function fromPlain(d) {
       .map((r) => ({
         c: r.c,
         name: String(r.name || 'Royaume').slice(0, 50),
-        col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : RCOL[0],
-        cul: CULT[r.cul] ? r.cul : 'generique',
+        col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : REALM_COLORS[0],
+        cul: CULTURES[r.cul] ? r.cul : 'generique',
       })),
     notes = (Array.isArray(d.notes) ? d.notes : [])
       .filter((n) => n && ['arrow', 'zone', 'circle', 'note'].includes(n.t))
       .map((n) => ({
         ...n,
-        col: /^#[0-9a-f]{6}$/i.test(n.col) ? n.col : ACOL[0],
+        col: /^#[0-9a-f]{6}$/i.test(n.col) ? n.col : ANNOTATION_COLORS[0],
         text: typeof n.text === 'string' ? n.text.slice(0, 140) : '',
       }))
       .filter((n) =>
@@ -176,14 +267,14 @@ export function fromPlain(d) {
     realm,
     realms,
     notes,
-    culture: CULT[d.culture] ? d.culture : '',
+    culture: CULTURES[d.culture] ? d.culture : '',
     dscale: Math.max(1, Math.min(3, +d.dscale || 1)),
     zones,
     deco,
     shade: d.shade !== false,
     lay: d.lay && typeof d.lay === 'object' ? d.lay : null,
     parent: typeof d.parent === 'string' ? d.parent : '',
-    id: String(d.id || 'map-' + uid()),
+    id: String(d.id || 'map-' + newUniqueId()),
     name: String(d.name || 'Sans titre').slice(0, 80),
     kind: d.kind,
     w: W,
@@ -202,9 +293,9 @@ export function fromPlain(d) {
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)
-      .map((v) => ({ id: String(v.id || uid()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
+      .map((v) => ({ id: String(v.id || newUniqueId()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
   };
 }
 
 /** Sérialisation pour l'historique Annuler / Rétablir (sans les versions, trop lourdes). */
-export const ser = (m) => JSON.stringify({ ...toPlain(m), versions: [] });
+export const serializeForHistory = (m) => JSON.stringify({ ...toPlain(m), versions: [] });

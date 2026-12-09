@@ -2,24 +2,24 @@
  * storage.service
  * Sauvegarde locale et sur le compte.
  */
-import { renderList } from '../components/dialogs/maps-dialog/maps-dialog.component.js';
-import { KEY } from '../core/constants.js';
-import { st } from '../core/state.js';
+import { renderMapList } from '../components/dialogs/maps-dialog/maps-dialog.component.js';
+import { STORAGE_KEY } from '../core/constants.js';
+import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, toPlain } from '../models/map.model.js';
 import { openMap } from './maps.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export const writing = {},
+const writing = {},
   pendingW = {};
 
-export function touch() {
-  if (!st.M) return;
-  const m = st.M;
+export function markMapModified() {
+  if (!appState.currentMap) return;
+  const m = appState.currentMap;
   m.updated = Date.now();
   m.sample = false;
-  clearTimeout(st.saveT);
-  st.saveT = setTimeout(() => {
+  clearTimeout(appState.saveTimer);
+  appState.saveTimer = setTimeout(() => {
     saveLocal();
     saveRemote(m);
   }, 900);
@@ -27,28 +27,28 @@ export function touch() {
 
 export function saveLocal() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(st.maps.map(toPlain)));
-    localStorage.setItem(KEY + '.last', st.M ? st.M.id : '');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.savedMaps.map(toPlain)));
+    localStorage.setItem(STORAGE_KEY + '.last', appState.currentMap ? appState.currentMap.id : '');
   } catch (_) {}
 }
 
 export async function saveRemote(m) {
-  if (!st.db || !st.dbUid || !m) return;
+  if (!appState.remoteDb || !appState.remoteUserId || !m) return;
   if (writing[m.id]) {
     pendingW[m.id] = true;
     return;
   }
   writing[m.id] = true;
   try {
-    await st.db
-      .collection('data/users/' + st.dbUid)
+    await appState.remoteDb
+      .collection('data/users/' + appState.remoteUserId)
       .doc(m.id)
       .set(toPlain(m));
   } catch (err) {
     if (err && err.code === 'quota_exceeded') toast('Espace de stockage plein : supprimez une carte.');
     else if (err && (err.code === 'revoked' || err.code === 'invalid_argument')) {
-      st.db = null;
-      syncNote();
+      appState.remoteDb = null;
+      updateSyncNote();
     }
   }
   writing[m.id] = false;
@@ -58,8 +58,8 @@ export async function saveRemote(m) {
   }
 }
 
-export function syncNote() {
-  $('#syncNote').textContent = st.db
+export function updateSyncNote() {
+  $('#syncNote').textContent = appState.remoteDb
     ? "Vos cartes sont enregistrées sur votre compte et vous suivent d'un appareil à l'autre."
     : 'Vos cartes sont enregistrées dans ce navigateur. Exportez-les en .json pour les garder en lieu sûr.';
 }
@@ -75,23 +75,23 @@ export async function initRemote() {
       d.collection('data/users/' + id).get(),
       new Promise((_, rj) => setTimeout(() => rj({ code: 'timeout' }), 10000)),
     ]);
-    st.db = d;
-    st.dbUid = id;
+    appState.remoteDb = d;
+    appState.remoteUserId = id;
     const remote = snap.docs.map((s) => (s.exists ? fromPlain(s.data()) : null)).filter(Boolean);
-    if (remote.length) st.maps = st.maps.filter((m) => !(m.sample && !remote.some((r) => r.id === m.id)));
+    if (remote.length) appState.savedMaps = appState.savedMaps.filter((m) => !(m.sample && !remote.some((r) => r.id === m.id)));
     for (const r of remote) {
-      const i = st.maps.findIndex((m) => m.id === r.id);
-      if (i < 0) st.maps.push(r);
-      else if (r.updated > st.maps[i].updated) st.maps[i] = r;
+      const i = appState.savedMaps.findIndex((m) => m.id === r.id);
+      if (i < 0) appState.savedMaps.push(r);
+      else if (r.updated > appState.savedMaps[i].updated) appState.savedMaps[i] = r;
     }
-    for (const m of st.maps) {
+    for (const m of appState.savedMaps) {
       const r = remote.find((x) => x.id === m.id);
       if (!r || m.updated > r.updated) saveRemote(m);
     }
-    const cur = st.M && st.maps.find((m) => m.id === st.M.id);
-    if (cur !== st.M) openMap(cur || st.maps[0]);
+    const cur = appState.currentMap && appState.savedMaps.find((m) => m.id === appState.currentMap.id);
+    if (cur !== appState.currentMap) openMap(cur || appState.savedMaps[0]);
     saveLocal();
-    syncNote();
-    renderList();
+    updateSyncNote();
+    renderMapList();
   } catch (_) {}
 }

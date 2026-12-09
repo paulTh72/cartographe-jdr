@@ -1,102 +1,168 @@
+import type { MapData, MapItem, MapPath } from '../models/map.model.js';
+import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
+
+/** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
+export interface Viewport {
+  x: number;
+  y: number;
+  s: number;
+}
+
+/** Ce qui est sélectionné : un élément, un tracé, ou plusieurs éléments à la fois. */
+export interface Selection {
+  kind: 'obj' | 'path' | 'multi';
+  /** L'élément sélectionné (k = 'obj'). */
+  item?: MapItem;
+  /** Le tracé sélectionné (k = 'path'). */
+  path?: MapPath;
+  /** Les éléments sélectionnés et le cadre qui les entoure [x0, y0, x1, y1] (k = 'multi'). */
+  items?: MapItem[];
+  rect?: number[];
+  /** L'état d'avant le déplacement en cours est déjà dans l'historique. */
+  pushed?: boolean;
+}
+
 /**
  * state.ts
  * Store central de l’application (équivalent d’un service d’état Angular) :
  * carte ouverte, vue, outil, sélection, historique, canvases…
  */
-export interface AppState {
-  CS: any;
-  WS: any;
-  maps: any;
-  M: any;
-  view: any;
-  tool: any;
-  sel: any;
-  undoS: any;
-  redoS: any;
-  need: any;
-  present: any;
-  g: any;
-  hover: any;
-  /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
-  meas: any[];
+interface AppState {
+  // --- Cartes ---
+  /** Toutes les cartes enregistrées (mondes et villes). */
+  savedMaps: MapData[];
+  /** Carte ouverte (voir MapData dans models/map.model.ts). */
+  currentMap: MapData | null;
+  /** Taille d'une case de la carte ouverte, en unités de dessin (8 pour un monde, 16 pour une ville). */
+  cellSize: number;
+  /** Culture des noms générés (clé de CULTURES dans models/culture.model.ts). */
+  nameCulture: string;
+
+  // --- Vue et interaction ---
+  /** Déplacement et zoom de la vue : { x, y, s }. */
+  viewport: Viewport;
+  /** Outil actif de la barre d'outils. */
+  activeTool: string;
+  /** Élément sélectionné (lieu, tracé, texte…) ou null. */
+  selectedItem: Selection | null;
+  /** Geste en cours avec la souris ou les doigts, ou null. Son champ `type` dit lequel :
+   *  'pan' (déplacer la vue), 'pinch' (zoomer à deux doigts), 'paint', 'erase', 'move' (déplacer un élément),
+   *  'gmove' (déplacer une sélection), 'box' / 'rbox' (cadre de sélection ou de région)… */
+  pointerGesture: any;
+  /** Position de la souris à l'écran (pour l'aperçu du pinceau), ou null. */
+  hoverPoint: { x: number; y: number } | null;
+  /** Mode présentation : la carte en plein écran, sans édition. */
+  presentationMode: boolean;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
-  hand: boolean;
+  handMode: boolean;
+  /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
+  travelSteps: any[];
+  /** Dernier lieu posé, pour le renommer depuis le panneau. */
+  lastPlacedItem: MapItem | null;
+  /** Copie en mémoire d'une zone de carte (Ctrl+C / Ctrl+V). */
+  mapClipboard: any;
+
+  // --- Annuler / rétablir ---
+  /** États précédents et suivants de la carte, sérialisés (voir serializeForHistory). */
+  undoStack: string[];
+  redoStack: string[];
+
+  // --- Dessin à l'écran ---
+  /** Canvas visible et son contexte 2D. */
+  canvas: HTMLCanvasElement | null;
+  canvasCtx: CanvasRenderingContext2D | null;
+  /** Élément qui contient le canvas (sa taille donne celle de la vue). */
+  canvasContainer: HTMLElement | null;
+  /** Densité de pixels de l'écran (2 sur un écran Retina). */
+  pixelRatio: number;
+  /** Un redessin est déjà demandé pour la prochaine image. */
+  redrawPending: boolean;
+  /** Canvas hors écran où le terrain est peint une fois pour toutes, son contexte et son échelle. */
+  terrainCanvas: HTMLCanvasElement;
+  terrainCtx: CanvasRenderingContext2D | null;
+  terrainScale: number;
+  /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
+  terrainMipmaps: HTMLCanvasElement[];
+  terrainMipmapsDirty: boolean;
+  /** Motif de hachures du fond (style gravure). */
+  hatchPattern: CanvasPattern | null;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountDepth). */
-  mDepth: Int16Array | null;
-  dpr: any;
-  cv: any;
-  ctx: any;
-  stage: any;
-  off: any;
-  oc: any;
-  K: any;
-  mips: any;
-  mipDirty: any;
-  CUL: any;
-  hatchPat: any;
-  CLIP: any;
-  sbShown: any;
-  lastPlaced: any;
-  opts: any;
-  tT: any;
-  db: any;
-  dbUid: any;
-  saveT: any;
-  dlP: any;
-  ficheObj: any;
-  GRP: any;
-  gKind: any;
-  gSize: any;
-  gGen: any;
+  mountainDepth: Int16Array | null;
+  /** Graine du hasard des icônes aquarelle (voir wcRandom dans drawing/watercolor.ts). */
+  iconRandomSeed: number;
+
+  // --- Interface ---
+  /** Panneau d'options de l'outil. */
+  optionsPanelEl: any;
+  /** Contenu affiché par la barre de sélection, pour ne pas la refaire à l'identique. */
+  selectionBarKey: string | null;
+  /** Lieu affiché dans la fiche. */
+  ficheTarget: MapItem | null;
+  /** Groupes de lieux de la liste « Lieux » (identifiants par groupe). */
+  placeGroups: string[][];
+  /** Choix de la fenêtre « Nouvelle carte » : type, taille, génération automatique. */
+  newMapKind: (() => string) | null;
+  newMapSize: (() => string) | null;
+  newMapGenerate: (() => string) | null;
   /** Forme des villes générées : 'organique' (par défaut) ou 'ronde'. */
-  gShape: any;
+  newCityShape: (() => CityShape) | null;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
-  gWater: any;
+  newCityWater: (() => CityWater | 'hasard') | null;
+  /** Minuteries de la bulle d'information et de l'enregistrement automatique. */
+  toastTimer: ReturnType<typeof setTimeout> | null;
+  saveTimer: ReturnType<typeof setTimeout> | null;
+
+  // --- Hôte Claude (facultatif) ---
+  /** Stockage de l'hôte et identifiant de l'utilisateur, pour synchroniser les cartes. */
+  remoteDb: any;
+  remoteUserId: string | null;
+  /** API de téléchargement de l'hôte (promesse, null hors de Claude). */
+  downloadsApi: Promise<any> | null;
 }
 
-export const st: AppState = {
-  CS: 16,
-  WS: 1,
-  maps: [],
-  M: null,
-  view: { x: 0, y: 0, s: 1 },
-  tool: 'main',
-  sel: null,
-  undoS: [],
-  redoS: [],
-  need: false,
-  present: false,
-  g: null,
-  hover: null,
-  meas: [],
-  hand: false,
-  mDepth: null,
-  dpr: 1,
-  cv: null,
-  ctx: null,
-  stage: null,
-  off: document.createElement('canvas'),
-  oc: null,
-  K: 2,
-  mips: [],
-  mipDirty: true,
-  CUL: 'generique',
-  hatchPat: null,
-  CLIP: null,
-  sbShown: null,
-  lastPlaced: null,
-  opts: null,
-  tT: null,
-  db: null,
-  dbUid: null,
-  saveT: null,
-  dlP: null,
-  ficheObj: null,
-  GRP: [],
-  gKind: null,
-  gSize: null,
-  gGen: null,
-  gShape: null,
-  gWater: null,
+export const appState: AppState = {
+  cellSize: 16,
+  iconRandomSeed: 1,
+  savedMaps: [],
+  currentMap: null,
+  viewport: { x: 0, y: 0, s: 1 },
+  activeTool: 'main',
+  selectedItem: null,
+  undoStack: [],
+  redoStack: [],
+  redrawPending: false,
+  presentationMode: false,
+  pointerGesture: null,
+  hoverPoint: null,
+  travelSteps: [],
+  handMode: false,
+  mountainDepth: null,
+  pixelRatio: 1,
+  canvas: null,
+  canvasCtx: null,
+  canvasContainer: null,
+  terrainCanvas: document.createElement('canvas'),
+  terrainCtx: null,
+  terrainScale: 2,
+  terrainMipmaps: [],
+  terrainMipmapsDirty: true,
+  nameCulture: 'generique',
+  hatchPattern: null,
+  mapClipboard: null,
+  selectionBarKey: null,
+  lastPlacedItem: null,
+  optionsPanelEl: null,
+  toastTimer: null,
+  remoteDb: null,
+  remoteUserId: null,
+  saveTimer: null,
+  downloadsApi: null,
+  ficheTarget: null,
+  placeGroups: [],
+  newMapKind: null,
+  newMapSize: null,
+  newMapGenerate: null,
+  newCityShape: null,
+  newCityWater: null,
 };
-st.oc = st.off.getContext('2d');
+appState.terrainCtx = appState.terrainCanvas.getContext('2d');

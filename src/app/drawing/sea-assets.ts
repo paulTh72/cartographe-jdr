@@ -4,8 +4,8 @@
  * créatures… Chaque icône a ses variations (tirées de la graine de l'objet).
  */
 import { TAU } from '../core/constants.js';
-import { lit } from '../core/utils/color.util.js';
-import { W_RED, W_ROCK, W_ROCKS, W_WOOD, pc, pe, pp, pr, scat, seedOf, wc, wline, wsr, wwater } from './watercolor.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
+import { W_RED, W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, rectPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 /** Écume : petits arcs blancs autour d'un point. */
 function foam(c, x, y, rx, n = 3) {
@@ -15,7 +15,7 @@ function foam(c, x, y, rx, n = 3) {
   c.lineCap = 'round';
   c.beginPath();
   for (let i = 0; i < n; i++) {
-    const a = Math.PI * (0.15 + (0.7 * i) / Math.max(1, n - 1)) + (wsr() - 0.5) * 0.3;
+    const a = Math.PI * (0.15 + (0.7 * i) / Math.max(1, n - 1)) + (iconRandom() - 0.5) * 0.3;
     const px = x + Math.cos(a) * rx * (i % 2 ? -1 : 1),
       py = y + Math.sin(a) * rx * 0.35;
     c.moveTo(px - 2, py);
@@ -27,12 +27,12 @@ function foam(c, x, y, rx, n = 3) {
 
 /** Rocher anguleux posé sur l'eau, de base `b` et de hauteur `h`. */
 function rock(c, x, b, hw, h, col = W_ROCK) {
-  const j = () => (wsr() - 0.5) * hw * 0.35;
+  const j = () => (iconRandom() - 0.5) * hw * 0.35;
   const pts = [x - hw, b, x - hw * 0.6 + j(), b - h * 0.55, x - hw * 0.1 + j(), b - h, x + hw * 0.45 + j(), b - h * 0.7, x + hw, b];
-  wc(c, pp(c, pts), col);
+  fillShapeInMapStyle(c, polyPath(c, pts), col);
   // face ombrée
   c.globalAlpha = 0.35;
-  c.fillStyle = lit(col, -0.35);
+  c.fillStyle = lightenOrDarken(col, -0.35);
   c.beginPath();
   c.moveTo(pts[4], pts[5]);
   c.lineTo(pts[6], pts[7]);
@@ -48,9 +48,9 @@ function tentacle(c, x, b, h, dir, col) {
   const w = 2.4;
   c.lineCap = 'round';
   for (const [lw, cl, a] of [
-    [w + 1, lit(col, -0.4), 0.8],
+    [w + 1, lightenOrDarken(col, -0.4), 0.8],
     [w, col, 0.95],
-    [w * 0.35, lit(col, 0.35), 0.8],
+    [w * 0.35, lightenOrDarken(col, 0.35), 0.8],
   ] as [number, string, number][]) {
     c.globalAlpha = a;
     c.strokeStyle = cl;
@@ -70,10 +70,10 @@ const ICE = '#f4f9fb',
 
 /** Plaque de glace plate et irrégulière, centrée en (x, y), de demi-largeur s. */
 function floe(c, x, y, s) {
-  const j = () => (wsr() - 0.5) * s * 0.3;
-  wc(
+  const j = () => (iconRandom() - 0.5) * s * 0.3;
+  fillShapeInMapStyle(
     c,
-    pp(c, [
+    polyPath(c, [
       x - s + j(), y,
       x - s * 0.5 + j(), y - s * 0.45,
       x + s * 0.6 + j(), y - s * 0.4,
@@ -90,15 +90,15 @@ function floe(c, x, y, s) {
   c.globalAlpha = 1;
 }
 
-export const SEA = {
+export const SEA_ASSETS = {
   iceberg: {
     n: 'Iceberg',
     r: 11,
     d(c, o) {
-      seedOf(o);
-      const flip = wsr() < 0.5 ? -1 : 1,
-        tabular = wsr() < 0.4,
-        k = 0.85 + wsr() * 0.3;
+      seedIconRandom(o);
+      const flip = iconRandom() < 0.5 ? -1 : 1,
+        tabular = iconRandom() < 0.4,
+        k = 0.85 + iconRandom() * 0.3;
       // masse immergée, devinée sous l'eau
       c.globalAlpha = 0.35;
       c.fillStyle = '#cfe8f0';
@@ -109,7 +109,7 @@ export const SEA = {
       wwater(c, 0, 6.5, 13 * k, 3);
       c.save();
       c.scale(flip * k, k);
-      const j = () => (wsr() - 0.5) * 1.6;
+      const j = () => (iconRandom() - 0.5) * 1.6;
       let body: number[], shade: number[];
       if (tabular) {
         // iceberg tabulaire : falaises droites et sommet plat
@@ -117,12 +117,12 @@ export const SEA = {
         shade = [7.5, body[7], 10, -1.8, 11, 6.5, 5, 6.5, 4.5, -1];
       } else {
         // iceberg en pics
-        const p1 = -9 - wsr() * 3,
-          p2 = -5.5 - wsr() * 3;
+        const p1 = -9 - iconRandom() * 3,
+          p2 = -5.5 - iconRandom() * 3;
         body = [-9, 6.5, -7 + j(), 1, -4.5 + j(), -3.5, -1.5, p1, 1.2 + j(), -4.5, 3.6, p2, 6 + j(), -1, 9, 6.5];
         shade = [-1.5, p1, 1.2, -4.5, 3.6, p2, 6, -1, 9, 6.5, 0.5, 6.5];
       }
-      wc(c, pp(c, body), ICE);
+      fillShapeInMapStyle(c, polyPath(c, body), ICE);
       c.globalAlpha = 0.6;
       c.fillStyle = ICE_SHADE;
       c.beginPath();
@@ -145,46 +145,46 @@ export const SEA = {
       c.restore();
       foam(c, 0, 6.8, 11 * k, 3);
       // un ou deux glaçons détachés
-      const n = Math.floor(wsr() * 3);
-      for (let i = 0; i < n; i++) floe(c, (wsr() < 0.5 ? -1 : 1) * (10 + wsr() * 4), 8 + wsr() * 2, 1.4 + wsr());
+      const n = Math.floor(iconRandom() * 3);
+      for (let i = 0; i < n; i++) floe(c, (iconRandom() < 0.5 ? -1 : 1) * (10 + iconRandom() * 4), 8 + iconRandom() * 2, 1.4 + iconRandom());
     },
   },
   glacons: {
     n: 'Glaces flottantes',
     r: 12,
     d(c, o) {
-      seedOf(o);
-      const P = scat(4 + Math.floor(wsr() * 5), 12, 6, 2, 4).sort((a, b) => a[1] - b[1]);
-      for (const [x, y] of P) floe(c, x, y, 1.6 + wsr() * 2.6);
+      seedIconRandom(o);
+      const P = scatterPoints(4 + Math.floor(iconRandom() * 5), 12, 6, 2, 4).sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of P) floe(c, x, y, 1.6 + iconRandom() * 2.6);
     },
   },
   phoques: {
     n: 'Phoques sur la glace',
     r: 11,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 14, 3.4);
       floe(c, 0, 4.5, 11);
-      const n = 2 + Math.floor(wsr() * 2),
+      const n = 2 + Math.floor(iconRandom() * 2),
         COLS = ['#7d7a74', '#6a6862', '#8f8a80'];
       for (let i = 0; i < n; i++) {
-        const x = -6 + (12 * i) / Math.max(1, n - 1) + (wsr() - 0.5) * 2,
-          y = 3 + (wsr() - 0.5) * 2,
-          dir = wsr() < 0.5 ? -1 : 1,
-          col = COLS[Math.floor(wsr() * COLS.length)];
+        const x = -6 + (12 * i) / Math.max(1, n - 1) + (iconRandom() - 0.5) * 2,
+          y = 3 + (iconRandom() - 0.5) * 2,
+          dir = iconRandom() < 0.5 ? -1 : 1,
+          col = COLS[Math.floor(iconRandom() * COLS.length)];
         // nageoires arrière
-        wc(c, pp(c, [x - dir * 3, y, x - dir * 5, y - 1.2, x - dir * 4.6, y + 0.9]), lit(col, -0.2), false);
+        fillShapeInMapStyle(c, polyPath(c, [x - dir * 3, y, x - dir * 5, y - 1.2, x - dir * 4.6, y + 0.9]), lightenOrDarken(col, -0.2), false);
         // corps dodu
-        wc(c, pe(c, x, y, 3.4, 1.5), col);
+        fillShapeInMapStyle(c, ellipsePath(c, x, y, 3.4, 1.5), col);
         // tête relevée
-        wc(c, pc(c, x + dir * 3, y - 1.4, 1.25), col, false);
+        fillShapeInMapStyle(c, circPath(c, x + dir * 3, y - 1.4, 1.25), col, false);
         c.fillStyle = '#2a2622';
         c.beginPath();
         c.arc(x + dir * 3.5, y - 1.7, 0.3, 0, TAU);
         c.fill();
         // ventre clair
         c.globalAlpha = 0.4;
-        c.fillStyle = lit(col, 0.5);
+        c.fillStyle = lightenOrDarken(col, 0.5);
         c.beginPath();
         c.ellipse(x, y + 0.7, 2.4, 0.5, 0, 0, TAU);
         c.fill();
@@ -197,9 +197,9 @@ export const SEA = {
     n: 'Banc de poissons',
     r: 11,
     d(c, o) {
-      seedOf(o);
-      const dir = wsr() < 0.5 ? -1 : 1,
-        col = ['#c9d6dc', '#d8c98a', '#a8c4cf'][Math.floor(wsr() * 3)];
+      seedIconRandom(o);
+      const dir = iconRandom() < 0.5 ? -1 : 1,
+        col = ['#c9d6dc', '#d8c98a', '#a8c4cf'][Math.floor(iconRandom() * 3)];
       // reflet du banc sous la surface
       c.globalAlpha = 0.25;
       c.fillStyle = '#2e5a72';
@@ -207,9 +207,9 @@ export const SEA = {
       c.ellipse(0, 2, 12, 5.5, -0.15 * dir, 0, TAU);
       c.fill();
       c.globalAlpha = 1;
-      const P = scat(9 + Math.floor(wsr() * 5), 11, 4.5, 2, 2.6);
+      const P = scatterPoints(9 + Math.floor(iconRandom() * 5), 11, 4.5, 2, 2.6);
       for (const [x, y] of P) {
-        const s = 1.4 + wsr() * 0.8;
+        const s = 1.4 + iconRandom() * 0.8;
         c.globalAlpha = 0.9;
         c.fillStyle = col;
         c.beginPath();
@@ -229,7 +229,7 @@ export const SEA = {
       c.strokeStyle = '#eef7fa';
       c.lineWidth = 0.6;
       c.beginPath();
-      for (const [x, y] of scat(3, 10, 4, 2, 5)) {
+      for (const [x, y] of scatterPoints(3, 10, 4, 2, 5)) {
         c.moveTo(x - 1.6, y - 2);
         c.quadraticCurveTo(x, y - 3, x + 1.6, y - 2);
       }
@@ -241,7 +241,7 @@ export const SEA = {
     n: 'Forêt de varech',
     r: 12,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       // ombre verte sous l'eau
       c.globalAlpha = 0.3;
       c.fillStyle = '#3f6a4a';
@@ -250,12 +250,12 @@ export const SEA = {
       c.fill();
       c.globalAlpha = 1;
       const COLS = ['#6b7a3a', '#5a6b34', '#7f7a3c', '#4f6a3e'];
-      const P = scat(6 + Math.floor(wsr() * 4), 11, 5, 2, 3).sort((a, b) => a[1] - b[1]);
+      const P = scatterPoints(6 + Math.floor(iconRandom() * 4), 11, 5, 2, 3).sort((a, b) => a[1] - b[1]);
       c.lineCap = 'round';
       for (const [x, y] of P) {
-        const h = 5 + wsr() * 5,
-          sway = (wsr() - 0.5) * 4,
-          col = COLS[Math.floor(wsr() * COLS.length)];
+        const h = 5 + iconRandom() * 5,
+          sway = (iconRandom() - 0.5) * 4,
+          col = COLS[Math.floor(iconRandom() * COLS.length)];
         c.globalAlpha = 0.85;
         c.strokeStyle = col;
         c.lineWidth = 1.1;
@@ -264,7 +264,7 @@ export const SEA = {
         c.bezierCurveTo(x - 2 + sway, y - h * 0.3, x + 2 + sway, y - h * 0.6, x + sway, y - h);
         c.stroke();
         // flotteurs
-        c.fillStyle = lit(col, 0.25);
+        c.fillStyle = lightenOrDarken(col, 0.25);
         c.beginPath();
         c.ellipse(x + sway, y - h, 1, 0.65, 0, 0, TAU);
         c.fill();
@@ -276,7 +276,7 @@ export const SEA = {
     n: 'Volcan sous-marin',
     r: 12,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       // eau sombre et chaude au-dessus de la cheminée
       c.globalAlpha = 0.45;
       c.fillStyle = '#2f4f5e';
@@ -293,9 +293,9 @@ export const SEA = {
       c.strokeStyle = '#eef7fa';
       c.lineWidth = 0.6;
       for (let i = 0; i < 9; i++) {
-        const x = (wsr() - 0.5) * 12,
-          y = 6 - wsr() * 5,
-          r = 0.5 + wsr() * 1.1;
+        const x = (iconRandom() - 0.5) * 12,
+          y = 6 - iconRandom() * 5,
+          r = 0.5 + iconRandom() * 1.1;
         c.globalAlpha = 0.85;
         c.beginPath();
         c.arc(x, y, r, 0, TAU);
@@ -306,7 +306,7 @@ export const SEA = {
       for (let i = 0; i < 5; i++) {
         c.globalAlpha = 0.55 - i * 0.08;
         c.beginPath();
-        c.ellipse((wsr() - 0.5) * 2 + i * 0.8, 1 - i * 3.2, 2.4 + i * 0.9, 1.6 + i * 0.5, 0, 0, TAU);
+        c.ellipse((iconRandom() - 0.5) * 2 + i * 0.8, 1 - i * 3.2, 2.4 + i * 0.9, 1.6 + i * 0.5, 0, 0, TAU);
         c.fill();
       }
       c.globalAlpha = 1;
@@ -317,15 +317,15 @@ export const SEA = {
     n: 'Baleine',
     r: 12,
     d(c, o) {
-      seedOf(o);
-      const flip = wsr() < 0.5 ? -1 : 1,
-        col = ['#5d7686', '#4f6272', '#6c7f8a'][Math.floor(wsr() * 3)];
+      seedIconRandom(o);
+      const flip = iconRandom() < 0.5 ? -1 : 1,
+        col = ['#5d7686', '#4f6272', '#6c7f8a'][Math.floor(iconRandom() * 3)];
       wwater(c, 0, 6, 15, 3.6);
       c.save();
       c.scale(flip, 1);
-      if (wsr() < 0.6) {
+      if (iconRandom() < 0.6) {
         // dos qui affleure et souffle
-        wc(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(-12, 6);
@@ -335,9 +335,9 @@ export const SEA = {
           },
           col,
         );
-        wc(c, pp(c, [5, -0.6, 7.4, -3.4, 7.6, 0]), lit(col, -0.25), false);
+        fillShapeInMapStyle(c, polyPath(c, [5, -0.6, 7.4, -3.4, 7.6, 0]), lightenOrDarken(col, -0.25), false);
         c.globalAlpha = 0.5;
-        c.strokeStyle = lit(col, 0.45);
+        c.strokeStyle = lightenOrDarken(col, 0.45);
         c.lineWidth = 0.8;
         c.beginPath();
         c.moveTo(-9, 3);
@@ -360,7 +360,7 @@ export const SEA = {
         c.globalAlpha = 1;
       } else {
         // queue qui plonge
-        wc(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(-1.5, 6);
@@ -378,7 +378,7 @@ export const SEA = {
         c.fillStyle = '#eef7fa';
         for (let i = 0; i < 4; i++) {
           c.beginPath();
-          c.arc(-7 + i * 4.5 + (wsr() - 0.5), -6 + wsr() * 5, 0.5, 0, TAU);
+          c.arc(-7 + i * 4.5 + (iconRandom() - 0.5), -6 + iconRandom() * 5, 0.5, 0, TAU);
           c.fill();
         }
       }
@@ -390,8 +390,8 @@ export const SEA = {
     n: 'Banc de brume',
     r: 16,
     d(c, o) {
-      seedOf(o);
-      const P = scat(6 + Math.floor(wsr() * 3), 13, 5, 0, 5);
+      seedIconRandom(o);
+      const P = scatterPoints(6 + Math.floor(iconRandom() * 3), 13, 5, 0, 5);
       // nappes laiteuses superposées
       for (const [a, col] of [
         [0.22, '#ffffff'],
@@ -401,7 +401,7 @@ export const SEA = {
         c.fillStyle = col;
         for (const [x, y] of P) {
           c.beginPath();
-          c.ellipse(x, y, 5 + wsr() * 4, 2.6 + wsr() * 1.8, 0, 0, TAU);
+          c.ellipse(x, y, 5 + iconRandom() * 4, 2.6 + iconRandom() * 1.8, 0, 0, TAU);
           c.fill();
         }
       }
@@ -413,8 +413,8 @@ export const SEA = {
       c.beginPath();
       for (let i = 0; i < 3; i++) {
         const y = -4 + i * 4,
-          x0 = -12 + wsr() * 4,
-          x1 = 10 - wsr() * 4;
+          x0 = -12 + iconRandom() * 4,
+          x1 = 10 - iconRandom() * 4;
         c.moveTo(x0, y);
         c.bezierCurveTo(x0 + 6, y - 2.5, x1 - 6, y + 2.5, x1, y);
         c.quadraticCurveTo(x1 + 2.5, y - 1.6, x1 + 1, y - 3);
@@ -427,13 +427,13 @@ export const SEA = {
     n: 'Rochers, écueils',
     r: 10,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 13, 3.6);
-      const n = 2 + Math.floor(wsr() * 3);
-      const P = scat(n, 9, 1.5, 6, 5).sort((a, b) => a[1] - b[1]);
+      const n = 2 + Math.floor(iconRandom() * 3);
+      const P = scatterPoints(n, 9, 1.5, 6, 5).sort((a, b) => a[1] - b[1]);
       for (const [x, y] of P) {
-        const hw = 3 + wsr() * 3;
-        rock(c, x, y, hw, hw * (1.5 + wsr() * 0.9), wsr() < 0.3 ? W_ROCKS : W_ROCK);
+        const hw = 3 + iconRandom() * 3;
+        rock(c, x, y, hw, hw * (1.5 + iconRandom() * 0.9), iconRandom() < 0.3 ? W_ROCKS : W_ROCK);
         foam(c, x, y + 0.6, hw + 1.5, 2);
       }
     },
@@ -442,12 +442,12 @@ export const SEA = {
     n: 'Arche rocheuse',
     r: 11,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 7, 14, 3.6);
-      const flip = wsr() < 0.5 ? -1 : 1;
+      const flip = iconRandom() < 0.5 ? -1 : 1;
       c.save();
       c.scale(flip, 1);
-      wc(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(-11, 7);
@@ -463,7 +463,7 @@ export const SEA = {
         W_ROCK,
       );
       c.globalAlpha = 0.3;
-      c.fillStyle = lit(W_ROCK, -0.4);
+      c.fillStyle = lightenOrDarken(W_ROCK, -0.4);
       c.beginPath();
       c.moveTo(5.5, 7);
       c.quadraticCurveTo(4.5, -2.5, 0, -2.8);
@@ -484,7 +484,7 @@ export const SEA = {
     n: 'Récif de corail',
     r: 11,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       // lagon turquoise
       c.globalAlpha = 0.45;
       c.fillStyle = '#8fd0cc';
@@ -501,15 +501,15 @@ export const SEA = {
       c.setLineDash([]);
       c.globalAlpha = 1;
       const COLS = ['#e8846e', '#f0a65c', '#d96a8a', '#e9c35a', '#c9756a'];
-      const P = scat(5 + Math.floor(wsr() * 3), 10, 3.5, 3, 4).sort((a, b) => a[1] - b[1]);
+      const P = scatterPoints(5 + Math.floor(iconRandom() * 3), 10, 3.5, 3, 4).sort((a, b) => a[1] - b[1]);
       for (const [x, y] of P) {
-        const col = COLS[Math.floor(wsr() * COLS.length)];
-        if (wsr() < 0.55) {
+        const col = COLS[Math.floor(iconRandom() * COLS.length)];
+        if (iconRandom() < 0.55) {
           // corail branchu
-          const h = 4 + wsr() * 3;
+          const h = 4 + iconRandom() * 3;
           c.lineCap = 'round';
           for (const [lw, cl] of [
-            [2, lit(col, -0.35)],
+            [2, lightenOrDarken(col, -0.35)],
             [1.3, col],
           ] as [number, string][]) {
             c.strokeStyle = cl;
@@ -525,8 +525,8 @@ export const SEA = {
           }
         } else {
           // corail rond (cerveau)
-          wc(c, pe(c, x, y - 1.6, 2.6, 1.9), col);
-          wline(c, lit(col, -0.4), 0.4, 0.7, [
+          fillShapeInMapStyle(c, ellipsePath(c, x, y - 1.6, 2.6, 1.9), col);
+          wline(c, lightenOrDarken(col, -0.4), 0.4, 0.7, [
             [x - 1.6, y - 1.8, x + 1.4, y - 1.4],
             [x - 1.2, y - 0.9, x + 1.6, y - 2.4],
           ]);
@@ -538,16 +538,16 @@ export const SEA = {
     n: 'Épave',
     r: 12,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 7, 15, 3.8);
-      const flip = wsr() < 0.5 ? -1 : 1,
-        tilt = 0.25 + wsr() * 0.2;
+      const flip = iconRandom() < 0.5 ? -1 : 1,
+        tilt = 0.25 + iconRandom() * 0.2;
       c.save();
       c.scale(flip, 1);
       c.translate(0, 6);
       c.rotate(-tilt);
       // coque à moitié engloutie
-      wc(c, pp(c, [-12, -1, 9, -1, 6, 3.5, -9, 3.5]), lit(W_WOOD, -0.1));
+      fillShapeInMapStyle(c, polyPath(c, [-12, -1, 9, -1, 6, 3.5, -9, 3.5]), lightenOrDarken(W_WOOD, -0.1));
       wline(c, '#4a3a30', 0.5, 0.7, [
         [-10, 1, 7, 1],
         [-4, -1, -4.5, 3.5],
@@ -557,7 +557,7 @@ export const SEA = {
       wline(c, '#4a3a30', 1.1, 1, [[-2, -1, -1, -11]]);
       wline(c, '#4a3a30', 0.8, 1, [[-1, -11, 3, -13]]);
       // voile déchirée
-      wc(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(-0.6, -10);
@@ -578,15 +578,15 @@ export const SEA = {
       c.globalAlpha = 1;
       foam(c, flip * 6, 7, 5, 2);
       // débris flottants
-      for (const [x, y] of scat(2, 12, 1, 9, 6)) wc(c, pp(c, [x - 1.6, y, x + 1.6, y - 0.4, x + 1.4, y + 0.6, x - 1.4, y + 0.9]), W_WOOD, false);
+      for (const [x, y] of scatterPoints(2, 12, 1, 9, 6)) fillShapeInMapStyle(c, polyPath(c, [x - 1.6, y, x + 1.6, y - 0.4, x + 1.4, y + 0.6, x - 1.4, y + 0.9]), W_WOOD, false);
     },
   },
   tourbillon: {
     n: 'Tourbillon',
     r: 12,
     d(c, o) {
-      seedOf(o);
-      const dir = wsr() < 0.5 ? -1 : 1;
+      seedIconRandom(o);
+      const dir = iconRandom() < 0.5 ? -1 : 1;
       c.globalAlpha = 0.5;
       c.fillStyle = '#3f6f88';
       c.beginPath();
@@ -626,10 +626,10 @@ export const SEA = {
     n: 'Serpent de mer',
     r: 14,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 18, 4);
-      const flip = wsr() < 0.5 ? -1 : 1,
-        col = ['#4f8a6c', '#5a7f95', '#7a6a9a'][Math.floor(wsr() * 3)];
+      const flip = iconRandom() < 0.5 ? -1 : 1,
+        col = ['#4f8a6c', '#5a7f95', '#7a6a9a'][Math.floor(iconRandom() * 3)];
       c.save();
       c.scale(flip, 1);
       // anneaux qui émergent (arcs épais)
@@ -639,9 +639,9 @@ export const SEA = {
       ]) {
         c.lineCap = 'round';
         for (const [lw, cl] of [
-          [3.4, lit(col, -0.45)],
+          [3.4, lightenOrDarken(col, -0.45)],
           [2.5, col],
-          [0.8, lit(col, 0.4)],
+          [0.8, lightenOrDarken(col, 0.4)],
         ] as [number, string][]) {
           c.strokeStyle = cl;
           c.lineWidth = lw;
@@ -651,10 +651,10 @@ export const SEA = {
           c.stroke();
         }
         // nageoire dorsale
-        wc(c, pp(c, [x - 1.4, 6 - h * 0.8, x - 0.2, 6 - h * 0.8 - 3, x + 1.2, 6 - h * 0.8]), lit(col, -0.25), false);
+        fillShapeInMapStyle(c, polyPath(c, [x - 1.4, 6 - h * 0.8, x - 0.2, 6 - h * 0.8 - 3, x + 1.2, 6 - h * 0.8]), lightenOrDarken(col, -0.25), false);
       }
       // cou et tête
-      wc(
+      fillShapeInMapStyle(
         c,
         () => {
           c.moveTo(3, 6);
@@ -666,11 +666,11 @@ export const SEA = {
         },
         col,
       );
-      wc(c, pp(c, [7.5, -7, 6.5, -11, 9.5, -7.6]), lit(col, -0.2), false);
-      wc(c, pc(c, 10.6, -6.4, 0.7), '#f2d36b', false);
+      fillShapeInMapStyle(c, polyPath(c, [7.5, -7, 6.5, -11, 9.5, -7.6]), lightenOrDarken(col, -0.2), false);
+      fillShapeInMapStyle(c, circPath(c, 10.6, -6.4, 0.7), '#f2d36b', false);
       // ventre clair
       c.globalAlpha = 0.5;
-      c.strokeStyle = lit(col, 0.45);
+      c.strokeStyle = lightenOrDarken(col, 0.45);
       c.lineWidth = 0.9;
       c.beginPath();
       c.moveTo(6.4, 5);
@@ -685,20 +685,20 @@ export const SEA = {
     n: 'Créature des abysses',
     r: 13,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 7, 16, 4);
-      const col = ['#a0525a', '#8a5a8f', '#b0664a'][Math.floor(wsr() * 3)];
+      const col = ['#a0525a', '#8a5a8f', '#b0664a'][Math.floor(iconRandom() * 3)];
       // ombre sous l'eau
       c.globalAlpha = 0.3;
-      c.fillStyle = lit(col, -0.4);
+      c.fillStyle = lightenOrDarken(col, -0.4);
       c.beginPath();
       c.ellipse(0, 8, 10, 2.6, 0, 0, TAU);
       c.fill();
       c.globalAlpha = 1;
-      const n = 3 + Math.floor(wsr() * 2);
+      const n = 3 + Math.floor(iconRandom() * 2);
       for (let i = 0; i < n; i++) {
-        const x = -9 + (18 * i) / (n - 1) + (wsr() - 0.5) * 2;
-        tentacle(c, x, 7, 7 + wsr() * 7, i % 2 ? 1 : -1, col);
+        const x = -9 + (18 * i) / (n - 1) + (iconRandom() - 0.5) * 2;
+        tentacle(c, x, 7, 7 + iconRandom() * 7, i % 2 ? 1 : -1, col);
       }
       foam(c, 0, 7.5, 12, 4);
     },
@@ -707,16 +707,16 @@ export const SEA = {
     n: 'Îlot',
     r: 10,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 14, 4);
-      wc(c, pe(c, 0, 5, 9, 3), '#e4d3a0');
-      const kind = wsr();
+      fillShapeInMapStyle(c, ellipsePath(c, 0, 5, 9, 3), '#e4d3a0');
+      const kind = iconRandom();
       if (kind < 0.6) {
         // palmier(s)
-        const n = 1 + Math.floor(wsr() * 2);
+        const n = 1 + Math.floor(iconRandom() * 2);
         for (let i = 0; i < n; i++) {
           const x = (i - (n - 1) / 2) * 6,
-            lean = (wsr() - 0.5) * 4;
+            lean = (iconRandom() - 0.5) * 4;
           c.lineCap = 'round';
           c.strokeStyle = '#7a5835';
           c.lineWidth = 1.2;
@@ -728,7 +728,7 @@ export const SEA = {
             const a = -Math.PI / 2 + ((k - 2) * Math.PI) / 3.2;
             const tx = x + lean + Math.cos(a) * 5.5,
               ty = -6 + Math.sin(a) * 3 + 1.6;
-            wc(
+            fillShapeInMapStyle(
               c,
               () => {
                 c.moveTo(x + lean, -6);
@@ -743,7 +743,7 @@ export const SEA = {
       } else {
         // rocher et touffe d'herbe
         rock(c, -1, 4.5, 5, 6);
-        wc(c, pe(c, 3.5, 3.6, 2.6, 1.4), '#8aaa6c', false);
+        fillShapeInMapStyle(c, ellipsePath(c, 3.5, 3.6, 2.6, 1.4), '#8aaa6c', false);
       }
       foam(c, 0, 6.5, 9, 3);
     },
@@ -752,13 +752,13 @@ export const SEA = {
     n: 'Balise, bouée',
     r: 8,
     d(c, o) {
-      seedOf(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 8, 2.6);
-      const col = wsr() < 0.5 ? W_RED : '#3f8a5a';
-      wc(c, pp(c, [-3, 6, -1.6, -3, 1.6, -3, 3, 6]), col);
-      wc(c, pr(c, -2.4, 0.5, 4.8, 1.6), '#f3ead6', false);
+      const col = iconRandom() < 0.5 ? W_RED : '#3f8a5a';
+      fillShapeInMapStyle(c, polyPath(c, [-3, 6, -1.6, -3, 1.6, -3, 3, 6]), col);
+      fillShapeInMapStyle(c, rectPath(c, -2.4, 0.5, 4.8, 1.6), '#f3ead6', false);
       wline(c, '#4a3a30', 0.8, 1, [[0, -3, 0, -7]]);
-      wc(c, pc(c, 0, -7.6, 1.4), '#f6d36a');
+      fillShapeInMapStyle(c, circPath(c, 0, -7.6, 1.4), '#f6d36a');
     },
   },
 };

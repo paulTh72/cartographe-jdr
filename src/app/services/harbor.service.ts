@@ -3,15 +3,15 @@
  * Repère si un lieu habité touche l'eau (mer, lac ou rivière) et de quel côté,
  * pour lui dessiner un port tourné vers l'eau.
  */
-import { st } from '../core/state.js';
+import { appState } from '../core/state.js';
 import { WATER_PATHS } from '../models/path.model.js';
-import { nearestOn } from './placement.service.js';
+import { nearestPointOnPaths } from './placement.service.js';
 
 /**
  * Côté de l'eau : -1 à gauche, 1 à droite, 0 devant, 2 derrière (au nord) ;
  * `sea` : mer (sinon lac ou rivière) ; `river` : point du lit le plus proche (rivière seulement).
  */
-export interface Harbor {
+interface Harbor {
   side: -1 | 0 | 1 | 2;
   sea: boolean;
   river?: [number, number];
@@ -30,19 +30,19 @@ function sideOf(vx: number, vy: number): -1 | 0 | 1 | 2 {
 
 /** Ce point de la carte est-il dans l'eau (mer ou lac) ? */
 export function wetAt(x: number, y: number) {
-  const cx = Math.floor(x / st.CS),
-    cy = Math.floor(y / st.CS);
-  if (cx < 0 || cy < 0 || cx >= st.M.w || cy >= st.M.h) return false;
-  const ch = st.M.cells[cy * st.M.w + cx];
+  const cx = Math.floor(x / appState.cellSize),
+    cy = Math.floor(y / appState.cellSize);
+  if (cx < 0 || cy < 0 || cx >= appState.currentMap.w || cy >= appState.currentMap.h) return false;
+  const ch = appState.currentMap.cells[cy * appState.currentMap.w + cx];
   return SEA.includes(ch) || ch === LAKE;
 }
 
 /** Eau au bord d'un lieu de rayon d'icône `r` (en unités de carte), ou null. */
 function detect(o, r: number): Harbor | null {
-  const CS = st.CS,
-    W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
+  const CS = appState.cellSize,
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
     R = r * 1.6 + 24,
     x0 = Math.max(0, Math.floor((o.x - R) / CS)),
     x1 = Math.min(W - 1, Math.floor((o.x + R) / CS)),
@@ -71,7 +71,7 @@ function detect(o, r: number): Harbor | null {
     }
   if (sea + lake >= Math.max(2, all * 0.06)) return { side: sideOf(vx, vy), sea: sea >= lake };
   // pas d'étendue d'eau : une rivière ou un canal qui passe tout près ?
-  const n = nearestOn(o.x, o.y, WATER_PATHS);
+  const n = nearestPointOnPaths(o.x, o.y, WATER_PATHS);
   if (n && n.d < R) {
     const side = sideOf(n.x - o.x, n.y - o.y);
     let px = n.x,
@@ -80,7 +80,7 @@ function detect(o, r: number): Harbor | null {
     if (side === 0 || side === 2) {
       const ux = Math.cos(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
         uy = Math.sin(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
-        q = nearestOn(n.x + ux * (r * 1.1 + 14), n.y + uy * (r * 1.1 + 14), WATER_PATHS);
+        q = nearestPointOnPaths(n.x + ux * (r * 1.1 + 14), n.y + uy * (r * 1.1 + 14), WATER_PATHS);
       if (q) {
         px = q.x;
         py = q.y;
@@ -96,8 +96,8 @@ function detect(o, r: number): Harbor | null {
  * ('' automatique, 'oui', 'non') et l'eau qui l'entoure.
  */
 export function harborOf(o, r: number): Harbor | null {
-  if (!st.M || st.M.kind !== 'world' || o.port === 'non') return null;
-  const key = [st.M.id, st.M.updated, st.M.paths.length, o.x, o.y, o.s, o.t].join('|');
+  if (!appState.currentMap || appState.currentMap.kind !== 'world' || o.port === 'non') return null;
+  const key = [appState.currentMap.id, appState.currentMap.updated, appState.currentMap.paths.length, o.x, o.y, o.s, o.t].join('|');
   let c = cache.get(o.id);
   if (!c || c.key !== key) {
     c = { key, h: detect(o, r * (o.s || 1)) };
