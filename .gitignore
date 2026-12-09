@@ -4,6 +4,5 @@ dist/
 .DS_Store
 .vscode/
 .idea/
-CLAUDE.md
 package-lock.json
 tests/non-regression/ecarts/

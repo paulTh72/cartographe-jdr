@@ -77,6 +77,10 @@ export const HeaderComponent: ComponentDef = {
 
 `bootstrap([...])` dans `main.ts` insère les templates à la place des balises `<app-…>`, injecte les styles, puis appelle chaque `init()`. Pour ajouter un composant : créez son dossier, déclarez sa balise dans le template parent et ajoutez-le à la liste de `bootstrap`.
 
+### Règles de code
+
+Avant de modifier le code, lisez [CLAUDE.md](CLAUDE.md) : la charte choisie pour le projet (noms en anglais sans abréviation, fonctions de 40 lignes au plus, pas de `any`, test au pixel avant chaque PR…).
+
 ### L'état de l'application
 
 Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est expliqué) : `appState.currentMap` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `appState.viewport` la vue (zoom, déplacement), `appState.selectedItem` la sélection. Les options de l'outil en cours sont dans `toolOptions` (`models/editor.model.ts`). Après une modification, appelez `requestMapRedraw()` (scene.service) pour redessiner.
