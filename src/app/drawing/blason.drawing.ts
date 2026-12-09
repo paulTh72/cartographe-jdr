@@ -7,6 +7,7 @@
 import { RS } from '../core/render-style.js';
 import { lit } from '../core/utils/color.util.js';
 import { RANK } from '../models/asset.model.js';
+import { roleGlyph } from './city-roles.js';
 
 /** Lieux dessinés en blason quand la carte est réglée ainsi. */
 export const BLASON_T = new Set([
@@ -367,8 +368,23 @@ function crown(c, w, top, royal) {
   }
 }
 
-/** Dessine le blason du lieu `o` (repère local : centre de l'icône). */
-export function drawBlason(c, o, realmCol: string | null) {
+/** Médaillon au flanc de l'écu, chargé d'un signe de vocation (ancre, tour…). */
+function medal(c, x, y, k, g, ink) {
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.arc(0, 0, 4.8 * k, 0, Math.PI * 2);
+  c.fillStyle = ink ? '#f3e8cc' : g === 'port' ? '#2f6fa4' : GOLD;
+  c.fill();
+  c.strokeStyle = ink ? '#241a12' : GOLD_D;
+  c.lineWidth = 0.7;
+  c.stroke();
+  roleGlyph(c, g, 3.2 * k, ink ? '#241a12' : g === 'port' ? ARGENT : EDGE, 'rgba(0,0,0,0)');
+  c.restore();
+}
+
+/** Dessine le blason du lieu `o` (repère local : centre de l'icône) ; `town` : port et vocation d'une ville. */
+export function drawBlason(c, o, realmCol: string | null, town?: { port: boolean; role?: string } | null) {
   const rank = o.t in RANK ? RANK[o.t] : 2.5,
     k = 0.72 + rank * 0.085,
     w = 9.5 * k,
@@ -431,5 +447,7 @@ export function drawBlason(c, o, realmCol: string | null) {
   // couronnes
   if (o.t === 'capitale') crown(c, w, -h * 0.57, true);
   else if (o.t === 'grandeville') crown(c, w, -h * 0.57, false);
+  if (town && town.port) medal(c, -w * 1.05, h * 0.3, k, 'port', ink);
+  if (town && town.role) medal(c, w * 1.05, h * 0.3, k, town.role, ink);
   c.restore();
 }

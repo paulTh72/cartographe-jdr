@@ -1,0 +1,527 @@
+/**
+ * city-roles
+ * Vocation des lieux habités : ville côtière (port), place forte, cité sainte,
+ * cité minière. Chaque vocation ajoute des éléments à l'icône de la ville,
+ * dans le style courant (aquarelle, encre, peint…), ou un petit signe à côté
+ * de l'étoile / du point / du blason pour les styles qui n'illustrent pas les villes.
+ */
+import { TAU } from '../core/constants.js';
+import { lit } from '../core/utils/color.util.js';
+import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, pc, pe, pp, pr, wbanner, wc, wline, wsr, wtower, wwall } from './watercolor.js';
+
+export type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
+
+/** Vocations choisies à la main (champ `role` du lieu). */
+export const ROLES: [string, string][] = [
+  ['', 'Aucune'],
+  ['fort', 'Place forte'],
+  ['sainte', 'Cité sainte'],
+  ['mine', 'Cité minière'],
+];
+
+/** Port (champ `port` du lieu) : automatique près de l'eau, ou forcé. */
+export const PORT_MODES: [string, string][] = [
+  ['', 'Automatique'],
+  ['oui', 'Toujours'],
+  ['non', 'Jamais'],
+];
+
+/* ---- navires ---------------------------------------------------------- */
+
+const HULL = '#7a5234',
+  HULL_D = '#5a3a24',
+  SAIL = '#f3e9d2',
+  ROPE = '#4a3a30';
+
+/** Coque vue de profil, proue vers +x : longueur L, franc-bord h, tirant d. */
+function hull(c, L, h, d, sternUp, bowUp, col) {
+  const a = -L / 2,
+    b = L / 2;
+  wc(
+    c,
+    () => {
+      c.moveTo(a, -h - sternUp);
+      c.quadraticCurveTo(0, -h + 0.8, b + 1.6, -h - bowUp);
+      c.quadraticCurveTo(b * 0.9, d * 0.9, b * 0.55, d);
+      c.lineTo(a * 0.7, d);
+      c.quadraticCurveTo(a * 0.98, d * 0.6, a - 0.6, -h - sternUp);
+      c.closePath();
+    },
+    col,
+  );
+}
+
+/** Voile carrée gonflée par le vent, entre deux vergues. */
+function squareSail(c, x, top, w, h, col, stripe?) {
+  wc(
+    c,
+    () => {
+      c.moveTo(x - w / 2, top);
+      c.lineTo(x + w / 2, top);
+      c.quadraticCurveTo(x + w / 2 + w * 0.18, top + h * 0.55, x + w / 2 - w * 0.06, top + h);
+      c.lineTo(x - w / 2 + w * 0.06, top + h);
+      c.quadraticCurveTo(x - w / 2 + w * 0.22, top + h * 0.55, x - w / 2, top);
+      c.closePath();
+    },
+    col,
+  );
+  if (stripe) {
+    c.save();
+    c.beginPath();
+    c.rect(x - w * 0.12, top, w * 0.24, h);
+    c.clip();
+    wc(
+      c,
+      () => {
+        c.moveTo(x - w / 2, top);
+        c.lineTo(x + w / 2, top);
+        c.quadraticCurveTo(x + w / 2 + w * 0.18, top + h * 0.55, x + w / 2 - w * 0.06, top + h);
+        c.lineTo(x - w / 2 + w * 0.06, top + h);
+        c.closePath();
+      },
+      stripe,
+      false,
+    );
+    c.restore();
+  }
+  wline(c, ROPE, 0.7, 1, [
+    [x - w / 2 - 0.6, top, x + w / 2 + 0.6, top],
+    [x - w / 2 + 0.4, top + h, x + w / 2 - 0.4, top + h],
+  ]);
+}
+
+/** Voile latine (triangle sur une antenne oblique). */
+function lateen(c, x, foot, h, w, col) {
+  wc(
+    c,
+    () => {
+      c.moveTo(x - w * 0.55, foot);
+      c.lineTo(x + w * 0.35, foot - h);
+      c.quadraticCurveTo(x + w * 0.55, foot - h * 0.35, x + w * 0.42, foot);
+      c.closePath();
+    },
+    col,
+  );
+  wline(c, ROPE, 0.6, 1, [[x - w * 0.62, foot + 0.6, x + w * 0.4, foot - h - 0.8]]);
+}
+
+function mast(c, x, base, top) {
+  wline(c, HULL_D, 1, 1, [[x, base, x, top]]);
+}
+
+function pennant(c, x, y, col, long = false) {
+  wc(c, pp(c, long ? [x, y, x - 7, y + 1, x, y + 2.2] : [x, y, x - 4.5, y + 1.1, x, y + 2.2]), col, false);
+}
+
+/** Barque de pêcheur : coque, rames, un pêcheur. */
+function barque(c) {
+  hull(c, 10, 1.2, 1.6, 0.6, 1.2, HULL);
+  wline(c, '#d9b48a', 0.5, 0.9, [[-4, -0.4, 4.4, -0.6]]);
+  wline(c, ROPE, 0.6, 1, [
+    [-1.5, -1, -4.5, 3],
+    [1.5, -1, 4, 3.2],
+  ]);
+  wc(c, pc(c, 0, -3, 0.9), '#d9a07a', false);
+  wc(c, pp(c, [-1, -2.2, 1, -2.2, 1.1, -0.9, -1.1, -0.9]), '#6d8299', false);
+}
+
+/** Cogue : un mât, une voile carrée rayée, petits châteaux. */
+function cogue(c, stripe) {
+  mast(c, 0, -1.5, -17);
+  squareSail(c, 0, -15.5, 10, 10, SAIL, stripe);
+  hull(c, 15, 2.2, 2.4, 2.2, 2, HULL);
+  // châteaux avant et arrière
+  wc(c, pr(c, -7, -5.4, 4.2, 2.4), lit(HULL, 0.12));
+  wc(c, pr(c, 3.6, -5, 3.4, 2), lit(HULL, 0.12));
+  wline(c, HULL_D, 0.5, 0.8, [[-6.5, -0.8, 7, -1.1]]);
+  pennant(c, 0, -17, stripe, true);
+  wline(c, ROPE, 0.35, 0.7, [
+    [0, -17, -7, -5.4],
+    [0, -17, 7.5, -4.6],
+  ]);
+}
+
+/** Caravelle : trois mâts, deux voiles carrées (la grande frappée d'une croix), artimon latin, château arrière à deux étages. */
+function caravelle(c, flag) {
+  // gréement
+  wline(c, ROPE, 0.35, 0.65, [
+    [0, -24, -9, -6.5],
+    [0, -24, 6, -19],
+    [6, -19, 14.5, -5],
+    [-7.5, -18, -11, -8],
+  ]);
+  mast(c, -7.5, -6, -18);
+  mast(c, 0, -2, -24);
+  mast(c, 6, -2, -19);
+  // artimon : voile latine sur une antenne oblique
+  wc(c, pp(c, [-13, -7.5, -4, -21, -3.2, -7.5]), SAIL);
+  wline(c, ROPE, 0.6, 1, [[-14, -6.6, -3.5, -22]]);
+  // grand-voile et hunier
+  squareSail(c, 0, -22.5, 4.6, 3.6, SAIL);
+  squareSail(c, 0, -17.5, 10, 11, SAIL);
+  wline(c, flag, 1.3, 0.95, [
+    [0, -15, 0, -9],
+    [-2.6, -12.2, 2.6, -12.2],
+  ]);
+  // misaine
+  squareSail(c, 6, -16, 7, 8.5, SAIL);
+  // beaupré
+  wline(c, HULL_D, 0.9, 1, [[10.5, -4, 15.5, -7.5]]);
+  // coque
+  hull(c, 21, 2.8, 2.8, 3.6, 2.6, HULL);
+  // château arrière à deux étages et gaillard d'avant
+  wc(c, pp(c, [-11, -3, -11.8, -8.6, -5, -8.4, -5, -3]), lit(HULL, 0.1));
+  wc(c, pp(c, [-11.8, -8.6, -12.4, -11.6, -8, -11.4, -8, -8.5]), lit(HULL, 0.18));
+  wc(c, pp(c, [7, -4.2, 7, -6.6, 11.6, -6.9, 11.2, -4.4]), lit(HULL, 0.1));
+  wline(c, W_GOLD, 0.5, 0.9, [
+    [-12.4, -11.6, -8, -11.4],
+    [-11.8, -8.6, -5, -8.4],
+  ]);
+  c.fillStyle = '#f2d58a';
+  for (const x of [-10.4, -8.4, -6.4]) c.fillRect(x, -6.6, 0.9, 1.3);
+  c.fillRect(-11, -10.5, 0.9, 1.1);
+  // préceinte et boucliers peints le long du bastingage
+  wline(c, W_GOLD, 0.7, 1, [[-10.5, -1.4, 10.5, -2]]);
+  for (const [x, col] of [[-2.5, flag], [0.5, '#f1e6cf'], [3.5, flag]]) wc(c, pc(c, x, -3.6, 0.9), col, false);
+  // fanions
+  pennant(c, 0, -24, flag, true);
+  pennant(c, 6, -19, flag);
+  pennant(c, -7.5, -18, flag);
+  wc(c, pc(c, -12.6, -12.6, 0.7), '#f6d36a', false);
+}
+
+/** Galion : trois mâts à voiles carrées étagées, sabords, château arrière à fenêtres. */
+function galion(c, flag) {
+  const masts = [
+    [-6, -30, 10, 1],
+    [2, -34, 12, 1.15],
+    [9.5, -26, 8.5, 0.9],
+  ];
+  // gréement d'abord, derrière les voiles
+  wline(c, ROPE, 0.35, 0.65, [
+    [-6, -30, -13, -9],
+    [2, -34, -6, -30],
+    [2, -34, 9.5, -26],
+    [9.5, -26, 17.5, -8],
+    [2, -34, 12, -6],
+  ]);
+  for (const [x, top] of masts) mast(c, x, -3, top);
+  for (const [x, top, w, f] of masts) {
+    squareSail(c, x, top + 3, w * 0.75, 7 * f, SAIL);
+    squareSail(c, x, top + 11 * f, w, 10 * f, SAIL, x === 2 ? W_RED : undefined);
+    pennant(c, x, top, flag, x === 2);
+  }
+  // foc et beaupré
+  wline(c, HULL_D, 1, 1, [[13, -5, 19, -9]]);
+  wc(c, pp(c, [18.5, -8.6, 10, -25, 12, -8]), SAIL);
+  // coque
+  hull(c, 29, 3.4, 3.2, 5.2, 3, HULL_D);
+  // château arrière et gaillard d'avant
+  wc(c, pp(c, [-14.5, -3.2, -15.5, -11.5, -8, -11, -7.5, -3.2]), HULL);
+  wc(c, pr(c, 9, -7.2, 5, 3), HULL);
+  c.fillStyle = '#f2d58a';
+  for (const x of [-14, -12.2, -10.4]) c.fillRect(x, -9.6, 1.1, 1.5);
+  // préceinte dorée et sabords
+  wline(c, W_GOLD, 0.8, 1, [[-14, -2.6, 14.5, -3.6]]);
+  wline(c, W_GOLD, 0.5, 0.9, [[-15.3, -11.6, -7.8, -11.1]]);
+  c.fillStyle = '#1e1610';
+  for (let x = -10; x < 11; x += 3.3) c.fillRect(x, -1.5, 1.3, 1.2);
+  // lanterne de poupe
+  wc(c, pc(c, -15.5, -13, 0.9), '#f6d36a', false);
+}
+
+/** Taille de navire selon la ville : 0 barque, 1 cogue, 2 caravelle, 3 galion. */
+const SHIP_SEA = [0, 0, 1, 1, 2, 3];
+const SHIP_LEN = [9, 14, 19, 28];
+
+/**
+ * Navire de taille `tier` posé sur l'eau, ligne de flottaison en (x, y),
+ * proue vers `dir` (1 droite, -1 gauche), à l'échelle k.
+ */
+export function wship(c, x, y, tier, dir, k, flag) {
+  c.save();
+  c.translate(x, y);
+  // reflet et sillage
+  c.globalAlpha = 0.35;
+  c.fillStyle = '#5f93ad';
+  c.beginPath();
+  c.ellipse(0, 1.5 * k, (SHIP_LEN[tier] / 2 + 3) * k, 2.2 * k, 0, 0, TAU);
+  c.fill();
+  c.globalAlpha = 0.8;
+  c.strokeStyle = '#f2f8fa';
+  c.lineWidth = 0.6;
+  c.beginPath();
+  const L = (SHIP_LEN[tier] / 2) * k;
+  c.moveTo(dir * L * 0.9, 0.8 * k);
+  c.quadraticCurveTo(-dir * L * 0.2, 2.6 * k, -dir * (L + 3 * k), 1.6 * k);
+  c.stroke();
+  c.globalAlpha = 1;
+  c.scale(dir * k, k);
+  if (tier === 0) barque(c);
+  else if (tier === 1) cogue(c, flag);
+  else if (tier === 2) caravelle(c, flag);
+  else galion(c, flag);
+  c.restore();
+}
+
+/** Lavis d'eau avec deux vaguelettes. */
+function water(c, x, y, rx, ry) {
+  c.globalAlpha = 0.45;
+  c.fillStyle = '#7fb0c8';
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c.fill();
+  c.globalAlpha = 0.75;
+  c.strokeStyle = '#eef6fa';
+  c.lineWidth = 0.7;
+  c.beginPath();
+  for (const k of [-0.35, 0.3]) {
+    const yy = y + k * ry;
+    c.moveTo(x - rx * 0.55, yy);
+    c.quadraticCurveTo(x - rx * 0.25, yy - 1.3, x, yy);
+    c.quadraticCurveTo(x + rx * 0.25, yy + 1.3, x + rx * 0.5, yy);
+  }
+  c.stroke();
+  c.globalAlpha = 1;
+}
+
+/** Phare trapu à rayures (grandes villes portuaires). */
+function lighthouse(c, x, y, k) {
+  wc(c, pp(c, [x - 2.6 * k, y, x - 1.6 * k, y - 11 * k, x + 1.6 * k, y - 11 * k, x + 2.6 * k, y]), '#f3ead6');
+  wc(c, pr(c, x - 2.2 * k, y - 4.5 * k, 4.4 * k, 2 * k), W_RED, false);
+  wc(c, pr(c, x - 1.9 * k, y - 8.6 * k, 3.8 * k, 1.8 * k), W_RED, false);
+  wc(c, pr(c, x - 1.8 * k, y - 14 * k, 3.6 * k, 3 * k), '#f6d36a');
+  wc(c, pp(c, [x - 2.3 * k, y - 14 * k, x, y - 16.5 * k, x + 2.3 * k, y - 14 * k]), W_RED);
+}
+
+/**
+ * Port : bassin, jetée et navires du côté de l'eau.
+ * `side` : -1 (eau à gauche), 1 (eau à droite), 0 (eau devant).
+ * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
+ * `sea` : mer (navires jusqu'au galion) ou lac / rivière (caravelle au plus).
+ */
+export function drawPort(c, R, rank, side, sea = true) {
+  const k = 0.85 + rank * 0.05,
+    big = Math.min(SHIP_SEA[rank], sea ? 3 : 2),
+    small = Math.max(0, big - 2),
+    flag = [W_RED, '#3d6c9c', W_GOLD][(wsr() * 3) | 0],
+    Lb = SHIP_LEN[big] * k;
+  if (side === 0) {
+    const y = R * 1.28;
+    water(c, 0, y + 5, R * 1.2, 6.5 * k);
+    wc(c, pr(c, -R * 0.8, y - 1, R * 1.6, 2.6 * k), W_STONE);
+    const bt = [];
+    for (let x = -R * 0.8 + 3; x < R * 0.8; x += 3) bt.push([x, y - 1, x, y + 1.6 * k]);
+    wline(c, '#7d6c58', 0.35, 0.5, bt);
+    wc(c, pr(c, -R * 0.1, y + 1.4 * k, 2.6 * k, 7 * k), W_WOOD);
+    if (rank >= 4 && sea) lighthouse(c, -R * 0.95, y + 1.5, k * 0.85);
+    if (rank >= 2) wship(c, -R * 0.55, y + 9 * k, small, -1, k, flag);
+    wship(c, R * 0.1 + Lb * 0.4, y + 12 * k, big, 1, k, flag);
+    return;
+  }
+  const s = side,
+    x0 = s * R * 0.92,
+    yj = R * 0.45;
+  water(c, x0 + s * 9 * k, R * 0.6, 13 * k, 8 * k);
+  wc(c, pr(c, s > 0 ? x0 : x0 - 11 * k, yj, 11 * k, 2.4 * k), W_WOOD);
+  const pl = [];
+  for (let t = 1; t < 11; t += 3) pl.push([x0 + s * t * k, yj + 2.4 * k, x0 + s * t * k, yj + 5 * k]);
+  wline(c, '#5b4128', 0.6, 0.8, pl);
+  for (const t of [2, 9]) wc(c, pc(c, x0 + s * t * k, yj - 0.6, 0.9), '#6b4e34', false);
+  if (rank >= 4 && sea) lighthouse(c, x0 + s * 12 * k, yj + 2, k * 0.85);
+  if (rank >= 2) wship(c, x0 + s * (4 + SHIP_LEN[small] / 2) * k, yj - 0.4, small, -s, k, flag);
+  wship(c, x0 + s * (11 * k + Lb / 2), R * 0.95 + 4 * k, big, s, k, flag);
+}
+
+/** Place forte : enceinte bastionnée devant la ville, donjon et oriflamme. */
+export function drawFortBack(c, R, rank) {
+  const k = 0.8 + rank * 0.07;
+  wtower(c, 0, -R * 0.15, 9 * k, 15 * k, null);
+  wbanner(c, 0, -R * 0.15 - 19 * k, W_RED);
+}
+export function drawFortFront(c, R, rank) {
+  const k = 0.8 + rank * 0.07,
+    hw = R * 1.08,
+    y = R * 0.98;
+  wwall(c, hw, y, 5 * k, 3);
+  for (const s of [-1, 1]) {
+    // bastion en pointe
+    const bx = s * hw;
+    wc(c, pp(c, [bx - 4 * k, y, bx, y + 4 * k, bx + 4 * k, y, bx + 3 * k, y - 6 * k, bx - 3 * k, y - 6 * k]), W_STONE);
+    wline(c, '#7d6c58', 0.4, 0.5, [[bx - 3 * k, y - 3 * k, bx + 3 * k, y - 3 * k]]);
+  }
+  // fossé
+  c.globalAlpha = 0.35;
+  c.strokeStyle = '#6f97a8';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(-hw - 5, y + 2.5);
+  c.quadraticCurveTo(0, y + 9, hw + 5, y + 2.5);
+  c.stroke();
+  c.globalAlpha = 1;
+}
+
+/** Cité sainte : grande basilique à coupole dorée qui domine la ville, et un halo. */
+export function drawSainteBack(c, R, rank) {
+  const k = 0.85 + rank * 0.07,
+    y = -R * 0.05;
+  const g = c.createRadialGradient(0, y - 14 * k, 1, 0, y - 14 * k, 18 * k);
+  g.addColorStop(0, 'rgba(255,236,170,.55)');
+  g.addColorStop(1, 'rgba(255,236,170,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, y - 14 * k, 18 * k, 0, TAU);
+  c.fill();
+  // nef
+  wc(c, pr(c, -8 * k, y - 8 * k, 16 * k, 8 * k), '#f2e8d2');
+  // tambour et coupole
+  wc(c, pr(c, -4.5 * k, y - 12 * k, 9 * k, 4 * k), '#efe3c8');
+  wc(
+    c,
+    () => {
+      c.moveTo(-5 * k, y - 12 * k);
+      c.quadraticCurveTo(-5 * k, y - 20 * k, 0, y - 21 * k);
+      c.quadraticCurveTo(5 * k, y - 20 * k, 5 * k, y - 12 * k);
+      c.closePath();
+    },
+    W_GOLD,
+  );
+  wline(c, W_GOLD, 0.9, 1, [
+    [0, y - 21 * k, 0, y - 25 * k],
+    [-1.6 * k, y - 23.5 * k, 1.6 * k, y - 23.5 * k],
+  ]);
+  // clochetons
+  for (const s of [-1, 1]) {
+    wc(c, pr(c, s * 8 * k - 1.6 * k, y - 13 * k, 3.2 * k, 13 * k), '#efe3c8');
+    wc(c, pp(c, [s * 8 * k - 2 * k, y - 13 * k, s * 8 * k, y - 17.5 * k, s * 8 * k + 2 * k, y - 13 * k]), W_SLATE);
+  }
+  // rosace et portail
+  c.fillStyle = 'rgba(60,75,90,.8)';
+  c.beginPath();
+  c.arc(0, y - 5 * k, 1.5 * k, 0, TAU);
+  c.fill();
+}
+
+/** Cité minière : terril, chevalement à molette et wagonnet, sur le côté. */
+export function drawMineBack(c, R, rank, side) {
+  const k = 0.8 + rank * 0.06,
+    s = side || -1,
+    x = s * (R + 6 * k),
+    y = R * 0.45;
+  // terril
+  wc(c, pp(c, [x - 9 * k, y + 2, x - 2 * k, y - 8 * k, x + 2 * k, y - 7 * k, x + 9 * k, y + 2]), W_ROCKS);
+  wc(c, pp(c, [x - 2 * k, y - 8 * k, x + 9 * k, y + 2, x + 2 * k, y + 2]), lit(W_ROCKS, -0.2), false);
+}
+export function drawMineFront(c, R, rank, side) {
+  const k = 0.8 + rank * 0.06,
+    s = side || -1,
+    x = s * (R + 2 * k),
+    y = R * 0.8;
+  // chevalement
+  wline(c, '#5b4128', 1.1, 1, [
+    [x - 4 * k, y, x, y - 13 * k],
+    [x + 4 * k, y, x, y - 13 * k],
+    [x - 2.6 * k, y - 5 * k, x + 2.6 * k, y - 5 * k],
+  ]);
+  c.strokeStyle = '#4a3a30';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.arc(x, y - 13 * k, 2.4 * k, 0, TAU);
+  c.stroke();
+  // entrée de galerie
+  wc(c, pp(c, [x - 3 * k, y + 1, x - 3 * k, y - 2.5 * k, x, y - 4 * k, x + 3 * k, y - 2.5 * k, x + 3 * k, y + 1]), W_DARK);
+  // wagonnet de minerai
+  const wx = x - s * 7 * k;
+  wc(c, pp(c, [wx - 3 * k, y - 2.6 * k, wx + 3 * k, y - 2.6 * k, wx + 2.2 * k, y, wx - 2.2 * k, y]), '#6b6056');
+  wc(c, pe(c, wx, y - 3 * k, 2.6 * k, 1.1 * k), W_ROCK, false);
+  c.fillStyle = W_DARK;
+  for (const d of [-1.4, 1.4]) {
+    c.beginPath();
+    c.arc(wx + d * k, y + 0.4, 0.8 * k, 0, TAU);
+    c.fill();
+  }
+}
+
+/* ---- signes (étoiles, points, blasons) ------------------------------ */
+
+/** Signe de vocation centré en (0, 0), d'environ 2 × s de côté. */
+export function roleGlyph(c, role: CityRole, s: number, ink: string, halo: string) {
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const path = () => {
+    c.beginPath();
+    if (role === 'port') {
+      // ancre
+      c.moveTo(0, -s * 0.55);
+      c.lineTo(0, s * 0.85);
+      c.moveTo(-s * 0.45, -s * 0.25);
+      c.lineTo(s * 0.45, -s * 0.25);
+      c.moveTo(-s * 0.8, s * 0.25);
+      c.quadraticCurveTo(-s * 0.7, s * 0.9, 0, s * 0.85);
+      c.quadraticCurveTo(s * 0.7, s * 0.9, s * 0.8, s * 0.25);
+      c.moveTo(s * 0.2, -s * 0.78);
+      c.arc(0, -s * 0.78, s * 0.2, 0, TAU);
+    } else if (role === 'fort') {
+      // tour crénelée
+      c.moveTo(-s * 0.6, s * 0.85);
+      c.lineTo(-s * 0.6, -s * 0.45);
+      c.lineTo(-s * 0.8, -s * 0.45);
+      c.lineTo(-s * 0.8, -s * 0.9);
+      c.lineTo(-s * 0.4, -s * 0.9);
+      c.lineTo(-s * 0.4, -s * 0.65);
+      c.lineTo(-s * 0.15, -s * 0.65);
+      c.lineTo(-s * 0.15, -s * 0.9);
+      c.lineTo(s * 0.15, -s * 0.9);
+      c.lineTo(s * 0.15, -s * 0.65);
+      c.lineTo(s * 0.4, -s * 0.65);
+      c.lineTo(s * 0.4, -s * 0.9);
+      c.lineTo(s * 0.8, -s * 0.9);
+      c.lineTo(s * 0.8, -s * 0.45);
+      c.lineTo(s * 0.6, -s * 0.45);
+      c.lineTo(s * 0.6, s * 0.85);
+      c.closePath();
+    } else if (role === 'sainte') {
+      // soleil rayonnant
+      c.moveTo(s * 0.38, 0);
+      c.arc(0, 0, s * 0.38, 0, TAU);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * TAU) / 8;
+        c.moveTo(Math.cos(a) * s * 0.58, Math.sin(a) * s * 0.58);
+        c.lineTo(Math.cos(a) * s * 0.95, Math.sin(a) * s * 0.95);
+      }
+    } else {
+      // pics croisés
+      for (const d of [-1, 1]) {
+        c.moveTo(-d * s * 0.7, s * 0.8);
+        c.lineTo(d * s * 0.45, -s * 0.5);
+        c.moveTo(d * s * 0.05, -s * 0.85);
+        c.quadraticCurveTo(d * s * 0.6, -s * 0.75, d * s * 0.9, -s * 0.15);
+      }
+    }
+  };
+  const filled = role === 'fort';
+  path();
+  c.strokeStyle = halo;
+  c.lineWidth = s * 0.55;
+  c.stroke();
+  if (filled) {
+    c.fillStyle = halo;
+    c.fill();
+  }
+  path();
+  c.strokeStyle = ink;
+  c.lineWidth = s * 0.22;
+  c.stroke();
+  if (filled) {
+    c.fillStyle = ink;
+    c.fill();
+  }
+  if (role === 'sainte') {
+    c.beginPath();
+    c.arc(0, 0, s * 0.38, 0, TAU);
+    c.fillStyle = ink;
+    c.fill();
+  }
+  c.restore();
+}
