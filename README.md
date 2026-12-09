@@ -79,7 +79,7 @@ export const HeaderComponent: ComponentDef = {
 
 ### Règles de code
 
-Avant de modifier le code, lisez [CLAUDE.md](CLAUDE.md) : la charte choisie pour le projet (noms en anglais sans abréviation, fonctions de 40 lignes au plus, pas de `any`, test au pixel avant chaque PR…).
+Avant de modifier le code, lisez [CLAUDE.md](CLAUDE.md) : la charte choisie pour le projet (noms en anglais sans abréviation, fonctions de 40 lignes au plus, pas de `any`, test au pixel et revue avant chaque PR…).
 
 ### L'état de l'application
 

@@ -71,3 +71,27 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 - **Titre et description en français**, en mots simples : ce qui change pour l'utilisateur, puis comment.
 - Paul fusionne lui-même, en disant « push ».
 - Mise en forme : Prettier, avec les réglages du projet (`.prettierrc.json` : guillemets simples, 120 colonnes).
+
+## 6. Revue avant « push »
+
+Avant de demander à Paul de fusionner, l'auteur de la PR (humain ou Claude) relit tout le diff, ligne par ligne,
+avec cette liste, inspirée de la check-list de Google (_What to look for in a code review_). Ce qui ne va pas se
+corrige dans la PR avant de demander « push ».
+
+1. **Conception** : le code est-il à sa place dans le projet (bon dossier, bon service) ? Les morceaux qui se
+   parlent le font-ils de façon logique ? Est-ce le bon moment pour ajouter cette fonction ?
+2. **Fonctionnement** : le code fait-il ce qui était demandé ? Est-ce mieux pour l'utilisateur, et pour celui qui
+   relira le code plus tard ? Les cas limites sont-ils gérés : carte vide, bord de la carte, île minuscule,
+   carte enregistrée avec une ancienne version, clic pendant un geste en cours, annuler / refaire ?
+3. **Complexité** : le code est-il plus compliqué que nécessaire, ligne par ligne et fonction par fonction ?
+   Quelqu'un d'autre le comprendrait-il vite ? Pas de sur-ingénierie : rien de générique « au cas où »
+   pour un besoin qui n'existe pas encore.
+4. **Nommage** : chaque nom est-il clair et explicite, sans abréviation ni nom vague (section 1) ?
+5. **Commentaires** : sont-ils clairs, utiles, en français (section 4) ? Expliquent-ils pourquoi le code existe,
+   plutôt que ce qu'il fait ?
+6. **Documentation** : si le comportement change, le README et les fiches de `docs/` sont-ils à jour ?
+7. **Charte** : les sections 1 à 5 sont-elles respectées (taille des fonctions et des fichiers, pas de `any`,
+   hasard via le tirage de la génération, constantes nommées, `typecheck` et `test:rendu` au vert) ?
+
+La description de la PR se termine par un court **bilan de revue** : une ligne par point ci-dessus
+(« OK », ou ce qui a été corrigé, ou ce qui reste à décider par Paul).
