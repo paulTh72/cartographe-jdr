@@ -178,8 +178,11 @@ export function autoRivers(quiet, sameSeed = false) {
           (fbm(x / (3.5 * f), y / (3.5 * f), (rs + 313) % 9973) - 0.5) * (0.6 + 0.6 * sinK) * f +
           hh(i, rs, 11) * 0.3;
   }
-  // les villes attirent les rivières : elles creusent un peu le relief autour d'elles
-  const R = 5 * f;
+  // les villes attirent les rivières : elles creusent un peu le relief autour d'elles. Le creux
+  // le plus profond forme un anneau à r0 du centre : la rivière longe la ville au lieu de passer
+  // sous son icône (et le pont de la route ne tombe pas sur la ville).
+  const R = 5 * f,
+    r0 = 2 * f;
   for (const o of st.M.objs) {
     if ((RANK[o.t] ?? -1) < 2) continue;
     const cx = Math.floor(o.x / CS),
@@ -191,7 +194,8 @@ export function autoRivers(quiet, sameSeed = false) {
           d = Math.hypot(dx, dy);
         if (x < 0 || y < 0 || x >= W || y >= H || d > R) continue;
         const i = y * W + x;
-        if (!isSea(C[i]) && C[i] !== 'l') E[i] -= 2.5 * f * (1 - d / R) * (RANK[o.t] / 5 + 0.4);
+        if (!isSea(C[i]) && C[i] !== 'l')
+          E[i] -= 2.5 * f * (d < r0 ? (d / r0) * (1 - r0 / R) : 1 - d / R) * (RANK[o.t] / 5 + 0.4);
       }
   }
 
@@ -389,10 +393,19 @@ export function autoRivers(quiet, sameSeed = false) {
     warpA = U * (0.3 + 0.25 * sinK),
     s1 = (rs + 101) % 9973,
     s2 = (rs + 577) % 9973;
+  // la mer sous un point du dessin (hors carte compte comme mer)
+  const seaAt = (x: number, y: number) => {
+    const cx = Math.floor(x / CS),
+      cy = Math.floor(y / CS);
+    return cx < 0 || cy < 0 || cx >= W || cy >= H || isSea(C[cy * W + cx]);
+  };
   const place = (i) => {
     const x = ((i % W) + 0.5) * CS,
       y = (((i / W) | 0) + 0.5) * CS;
-    return [x + (fbm(x / warpS, y / warpS, s1) - 0.5) * 2 * warpA, y + (fbm(x / warpS, y / warpS, s2) - 0.5) * 2 * warpA];
+    const wx = x + (fbm(x / warpS, y / warpS, s1) - 0.5) * 2 * warpA,
+      wy = y + (fbm(x / warpS, y / warpS, s2) - 0.5) * 2 * warpA;
+    // le décalage ne pousse pas une case de terre dans la mer
+    return !isSea(C[i]) && seaAt(wx, wy) ? [x, y] : [wx, wy];
   };
   const S = (CS * f) / 16,
     widthOf = (i) => Math.min(8, 0.6 + 1.25 * Math.log2(1 + acc[i] / T0)) * S;
@@ -419,8 +432,17 @@ export function autoRivers(quiet, sameSeed = false) {
         ex = ((end % W) + 0.5) * CS,
         ey = (((end / W) | 0) + 0.5) * CS,
         L = Math.hypot(ex - ax, ey - ay) || 1,
-        ext = CS * Math.max(1.5, f * 1.1);
-      raw.push([ex + ((ex - ax) / L) * ext, ey + ((ey - ay) / L) * ext]);
+        ux = (ex - ax) / L,
+        uy = (ey - ay) / L,
+        extMax = CS * Math.max(1.5, f * 1.1);
+      // le prolongement reste dans l'eau : il ne traverse pas une crique étroite
+      // pour finir sur la rive d'en face
+      let ext = 0;
+      for (let s = CS / 4; s <= extMax; s += CS / 4) {
+        if (!seaAt(ex + ux * s, ey + uy * s)) break;
+        ext = s;
+      }
+      raw.push([ex + ux * ext, ey + uy * ext]);
     } else raw.push(posOf.get(end) || place(end)); // un affluent rejoint le vrai tracé de la rivière
     rw.push(rw[rw.length - 1]);
     const n = raw.length;
@@ -458,15 +480,17 @@ export function autoRivers(quiet, sameSeed = false) {
     //    presque nulle en montagne (torrent), ample en plaine et plus encore dans les marais
     const sAt = [0];
     for (let i = 1; i < m; i++) sAt.push(sAt[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    const Ltot = sAt[m - 1],
-      pts = [P[0]];
+    const Ltot = sAt[m - 1];
+    // confluences reçues : la rivière y reste droite sur une courte distance, pour que l'affluent
+    // arrive dans le sens du courant (et non au creux d'un méandre, en T ou à contre-courant) et
+    // que le coude du tracé à cet endroit ne devienne pas une petite boucle
+    const conf: number[] = [];
+    for (let k = 1; k < ks.length; k++) if (keep.has(ks[k])) conf.push(sAt[Math.min(m - 1, k * SUB)]);
+    const off = new Float32Array(m),
+      nrm: number[][] = [];
     let ph = hh(cells[0], rs, 21) * Math.PI * 2,
       fl = -1;
-    for (let i = 1; i < m; i++) {
-      if (i === m - 1) {
-        pts.push(P[i]);
-        break;
-      }
+    for (let i = 1; i < m - 1; i++) {
       const ch = C[cc[i]],
         alt = ALT[ch] ?? 1,
         flat = alt >= 7 ? 0.12 : alt >= 4 ? 0.45 : ch === 'w' ? 1.3 : 1;
@@ -477,14 +501,38 @@ export function autoRivers(quiet, sameSeed = false) {
         nz = fbm(x / (U * 6), y / (U * 6), s3),
         nz2 = fbm(x / (U * 4), y / (U * 4), s4);
       ph += ((Math.PI * 2 * (sAt[i] - sAt[i - 1])) / lam) * (0.7 + 0.6 * nz);
-      const env = Math.max(0, Math.min(1, sAt[i] / (0.6 * lam), (Ltot - sAt[i]) / (0.6 * lam))),
-        A = Math.min(0.32 * lam, lam * 0.27 * sinK * fl * (0.5 + nz2)) * env,
-        tx = P[i + 1][0] - P[i - 1][0],
+      let env = Math.max(0, Math.min(1, sAt[i] / (0.6 * lam), (Ltot - sAt[i]) / (0.6 * lam)));
+      for (const s0 of conf) env = Math.min(env, Math.abs(sAt[i] - s0) / (0.2 * lam));
+      let A = Math.min(0.32 * lam, lam * 0.27 * sinK * fl * (0.5 + nz2)) * env;
+      // pas plus ample que le rayon du virage du cours de base : sinon le tracé se retourne
+      // sur lui-même (petite boucle, nœud)
+      const a = P[Math.max(0, i - SUB)],
+        b = P[i],
+        c = P[Math.min(m - 1, i + SUB)],
+        ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        vx = c[0] - b[0],
+        vy = c[1] - b[1],
+        lu = Math.hypot(ux, uy),
+        lv = Math.hypot(vx, vy),
+        th = Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (lu * lv || 1))));
+      if (th > 1e-3) A = Math.min(A, (0.45 * (lu + lv)) / 2 / th);
+      const tx = P[i + 1][0] - P[i - 1][0],
         ty = P[i + 1][1] - P[i - 1][1],
-        tl = Math.hypot(tx, ty) || 1,
-        off = A * (Math.sin(ph) + 0.22 * Math.sin(2 * ph + 1)); // boucles légèrement dissymétriques
-      pts.push([x - (ty / tl) * off, y + (tx / tl) * off]);
+        tl = Math.hypot(tx, ty) || 1;
+      nrm[i] = [-ty / tl, tx / tl];
+      off[i] = A * (Math.sin(ph) + 0.22 * Math.sin(2 * ph + 1)); // boucles légèrement dissymétriques
     }
+    // un méandre ne déborde pas sur la mer : seule l'embouchure y entre
+    const wet = (i: number) => !seaAt(P[i][0], P[i][1]) && seaAt(P[i][0] + nrm[i][0] * off[i], P[i][1] + nrm[i][1] * off[i]);
+    for (let i = 1; i < m - 1; i++) if (wet(i)) off[i] = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      const o2 = Float32Array.from(off);
+      for (let i = 2; i < m - 2; i++) o2[i] = (off[i - 1] + 2 * off[i] + off[i + 1]) / 4;
+      off.set(o2);
+    }
+    for (let i = 1; i < m - 1; i++) if (wet(i)) off[i] = 0;
+    const pts = P.map((q, i) => (i > 0 && i < m - 1 ? [q[0] + nrm[i][0] * off[i], q[1] + nrm[i][1] * off[i]] : q));
     // position finale de chaque sommet du tracé : un affluent y arrive pile sur la rivière dessinée
     for (let k = 0; k < ks.length; k++) posOf.set(ks[k], pts[k * SUB]);
     const p: any = {
@@ -607,6 +655,34 @@ export function autoRivers(quiet, sameSeed = false) {
     }
   }
 
+  // 5 bis. un affluent finit sur la rivière qu'il rejoint, pas à quelques pixels d'elle
+  const riv = st.M.paths.filter((p) => p.auto === 'river');
+  for (const p of riv) {
+    if (p.into) continue;
+    const e = p.pts[p.pts.length - 1];
+    let best: number[] = null,
+      bd = Infinity;
+    for (const q of riv) {
+      if (q === p) continue;
+      for (let k = 1; k < q.pts.length; k++) {
+        const a = q.pts[k - 1],
+          b = q.pts[k],
+          vx = b[0] - a[0],
+          vy = b[1] - a[1],
+          l2 = vx * vx + vy * vy || 1,
+          t = Math.max(0, Math.min(1, ((e[0] - a[0]) * vx + (e[1] - a[1]) * vy) / l2)),
+          px = a[0] + vx * t,
+          py = a[1] + vy * t,
+          d = Math.hypot(e[0] - px, e[1] - py);
+        if (d < bd) {
+          bd = d;
+          best = [px, py];
+        }
+      }
+    }
+    if (best && bd > 1 && bd < 4 * CS) p.pts[p.pts.length - 1] = [r1(best[0]), r1(best[1])];
+  }
+
   // 6. delta ou marais pour le plus grand fleuve, s'il finit en plaine
   mains.sort((a, b) => b.acc - a.acc);
   const big = mains[0];
@@ -616,30 +692,58 @@ export function autoRivers(quiet, sameSeed = false) {
       lowland = tail.every((c) => (ALT[C[c]] ?? 1) <= 1.5),
       r = hh(rs, 3, 3);
     if (lowland && cells.length > 14 * f && r < 0.5) {
-      const pts = big.p.pts,
-        P = pts[pts.length - 1],
-        qi = Math.max(0, pts.length - 1 - 3 * SUB),
+      // les bras se séparent à terre, un peu en amont de la côte, et découpent la plaine
+      // jusqu'à la mer en s'écartant du lit principal
+      const pts = big.p.pts;
+      let kc = pts.length - 1;
+      while (kc > 0 && seaAt(pts[kc][0], pts[kc][1])) kc--;
+      let qi = kc,
+        run = 0;
+      while (qi > 0 && run < 2.6 * f * CS) {
+        run += Math.hypot(pts[qi][0] - pts[qi - 1][0], pts[qi][1] - pts[qi - 1][1]);
+        qi--;
+      }
+      const Pc = pts[kc],
         Q = pts[qi],
-        dx = P[0] - Q[0],
-        dy = P[1] - Q[1],
+        dx = Pc[0] - Q[0],
+        dy = Pc[1] - Q[1],
         L = Math.hypot(dx, dy) || 1,
-        nx = -dy / L,
-        ny = dx / L,
+        ux = dx / L,
+        uy = dy / L,
+        nx = -uy,
+        ny = ux,
         bw = big.p.wd[qi] * 0.5;
       for (const sg of [-1, 1]) {
-        const E2 = [P[0] + nx * sg * CS * 1.8 * f + (dx / L) * CS * 0.8 * f, P[1] + ny * sg * CS * 1.8 * f + (dy / L) * CS * 0.8 * f],
+        let arm: number[][] = null;
+        for (const d of [1.6, 2.2, 2.8])
+          for (const fw of [0.4, 0.9, 1.4]) {
+            if (arm) break;
+            const E2 = [Pc[0] + (nx * sg * d + ux * fw) * f * CS, Pc[1] + (ny * sg * d + uy * fw) * f * CS];
+            if (!seaAt(E2[0], E2[1])) continue;
+            const K = [Pc[0] + nx * sg * d * 0.55 * f * CS, Pc[1] + ny * sg * d * 0.55 * f * CS],
+              a2: number[][] = [];
+            for (let k = 0; k <= 8; k++) {
+              const t = k / 8,
+                u = 1 - t;
+              a2.push([u * u * Q[0] + 2 * u * t * K[0] + t * t * E2[0], u * u * Q[1] + 2 * u * t * K[1] + t * t * E2[1]]);
+            }
+            // le bras traverse la terre (pas la mer) avant d'atteindre la côte
+            if (a2.slice(1, 5).some((q) => seaAt(q[0], q[1]))) continue;
+            arm = a2;
+          }
+        if (!arm) continue;
+        const E2 = arm[arm.length - 1],
           ci = Math.floor(E2[1] / CS) * W + Math.floor(E2[0] / CS);
-        if (ci >= 0 && ci < N && isSea(C[ci]))
-          st.M.paths.push({
-            id: uid(),
-            t: 'riviere',
-            pts: [Q.slice(), [r1((Q[0] + E2[0]) / 2 + nx * sg * CS * 0.5), r1((Q[1] + E2[1]) / 2 + ny * sg * CS * 0.5)], [r1(E2[0]), r1(E2[1])]],
-            wd: [bw, bw, bw],
-            w: bw / 2.7,
-            into: C[ci],
-            auto: 'river',
-            taper: true,
-          });
+        st.M.paths.push({
+          id: uid(),
+          t: 'riviere',
+          pts: arm.map(([x, y]) => [r1(x), r1(y)]),
+          wd: arm.map((_, k) => Math.round(bw * (0.85 - (0.25 * k) / 8) * 100) / 100),
+          w: bw / 2.7,
+          into: C[ci],
+          auto: 'river',
+          taper: true,
+        });
       }
     } else if (lowland && cells.length > 9 * f && r < 0.85) {
       // marais autour de l'embouchure (retiré si on régénère les rivières)

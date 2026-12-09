@@ -5,6 +5,7 @@
 import { panel } from '../components/panel/panel.component.js';
 import { addMeasurePoint } from './travel.service.js';
 import { WATER_PATHS } from '../models/path.model.js';
+import { RANK } from '../models/asset.model.js';
 import { st } from '../core/state.js';
 import { r1, segX, uid } from '../core/utils/math.util.js';
 import { defOf } from '../drawing/assets.js';
@@ -56,7 +57,7 @@ export function crossings(aT, bT) {
       for (let i = 1; i < A.pts.length; i++)
         for (let j = 1; j < B.pts.length; j++) {
           const X = segX(A.pts[i - 1], A.pts[i], B.pts[j - 1], B.pts[j]);
-          if (X) out.push(X);
+          if (X) out.push({ ...X, pair: A.id + '|' + B.id });
         }
     }
   }
@@ -197,8 +198,18 @@ export function autoInfra(kind, quiet?) {
   const near = (t, x, y) => st.M.objs.some((o) => o.t === t && Math.hypot(o.x - x, o.y - y) < 24);
   if (kind === 'pont') {
     st.M.objs = st.M.objs.filter((o) => !(o.auto && o.t === 'pont'));
+    // un lieu habité cache déjà la traversée : pas de pont dessiné sur son icône
+    const onTown = (x, y) =>
+      st.M.kind === 'world' &&
+      st.M.objs.some((o) => (RANK[o.t] ?? -1) >= 1 && Math.hypot(o.x - x, o.y - y) < 13 + 2 * RANK[o.t]);
+    const made: { x: number; y: number; pair: string }[] = [];
     for (const X of crossings(['route', 'chemin'], WATER_PATHS)) {
       if (near('pont', X.x, X.y)) continue;
+      // la même route qui recoupe la même rivière tout près (elle serpente le long de l'eau) :
+      // un seul pont
+      if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_LEN * 1.6)) continue;
+      if (onTown(X.x, X.y)) continue;
+      made.push({ x: X.x, y: X.y, pair: X.pair });
       st.M.objs.push({
         id: uid(),
         t: 'pont',
@@ -215,7 +226,7 @@ export function autoInfra(kind, quiet?) {
     }
     // détroits et lacs traversés par une route (jusqu'à 12 cases de large)
     for (const R of waterRuns(st.CS * 12, st.CS * 1.5)) {
-      if (near('pont', R.x, R.y)) continue;
+      if (near('pont', R.x, R.y) || onTown(R.x, R.y)) continue;
       const o = { id: uid(), t: 'pont', x: 0, y: 0, r: 0, s: 1, v: Math.random(), label: '', note: '', auto: true };
       bridgeOver(o, R);
       st.M.objs.push(o);

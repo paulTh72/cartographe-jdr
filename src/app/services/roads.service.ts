@@ -7,6 +7,7 @@ import { hh, r1, uid } from '../core/utils/math.util.js';
 import { RANK } from '../models/asset.model.js';
 import { N8, isW } from '../models/terrain.model.js';
 import { autoInfra } from './placement.service.js';
+import { riverMask } from './generators/climate.js';
 import { toast } from '../shared/toast.service.js';
 
 export const TCOST = {
@@ -40,7 +41,13 @@ export const TCOST = {
  */
 const WATER_STEP = 400;
 
-export function astar(a, b, mask) {
+/**
+ * Surcoût d'une case de rivière : une route franchit la rivière d'un coup, par un pont,
+ * au lieu de suivre son lit (et d'enchaîner les ponts).
+ */
+const RIVER_STEP = 6;
+
+export function astar(a, b, mask, riv?: Uint8Array) {
   const W = st.M.w,
     H = st.M.h,
     C = st.M.cells,
@@ -100,7 +107,9 @@ export function astar(a, b, mask) {
       // entre deux cases d'eau coupe la côte : il compte comme une traversée
       const wet = isW(C[j]) || (dx && dy && isW(C[y * W + nx]) && isW(C[ny * W + x]));
       const ng =
-        g[i] + (wet ? WATER_STEP : (TCOST[C[j]] || 1.5) * (mask[j] ? 0.5 : 1)) * (dx && dy ? 1.414 : 1);
+        g[i] +
+        (wet ? WATER_STEP : (TCOST[C[j]] || 1.5) * (mask[j] ? 0.5 : 1) + (riv && riv[j] ? RIVER_STEP : 0)) *
+          (dx && dy ? 1.414 : 1);
       if (ng < g[j]) {
         g[j] = ng;
         from[j] = i;
@@ -197,11 +206,12 @@ export function autoRoads(quiet) {
     (a, b) => (a[2] === 'route' ? 0 : 1) - (b[2] === 'route' ? 0 : 1) || d(a[0], a[1]) - d(b[0], b[1]),
   );
   const mask = new Uint8Array(W * H),
+    riv = riverMask(st.M.paths, W, H, st.CS),
     f = Math.max(1, Math.round(16 / st.CS));
   let made = 0,
     skip = 0;
   for (const [a, b, t] of edges) {
-    const path = astar(cell(a), cell(b), mask);
+    const path = astar(cell(a), cell(b), mask, riv);
     if (!path) {
       skip++;
       continue;
