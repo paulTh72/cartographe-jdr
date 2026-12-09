@@ -12,7 +12,7 @@ import { autoRivers } from '../../../services/rivers.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
-import { editSelectedItem, setSelectedPathSinuosity, setSelectedPathSoftness } from './selection-actions.js';
+import { editSelectedItem, setSelectedPathSinuosity } from './selection-actions.js';
 
 /** Retracé différé des rivières quand on bouge un curseur. */
 let rivTimer: any = 0;
@@ -160,9 +160,6 @@ export function onPanelInput(e) {
       break;
     case 'p-sin':
       setSelectedPathSinuosity(n);
-      break;
-    case 'p-soft':
-      setSelectedPathSoftness(n);
       break;
   }
   if (out)
