@@ -196,7 +196,9 @@ export function panel() {
           `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
           blk(
             '',
-            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`,
+            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>` +
+              rng('hills', 'Collines', 1, 5, 1, opt.hills, '') +
+              `<p class="help">Peu de collines à gauche, beaucoup à droite. Vaut pour « Remplir automatiquement le relief » et les prochaines cartes générées.</p>`,
           ) +
           blk(
             'Rivières',
@@ -981,6 +983,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           }
           break;
         }
+        case 'hills':
+          opt.hills = n;
+          break;
         case 'ddens':
           opt.decoDens = n;
           break;

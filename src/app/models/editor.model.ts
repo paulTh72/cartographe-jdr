@@ -62,6 +62,8 @@ export const opt: EditorOptions = {
   rivSin: 3,
   /** Longueur des rivières automatiques (1 = fleuves côtiers courts, 5 = très grands bassins). */
   rivLen: 3,
+  /** Collines du relief généré (1 = rares, 5 = partout ; 3 = ancien réglage). */
+  hills: 2,
   /** Rivières automatiques trop proches : la plus petite rejoint la plus grande. */
   rivMerge: true,
 };
