@@ -178,7 +178,7 @@ export function cityFor(o) {
     [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
   if (!o.label) o.label = nm(2);
   pushUndo();
-  const c = genCity(W, H, o.label);
+  const c = genCity(W, H, o.label, { shape: st.gShape ? st.gShape() : 'organique' });
   c.parent = st.M.id;
   o.link = c.id;
   touch();
