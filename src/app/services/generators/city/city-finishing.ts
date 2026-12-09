@@ -58,7 +58,8 @@ export function addLabels(c: CityGen) {
       ly = f.y + Math.cos(f.a) * f.r * 0.55;
     addLabel(faubourgNames[i % faubourgNames.length], lx, ly, 15, 'plume');
   });
-  if (profile.hasMarket) addLabel('Le Marché', (plaza.x0 + plaza.x1) / 2, plaza.y1 + 14, 14, 'plume');
+  if (profile.hasMarket)
+    addLabel(c.plazaHasMarket ? 'Le Marché' : 'Grand-Place', (plaza.x0 + plaza.x1) / 2, plaza.y1 + 14, 14, 'plume');
   for (const square of c.squares)
     if (square.name) addLabel(square.name, square.x, square.y + square.radius + 12, 13, 'plume');
 }

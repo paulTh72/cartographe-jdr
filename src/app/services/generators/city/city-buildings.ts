@@ -7,6 +7,7 @@ import { appState } from '../../../core/state.js';
 import { densify, distToPolyline, pickRandom } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
+import { furnishPlaza } from './city-plaza.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 
 /** Règles de pose : une place libre pour un bâtiment, et le quartier d'un point. */
@@ -70,16 +71,18 @@ export function placeLandmarks(c: CityGen) {
   if (c.profile.hasTemple) placeTemple(c);
 }
 
-/** Fontaine, marché, statue et puits sur la grande place. Sans fontaine, le puits prend le centre de la place. */
+/** La grande place : aménagement tiré au hasard (un simple puits pour un hameau). Note s'il y a un marché, pour son nom. */
 function placePlazaFeatures(c: CityGen) {
   const { addItem, plaza, profile } = c,
     centerX = (plaza.x0 + plaza.x1) / 2,
     centerY = (plaza.y0 + plaza.y1) / 2;
-  if (profile.hasFountain) addItem('fontaine', centerX, centerY, 0, 1.3, 14);
-  if (profile.hasMarket) addItem('marche', centerX - 30, centerY + 22, 0, 1, 20);
-  if (profile.hasStatue) addItem('statue', centerX + 34, centerY + 24, 0, 1, 7);
-  if (profile.hasFountain) addItem('puits', centerX + 30, centerY - 22, 0, 1, 7);
-  else addItem('puits', centerX, centerY, 0, 1, 7);
+  if (!profile.hasMarket) {
+    addItem('puits', centerX, centerY, 0, 1, 7);
+    c.plazaHasMarket = false;
+    return;
+  }
+  const area = { x: centerX, y: centerY, halfWidth: (plaza.x1 - plaza.x0) / 2, halfHeight: (plaza.y1 - plaza.y0) / 2 };
+  c.plazaHasMarket = furnishPlaza(c, area) > 0;
 }
 
 /** L'église (une cathédrale, plus grande, dans une capitale) et son cimetière : au bord du parvis, sinon à un coin de la place. */

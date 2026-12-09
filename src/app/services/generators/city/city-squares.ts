@@ -13,6 +13,7 @@ import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { round1, shuffle } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
+import { furnishPlaza } from './city-plaza.js';
 
 /** Sorte de place : son aménagement et son nom en dépendent. */
 export type CitySquareKind = 'parvis' | 'market' | 'small';
@@ -38,6 +39,8 @@ const PARVIS_MAX_DISTANCE = 0.65;
 const SQUARE_MIN_CORNERS = 5;
 const SQUARE_EXTRA_CORNERS = 3;
 const SQUARE_IRREGULARITY = 0.5;
+/** Part du rayon d'une grande place où l'on pose ses étals et ses fontaines (le bord est irrégulier). */
+const MARKET_SQUARE_USABLE_SHARE = 0.75;
 /** Noms des grandes places en plus de celle du marché. */
 const MARKET_SQUARE_NAMES = ['Place aux Herbes', 'Place du Change', 'Place aux Blés', 'Place des Drapiers'];
 
@@ -126,8 +129,8 @@ function furnishSquare(c: CityGen, square: CitySquare) {
   const { addItem, rand } = c,
     { x, y } = square;
   if (square.kind === 'market') {
-    addItem('marche', x - 10, y + 6, 0, 1, 20);
-    addItem('puits', x + 18, y - 14, 0, 1, 7);
+    const half = square.radius * MARKET_SQUARE_USABLE_SHARE;
+    furnishPlaza(c, { x, y, halfWidth: half, halfHeight: half });
   } else if (square.kind === 'parvis') addItem('statue', x, y, 0, 0.9, 7);
   else {
     const choice = rand();

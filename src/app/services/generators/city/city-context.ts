@@ -73,6 +73,8 @@ export interface CityGen {
   addItem: (t: string, x: number, y: number, r: number, s: number, footprint: number, label?: string) => MapItem;
   /** Rectangle de la grande place, en unités de dessin. */
   plaza: { x0: number; y0: number; x1: number; y1: number };
+  /** Y a-t-il des étals de marché sur la grande place ? (sinon elle s'appelle la Grand-Place) */
+  plazaHasMarket: boolean;
   /** Autres places (parvis, grandes et petites places) de la ville organique, et leurs cases. */
   squares: CitySquare[];
   squareCells: Set<number>;
