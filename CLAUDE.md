@@ -1,0 +1,97 @@
+# Charte de code — Cartographe JDR
+
+Règles choisies avec Paul le 9 décembre 2026, pour garder le code lisible et ne plus avoir à le refactoriser.
+Elles s'appliquent à tout code nouveau et à toute fonction qu'on modifie. Le code existant qui ne les respecte
+pas encore n'est pas réécrit d'un coup : on le remet aux règles quand on y touche, dans une PR à part si c'est
+plus qu'une retouche.
+
+Organisation des dossiers et commandes : voir le [README](README.md).
+
+## 1. Les noms
+
+- **Langue** : les noms dans le code (fonctions, variables, types, fichiers) sont **en anglais**.
+  Les commentaires, la documentation, les textes affichés, les messages de commit et les PR sont **en français**.
+- **Jamais d'abréviation.** Un nom écrit les mots en entier : `cellSize` et pas `CS`, `pointInPolygon` et pas `pip`,
+  `button` et pas `btn`, `index` et pas `idx`, `width` / `height` et pas `W` / `H`.
+  Seules tolérances, parce que ce ne sont pas des abréviations : `x` et `y` pour des coordonnées
+  (et `dx`, `dy` pour un écart), `i` pour le compteur d'une boucle courte.
+- **Jamais de nom vague.** `state`, `options`, `data`, `info`, `item`, `value`, `result`, `temp`, `helper`, `manager`,
+  `handle`, `process`… ne sont pas acceptés seuls : le nom dit **de quoi** il s'agit (`appState`, `toolOptions`,
+  `cityMap`). Un nom de fonction commence par un verbe et dit précisément ce qu'elle fait (`placeHouses`,
+  `traceRivers`) ; `paintIconShape` ou `doHouses` ne disent pas assez.
+- **Ce qui est enregistré dans les cartes ne se renomme jamais** : lettres des terrains (`'m'`, `'a'`…),
+  valeurs comme `'organique'`, noms des champs sauvegardés. Sinon les cartes déjà enregistrées ne s'ouvrent plus.
+  Pour la rendre lisible, on lui donne un nom à côté (par exemple `const MOUNTAINS = 'm'`) sans toucher à la valeur.
+
+## 2. La taille et la forme
+
+- **Une fonction fait 40 lignes au plus.** Au-delà, on la découpe en étapes qui ont chacune un nom.
+- **Un fichier fait 400 lignes au plus.** Au-delà, on en fait un dossier avec un fichier par étape,
+  comme `services/generators/city/` ou `services/rivers/`.
+- **Une grosse tâche a un « chef d'orchestre ».** Une fonction courte appelle les étapes dans l'ordre, comme
+  `genCity` dans `city-generator.service.ts` : on lit la recette en une vingtaine de lignes, puis on ouvre l'étape
+  qui nous intéresse. Les étapes se passent un objet de contexte typé et documenté (`CityGen`, `RiverGen`).
+
+## 3. Types, hasard et nombres réglables
+
+- **Pas de `any` dans le code nouveau.** On donne un vrai type. Quand on touche un fichier qui en contient,
+  on en retire ce qu'on peut.
+- **Le hasard des générateurs passe par le tirage de la génération.** Une carte générée avec la même graine doit
+  rester identique. Une étape de génération tire ses nombres avec le tirage qu'on lui passe (par exemple `c.rand`
+  dans la génération de ville, ou `randomAt(x, y, seed)` pour un bruit), jamais avec `Math.random` directement.
+- **Ajouter, retirer ou déplacer un tirage change toutes les cartes générées.** Une PR qui le fait le dit
+  clairement dans sa description.
+- **Pas de nombre magique.** Un nombre réglable (taille, quantité, seuil, largeur…) devient une constante nommée
+  en haut du fichier, avec un commentaire qui dit son effet :
+
+  ```ts
+  /** Au-delà, l'île paraît bosselée. */
+  const MAX_HILLS_PER_ISLAND = 6;
+  ```
+
+  Restent permis tels quels : `0`, `1`, `2` dans un calcul évident (moitié, double…) et les indices.
+
+## 4. Commentaires
+
+- En **français**, en mots simples.
+- **Chaque fichier commence par un en-tête** qui dit à quoi il sert (et, pour un générateur, l'ordre des étapes).
+- **Chaque fonction exportée a un commentaire de documentation** (`/** … */`) d'une ligne au moins qui dit ce qu'elle fait.
+- **Dans le code, un commentaire explique pourquoi**, pas ce que le code dit déjà.
+- Pas de code commenté laissé « au cas où » : git le garde.
+
+## 5. Vérifications et PR
+
+- **Avant chaque PR** :
+  - `npm run typecheck` passe sans erreur ;
+  - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.
+- **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
+  avant / après.
+- **Une PR = un sujet, et petite.** Une PR qui ajoute une fonction ne refait pas le ménage ailleurs :
+  le ménage a sa propre PR.
+- **Titre et description en français**, en mots simples : ce qui change pour l'utilisateur, puis comment.
+- Paul fusionne lui-même, en disant « push ».
+- Mise en forme : Prettier, avec les réglages du projet (`.prettierrc.json` : guillemets simples, 120 colonnes).
+
+## 6. Revue avant « push »
+
+Avant de demander à Paul de fusionner, l'auteur de la PR (humain ou Claude) relit tout le diff, ligne par ligne,
+avec cette liste, inspirée de la check-list de Google (_What to look for in a code review_). Ce qui ne va pas se
+corrige dans la PR avant de demander « push ».
+
+1. **Conception** : le code est-il à sa place dans le projet (bon dossier, bon service) ? Les morceaux qui se
+   parlent le font-ils de façon logique ? Est-ce le bon moment pour ajouter cette fonction ?
+2. **Fonctionnement** : le code fait-il ce qui était demandé ? Est-ce mieux pour l'utilisateur, et pour celui qui
+   relira le code plus tard ? Les cas limites sont-ils gérés : carte vide, bord de la carte, île minuscule,
+   carte enregistrée avec une ancienne version, clic pendant un geste en cours, annuler / refaire ?
+3. **Complexité** : le code est-il plus compliqué que nécessaire, ligne par ligne et fonction par fonction ?
+   Quelqu'un d'autre le comprendrait-il vite ? Pas de sur-ingénierie : rien de générique « au cas où »
+   pour un besoin qui n'existe pas encore.
+4. **Nommage** : chaque nom est-il clair et explicite, sans abréviation ni nom vague (section 1) ?
+5. **Commentaires** : sont-ils clairs, utiles, en français (section 4) ? Expliquent-ils pourquoi le code existe,
+   plutôt que ce qu'il fait ?
+6. **Documentation** : si le comportement change, le README et les fiches de `docs/` sont-ils à jour ?
+7. **Charte** : les sections 1 à 5 sont-elles respectées (taille des fonctions et des fichiers, pas de `any`,
+   hasard via le tirage de la génération, constantes nommées, `typecheck` et `test:rendu` au vert) ?
+
+La description de la PR se termine par un court **bilan de revue** : une ligne par point ci-dessus
+(« OK », ou ce qui a été corrigé, ou ce qui reste à décider par Paul).
