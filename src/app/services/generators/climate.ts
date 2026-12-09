@@ -6,6 +6,7 @@
  * Utilisé par la génération de monde et par « Colorier automatiquement ».
  */
 import { fbm } from '../../core/utils/math.util.js';
+import { opt } from '../../models/editor.model.js';
 import { isW } from '../../models/terrain.model.js';
 
 export interface ClimateInput {
@@ -22,6 +23,18 @@ export interface ClimateInput {
   river?: Uint8Array;
   /** Ne pas toucher aux plages déjà posées. */
   keepBeach?: boolean;
+  /** Quantité de collines (1 à 5) ; par défaut, le réglage de l'éditeur. */
+  hills?: number;
+}
+
+/**
+ * Décalage du seuil d'altitude des collines selon la quantité voulue (1 à 5).
+ * 3 garde l'ancien partage ; en dessous, la bande de collines s'amincit par le bas
+ * (les piémonts redeviennent prairies ou forêts), au-dessus elle s'élargit.
+ */
+const HILL_SHIFT = [0.045, 0.02, 0, -0.015, -0.03];
+export function hillShift(level?: number) {
+  return HILL_SHIFT[Math.min(5, Math.max(1, Math.round(level ?? 2))) - 1];
 }
 
 /** Distance (en cases) à l'eau la plus proche, par propagation. */
@@ -113,11 +126,11 @@ function moisture(I: ClimateInput, dw: Int16Array) {
  * Biome d'une case de terre.
  * T : 0 glacial … 1 torride ; Mo : 0 aride … 1 détrempé ; rid : crêtes (0…1).
  */
-export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number) {
+export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number, hs = 0) {
   if (e > 0.78 && rid > 0.75) return T < 0.55 ? 'a' : 'm';
   if (e > 0.82 && n > 0.86) return 'v';
   if (e > 0.73 || (rid > 0.9 && e > 0.58)) return T < 0.08 ? 'a' : 'm';
-  if (e > 0.65 || (rid > 0.84 && e > 0.55)) return T > 0.68 && Mo < 0.3 ? 'k' : 'h';
+  if (e > 0.65 + hs || (rid > 0.84 + hs * 1.5 && e > 0.55 + hs)) return T > 0.68 && Mo < 0.3 ? 'k' : 'h';
   if (T < 0.12) return 'n';
   if (T < 0.24) return Mo > 0.55 ? 't' : 'u';
   if (T < 0.42) return Mo > 0.5 ? 't' : Mo > 0.3 ? 'p' : 'u';
@@ -138,7 +151,8 @@ export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number
 export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
     dw = distWater(C, W, H),
-    M = moisture(I, dw);
+    M = moisture(I, dw),
+    hs = hillShift(I.hills ?? opt.hills);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
@@ -152,7 +166,7 @@ export function applyClimate(I: ClimateInput) {
         // nord froid, sud chaud ; on perd de la chaleur en montant
         T = Math.max(0, Math.min(1, lat * 1.05 - 0.03 - Math.max(0, e - 0.55) * 1.4 + tn)),
         n = fbm(X / 5 + 3, Y / 5, sd + 51);
-      C[i] = biomeOf(e, rid, T, M[i], n);
+      C[i] = biomeOf(e, rid, T, M[i], n, hs);
     }
 }
 
