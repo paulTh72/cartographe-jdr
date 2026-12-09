@@ -34,6 +34,9 @@ import { touch } from '../../services/storage.service.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
 import { toast } from '../../shared/toast.service.js';
 
+/** Retracé différé des rivières quand on bouge un curseur. */
+let rivTimer: any = 0;
+
 export function panel() {
   if (!st.M) return;
   const k = st.M.kind,
@@ -177,7 +180,15 @@ export function panel() {
           `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
           blk(
             '',
-            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`,
+            `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`,
+          ) +
+          blk(
+            'Rivières',
+            rng('rivdens', 'Quantité', 1, 5, 1, opt.rivDens, '') +
+              rng('rivlen', 'Longueur', 1, 5, 1, opt.rivLen, '') +
+              rng('rivsin', 'Sinuosité', 0, 5, 1, opt.rivSin, '') +
+              `<label class="chk"><input type="checkbox" data-act="rivmerge" ${opt.rivMerge !== false ? 'checked' : ''}>Fusionner les rivières trop proches en une plus grosse</label>` +
+              `<div class="btns"><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button></div><p class="help">Plus de quantité : davantage de fleuves et d'affluents qui se rejoignent. Changer un réglage retrace le même réseau ; le bouton en tire un nouveau.</p>`,
           ) +
           `<label class="chk"><input type="checkbox" data-act="shade" ${st.M.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
           blk(
@@ -951,6 +962,20 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
         case 'ddens':
           opt.decoDens = n;
           break;
+        case 'rivdens':
+        case 'rivlen':
+        case 'rivsin':
+        case 'rivmerge':
+          if (a === 'rivdens') opt.rivDens = n;
+          else if (a === 'rivlen') opt.rivLen = n;
+          else if (a === 'rivmerge') opt.rivMerge = !!v;
+          else opt.rivSin = n;
+          // retrace le même réseau (même graine) si des rivières automatiques existent déjà
+          if (st.M.paths.some((p) => p.auto === 'river')) {
+            clearTimeout(rivTimer);
+            rivTimer = setTimeout(() => op(() => autoRivers(true, true), null), 180);
+          }
+          break;
         case 'dsc':
           opt.decoSc = n / 100;
           break;
@@ -1007,7 +1032,14 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           editSel((o) => (o.span = n / 100));
           break;
         case 'p-w':
-          editSel((p) => (p.w = n / 100));
+          editSel((p) => {
+            // une rivière à largeur variable (wd) garde ses proportions
+            if (Array.isArray(p.wd)) {
+              const r = n / 100 / (p.w || 1);
+              p.wd = p.wd.map((v) => Math.round(v * r * 100) / 100);
+            }
+            p.w = n / 100;
+          });
           break;
       }
       if (out)

@@ -243,6 +243,36 @@ export function mipFor(scale) {
   return src;
 }
 
+/** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
+const TREES = 'ftj';
+
+/**
+ * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
+ * sinon la rivière les coupe ou les cache à moitié.
+ */
+function riverBlocks(B: number, nx: number) {
+  const out = new Set<number>();
+  for (const p of st.M.paths) {
+    if (p.t !== 'riviere' || !p.pts || p.pts.length < 2) continue;
+    const P = p.pts,
+      wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1],
+        b = P[i],
+        half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + B * 0.3,
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.max(1, Math.ceil(L / (B / 3)));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + ((b[0] - a[0]) * k) / n,
+          y = a[1] + ((b[1] - a[1]) * k) / n;
+        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half) / B); by++)
+          for (let bx = Math.floor((x - half) / B); bx <= Math.floor((x + half) / B); bx++) out.add(by * nx + bx);
+      }
+    }
+  }
+  return out;
+}
+
 export function renderRegion(x0, y0, x1, y1) {
   useStyle(st.M.style);
   st.mipDirty = true;
@@ -301,13 +331,19 @@ export function renderRegion(x0, y0, x1, y1) {
     coast(st.oc, x0 - 1, y0 - 1, x1, y1);
     autoBorders(st.oc);
     if (st.CS >= 16) {
+      const rb = riverBlocks(st.CS, W + 2);
       for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++)
-        for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++)
-          wDecor(st.oc, st.M.cells[y * W + x], x, y);
+        for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
+          const ch = st.M.cells[y * W + x];
+          if (TREES.includes(ch) && rb.has(y * (W + 2) + x)) continue;
+          wDecor(st.oc, ch, x, y);
+        }
     } else {
       const ds = st.M.dscale || 1,
         f = Math.max(1, Math.round((16 * ds) / st.CS)),
-        C = st.M.cells;
+        C = st.M.cells,
+        nbx = Math.ceil(W / f) + 2,
+        rb = riverBlocks(f * st.CS, nbx);
       for (
         let by = Math.max(0, Math.floor(y0 / f) - 1);
         by <= Math.min(Math.ceil(H / f) - 1, Math.floor(y1 / f) + 1);
@@ -334,6 +370,7 @@ export function renderRegion(x0, y0, x1, y1) {
           if (!n) continue;
           if (!isW(ch) && wc * 2 >= n) continue;
           if (isW(ch) && wc * 2 < n) continue;
+          if (TREES.includes(ch) && rb.has(by * nbx + bx)) continue;
           if (ds !== 1) {
             st.oc.save();
             st.oc.scale((f * st.CS) / 16, (f * st.CS) / 16);

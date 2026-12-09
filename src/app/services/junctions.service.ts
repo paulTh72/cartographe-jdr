@@ -19,8 +19,17 @@ const ROADS = ['route', 'chemin'];
 /** Distance de raccord, en unités de carte (au moins 10, environ 16 pixels à l'écran). */
 const snapD = () => Math.max(10, 16 / st.view.s);
 
-/** Premier croisement du tracé `pts` avec un tracé des types donnés : indice du segment et point. */
-function firstCrossing(pts, types, self) {
+/**
+ * Où couper une rivière qu'on vient de tracer pour en faire un affluent : le premier croisement
+ * avec une autre rivière qui tombe dans la fin du tracé (on a « débordé » sur la rivière visée).
+ * Les croisements au départ (tracé qui part d'une rivière) ou au milieu (on la traverse exprès)
+ * sont ignorés : couper là ne laisserait qu'un petit bout de la rivière dessinée.
+ */
+function junctionCut(pts, types, self, D) {
+  const at = [0];
+  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = at[at.length - 1],
+    tail = Math.max(3 * D, 0.3 * L);
   let best = null;
   for (const q of st.M.paths) {
     if (q === self || !types.includes(q.t)) continue;
@@ -28,10 +37,9 @@ function firstCrossing(pts, types, self) {
       for (let j = 1; j < q.pts.length; j++) {
         const X = segX(pts[i - 1], pts[i], q.pts[j - 1], q.pts[j]);
         if (!X) continue;
-        // on ignore un contact au tout début (tracé qui part d'une rivière)
-        if (i === 1 && Math.hypot(X.x - pts[0][0], X.y - pts[0][1]) < 2) continue;
-        if (!best || i < best.i || (i === best.i && Math.hypot(X.x - pts[i - 1][0], X.y - pts[i - 1][1]) < best.d))
-          best = { i, x: X.x, y: X.y, d: Math.hypot(X.x - pts[i - 1][0], X.y - pts[i - 1][1]) };
+        const a = at[i - 1] + Math.hypot(X.x - pts[i - 1][0], X.y - pts[i - 1][1]);
+        if (a < Math.max(D, 0.15 * L) || L - a > tail) continue;
+        if (!best || a < best.a) best = { i, x: X.x, y: X.y, a, q };
       }
   }
   return best;
@@ -97,6 +105,56 @@ function bridges(p) {
   return n;
 }
 
+/** Largeur dessinée d'une rivière près de (x, y). */
+function riverWidthAt(q, x, y) {
+  const P = q.pts,
+    n = P.length;
+  let k = 0,
+    bd = Infinity;
+  for (let i = 0; i < n; i++) {
+    const d = Math.hypot(P[i][0] - x, P[i][1] - y);
+    if (d < bd) {
+      bd = d;
+      k = i;
+    }
+  }
+  if (Array.isArray(q.wd) && q.wd.length === n) return { k, w: q.wd[k] };
+  return { k, w: (0.8 + (k / Math.max(1, n - 1)) * 1.9) * (q.w || 1) };
+}
+
+/**
+ * Largeur automatique d'une rivière tracée à la main : fine à la source, elle s'élargit avec la
+ * longueur du cours. Si elle se jette dans une autre rivière, elle reste plus étroite qu'elle ;
+ * si elle est plus abondante, c'est la rivière qui la reçoit qui grossit en aval de la confluence.
+ */
+function autoWidth(p, into) {
+  const pts = p.pts,
+    n = pts.length,
+    U = st.CS * Math.max(1, Math.round(16 / st.CS)),
+    at = [0];
+  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = at[n - 1] || 1,
+    k = opt.pw || 1;
+  let wEnd = Math.min(6, 0.6 + 0.9 * Math.log2(1 + L / (5 * U))) * k;
+  if (into) {
+    const { k: j, w: tw } = riverWidthAt(into.q, into.x, into.y),
+      q = into.q;
+    if (wEnd > tw * 0.8) {
+      // la rivière qui reçoit grossit à partir de la confluence (débits qui s'ajoutent)
+      const m = q.pts.length;
+      if (!(Array.isArray(q.wd) && q.wd.length === m))
+        q.wd = q.pts.map((_, i) => Math.round((0.8 + (i / Math.max(1, m - 1)) * 1.9) * (q.w || 1) * 100) / 100);
+      const grown = Math.min(7, Math.hypot(tw, wEnd));
+      for (let i = j; i < m; i++) q.wd[i] = Math.round(Math.max(q.wd[i], grown * Math.min(1, 0.6 + (i - j) * 0.2)) * 100) / 100;
+      q.w = Math.round((q.wd[m - 1] / 2.7) * 100) / 100;
+      wEnd = Math.min(wEnd, Math.max(tw, grown) * 0.8);
+    }
+  }
+  const w0 = Math.min(0.55 * k, wEnd * 0.5);
+  p.wd = at.map((a) => Math.round((w0 + (wEnd - w0) * Math.sqrt(a / L)) * 100) / 100);
+  p.w = Math.round((wEnd / 2.7) * 100) / 100;
+}
+
 /**
  * Ajuste un tracé qu'on vient de finir et pose les ponts.
  * Renvoie un petit compte rendu à afficher (ou une chaîne vide).
@@ -106,10 +164,21 @@ export function finishTrace(p) {
   const msgs = [];
   const D = snapD();
   if (p.t === 'riviere' && st.M.kind === 'world') {
-    // affluent : la rivière s'arrête là où elle rencontre une autre rivière
-    const X = firstCrossing(p.pts, ['riviere'], p);
+    // tracé parti d'une rivière vers l'amont : on le retourne, il s'y jette
+    {
+      const a = p.pts[0],
+        b = p.pts[p.pts.length - 1],
+        onA = nearestOn(a[0], a[1], ['riviere']),
+        onB = nearestOn(b[0], b[1], ['riviere']);
+      if (onA && onA.p !== p && onA.d <= D && !(onB && onB.p !== p && onB.d <= D) && !nearestWater(b[0], b[1], D * 1.6))
+        p.pts.reverse();
+    }
+    let into = null;
+    // affluent : la rivière s'arrête là où, en fin de tracé, elle rencontre une autre rivière
+    const X = junctionCut(p.pts, ['riviere'], p, D);
     if (X) {
       p.pts = [...p.pts.slice(0, X.i), [r1(X.x), r1(X.y)]];
+      into = { q: X.q, x: X.x, y: X.y };
       msgs.push('affluent raccordé');
     } else {
       const end = p.pts[p.pts.length - 1],
@@ -117,6 +186,7 @@ export function finishTrace(p) {
       const other = on && on.p !== p && on.d <= D ? on : null;
       if (other) {
         p.pts.push([r1(other.x), r1(other.y)]);
+        into = { q: other.p, x: other.x, y: other.y };
         msgs.push('affluent raccordé');
       } else {
         // embouchure : prolonge jusqu'à la mer ou au lac tout proche
@@ -127,6 +197,7 @@ export function finishTrace(p) {
         }
       }
     }
+    autoWidth(p, into);
   }
   if (ROADS.includes(p.t)) {
     // raccords aux deux bouts : route ou chemin existant, sinon lieu proche

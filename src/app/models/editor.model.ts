@@ -57,6 +57,13 @@ export const opt: EditorOptions = {
   shapeMode: 'lasso',
   shapeAdd: true,
   landOnly: true,
+  /** Rivières automatiques : quantité (1 à 5) et sinuosité (0 = droites, 5 = très serpentines). */
+  rivDens: 3,
+  rivSin: 3,
+  /** Longueur des rivières automatiques (1 = fleuves côtiers courts, 5 = très grands bassins). */
+  rivLen: 3,
+  /** Rivières automatiques trop proches : la plus petite rejoint la plus grande. */
+  rivMerge: true,
 };
 
 export const TCOLS = [INK, '#f6efdf', '#9a2f28', '#284f7a'];

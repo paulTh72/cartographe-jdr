@@ -11,7 +11,8 @@ import { delSel, panel } from '../panel/panel.component.js';
 import { allowed, setTool } from '../toolbar/toolbar.component.js';
 import { st } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { r1, uid } from '../../core/utils/math.util.js';
+import { distSeg, r1, uid } from '../../core/utils/math.util.js';
+import { renderRegion } from '../../services/terrain-render.service.js';
 import { opt } from '../../models/editor.model.js';
 import { fromPlain, toPlain } from '../../models/map.model.js';
 import { fillZone } from '../../services/city-fill.service.js';
@@ -35,6 +36,21 @@ export const pt = (e) => {
   const r = st.cv.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 };
+
+/** Retire les arbres et buissons posés à la main qui tombent dans le lit d'une rivière. */
+function clearTreesUnder(p) {
+  if (!st.M.deco || !st.M.deco.length) return;
+  const P = p.pts,
+    wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
+  st.M.deco = st.M.deco.filter((d) => {
+    if (d[0] !== 'arbre' && d[0] !== 'buisson') return true;
+    for (let i = 1; i < P.length; i++) {
+      const half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + 5;
+      if (distSeg(d[1], d[2], P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < half) return false;
+    }
+    return true;
+  });
+}
 
 /** Barre d'espace enfoncée (main temporaire). */
 let spaceDown = false;
@@ -83,6 +99,11 @@ export function up(e, cancel) {
       const np = { id: uid(), t: curPath(), pts: st.g.pts, w: opt.pw },
         msg = finishTrace(np);
       st.M.paths.push(np);
+      if (np.t === 'riviere') {
+        clearTreesUnder(np);
+        // le terrain se redessine sans les arbres de forêt qui tombaient dans le lit
+        renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
+      }
       touch();
       if (msg) toast(msg.charAt(0).toUpperCase() + msg.slice(1));
     }
@@ -162,7 +183,11 @@ export function up(e, cancel) {
       updUndo();
     }
   } else if (st.g.type === 'erase' || st.g.type === 'deco') {
-    if (st.g.hit) touch();
+    if (st.g.hit) {
+      // une rivière gommée : les arbres de la forêt repoussent à sa place
+      if (st.g.type === 'erase' && /paths/i.test(st.g.mode || '')) renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
+      touch();
+    }
     else {
       st.undoS.pop();
       updUndo();
