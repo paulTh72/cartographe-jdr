@@ -120,7 +120,7 @@ export function createRegion(x0, y0, x1, y1) {
   saveLocal();
   saveRemote(m);
   openMap(m);
-  toolOptions.step = 'terrain';
+  toolOptions.worldBuildStep = 'terrain';
   applyStep();
   setTool('paint');
   toast(

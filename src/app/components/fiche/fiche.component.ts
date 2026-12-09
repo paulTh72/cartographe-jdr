@@ -41,7 +41,7 @@ export function focusOnItem(o) {
     if (o.t !== 'text') showFiche(o);
   } else {
     setTool('main');
-    appState.selectedItem = { k: 'obj', o };
+    appState.selectedItem = { kind: 'obj', item: o };
     renderOptionsPanel();
   }
   requestMapRedraw();
@@ -67,7 +67,7 @@ export const FicheComponent: ComponentDef = {
       if (appState.presentationMode) setPresent(false);
       setTimeout(() => {
         setTool('main');
-        appState.selectedItem = { k: 'obj', o };
+        appState.selectedItem = { kind: 'obj', item: o };
         renderOptionsPanel();
         requestMapRedraw();
       }, 40);

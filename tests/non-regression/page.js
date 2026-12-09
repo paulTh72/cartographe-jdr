@@ -22,7 +22,10 @@ export async function genererEtRendre(cas, avecImage) {
   // Réglages par défaut, puis ceux du cas.
   window.__optDefaut ??= JSON.parse(JSON.stringify(opt));
   for (const k of Object.keys(opt)) delete opt[k];
-  Object.assign(opt, JSON.parse(JSON.stringify(window.__optDefaut)), cas.reglages || {});
+  Object.assign(opt, JSON.parse(JSON.stringify(window.__optDefaut)));
+  // Anciens noms des réglages, pour comparer avec une version d'avant leur renommage.
+  const ANCIENS = { riverAmount: 'rivDens', riverWindiness: 'rivSin', riverLength: 'rivLen', mergeCloseRivers: 'rivMerge', hillAmount: 'hills' };
+  for (const [k, v] of Object.entries(cas.reglages || {})) opt[k in opt || !(ANCIENS[k] in opt) ? k : ANCIENS[k]] = v;
 
   Math.random = graine(cas.graine * 7919 + 13);
   const carte =

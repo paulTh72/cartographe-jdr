@@ -152,7 +152,7 @@ export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
     dw = distWater(C, W, H),
     M = moisture(I, dw),
-    hs = hillShift(I.hills ?? toolOptions.hills);
+    hs = hillShift(I.hills ?? toolOptions.hillAmount);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;

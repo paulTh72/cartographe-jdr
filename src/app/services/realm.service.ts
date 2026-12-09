@@ -43,24 +43,24 @@ export function addRealm() {
     toast('15 royaumes au maximum');
     return null;
   }
-  const cul = toolOptions.newCul || 'generique',
+  const cul = toolOptions.newRealmCulture || 'generique',
     pc = appState.nameCulture;
   appState.nameCulture = cul;
   const r = { c, name: 'Royaume ' + nameWithDe(cultureName()), col: REALM_COLORS[appState.currentMap.realms.length % REALM_COLORS.length], cul };
   appState.nameCulture = pc;
   appState.currentMap.realms.push(r);
-  toolOptions.realmC = c;
+  toolOptions.realmCode = c;
   return r;
 }
 
 export function realmLine(a, b) {
   ensureRealm();
-  const v = toolOptions.realmErase ? '0' : toolOptions.realmC;
+  const v = toolOptions.realmEraseMode ? '0' : toolOptions.realmCode;
   if (!v) return;
   brushLine(
     a,
     b,
-    toolOptions.size,
+    toolOptions.brushSize,
     appState.currentMap.realm,
     (o) => v,
     (k) => !isWater(appState.currentMap.cells[k]),
@@ -69,7 +69,7 @@ export function realmLine(a, b) {
 
 export function realmFill(w) {
   ensureRealm();
-  const v = toolOptions.realmErase ? '0' : toolOptions.realmC,
+  const v = toolOptions.realmEraseMode ? '0' : toolOptions.realmCode,
     W = appState.currentMap.w,
     H = appState.currentMap.h,
     x = Math.floor(w.x / appState.cellSize),

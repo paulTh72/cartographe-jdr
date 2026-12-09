@@ -9,9 +9,9 @@ import { newMap } from '../../models/map.model.js';
 import { nameWithDe, randomName } from '../names.service.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
-type CityShape = 'organique' | 'ronde';
+export type CityShape = 'organique' | 'ronde';
 /** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
-type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
+export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
 
 export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWater | 'hasard' } = {}) {
   const organic = opts.shape !== 'ronde';

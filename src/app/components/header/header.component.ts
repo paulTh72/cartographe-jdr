@@ -58,8 +58,8 @@ export const HeaderComponent: ComponentDef = {
     $('#undo').onclick = undo;
     $('#redo').onclick = redo;
     $('#gridBtn').onclick = (e) => {
-      toolOptions.grid = !toolOptions.grid;
-      e.currentTarget.setAttribute('aria-pressed', toolOptions.grid);
+      toolOptions.showGrid = !toolOptions.showGrid;
+      e.currentTarget.setAttribute('aria-pressed', toolOptions.showGrid);
       requestMapRedraw();
     };
     $('#presBtn').onclick = () => setPresent(true);

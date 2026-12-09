@@ -13,7 +13,7 @@ import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function copyZone() {
-  if (!appState.selectedItem || appState.selectedItem.k !== 'multi') return;
+  if (!appState.selectedItem || appState.selectedItem.kind !== 'multi') return;
   const [x0, y0, x1, y1] = appState.selectedItem.rect,
     W = appState.currentMap.w,
     H = appState.currentMap.h,
@@ -53,7 +53,7 @@ export function copyZone() {
 }
 
 export function pasteAt(w) {
-  toolOptions.pasting = false;
+  toolOptions.pasteMode = false;
   if (!appState.mapClipboard) return;
   if (appState.mapClipboard.kind !== appState.currentMap.kind) {
     toast("Cette zone vient d'un autre type de carte");
@@ -85,7 +85,7 @@ export function pasteAt(w) {
   if (!appState.currentMap.deco) appState.currentMap.deco = [];
   for (const d of appState.mapClipboard.deco) appState.currentMap.deco.push([d[0], round1(d[1] + ox), round1(d[2] + oy), d[3], d[4]]);
   renderRegion(0, 0, W - 1, H - 1);
-  appState.selectedItem = { k: 'multi', list: no, rect: [ox, oy, ox + appState.mapClipboard.w, oy + appState.mapClipboard.h] };
+  appState.selectedItem = { kind: 'multi', items: no, rect: [ox, oy, ox + appState.mapClipboard.w, oy + appState.mapClipboard.h] };
   markMapModified();
   renderOptionsPanel();
   requestMapRedraw();

@@ -18,7 +18,7 @@ const STEPS = {
 
 export function allowedTools() {
   return appState.currentMap && appState.currentMap.kind === 'world'
-    ? STEPS[toolOptions.step]
+    ? STEPS[toolOptions.worldBuildStep]
     : ['main', 'place', 'paint', 'trace', 'deco', 'text', 'erase', 'annot', 'measure'];
 }
 
@@ -53,13 +53,13 @@ export function applyStep() {
   $('#steps').hidden = !wd;
   document
     .querySelectorAll('#steps [data-step]')
-    .forEach((b) => b.classList.toggle('on', (b as any).dataset.step === toolOptions.step));
-  if (!al.includes(appState.activeTool)) setTool(wd ? PRIMARY[toolOptions.step] : 'main');
+    .forEach((b) => b.classList.toggle('on', (b as any).dataset.step === toolOptions.worldBuildStep));
+  if (!al.includes(appState.activeTool)) setTool(wd ? PRIMARY[toolOptions.worldBuildStep] : 'main');
 }
 
 export function setEditStep(s) {
-  toolOptions.step = s;
-  toolOptions.pathW = s === 'terrain' ? 'riviere' : 'route';
+  toolOptions.worldBuildStep = s;
+  toolOptions.worldPathType = s === 'terrain' ? 'riviere' : 'route';
   applyStep();
   setTool(PRIMARY[s]);
 }

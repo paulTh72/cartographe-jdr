@@ -4,68 +4,166 @@
  */
 import { INK } from '../core/constants.js';
 
-/** Options courantes de l’éditeur ; des clés temporaires (pasting, tcurve…) s’y ajoutent. */
+/** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
-  [key: string]: any;
+  // --- Étapes et peinture du terrain ---
+  /** Étape de construction d'un monde : 'forme', 'terrain', 'details'… */
+  worldBuildStep: string;
+  /** Outil Forme : 'lasso' (tracer un contour) ou 'brush' (pinceau). */
+  landShapeMode: string;
+  /** Outil Forme : ajouter des terres (vrai) ou creuser la mer (faux). */
+  landShapeAdds: boolean;
+  /** Terrain peint sur un monde (lettre, voir WORLD_TERRAINS). */
+  worldTerrain: string;
+  /** Terrain peint sur une ville (lettre, voir CITY_TERRAINS). */
+  cityTerrain: string;
+  /** Quartier peint sur une ville (code, voir DISTRICTS). */
+  cityDistrict: string;
+  /** Ce que peint le pinceau d'une ville : 'sol' (terrain) ou les quartiers. */
+  cityPaintLayer: string;
+  /** Pot de peinture : remplir toute une zone d'un clic. */
+  bucketFill: boolean;
+  /** Taille du pinceau (1 à 8). */
+  brushSize: number;
+  /** Ne peindre que sur les terres, sans toucher la mer. */
+  paintLandOnly: boolean;
+  /** Collines du relief généré (1 = rares, 5 = partout ; 3 = ancien réglage). */
+  hillAmount: number;
+
+  // --- Tracés (rivières, routes, rues…) ---
+  /** Type de tracé posé sur un monde (voir WORLD_PATH_TYPES). */
+  worldPathType: string;
+  /** Type de tracé posé sur une ville (voir CITY_PATH_TYPES). */
+  cityPathType: string;
+  /** Épaisseur du tracé (1 = normale). */
+  pathWidth: number;
+  /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
+  autoConnectPaths: boolean;
+  /** Outil Tracer en mode gomme (efface les tracés sous le doigt). */
+  pathEraseMode: boolean;
+  /** Rivières automatiques : quantité (1 à 5). */
+  riverAmount: number;
+  /** Rivières automatiques : sinuosité (0 = droites, 5 = très serpentines). */
+  riverWindiness: number;
+  /** Longueur des rivières automatiques (1 = fleuves côtiers courts, 5 = très grands bassins). */
+  riverLength: number;
+  /** Rivières automatiques trop proches : la plus petite rejoint la plus grande. */
+  mergeCloseRivers: boolean;
+
+  // --- Lieux et bâtiments ---
+  /** Type de lieu posé sur un monde (voir WORLD_ASSETS). */
+  worldAssetType: string;
+  /** Type de bâtiment posé sur une ville (voir CITY_ASSETS). */
+  cityAssetType: string;
+  /** Rotation des lieux posés, en degrés. */
+  placeRotation: number;
+  /** Légère variation d'angle au hasard (aspect naturel). */
+  placeRandomAngle: boolean;
+  /** Taille des lieux posés (1 = normale). */
+  placeScale: number;
+  /** Nom donné au prochain lieu posé (vide = nom au hasard). */
+  placeName: string;
+  /** Culture des noms au hasard : 'auto' (selon le royaume) ou une clé de CULTURES. */
+  placeNameCulture: string;
+  /** Remplissage d'une zone de ville par des bâtiments : actif, et ce qu'on y met. */
+  cityFillMode: boolean;
+  cityFillKind: string;
+
+  // --- Textes ---
+  /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
+  textToPlace: string;
+  textFont: string;
+  textSize: number;
+  textColor: string;
+  textCurve?: number;
+
+  // --- Royaumes ---
+  /** Royaume peint (code) et mode gomme. */
+  realmCode: string;
+  realmEraseMode: boolean;
+  /** Culture d'un nouveau royaume. */
+  newRealmCulture: string;
+
+  // --- Décor (arbres, rochers…) ---
+  /** Type de décor posé, densité, taille et mode gomme. */
+  decorType: string;
+  decorDensity: number;
+  decorScale: number;
+  decorEraseMode: boolean;
+
+  // --- Annotations ---
+  /** Type d'annotation ('arrow', 'zone', 'circle', 'note'), sa couleur et son texte. */
+  annotationType: string;
+  annotationColor: string;
+  annotationText: string;
+
+  // --- Gomme, sélection, affichage ---
+  /** Ce que la gomme efface : 'objs' (icônes et textes), 'paths' (rivières, routes…), 'all'. */
+  eraserTarget: string;
+  /** Ancien réglage de la gomme (tout effacer), remplacé par eraseMode. */
+  eraserAllLegacy: boolean;
+  /** Sélection multiple. */
+  multiSelect: boolean;
+  /** Mode « nouvelle région » : tracer un cadre pour en faire une carte détaillée. */
+  regionDrawMode: boolean;
+  /** Collage en cours : le prochain clic colle la zone copiée. */
+  pasteMode?: boolean;
+  /** Afficher la grille. */
+  showGrid: boolean;
+  /** Calques masqués (lieux, textes, routes…). */
+  hiddenLayers: Record<string, boolean>;
 }
 
 export const toolOptions: EditorOptions = {
-  terrW: 'p',
-  terrC: 'c',
-  dist: '1',
-  layer: 'sol',
-  fill: false,
-  size: 3,
-  pathW: 'riviere',
-  /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
-  smartTrace: true,
-  pathC: 'rue',
-  pw: 1,
-  assetW: 'ville',
-  assetC: 'maison',
-  rot: 0,
-  jit: true,
-  sc: 1,
-  label: '',
-  txt: 'Nouveau lieu',
-  tfont: 'plume',
-  tsize: 20,
-  tcol: INK,
-  grid: false,
-  eraseAll: false,
-  /** Ce que la gomme efface : 'objs' (icônes et textes), 'paths' (rivières, routes…), 'all'. */
-  eraseMode: 'objs',
-  /** Outil Tracer en mode gomme (efface les tracés sous le doigt). */
-  traceErase: false,
-  realmC: '',
-  realmErase: false,
-  annT: 'arrow',
-  annCol: '#c0392b',
-  annText: '',
-  cul: 'auto',
-  newCul: 'generique',
-  regionMode: false,
-  fillKind: 'maisons',
-  fillMode: false,
-  decoT: 'arbre',
-  decoDens: 3,
-  decoSc: 1,
-  decoErase: false,
-  hide: {},
-  multi: false,
-  step: 'forme',
-  shapeMode: 'lasso',
-  shapeAdd: true,
-  landOnly: true,
-  /** Rivières automatiques : quantité (1 à 5) et sinuosité (0 = droites, 5 = très serpentines). */
-  rivDens: 3,
-  rivSin: 3,
-  /** Longueur des rivières automatiques (1 = fleuves côtiers courts, 5 = très grands bassins). */
-  rivLen: 3,
-  /** Collines du relief généré (1 = rares, 5 = partout ; 3 = ancien réglage). */
-  hills: 2,
-  /** Rivières automatiques trop proches : la plus petite rejoint la plus grande. */
-  rivMerge: true,
+  worldTerrain: 'p',
+  cityTerrain: 'c',
+  cityDistrict: '1',
+  cityPaintLayer: 'sol',
+  bucketFill: false,
+  brushSize: 3,
+  worldPathType: 'riviere',
+  autoConnectPaths: true,
+  cityPathType: 'rue',
+  pathWidth: 1,
+  worldAssetType: 'ville',
+  cityAssetType: 'maison',
+  placeRotation: 0,
+  placeRandomAngle: true,
+  placeScale: 1,
+  placeName: '',
+  textToPlace: 'Nouveau lieu',
+  textFont: 'plume',
+  textSize: 20,
+  textColor: INK,
+  showGrid: false,
+  eraserAllLegacy: false,
+  eraserTarget: 'objs',
+  pathEraseMode: false,
+  realmCode: '',
+  realmEraseMode: false,
+  annotationType: 'arrow',
+  annotationColor: '#c0392b',
+  annotationText: '',
+  placeNameCulture: 'auto',
+  newRealmCulture: 'generique',
+  regionDrawMode: false,
+  cityFillKind: 'maisons',
+  cityFillMode: false,
+  decorType: 'arbre',
+  decorDensity: 3,
+  decorScale: 1,
+  decorEraseMode: false,
+  hiddenLayers: {},
+  multiSelect: false,
+  worldBuildStep: 'forme',
+  landShapeMode: 'lasso',
+  landShapeAdds: true,
+  paintLandOnly: true,
+  riverAmount: 3,
+  riverWindiness: 3,
+  riverLength: 3,
+  hillAmount: 2,
+  mergeCloseRivers: true,
 };
 
 export const TEXT_COLORS = [INK, '#f6efdf', '#9a2f28', '#284f7a'];

@@ -8,7 +8,7 @@ import { tracePolyline } from './paths.drawing.js';
 import { toolOptions } from '../models/editor.model.js';
 
 export function drawNotes(c, exp) {
-  if (!appState.currentMap.notes || !appState.currentMap.notes.length || toolOptions.hide.notes || (appState.presentationMode && !exp)) return;
+  if (!appState.currentMap.notes || !appState.currentMap.notes.length || toolOptions.hiddenLayers.notes || (appState.presentationMode && !exp)) return;
   for (const n of appState.currentMap.notes) drawNote(c, n);
 }
 

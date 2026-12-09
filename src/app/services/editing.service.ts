@@ -19,9 +19,9 @@ import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, WATER_PATHS } from '../models/path.model.js';
 
 export function decorationAt(w, first) {
-  const rad = toolOptions.size * 16 * 0.5;
+  const rad = toolOptions.brushSize * 16 * 0.5;
   if (!appState.currentMap.deco) appState.currentMap.deco = [];
-  if (toolOptions.decoErase) {
+  if (toolOptions.decorEraseMode) {
     const n = appState.currentMap.deco.length;
     appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
     if (appState.currentMap.deco.length !== n) {
@@ -41,7 +41,7 @@ export function decorationAt(w, first) {
     toast("Beaucoup de détails déjà : effacez-en avant d'en ajouter");
     return;
   }
-  const n = Math.max(1, Math.round(toolOptions.decoDens * (0.4 + toolOptions.size * 0.35)));
+  const n = Math.max(1, Math.round(toolOptions.decorDensity * (0.4 + toolOptions.brushSize * 0.35)));
   for (let k = 0; k < n; k++) {
     const a = Math.random() * TAU,
       r = Math.sqrt(Math.random()) * rad,
@@ -49,10 +49,10 @@ export function decorationAt(w, first) {
       y = w.y + Math.sin(a) * r;
     if (x < 0 || y < 0 || x > appState.currentMap.w * appState.cellSize || y > appState.currentMap.h * appState.cellSize) continue;
     appState.currentMap.deco.push([
-      toolOptions.decoT,
+      toolOptions.decorType,
       round1(x),
       round1(y),
-      round1(toolOptions.decoSc * (0.8 + Math.random() * 0.4)),
+      round1(toolOptions.decorScale * (0.8 + Math.random() * 0.4)),
       Math.round(Math.random() * 1000) / 1000,
     ]);
   }
@@ -65,16 +65,16 @@ export function decorationAt(w, first) {
   requestMapRedraw();
 }
 
-export const currentPathType = () => (appState.currentMap.kind === 'world' ? toolOptions.pathW : toolOptions.pathC);
+export const currentPathType = () => (appState.currentMap.kind === 'world' ? toolOptions.worldPathType : toolOptions.cityPathType);
 
-export const currentAssetType = () => (appState.currentMap.kind === 'world' ? toolOptions.assetW : toolOptions.assetC);
+export const currentAssetType = () => (appState.currentMap.kind === 'world' ? toolOptions.worldAssetType : toolOptions.cityAssetType);
 
 function layerArr() {
-  return appState.currentMap.kind === 'city' && toolOptions.layer === 'quartiers' ? appState.currentMap.dist : appState.currentMap.cells;
+  return appState.currentMap.kind === 'city' && toolOptions.cityPaintLayer === 'quartiers' ? appState.currentMap.dist : appState.currentMap.cells;
 }
 
 function layerVal() {
-  return appState.currentMap.kind === 'world' ? toolOptions.terrW : toolOptions.layer === 'quartiers' ? toolOptions.dist : toolOptions.terrC;
+  return appState.currentMap.kind === 'world' ? toolOptions.worldTerrain : toolOptions.cityPaintLayer === 'quartiers' ? toolOptions.cityDistrict : toolOptions.cityTerrain;
 }
 
 export const brushRadius = (size) => Math.max(0, Math.round(((size - 1) * 16) / appState.cellSize));
@@ -122,13 +122,13 @@ export function brushLine(a, b, size, arr, f, okc?) {
 
 function paintF() {
   const v = layerVal();
-  return appState.currentMap.kind === 'world' && toolOptions.landOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
+  return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
 }
 
-export const shapeBrushEffect = () => (toolOptions.shapeAdd ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
+export const shapeBrushEffect = () => (toolOptions.landShapeAdds ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
 
 export function paintLine(a, b) {
-  brushLine(a, b, toolOptions.size, layerArr(), paintF());
+  brushLine(a, b, toolOptions.brushSize, layerArr(), paintF());
 }
 
 export function fillLasso(pts) {
@@ -341,7 +341,7 @@ export function fillAt(w) {
   if (x < 0 || y < 0 || x >= W || y >= H) return false;
   const from = arr[y * W + x];
   if (from === v) return false;
-  if (appState.currentMap.kind === 'world' && toolOptions.landOnly && isWater(from) && !isWater(v)) {
+  if (appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && isWater(from) && !isWater(v)) {
     toast("C'est la mer : dessinez la forme à l'étape 1");
     return false;
   }
@@ -381,8 +381,8 @@ const TERRAIN_PATHS = ['riviere', 'canal', 'courant'];
  * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
  */
 function eraseModeNow() {
-  if (appState.currentMap.kind === 'world') return toolOptions.step === 'terrain' ? 'terrain' : 'details';
-  return toolOptions.eraseMode || (toolOptions.eraseAll ? 'all' : 'objs');
+  if (appState.currentMap.kind === 'world') return toolOptions.worldBuildStep === 'terrain' ? 'terrain' : 'details';
+  return toolOptions.eraserTarget || (toolOptions.eraserAllLegacy ? 'all' : 'objs');
 }
 
 /**
@@ -391,7 +391,7 @@ function eraseModeNow() {
  * Un tracé n'est effacé que sous le doigt : le reste est gardé.
  */
 /** Rayon de la gomme en unités de carte : jamais plus petit qu'un doigt à l'écran (~18 px). */
-export const eraseRadius = () => Math.max(toolOptions.size * 16 * 0.55, 18 / appState.viewport.s);
+export const eraseRadius = () => Math.max(toolOptions.brushSize * 16 * 0.55, 18 / appState.viewport.s);
 
 /** Gomme le long du trait last → w, sans trou même si le doigt va vite. */
 export function eraseLine(last, w, mode?: string) {
@@ -484,15 +484,15 @@ export function eraseAt(w, mode?: string) {
   if (ch) {
     appState.currentMap.objs = keep;
     appState.currentMap.paths = np;
-    if (appState.selectedItem && ((appState.selectedItem.k === 'obj' && !keep.includes(appState.selectedItem.o)) || (appState.selectedItem.k === 'path' && !np.includes(appState.selectedItem.p))))
+    if (appState.selectedItem && ((appState.selectedItem.kind === 'obj' && !keep.includes(appState.selectedItem.item)) || (appState.selectedItem.kind === 'path' && !np.includes(appState.selectedItem.path))))
       appState.selectedItem = null;
     appState.pointerGesture && (appState.pointerGesture.hit = true);
     requestMapRedraw();
   }
 }
 
-export const isItemVisible = (o) => (o.t === 'text' ? !toolOptions.hide.textes : !toolOptions.hide.lieux),
-  visPath = (p) => (WATER_PATHS.includes(p.t) || SEA_PATHS.includes(p.t) ? !toolOptions.hide.rivieres : !toolOptions.hide.routes);
+export const isItemVisible = (o) => (o.t === 'text' ? !toolOptions.hiddenLayers.textes : !toolOptions.hiddenLayers.lieux),
+  visPath = (p) => (WATER_PATHS.includes(p.t) || SEA_PATHS.includes(p.t) ? !toolOptions.hiddenLayers.rivieres : !toolOptions.hiddenLayers.routes);
 
 export function itemAt(w) {
   const objs = appState.currentMap.objs;

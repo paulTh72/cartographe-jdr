@@ -57,14 +57,14 @@ export const ExportDialogComponent: ComponentDef = {
     $('#moreBtn').onclick = () => {
       $('#layersBox').innerHTML = LAYERS.map(
         ([k2, l]) =>
-          `<label class="chk"><input type="checkbox" data-layer="${k2}" ${toolOptions.hide[k2] ? '' : 'checked'}>${l}</label>`,
+          `<label class="chk"><input type="checkbox" data-layer="${k2}" ${toolOptions.hiddenLayers[k2] ? '' : 'checked'}>${l}</label>`,
       ).join('');
       $('#dMore').hidden = false;
     };
     $('#layersBox').addEventListener('change', (e) => {
       const k2 = e.target.dataset.layer;
       if (!k2) return;
-      toolOptions.hide[k2] = !e.target.checked;
+      toolOptions.hiddenLayers[k2] = !e.target.checked;
       if (k2 === 'details' || k2 === 'quartiers' || k2 === 'royaumes') renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
       appState.selectedItem = null;
       requestMapRedraw();
@@ -84,8 +84,8 @@ export const ExportDialogComponent: ComponentDef = {
     };
     $('#exPngHD').onclick = () => exportPNG(true);
     $('#gridM').onclick = () => {
-      toolOptions.grid = !toolOptions.grid;
-      $('#gridBtn').setAttribute('aria-pressed', toolOptions.grid);
+      toolOptions.showGrid = !toolOptions.showGrid;
+      $('#gridBtn').setAttribute('aria-pressed', toolOptions.showGrid);
       $('#dMore').hidden = true;
       requestMapRedraw();
     };
