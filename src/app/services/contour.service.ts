@@ -9,7 +9,7 @@ import { st } from '../core/state.js';
 import { hh } from '../core/utils/math.util.js';
 import { isW } from '../models/terrain.model.js';
 
-export interface Line {
+interface Line {
   pts: number[][];
   closed: boolean;
 }

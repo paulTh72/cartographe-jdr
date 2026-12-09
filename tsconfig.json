@@ -8,6 +8,7 @@
     "outDir": "dist",
     "strict": false,
     "noImplicitAny": false,
+    "noUnusedLocals": true,
     "skipLibCheck": true,
     "noEmitOnError": false,
     "sourceMap": true

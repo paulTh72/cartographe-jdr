@@ -11,7 +11,7 @@ import { rgb } from '../core/utils/color.util.js';
 export const fontOf = (o) =>
   o.font === 'titre' ? `600 ${o.size}px Cinzel, serif` : `italic ${o.size}px "IM Fell English", serif`;
 
-export const isLight = (h) => {
+const isLight = (h) => {
   const [r, g, b] = rgb(h);
   return r * 0.3 + g * 0.59 + b * 0.11 > 150;
 };

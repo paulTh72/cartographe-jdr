@@ -9,9 +9,9 @@ import { blank } from '../../models/map.model.js';
 import { de, nm } from '../names.service.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
-export type CityShape = 'organique' | 'ronde';
+type CityShape = 'organique' | 'ronde';
 /** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
-export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
+type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
 
 export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWater | 'hasard' } = {}) {
   const organic = opts.shape !== 'ronde';
@@ -329,7 +329,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
     [pl.x1 + 40, pl.y1 + 32],
   ])
     if (ok(x, y, 28)) {
-      const e = add('eglise', x, y, 0, 1, 30, 'Église Saint-' + nm(2));
+      add('eglise', x, y, 0, 1, 30, 'Église Saint-' + nm(2));
       if (ok(x + 60, y, 12)) add('tombes', x + 60, y, 0, 1, 12);
       break;
     }

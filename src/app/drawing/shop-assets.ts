@@ -472,7 +472,7 @@ const G = {
   },
 };
 
-export type ShopGlyph = keyof typeof G;
+type ShopGlyph = keyof typeof G;
 
 /* ---- catalogue -------------------------------------------------------- */
 

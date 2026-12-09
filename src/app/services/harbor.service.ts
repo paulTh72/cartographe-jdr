@@ -11,7 +11,7 @@ import { nearestOn } from './placement.service.js';
  * Côté de l'eau : -1 à gauche, 1 à droite, 0 devant, 2 derrière (au nord) ;
  * `sea` : mer (sinon lac ou rivière) ; `river` : point du lit le plus proche (rivière seulement).
  */
-export interface Harbor {
+interface Harbor {
   side: -1 | 0 | 1 | 2;
   sea: boolean;
   river?: [number, number];

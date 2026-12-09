@@ -8,14 +8,14 @@ import { circ, fs, poly, roofOf } from './primitives.js';
 import { WINK, W_GOLD, pc, pp, pr, wc, wline, wsr } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
 
-export function shadowRect(c, w, h) {
+function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
   c.fillStyle = '#2a1f16';
   c.fillRect(-w / 2 + 2.5, -h / 2 + 2.5, w, h);
   c.globalAlpha = 1;
 }
 
-export function gable(c, w, h, col) {
+function gable(c, w, h, col) {
   shadowRect(c, w, h);
   wc(c, pr(c, -w / 2, -h / 2, w, h / 2), lit(col, 0.12), false);
   wc(c, pr(c, -w / 2, 0, w, h / 2), lit(col, -0.16), false);
@@ -33,7 +33,7 @@ export function gable(c, w, h, col) {
   c.stroke();
 }
 
-export function hip(c, w, h, col) {
+function hip(c, w, h, col) {
   shadowRect(c, w, h);
   const r = Math.max(0, (w - h) / 2),
     W = w / 2,
@@ -58,7 +58,7 @@ export function hip(c, w, h, col) {
   c.stroke();
 }
 
-export function cone(c, x, y, R, col) {
+function cone(c, x, y, R, col) {
   c.globalAlpha = 0.24;
   c.fillStyle = '#2a1f16';
   c.beginPath();
@@ -83,7 +83,7 @@ export function cone(c, x, y, R, col) {
   wc(c, pc(c, x, y, 1), W_GOLD, false);
 }
 
-export function chimney(c, x, y) {
+function chimney(c, x, y) {
   wc(c, pr(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
   c.fillStyle = '#2b231e';
   c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);

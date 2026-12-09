@@ -429,8 +429,8 @@ export function wwater(c, x, y, rx, ry) {
   c.globalAlpha = 1;
 }
 
-export const ROOFW = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'],
-  TREEW = ['#7fa66a', '#6f9a5a', '#8db06a', '#5f8c52', '#9ab46e'],
+const ROOFW = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'];
+export const TREEW = ['#7fa66a', '#6f9a5a', '#8db06a', '#5f8c52', '#9ab46e'],
   BANW = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
 
 export const rroof = () => ROOFW[(wsr() * ROOFW.length) | 0];

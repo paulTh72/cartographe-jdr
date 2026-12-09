@@ -2,7 +2,7 @@
  * color.util
  * Couleurs : éclaircir/assombrir, conversion hex → rgb.
  */
-export const _lc: Record<string, any> = {};
+const _lc: Record<string, any> = {};
 
 export function lit(hex, a) {
   a = Math.round(a * 100) / 100;

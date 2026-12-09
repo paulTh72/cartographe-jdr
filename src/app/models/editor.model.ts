@@ -5,7 +5,7 @@
 import { INK } from '../core/constants.js';
 
 /** Options courantes de l’éditeur ; des clés temporaires (pasting, tcurve…) s’y ajoutent. */
-export interface EditorOptions {
+interface EditorOptions {
   [key: string]: any;
 }
 

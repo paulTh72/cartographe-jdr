@@ -9,7 +9,7 @@ import { $, esc } from '../../core/utils/dom.util.js';
 import { opt } from '../../models/editor.model.js';
 import { req } from '../../services/scene.service.js';
 
-export const STEPS = {
+const STEPS = {
     forme: ['main', 'shape'],
     terrain: ['main', 'paint', 'deco', 'trace', 'erase'],
     details: ['main', 'place', 'realm', 'trace', 'measure', 'annot', 'text', 'erase'],
@@ -22,14 +22,14 @@ export function allowed() {
     : ['main', 'place', 'paint', 'trace', 'deco', 'text', 'erase', 'annot', 'measure'];
 }
 
-export const mobileQ = window.matchMedia('(max-width:760px)');
+const mobileQ = window.matchMedia('(max-width:760px)');
 
-export function toolOverflow() {
+function toolOverflow() {
   const al = allowed();
   return mobileQ.matches && al.length > 5 ? al.slice(4) : [];
 }
 
-export function layoutTools() {
+function layoutTools() {
   if (!st.M) return;
   const al = allowed(),
     ov = toolOverflow();

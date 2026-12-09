@@ -12,7 +12,7 @@ import { drawScene } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export const getDl = () => {
+const getDl = () => {
   if (!st.dlP)
     st.dlP =
       window.claude && window.claude.use

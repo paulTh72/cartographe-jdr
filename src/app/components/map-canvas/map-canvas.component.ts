@@ -55,7 +55,7 @@ function clearTreesUnder(p) {
 /** Barre d'espace enfoncée (main temporaire). */
 let spaceDown = false;
 
-export function up(e, cancel) {
+function up(e, cancel) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (!st.g) return;

@@ -10,7 +10,6 @@ import { blank, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
-import { nm } from '../../../services/names.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -23,7 +22,7 @@ export function renderList() {
   ).join('');
 }
 
-export function segPick(id) {
+function segPick(id) {
   const el = $(id);
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');

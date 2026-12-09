@@ -21,7 +21,7 @@ export const vsc = (o, d, exp) => {
 };
 
 /** Échelle de la vue « carte entière » (sans marge d'interface). */
-export function fitScale() {
+function fitScale() {
   const w = (st.cv && st.cv.clientWidth) || 600,
     h = (st.cv && st.cv.clientHeight) || 400;
   return Math.min(w / (st.M.w * st.CS), h / (st.M.h * st.CS)) || 1;

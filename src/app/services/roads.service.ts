@@ -10,7 +10,7 @@ import { autoInfra } from './placement.service.js';
 import { riverMask } from './generators/climate.js';
 import { toast } from '../shared/toast.service.js';
 
-export const TCOST = {
+const TCOST = {
   o: 60,
   e: 60,
   l: 60,
@@ -47,7 +47,7 @@ const WATER_STEP = 400;
  */
 const RIVER_STEP = 6;
 
-export function astar(a, b, mask, riv?: Uint8Array) {
+function astar(a, b, mask, riv?: Uint8Array) {
   const W = st.M.w,
     H = st.M.h,
     C = st.M.cells,

@@ -5,18 +5,16 @@
 import { coastLines, realmLines, tracePath } from './contour.service.js';
 import { RS, useStyle, worldCol } from '../core/render-style.js';
 import { TW } from '../models/terrain.model.js';
-import { cols } from '../components/panel/panel-ui.js';
 import { st } from '../core/state.js';
 import { rgb } from '../core/utils/color.util.js';
 import { fbm, hh } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
 import { cCell, updateMountDepth, wDecor } from '../drawing/terrain-decor.js';
-import { wc } from '../drawing/watercolor.js';
 import { opt } from '../models/editor.model.js';
-import { DIST, HT, N8, RGBW, isW } from '../models/terrain.model.js';
+import { DIST, HT, N8, isW } from '../models/terrain.model.js';
 import { distFrom } from './editing.service.js';
 
-export const tiny = document.createElement('canvas'),
+const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
 
 export function setupOff() {
@@ -85,7 +83,7 @@ function meadowWetness() {
   return wet;
 }
 
-export function updateTiny() {
+function updateTiny() {
   const W = st.M.w,
     H = st.M.h,
     id = tc.createImageData(W, H),
@@ -450,7 +448,7 @@ export function renderRegion(x0, y0, x1, y1) {
   st.oc.restore();
 }
 
-export function renderDeco(c, x0, y0, x1, y1) {
+function renderDeco(c, x0, y0, x1, y1) {
   if (!st.M.deco || !st.M.deco.length || opt.hide.details) return;
   const X0 = x0 * st.CS - 14,
     Y0 = y0 * st.CS - 14,
@@ -462,7 +460,7 @@ export function renderDeco(c, x0, y0, x1, y1) {
   for (const d of L) drawDeco(c, d);
 }
 
-export function heightField() {
+function heightField() {
   const W = st.M.w,
     H = st.M.h,
     C = st.M.cells,
@@ -514,10 +512,10 @@ function boxSmooth(h: Float32Array, W: number, H: number) {
   return o;
 }
 
-export const shadeC = document.createElement('canvas'),
+const shadeC = document.createElement('canvas'),
   shc = shadeC.getContext('2d');
 
-export function updateShade() {
+function updateShade() {
   const W = st.M.w,
     H = st.M.h;
   shadeC.width = W;
@@ -548,10 +546,10 @@ export function updateShade() {
   shc.putImageData(id, 0, 0);
 }
 
-export const realmTint = document.createElement('canvas'),
+const realmTint = document.createElement('canvas'),
   rtc = realmTint.getContext('2d');
 
-export function updateRealmTint() {
+function updateRealmTint() {
   const W = st.M.w,
     H = st.M.h;
   realmTint.width = W;

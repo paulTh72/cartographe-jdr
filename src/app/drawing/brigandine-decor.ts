@@ -10,7 +10,6 @@ import { hh } from '../core/utils/math.util.js';
 
 const INK = '#1c1c1c',
   LIGHT = '#c4c4c0',
-  MID = '#8e8e8a',
   DARK = '#5a5a57';
 
 /** Remplit la forme, ombre sa moitié droite (à partir de `sx`), puis la cerne. */

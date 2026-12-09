@@ -31,10 +31,10 @@ const COST: Record<string, number> = {
 };
 
 /** Vitesses de voyage, en km par jour de route (environ 8 h de marche). */
-export const SPEEDS = { pied: 30, cheval: 60, chariot: 35, bateau: 120 };
+const SPEEDS = { pied: 30, cheval: 60, chariot: 35, bateau: 120 };
 
 /** Kilomètres dans une unité de distance saisie dans la mise en page. */
-export function unitKm(u: string) {
+function unitKm(u: string) {
   const s = (u || 'km').toLowerCase().trim();
   if (/^m(è|e)?t?r?e?s?$/.test(s) || s === 'm') return 0.001;
   if (s.startsWith('mi')) return 1.609;
@@ -91,7 +91,7 @@ function roadGrid() {
   return g;
 }
 
-export interface TravelStats {
+interface TravelStats {
   km: number;
   dist: number;
   unit: string;

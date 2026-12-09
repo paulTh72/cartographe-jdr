@@ -524,7 +524,7 @@ export function panel() {
   $('#opts').innerHTML = h;
 }
 
-export function editSel(fn) {
+function editSel(fn) {
   if (!st.sel) return;
   if (!st.sel.pushed) {
     pushUndo();
