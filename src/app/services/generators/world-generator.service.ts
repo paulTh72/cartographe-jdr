@@ -2,26 +2,24 @@
  * world-generator.service
  * Génération procédurale d'un monde. genWorld appelle les étapes dans l'ordre ; chaque étape
  * est dans le dossier world/ :
- *  1. raiseLand            le relief : une île tirée d'un bruit
- *  2. fillInlandWaters     les flaques deviennent terre, les mares des lacs
- *     (nom du royaume)
- *  3. traceSketchRivers    rivières d'esquisse (remplacées à l'étape 15)
- *  4. applyFirstClimate    premiers biomes
- *  5. listLandCells        cases où poser des lieux
- *  6. placeCapital         la capitale
+ *  1. raiseLand              le relief : une île tirée d'un bruit
+ *  2. fillInlandWaters       les flaques deviennent terre, les mares des lacs
+ *  3. nameKingdom            le nom du royaume, qui est aussi celui de la carte
+ *  4. applyFirstClimate      premiers biomes
+ *  5. listLandCells          cases où poser des lieux
+ *  6. placeCapital           la capitale
  *  7. placeTownsAndVillages  villes (et leurs navires), villages
- *  8. placeLandmarks       château, ruines, tour, antre, temple, campement
- *  9. traceSketchRoads     routes d'esquisse (remplacées à l'étape 15)
- * 10–14. noms du royaume, de la mer, des montagnes, de la forêt, rose des vents
- * 15. finishWithRealRiversAndRoads  vraies rivières et routes, vallées, biomes définitifs
- * 16. addSeaDepths         fonds marins
+ *  8. placeLandmarks         château, ruines, tour, antre, temple, campement
+ *  9–13. noms du royaume, de la mer, des montagnes, de la forêt, rose des vents
+ * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
+ * 15. addSeaDepths           fonds marins
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
 import { appState } from '../../core/state.js';
 import { newMap } from '../../models/map.model.js';
 import { nameWithDe, randomName } from '../names.service.js';
-import { addSeaDepths, finishWithRealRiversAndRoads } from './world/world-finishing.js';
+import { addSeaDepths, addRiversAndRoads } from './world/world-finishing.js';
 import {
   addCompassRose,
   writeForestName,
@@ -30,7 +28,6 @@ import {
   writeSeaName,
 } from './world/world-labels.js';
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
-import { traceSketchRivers, traceSketchRoads } from './world/world-sketch-paths.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
 import type { WorldGen } from './world/world-context.js';
 
@@ -51,19 +48,17 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   raiseLand(c);
   fillInlandWaters(c);
   nameKingdom(c);
-  traceSketchRivers(c);
   applyFirstClimate(c);
   listLandCells(c);
   placeCapital(c);
   placeTownsAndVillages(c);
   placeLandmarks(c);
-  traceSketchRoads(c);
   writeKingdomName(c);
   writeSeaName(c);
   writeMountainRangeName(c);
   writeForestName(c);
   addCompassRose(c);
-  finishWithRealRiversAndRoads(c);
+  addRiversAndRoads(c);
   addSeaDepths(c);
   appState.cellSize = openMapCellSize;
   return c.worldMap;

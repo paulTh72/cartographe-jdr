@@ -1,7 +1,7 @@
 /**
  * world-finishing
- * Génération du monde, dernières étapes : les vraies rivières et routes remplacent l'esquisse,
- * les vallées se creusent, les biomes sont recalculés, puis les fonds marins.
+ * Génération du monde, dernières étapes : rivières et routes automatiques, vallées creusées
+ * par les rivières, biomes recalculés, puis fonds marins.
  */
 import { appState } from '../../../core/state.js';
 import { isWater } from '../../../models/terrain.model.js';
@@ -15,11 +15,10 @@ import type { WorldGen } from './world-context.js';
 /** Décalage de la graine des fonds marins, pour qu'ils ne suivent pas le dessin du relief. */
 const DEPTHS_SEED_OFFSET = 7;
 
-/** 15. Rivières et routes automatiques à la place de l'esquisse ; vallées et biomes définitifs. */
-export function finishWithRealRiversAndRoads(c: WorldGen) {
+/** 14. Rivières et routes automatiques ; vallées et biomes définitifs. */
+export function addRiversAndRoads(c: WorldGen) {
   const { worldMap, width, height, cellSize, scale, seed, cells, elevation } = c;
   withTemporaryMap(worldMap, () => {
-    appState.currentMap.paths = appState.currentMap.paths.filter((p) => !['riviere', 'route', 'chemin'].includes(p.t));
     autoRivers(true);
     // vallées : les rivières creusent le relief et humidifient leurs rives
     const riverCells = riverMask(appState.currentMap.paths, width, height, cellSize);
@@ -51,7 +50,7 @@ function keepEstuaryMarshes(c: WorldGen) {
         }
 }
 
-/** 16. Fonds marins : haute mer et abysses au large. */
+/** 15. Fonds marins : haute mer et abysses au large. */
 export function addSeaDepths(c: WorldGen) {
   const { cells, width, height, cellSize, seed } = c;
   autoDepths(cells, width, height, cellSize, seed + DEPTHS_SEED_OFFSET);
