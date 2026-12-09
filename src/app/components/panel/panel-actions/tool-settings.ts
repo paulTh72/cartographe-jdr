@@ -80,6 +80,7 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'tmode':
       toolOptions.pathEraseMode = v === 'erase';
+      toolOptions.pathSmoothMode = v === 'smooth';
       return true;
     case 'eall':
       toolOptions.eraserAllLegacy = v === '1';

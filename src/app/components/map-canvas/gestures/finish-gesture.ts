@@ -54,7 +54,8 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
   else if (gesture.type === 'realm') keepUndoStepIfChanged(gesture.hit);
-  else if (gesture.type === 'erase' || gesture.type === 'deco') finishEraseOrDecoration(gesture);
+  else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
+    finishEraseOrDecoration(gesture);
   appState.pointerGesture = null;
   requestMapRedraw();
 }
@@ -260,7 +261,7 @@ function finishAnnotationCircle(gesture: PointerGesture, cancel: boolean) {
   requestMapRedraw();
 }
 
-/** Fin d'un coup de gomme ou de pinceau de décor. */
+/** Fin d'un coup de gomme, de pinceau de décor ou de pinceau « Lisser » : gardé dans l'historique s'il a changé la carte. */
 function finishEraseOrDecoration(gesture: PointerGesture) {
   if (gesture.hit) {
     // une rivière gommée : les arbres de la forêt repoussent à sa place

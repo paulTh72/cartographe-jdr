@@ -41,6 +41,8 @@ interface EditorOptions {
   autoConnectPaths: boolean;
   /** Outil Tracer en mode gomme (efface les tracés sous le doigt). */
   pathEraseMode: boolean;
+  /** Outil Tracer en mode pinceau « Lisser » (arrondit les tracés et leurs raccords sous le doigt). */
+  pathSmoothMode: boolean;
   /** Rivières automatiques : quantité (1 à 5). */
   riverAmount: number;
   /** Rivières automatiques : sinuosité (0 = droites, 5 = très serpentines). */
@@ -143,6 +145,7 @@ export const toolOptions: EditorOptions = {
   eraserAllLegacy: false,
   eraserTarget: 'objs',
   pathEraseMode: false,
+  pathSmoothMode: false,
   realmCode: '',
   realmEraseMode: false,
   annotationType: 'arrow',

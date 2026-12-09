@@ -411,7 +411,7 @@ export function renderFrame() {
     ((appState.activeTool === 'paint' && !toolOptions.bucketFill) ||
       (appState.activeTool === 'realm' && !toolOptions.bucketFill) ||
       appState.activeTool === 'erase' ||
-      (appState.activeTool === 'trace' && toolOptions.pathEraseMode) ||
+      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode)) ||
       appState.activeTool === 'deco' ||
       (appState.activeTool === 'shape' && toolOptions.landShapeMode === 'brush')) &&
     !activePointers.size
@@ -431,8 +431,13 @@ export function renderFrame() {
     appState.canvasCtx.lineWidth = 0.7 / appState.viewport.s;
     appState.canvasCtx.stroke();
   }
-  // cercle de la gomme sous le doigt pendant qu'on gomme (écran tactile : pas de survol)
-  if (appState.pointerGesture && appState.pointerGesture.type === 'erase' && appState.pointerGesture.last && !appState.presentationMode) {
+  // cercle de la gomme ou du pinceau « Lisser » sous le doigt pendant le geste (écran tactile : pas de survol)
+  if (
+    appState.pointerGesture &&
+    (appState.pointerGesture.type === 'erase' || appState.pointerGesture.type === 'pathsmooth') &&
+    appState.pointerGesture.last &&
+    !appState.presentationMode
+  ) {
     circlePath(appState.canvasCtx, appState.pointerGesture.last.x, appState.pointerGesture.last.y, eraseRadius());
     appState.canvasCtx.fillStyle = 'rgba(224,80,60,.12)';
     appState.canvasCtx.fill();

@@ -65,14 +65,12 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
         [
           ['draw', 'Tracer'],
           ['erase', 'Gommer des tracés'],
+          ['smooth', 'Lisser'],
         ],
-        toolOptions.pathEraseMode ? 'erase' : 'draw',
+        toolOptions.pathSmoothMode ? 'smooth' : toolOptions.pathEraseMode ? 'erase' : 'draw',
       ),
     ) +
-    (toolOptions.pathEraseMode
-      ? `<p class="help"><b>Passez le doigt sur ${world ? (toolOptions.worldBuildStep === 'terrain' ? 'une rivière, un canal ou un courant' : 'une route, un chemin ou une frontière') : 'un tracé'}</b> pour l'effacer à cet endroit (le reste du tracé est gardé). Pour supprimer un tracé entier d'un coup : outil Déplacer, touchez-le, puis Supprimer.</p>` +
-        rangeHtml('size', 'Taille de la gomme', 1, 8, 1, toolOptions.brushSize, '')
-      : `<p class="help">Glissez le doigt sur la carte pour tracer. Pour effacer, choisissez « Gommer des tracés » ci-dessus.</p>`) +
+    traceModeHelpHtml(world) +
     `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
     (world
       ? blockHtml(
@@ -94,6 +92,21 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     ) +
     rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%');
   return { title, html: h };
+}
+
+/** Aide et taille du pinceau de l'outil Tracer, selon son mode : tracer, gommer ou lisser. */
+function traceModeHelpHtml(world: boolean): string {
+  if (toolOptions.pathSmoothMode)
+    return (
+      `<p class="help"><b>Passez le pinceau</b> sur un tracé pour l'arrondir, ou sur la jonction de deux tracés pour en faire une seule courbe. Chaque passage arrondit un peu plus ; seule la zone sous le pinceau bouge.</p>` +
+      rangeHtml('size', 'Taille du pinceau', 1, 8, 1, toolOptions.brushSize, '')
+    );
+  if (toolOptions.pathEraseMode)
+    return (
+      `<p class="help"><b>Passez le doigt sur ${world ? (toolOptions.worldBuildStep === 'terrain' ? 'une rivière, un canal ou un courant' : 'une route, un chemin ou une frontière') : 'un tracé'}</b> pour l'effacer à cet endroit (le reste du tracé est gardé). Pour supprimer un tracé entier d'un coup : outil Déplacer, touchez-le, puis Supprimer.</p>` +
+      rangeHtml('size', 'Taille de la gomme', 1, 8, 1, toolOptions.brushSize, '')
+    );
+  return `<p class="help">Glissez le doigt sur la carte pour tracer. Pour effacer, choisissez « Gommer des tracés » ci-dessus.</p>`;
 }
 
 /** Outil « Annotations MJ » : notes privées sur la carte. */

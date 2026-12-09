@@ -11,12 +11,14 @@ import {
   brushLine,
   decorationAt,
   eraseAt,
+  eraseRadius,
   fillAt,
   itemAt,
   paintLine,
   shapeBrushEffect,
 } from '../../../services/editing.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
+import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { realmFill, realmLine } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
@@ -83,7 +85,8 @@ function startPinch() {
     if (gesture.type !== 'erase') pruneRangeLabels();
     markMapModified();
   }
-  if (gesture && gesture.type === 'erase' && !gesture.hit) {
+  if (gesture && gesture.type === 'pathsmooth' && gesture.hit) markMapModified();
+  if (gesture && (gesture.type === 'erase' || gesture.type === 'pathsmooth') && !gesture.hit) {
     appState.undoStack.pop();
     updateUndoButtons();
   }
@@ -212,8 +215,14 @@ function startShapeGesture(w: MapPoint) {
   }
 }
 
-/** Outil Tracer : nouveau tracé, ou gomme à tracés. */
+/** Outil Tracer : nouveau tracé, gomme à tracés, ou pinceau « Lisser ». */
 function startTraceGesture(w: MapPoint) {
+  if (toolOptions.pathSmoothMode) {
+    pushUndo();
+    const hit = smoothPathsAt(w.x, w.y, eraseRadius());
+    appState.pointerGesture = { type: 'pathsmooth', hit, last: w };
+    return requestMapRedraw();
+  }
   if (toolOptions.pathEraseMode) {
     pushUndo();
     const eraseMode =
