@@ -27,8 +27,8 @@ function portHelp(o, d) {
     : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
 }
 
-/** Ce que règle le curseur « Sinuosité » : tout le tracé, ou la partie choisie par un cadre. */
-const SINUOSITY_PARTS = [
+/** Ce que règlent les curseurs « Sinuosité » et « Adoucir » : tout le tracé, ou la partie choisie par un cadre. */
+const SHAPE_PARTS = [
   ['0', 'Tout le tracé'],
   ['1', 'Une partie'],
 ];
@@ -41,6 +41,7 @@ function pathSelectionOptionsHtml(world: boolean): string {
     // le réglage repart de 0 quand on sélectionne à nouveau le tracé (ou après une annulation)
     edit = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity : null,
     sinuosity = edit ? edit.amount : 0,
+    softness = edit ? edit.softness : 0,
     portionChosen = !!(edit && sinuosityPortionPoints(edit)),
     riverButtons =
       path.t === 'riviere' && world
@@ -49,12 +50,14 @@ function pathSelectionOptionsHtml(world: boolean): string {
   return (
     `<p class="help"><b>${escapeHtml(pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé')}</b> sélectionné.</p>` +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
-    blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
+    blockHtml('Forme du tracé', segmentedHtml('p-part', SHAPE_PARTS, selection.portionMode ? '1' : '0')) +
     (selection.portionMode
       ? `<p class="help">${portionChosen ? 'Partie choisie, en orange. Glissez à nouveau pour en choisir une autre.' : '<b>Tracez un cadre</b> du doigt autour de la partie du tracé à modifier.'}</p>`
       : '') +
     rangeHtml('p-sin', 'Sinuosité', -100, 100, 5, sinuosity, '') +
     `<p class="help">À gauche, le tracé se redresse ; à droite, il serpente davantage. Ses deux bouts ne bougent pas.</p>` +
+    rangeHtml('p-soft', 'Adoucir', 0, 100, 5, softness, '') +
+    `<p class="help">Arrondit les angles et les crans, par exemple là où deux tracés se rejoignent.</p>` +
     `<div class="btns">${riverButtons}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`
   );
 }

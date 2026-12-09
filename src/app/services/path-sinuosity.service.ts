@@ -1,17 +1,20 @@
 /**
  * path-sinuosity.service
- * Rend un tracé (route, rivière, frontière…) plus droit ou plus sinueux, en entier ou sur une partie.
+ * Rend un tracé (route, rivière, frontière…) plus droit ou plus sinueux, et adoucit ses angles et ses crans
+ * (un raccord entre deux tracés par exemple), en entier ou sur une partie.
  *
  * Étapes :
  * 1. le tracé est repris à pas réguliers le long de la courbe dessinée (followDrawnCurve, resampleEvenly),
  *    pour que l'effet soit le même partout et que les parties qui ne bougent pas gardent leurs courbes ;
- * 2. on en tire deux lignes moyennes (smoothCenterLine) : une très lissée, qui ne garde que le chemin général,
+ * 2. pour « Adoucir », le tracé repris est lissé un peu (sur quelques cases), d'autant plus que le réglage est fort :
+ *    c'est de ce tracé adouci que partent les étapes suivantes (smoothedBase) ;
+ * 3. on en tire deux lignes moyennes (smoothCenterLine) : une très lissée, qui ne garde que le chemin général,
  *    et une peu lissée, qui garde les grands détours ;
- * 3. plus droit : l'écart du tracé à la ligne très lissée est réduit ;
+ * 4. plus droit : l'écart du tracé à la ligne très lissée est réduit ;
  *    plus sinueux : l'écart à la ligne peu lissée est agrandi, pour accentuer les petits virages sans jeter
  *    les grands détours à la mer ;
- * 4. pour « plus sinueux », des méandres s'ajoutent, pour qu'un trait tout droit puisse onduler aussi ;
- * 5. sur une partie seulement, l'effet s'estompe aux deux bouts de la partie pour que le tracé reste continu.
+ * 5. pour « plus sinueux », des méandres s'ajoutent, pour qu'un trait tout droit puisse onduler aussi ;
+ * 6. sur une partie seulement, l'effet s'estompe aux deux bouts de la partie pour que le tracé reste continu.
  *
  * Le réglage part toujours du tracé tel qu'il était au début : revenir à 0 le rend intact.
  * Les deux bouts du tracé ne bougent jamais, ni ses points d'attache (affluent, route qui s'y raccorde, pont…),
@@ -26,6 +29,8 @@ import { randomAt, round1 } from '../core/utils/math.util.js';
 const RESAMPLE_STEP_IN_CELLS = 0.5;
 /** Points pris sur chaque arc de la courbe dessinée, avant la reprise à pas réguliers. */
 const POINTS_PER_CURVE_ARC = 8;
+/** Portée du lissage de « Adoucir » à 100, en cases : un cran ou un angle plus court que ça disparaît. */
+const MAX_SOFTENING_IN_CELLS = 2.5;
 /** Pour redresser, la ligne moyenne lisse les détours plus courts que la longueur du tracé divisée par ce nombre. */
 const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
 /** Lissage minimal de la ligne qui sert à redresser, en cases, pour qu'un petit tracé ait aussi des détours à redresser. */
@@ -82,6 +87,10 @@ export interface SinuosityEdit {
   cellSize: number;
   /** Réglage actuel, de -100 (droit) à 100 (très sinueux). */
   amount: number;
+  /** Réglage « Adoucir », de 0 (tel quel) à 100 (angles et crans bien arrondis). */
+  softness: number;
+  /** Tracé repris et adouci au réglage `softness`, gardé pour ne pas le recalculer à chaque mouvement de la sinuosité. */
+  softenedPoints: number[][];
   /** Partie modifiée : indices du premier et du dernier point repris (tout le tracé par défaut). */
   firstIndex: number;
   lastIndex: number;
@@ -121,6 +130,8 @@ export function startSinuosityEdit(
     isWaterAt,
     cellSize,
     amount: 0,
+    softness: 0,
+    softenedPoints: even.points,
     firstIndex: 0,
     lastIndex: even.points.length - 1,
   };
@@ -129,19 +140,34 @@ export function startSinuosityEdit(
 /** Donne au tracé la sinuosité voulue, de -100 (droit) à 100 (très sinueux), 0 le laissant tel qu'au début. */
 export function applySinuosity(edit: SinuosityEdit, amount: number) {
   edit.amount = amount;
+  redrawPathShape(edit);
+}
+
+/** Adoucit les angles et les crans du tracé, de 0 (tel qu'au début) à 100 (bien arrondis). */
+export function applySoftness(edit: SinuosityEdit, softness: number) {
+  edit.softness = softness;
+  edit.softenedPoints =
+    softness === 0
+      ? edit.evenPoints
+      : smoothCenterLine(edit.evenPoints, ((softness / 100) * MAX_SOFTENING_IN_CELLS * edit.cellSize) / edit.step);
+  redrawPathShape(edit);
+}
+
+/** Donne au tracé la forme des deux réglages (sinuosité et douceur) ; tous deux à 0, il redevient intact. */
+function redrawPathShape(edit: SinuosityEdit) {
   const path = edit.path;
-  if (amount === 0 || edit.evenPoints.length < 2) {
+  if ((edit.amount === 0 && edit.softness === 0) || edit.evenPoints.length < 2) {
     path.pts = edit.originalPoints.map((point) => point.slice());
     if (edit.originalWidths) path.wd = edit.originalWidths.slice();
     return;
   }
-  const reshaped = reshapePoints(edit, amount / 100),
+  const reshaped = reshapePoints(edit, edit.amount / 100),
     kept = edit.isWaterAt ? keepOutOfWater(edit, reshaped) : reshaped;
   path.pts = kept.map((point) => [round1(point[0]), round1(point[1])]);
   if (edit.evenWidths) path.wd = edit.evenWidths.slice();
 }
 
-/** Points du tracé redressé (strength < 0) ou rendu plus sinueux (strength > 0), strength allant de -1 à 1. */
+/** Points du tracé adouci, puis redressé (strength < 0) ou rendu plus sinueux (strength > 0), strength de -1 à 1. */
 function reshapePoints(edit: SinuosityEdit, strength: number): number[][] {
   const detourFactor = strength < 0 ? 1 + strength : 1 + strength * MAX_DETOUR_GAIN,
     // un tracé court a des méandres plus serrés, donc moins larges, pour garder leur allure
@@ -149,15 +175,16 @@ function reshapePoints(edit: SinuosityEdit, strength: number): number[][] {
     meanderAmplitude = Math.max(0, strength) * MEANDER_AMPLITUDE_IN_CELLS * edit.cellSize * meanderScale,
     seed = seedOfPath(edit.path.id),
     centerLine = strength < 0 ? edit.straightLine : edit.windingLine;
-  return edit.evenPoints.map((point, index) => {
+  return edit.evenPoints.map((start, index) => {
     const weight = portionWeight(edit, index) * anchorWeight(edit, index);
-    if (weight === 0) return point;
-    const center = centerLine[index],
+    if (weight === 0) return start;
+    const point = edit.softenedPoints[index],
+      center = centerLine[index],
       normal = normalAt(centerLine, index),
       meander = meanderAmplitude * meanderWave(edit, index, seed) * endFade(edit, index),
       x = center[0] + (point[0] - center[0]) * detourFactor + normal[0] * meander,
       y = center[1] + (point[1] - center[1]) * detourFactor + normal[1] * meander;
-    return [point[0] + (x - point[0]) * weight, point[1] + (y - point[1]) * weight];
+    return [start[0] + (x - start[0]) * weight, start[1] + (y - start[1]) * weight];
   });
 }
 
