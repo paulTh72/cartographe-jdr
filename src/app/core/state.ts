@@ -24,6 +24,8 @@ export interface Selection {
   pushed?: boolean;
   /** Réglage de sinuosité en cours sur le tracé sélectionné (k = 'path'). */
   sinuosity?: SinuosityEdit;
+  /** Mode « Une partie » : glisser sur la carte trace un cadre qui choisit la partie du tracé à modifier. */
+  portionMode?: boolean;
 }
 
 /**

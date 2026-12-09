@@ -13,7 +13,11 @@ import type { MapPath } from '../../../models/map.model.js';
 import { SNAP_TO_PATHS } from '../../../services/placement.service.js';
 import { CITY_PATH_TYPES, SEA_PATHS, WATER_PATHS, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { isWater } from '../../../models/terrain.model.js';
-import { applySinuosity, startSinuosityEdit } from '../../../services/path-sinuosity.service.js';
+import {
+  applySinuosity,
+  restrictSinuosityToBox,
+  startSinuosityEdit,
+} from '../../../services/path-sinuosity.service.js';
 import { cityMapOf } from '../../../services/region.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -86,6 +90,25 @@ export function setSelectedPathSinuosity(amount: number) {
       waterTestFor(selection.path),
     );
   editSelectedItem(() => applySinuosity(selection.sinuosity, amount));
+}
+
+/**
+ * Choisit la partie du tracé sélectionné, dans le cadre `box` [x0, y0, x1, y1], que le curseur « Sinuosité » modifiera.
+ * Le réglage repart de la forme actuelle du tracé. Renvoie false si le cadre ne touche pas le tracé.
+ */
+export function selectPathPortion(box: number[]): boolean {
+  const selection = appState.selectedItem;
+  if (!selection || selection.kind !== 'path') return false;
+  const edit = startSinuosityEdit(
+    selection.path,
+    appState.cellSize,
+    anchorsOnPath(selection.path),
+    waterTestFor(selection.path),
+  );
+  if (!restrictSinuosityToBox(edit, box)) return false;
+  selection.sinuosity = edit;
+  requestMapRedraw();
+  return true;
 }
 
 /** Duplique l’élément ou la zone sélectionnés, un peu décalés, et sélectionne la copie. */
@@ -197,6 +220,13 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'p-rev':
       editSelectedItem((p) => p.pts.reverse());
+      return true;
+    case 'p-part':
+      if (appState.selectedItem && appState.selectedItem.kind === 'path') {
+        appState.selectedItem.portionMode = v === '1';
+        // le réglage suivant repart de la forme actuelle, sur la partie qu'on va choisir ou sur tout le tracé
+        delete appState.selectedItem.sinuosity;
+      }
       return true;
     case 'p-tap':
       editSelectedItem((p) => (p.taper = p.taper === false));
