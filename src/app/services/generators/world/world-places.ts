@@ -42,7 +42,7 @@ export function listLandCells(c: WorldGen) {
     for (let x = margin; x < width - margin; x++)
       if (SETTLEABLE_TERRAINS.includes(cells[y * width + x])) landCells.push([x, y]);
   shuffle(landCells);
-  Object.assign(c, { landCells, placedCells: [], towns: [], villages: [] });
+  Object.assign(c, { landCells, placedCells: [] });
 }
 
 /** Pose un lieu au centre d'une case, et marque la case comme occupée. */
@@ -85,10 +85,8 @@ export function placeCapital(c: WorldGen) {
     .sort((a, b) => Math.hypot(a[0] - width / 2, a[1] - height / 2) - Math.hypot(b[0] - width / 2, b[1] - height / 2))[
     Math.floor(random() * CAPITAL_CANDIDATES)
   ];
-  c.capital = capital;
   if (capital) {
     addPlace(c, 'capitale', capital[0], capital[1], randomName(2), 1.05);
-    c.towns.push(capital);
   }
 }
 
@@ -102,7 +100,6 @@ export function placeTownsAndVillages(c: WorldGen) {
     (x, y) => cells[y * width + x] !== 'b',
     (x, y) => {
       addPlace(c, 'ville', x, y, randomName(2));
-      c.towns.push([x, y]);
       if (isCoastal(c, x, y)) addShipNear(c, x, y);
     },
   );
@@ -113,7 +110,6 @@ export function placeTownsAndVillages(c: WorldGen) {
     (x, y) => 'pfb'.includes(cells[y * width + x]),
     (x, y) => {
       addPlace(c, 'village', x, y, randomName(2));
-      c.villages.push([x, y]);
     },
   );
 }

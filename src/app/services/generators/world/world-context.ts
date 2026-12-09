@@ -41,10 +41,6 @@ export interface WorldGen {
   landCells?: GridCell[];
   /** Cases déjà occupées par un lieu. */
   placedCells?: GridCell[];
-  /** Capitale (si une case convenait), et villes : capitale comprise, en tête. */
-  capital?: GridCell;
-  towns?: GridCell[];
-  villages?: GridCell[];
 }
 
 /** Centre d'une case, en pixels de la carte. */
