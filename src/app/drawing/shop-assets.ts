@@ -1,39 +1,24 @@
 /**
  * shop-assets
- * Commerces et artisans des plans de ville : un bâtiment vu du dessus
- * et une enseigne ronde, accrochée à la façade, qui montre le métier.
- * L'enseigne reste toujours droite, même quand le bâtiment est tourné,
- * et se peint dans le style de la carte (aquarelle, encre, peint…).
+ * Commerces et artisans des plans de ville : enseignes rondes à poser
+ * sur la carte, avec un pictogramme du métier. L'enseigne reste toujours
+ * droite, même tournée, et se peint dans le style de la carte
+ * (aquarelle, encre, peint…).
  */
 import { TAU } from '../core/constants.js';
 import { lit } from '../core/utils/color.util.js';
-import { gable, hip, chimney, cone, shadowRect } from './city-assets.js';
-import { roofOf } from './primitives.js';
-import { WINK, pc, pe, pr, wc, wline, wsr } from './watercolor.js';
+import { pc, wc } from './watercolor.js';
 
 /** Couleur claire des pictogrammes, et leur contour. */
 const GLYPH = '#f6ecd2',
-  GLYPH_LINE = 'rgba(40,28,20,.85)',
-  IRON = '#3a312b';
+  GLYPH_LINE = 'rgba(40,28,20,.85)';
 
-/** Rayon de l'enseigne, en unités de bâtiment. */
-const SIGN_R = 6.4;
+/** Rayon de l'enseigne, en unités du plan (une maison fait 22 × 16). */
+const SIGN_R = 8;
 
-/**
- * Enseigne : potence en fer depuis la façade (x, y0) jusqu'au disque en (x, y),
- * disque couleur du métier, pictogramme clair dessiné droit.
- */
-function sign(c, o, x, y, col, glyph: (c) => void) {
-  // potence, dans le repère du bâtiment
-  c.strokeStyle = IRON;
-  c.lineWidth = 0.9;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(x, y - SIGN_R - 3.2);
-  c.lineTo(x, y - SIGN_R + 0.5);
-  c.stroke();
+/** Enseigne : disque couleur du métier et pictogramme clair, dessiné droit. */
+function sign(c, o, col, glyph: (c) => void) {
   c.save();
-  c.translate(x, y);
   c.rotate(-(o && o.r ? o.r : 0));
   // ombre portée
   c.globalAlpha = 0.28;
@@ -489,205 +474,37 @@ const G = {
 
 export type ShopGlyph = keyof typeof G;
 
-/* ---- petits décors autour des bâtiments ------------------------------ */
-
-function smoke(c, x, y) {
-  c.fillStyle = 'rgba(215,215,215,.55)';
-  c.beginPath();
-  c.arc(x, y, 2.6, 0, TAU);
-  c.arc(x + 3, y - 3.4, 3.6, 0, TAU);
-  c.fill();
-}
-
-function crate(c, x, y, s = 5) {
-  wc(c, pr(c, x, y, s, s), '#a37b4b');
-  c.strokeStyle = WINK;
-  c.lineWidth = 0.5;
-  c.beginPath();
-  c.moveTo(x, y);
-  c.lineTo(x + s, y + s);
-  c.moveTo(x + s, y);
-  c.lineTo(x, y + s);
-  c.stroke();
-}
-
-function barrel(c, x, y, r = 2.6) {
-  wc(c, pc(c, x, y, r), '#8a5e3a');
-  c.strokeStyle = 'rgba(0,0,0,.4)';
-  c.lineWidth = 0.5;
-  c.beginPath();
-  c.arc(x, y, r * 0.6, 0, TAU);
-  c.stroke();
-}
-
-/** Carré de jardin avec rangs de plantes. */
-function garden(c, x, y, w, h, col) {
-  wc(c, pr(c, x, y, w, h), '#9c7a52', false);
-  for (let i = 0; i < 3; i++) {
-    const yy = y + h * (0.22 + i * 0.28);
-    for (let xx = x + 1.6; xx < x + w - 1; xx += 2.6) {
-      c.fillStyle = lit(col, (wsr() - 0.5) * 0.3);
-      c.beginPath();
-      c.arc(xx, yy, 1.1, 0, TAU);
-      c.fill();
-    }
-  }
-  c.strokeStyle = WINK;
-  c.lineWidth = 0.5;
-  c.strokeRect(x, y, w, h);
-}
-
-/** Cadre de séchage avec une peau tendue. */
-function rack(c, x, y, col) {
-  c.strokeStyle = '#5a3a24';
-  c.lineWidth = 0.8;
-  c.strokeRect(x - 3.5, y - 3, 7, 6);
-  wc(c, pe(c, x, y, 2.6, 2.2), col, false);
-}
-
-/** Enclos (paddock) en pointillé de piquets. */
-function paddock(c, x, y, w, h) {
-  wc(c, pr(c, x, y, w, h), '#c8b27a', false);
-  c.strokeStyle = '#5a3a24';
-  c.lineWidth = 0.6;
-  c.setLineDash([1.6, 1.2]);
-  c.strokeRect(x, y, w, h);
-  c.setLineDash([]);
-}
-
 /* ---- catalogue -------------------------------------------------------- */
 
-type Shop = { n: string; r: number; glyph: ShopGlyph; sign: string; d: (c, o) => void };
+type Shop = { n: string; r: number; d: (c, o) => void };
 
-/** Bâtiment à pignon + enseigne devant la façade sud (y positif). */
-function shop(n: string, glyph: ShopGlyph, signCol: string, w: number, h: number, body: (c, o) => void, sx = 0): Shop {
-  return {
-    n,
-    r: Math.max(w, h) / 2 + 3,
-    glyph,
-    sign: signCol,
-    d(c, o) {
-      body(c, o);
-      sign(c, o, sx, h / 2 + SIGN_R + 2.4, signCol, G[glyph]);
-    },
-  };
+/** Enseigne seule, à poser sur le plan (toujours droite). */
+function shop(n: string, glyph: ShopGlyph, col: string): Shop {
+  return { n, r: SIGN_R + 1.5, d: (c, o) => sign(c, o, col, G[glyph]) };
 }
 
+/** Clés préfixées « e_ » pour ne pas se confondre avec les bâtiments (forge, taverne…). */
 export const SHOPS: Record<string, Shop> = {
-  forgeron: shop('Forgeron', 'enclume', '#4f5960', 24, 18, (c) => {
-    hip(c, 24, 18, '#636d74');
-    wc(c, pr(c, 4, -7, 5, 5), '#3b3633');
-    smoke(c, 9, -11);
-  }),
-  magasin: shop('Magasin général', 'sac', '#8a6a3c', 30, 20, (c, o) => {
-    gable(c, 30, 20, roofOf(o));
-    crate(c, 10, 11, 4.6);
-    barrel(c, -11, 13);
-    chimney(c, -8, -5);
-  }),
-  herboriste: shop('Herboristerie', 'feuille', '#4f7d4a', 20, 14, (c) => {
-    garden(c, -14, -11, 9, 22, '#5d9a4e');
-    c.save();
-    c.translate(4, 0);
-    gable(c, 20, 14, '#cfa75e');
-    c.restore();
-  }, 4),
-  tanneur: shop('Travailleur du cuir', 'peau', '#7a4a2c', 22, 16, (c, o) => {
-    gable(c, 22, 16, roofOf(o));
-    rack(c, -16, -3, '#d2a86e');
-    rack(c, 16, -3, '#c08c58');
-    // cuves de tannage
-    for (const x of [-17, 17]) wc(c, pc(c, x, 7, 2.6), '#6b4a2a');
-  }),
-  bottier: shop('Bottier', 'botte', '#6b4a7a', 18, 14, (c, o) => {
-    gable(c, 18, 14, roofOf(o));
-    chimney(c, 4, -3);
-  }),
-  taverne: shop('Taverne', 'chope', '#a5582e', 30, 20, (c, o) => {
-    gable(c, 30, 20, roofOf(o));
-    chimney(c, -9, -5);
-    barrel(c, 12, 12.5);
-  }),
-  auberge: shop('Auberge', 'lit', '#3f5f86', 34, 22, (c, o) => {
-    c.save();
-    c.translate(-12, 4);
-    c.rotate(Math.PI / 2);
-    gable(c, 18, 12, roofOf(o));
-    c.restore();
-    gable(c, 34, 16, roofOf(o));
-    chimney(c, 8, -4);
-    chimney(c, -6, -4);
-  }),
-  alchimiste: shop('Alchimiste', 'fiole', '#3c7a72', 16, 16, (c) => {
-    cone(c, 0, 0, 8, '#5d6a8a');
-    wc(c, pc(c, -9, 6, 2.2), '#7fc7a0');
-  }),
-  boulanger: shop('Boulangerie', 'pain', '#b5813a', 22, 16, (c, o) => {
-    gable(c, 22, 16, roofOf(o));
-    // four à pain en dôme
-    wc(c, pc(c, 14, -2, 4.4), '#c9a98a');
-    smoke(c, 15, -8);
-  }),
-  boucher: shop('Boucherie', 'couperet', '#9a3a34', 22, 16, (c, o) => {
-    gable(c, 22, 16, roofOf(o));
-    chimney(c, -5, -4);
-  }),
-  armurier: shop('Armurerie', 'ecu', '#5a5f70', 26, 18, (c) => {
-    hip(c, 26, 18, '#58646e');
-    wc(c, pr(c, -10, -7, 5, 5), '#3b3633');
-    smoke(c, -9, -11);
-  }),
-  tailleur: shop('Tailleur', 'ciseaux', '#8a4a6a', 20, 14, (c, o) => {
-    gable(c, 20, 14, roofOf(o));
-  }),
-  ecurie: shop('Écurie', 'fer', '#7a5a34', 34, 14, (c) => {
-    paddock(c, -17, -22, 34, 13);
-    gable(c, 34, 14, '#c9a45c');
-  }),
-  orfevre: shop('Orfèvre', 'bague', '#5a4a7a', 20, 16, (c) => {
-    hip(c, 20, 16, '#5d6a73');
-  }),
-  changeur: shop('Changeur', 'pieces', '#6a6a3a', 24, 20, (c) => {
-    shadowRect(c, 24, 20);
-    hip(c, 24, 20, '#7b6a5a');
-  }),
-  libraire: shop('Libraire, scribe', 'livre', '#4a5a7a', 20, 14, (c, o) => {
-    gable(c, 20, 14, roofOf(o));
-  }),
-  poissonnier: shop('Poissonnerie', 'poisson', '#3a6a8a', 22, 14, (c, o) => {
-    gable(c, 22, 14, roofOf(o));
-    // étal sous auvent rayé
-    for (let s = 0; s < 4; s++) wc(c, pr(c, -15 + s * 2.4, -5, 2.4, 10), s % 2 ? '#f3ead7' : '#3d6c9c', false);
-  }),
-  tonnelier: shop('Tonnelier', 'tonneau', '#7a5a3a', 22, 16, (c, o) => {
-    gable(c, 22, 16, roofOf(o));
-    barrel(c, 14, 4);
-    barrel(c, 15, -2);
-    barrel(c, -14, 3);
-  }),
-  menuisier: shop('Charpentier', 'marteau', '#8a6a4a', 24, 16, (c, o) => {
-    gable(c, 24, 16, roofOf(o));
-    // tas de planches
-    wline(c, '#b88a5a', 1.4, 0.9, [
-      [-14, -4, -14, 6],
-      [-16, -4, -16, 6],
-      [-12, -4, -12, 6],
-    ]);
-  }),
-  mage: shop('Tour de mage', 'etoile', '#3a3a6a', 18, 18, (c) => {
-    cone(c, 0, 0, 9, '#3f4a7a');
-    c.fillStyle = '#efe0ad';
-    c.beginPath();
-    c.arc(0, 0, 1.4, 0, TAU);
-    c.fill();
-  }),
+  e_forgeron: shop('Forgeron', 'enclume', '#4f5960'),
+  e_magasin: shop('Magasin général', 'sac', '#8a6a3c'),
+  e_herboriste: shop('Herboristerie', 'feuille', '#4f7d4a'),
+  e_cuir: shop('Travailleur du cuir', 'peau', '#7a4a2c'),
+  e_bottier: shop('Bottier', 'botte', '#6b4a7a'),
+  e_taverne: shop('Taverne', 'chope', '#a5582e'),
+  e_auberge: shop('Auberge', 'lit', '#3f5f86'),
+  e_alchimiste: shop('Alchimiste', 'fiole', '#3c7a72'),
+  e_boulanger: shop('Boulangerie', 'pain', '#b5813a'),
+  e_boucher: shop('Boucherie', 'couperet', '#9a3a34'),
+  e_armurier: shop('Armurerie', 'ecu', '#5a5f70'),
+  e_tailleur: shop('Tailleur', 'ciseaux', '#8a4a6a'),
+  e_ecurie: shop('Écurie', 'fer', '#7a5a34'),
+  e_orfevre: shop('Orfèvre', 'bague', '#5a4a7a'),
+  e_changeur: shop('Changeur', 'pieces', '#6a6a3a'),
+  e_libraire: shop('Libraire, scribe', 'livre', '#4a5a7a'),
+  e_poissonnier: shop('Poissonnerie', 'poisson', '#3a6a8a'),
+  e_tonnelier: shop('Tonnelier', 'tonneau', '#7a5a3a'),
+  e_charpentier: shop('Charpentier', 'marteau', '#8a6a4a'),
+  e_mage: shop('Mage', 'etoile', '#3a3a6a'),
 };
 
-/** Ordre d'affichage dans la palette. */
 export const SHOP_KEYS = Object.keys(SHOPS);
-
-/** Pour l'aperçu : dessine seulement l'enseigne d'un métier. */
-export function drawSignOnly(c, key: string) {
-  const s = SHOPS[key];
-  sign(c, { r: 0 }, 0, 0, s.sign, G[s.glyph]);
-}

@@ -6,6 +6,7 @@ import { INK, TAU } from '../core/constants.js';
 import { lit } from '../core/utils/color.util.js';
 import { circ, fs, poly, roofOf } from './primitives.js';
 import { WINK, W_GOLD, pc, pp, pr, wc, wline, wsr } from './watercolor.js';
+import { SHOPS } from './shop-assets.js';
 
 export function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
@@ -602,4 +603,6 @@ export const AC = {
       }
     },
   },
+  // enseignes des commerces et artisans
+  ...SHOPS,
 };
