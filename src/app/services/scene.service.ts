@@ -26,6 +26,8 @@ import { brushR, curPath, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
 import { mipFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
+import { harborOf } from './harbor.service.js';
+import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
 
 /** Lieux qui arborent le fanion de leur royaume (styles qui le demandent). */
 const FLAG_T = new Set([...SETTLE, 'chateau', 'tour', 'poste']);
@@ -109,6 +111,37 @@ export function townDot(c, t) {
     c.arc(0, 0, r + 3, 0, Math.PI * 2);
     c.stroke();
   }
+}
+
+/** Signes de vocation (ancre, tour…) à droite d'une étoile ou d'un point de ville. */
+function townGlyphs(c, t, star, port, role) {
+  const list = [port ? 'port' : '', role || ''].filter(Boolean);
+  if (!list.length) return;
+  const rk = RANK[t] ?? 2,
+    rr = star ? 4.2 + rk * 0.9 : 1.8 + rk * 0.45,
+    s = star ? 3.2 : 3,
+    ink = star ? '#141414' : '#1a1410';
+  list.forEach((g, i) => {
+    c.save();
+    c.translate(rr + (star ? 3.5 : 4.5) + i * s * 2.3, rr * 0.2 + 3);
+    roleGlyph(c, g as any, s, ink, 'rgba(255,250,240,.95)');
+    c.restore();
+  });
+}
+
+/** Icône illustrée d'un lieu habité, avec son port et sa vocation. */
+function drawSettlement(c, o, d, hb) {
+  const rank = RANK[o.t] ?? 2,
+    R = d.r,
+    role = o.role,
+    mineSide = hb && hb.side ? -hb.side : -1;
+  if (role === 'fort') drawFortBack(c, R, rank);
+  else if (role === 'sainte') drawSainteBack(c, R, rank);
+  else if (role === 'mine') drawMineBack(c, R, rank, mineSide);
+  d.d(c, o);
+  if (hb) drawPort(c, R, rank, hb.side, hb.sea);
+  if (role === 'fort') drawFortFront(c, R, rank);
+  else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
 }
 
 /** Bords assombris (parchemin roussi) des styles qui le demandent. */
@@ -203,18 +236,22 @@ export function drawScene(c, exp, vis) {
       c.translate(o.x, o.y);
       c.rotate(o.r || 0);
       c.scale(s, s);
-      if ((RS.s.stars || RS.s.dots) && kind === 'world' && SETTLE.includes(o.t) && st.M.icons !== 'blason') {
+      const town = kind === 'world' && SETTLE.includes(o.t),
+        hb = town ? harborOf(o, d.r) : null;
+      if ((RS.s.stars || RS.s.dots) && town && st.M.icons !== 'blason') {
         if (RS.s.stars) townStar(c, o.t);
         else townDot(c, o.t);
+        townGlyphs(c, o.t, RS.s.stars, hb, o.role);
         c.restore();
         continue;
       }
       if (st.M.icons === 'blason' && kind === 'world' && BLASON_T.has(o.t)) {
-        drawBlason(c, o, realmColAt(o));
+        drawBlason(c, o, realmColAt(o), town ? { port: !!hb, role: o.role } : null);
         c.restore();
         continue;
       }
-      d.d(c, o);
+      if (town) drawSettlement(c, o, d, hb);
+      else d.d(c, o);
       if (RS.s.flags && kind === 'world' && FLAG_T.has(o.t)) {
         const col = realmColAt(o);
         if (col) nationFlag(c, d.r, col);

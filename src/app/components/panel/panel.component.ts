@@ -19,6 +19,8 @@ import { DECO } from '../../models/deco.model.js';
 import { ACOL, opt } from '../../models/editor.model.js';
 import { PC, PW } from '../../models/path.model.js';
 import { DIST, TC, TW, TWG, isW } from '../../models/terrain.model.js';
+import { PORT_MODES, ROLES } from '../../drawing/city-roles.js';
+import { harborOf } from '../../services/harbor.service.js';
 import { copyZone } from '../../services/clipboard.service.js';
 import { autoTerrain, curAsset, curPath, distFrom, genShape, majority, op, roughen } from '../../services/editing.service.js';
 import { pushUndo, updUndo } from '../../services/history.service.js';
@@ -36,6 +38,17 @@ import { toast } from '../../shared/toast.service.js';
 
 /** Retracé différé des rivières quand on bouge un curseur. */
 let rivTimer: any = 0;
+
+/** Ce que la détection d'eau a trouvé autour d'une ville. */
+function portHelp(o, d) {
+  if (o.port === 'non') return 'Pas de port, même au bord de l’eau.';
+  const h = harborOf(o, d.r);
+  if (!h) return 'Aucune eau tout près : la ville n’a pas de port. Posez-la au bord de la mer, d’un lac ou d’une rivière.';
+  const where = h.side === 0 ? 'devant' : h.side < 0 ? 'à gauche' : 'à droite';
+  return o.port === 'oui' && !harborOf({ ...o, port: '' }, d.r)
+    ? 'Port forcé, sans eau détectée.'
+    : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
+}
 
 export function panel() {
   if (!st.M) return;
@@ -109,7 +122,10 @@ export function panel() {
                     SETTLE.map((t) => [t, AW[t].n]),
                     o.t,
                   ).replace('class="seg"', 'class="seg wrap"'),
-                )
+                ) +
+                blk('Port', seg('o-port', PORT_MODES, o.port || '')) +
+                `<p class="help">${portHelp(o, d)}</p>` +
+                blk('Vocation', seg('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'))
               : '') +
             blk(
               'Notes',
@@ -781,6 +797,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           return;
         case 'o-type':
           editSel((o) => (o.t = v));
+          break;
+        case 'o-port':
+          editSel((o) => (v ? (o.port = v) : delete o.port));
+          break;
+        case 'o-role':
+          editSel((o) => (v ? (o.role = v) : delete o.role));
           break;
         case 'p-rev':
           editSel((p) => p.pts.reverse());

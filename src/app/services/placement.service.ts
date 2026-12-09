@@ -18,6 +18,8 @@ import { cultureAt } from './realm.service.js';
 import { req } from './scene.service.js';
 import { touch } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
+import { SETTLE } from '../models/asset.model.js';
+import { harborOf } from './harbor.service.js';
 
 export const SNAP = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
@@ -332,7 +334,13 @@ export function tapAction(w) {
     }
     touch();
     req();
-    toast(defOf(t).n + (label ? ' « ' + label + ' »' : '') + ' ajouté');
+    const hb = !city && SETTLE.includes(t) ? harborOf(o, defOf(t).r) : null;
+    toast(
+      defOf(t).n +
+        (label ? ' « ' + label + ' »' : '') +
+        ' ajouté' +
+        (hb ? (hb.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
+    );
   } else if (st.tool === 'text') {
     const t = opt.txt.trim();
     if (!t) {
