@@ -5,7 +5,7 @@
 import { RS, pathTone, worldCol } from '../core/render-style.js';
 import { TW, isW } from '../models/terrain.model.js';
 import { st } from '../core/state.js';
-import { coastLines, tracePath } from '../services/contour.service.js';
+import { coastKey, coastLines, tracePath } from '../services/contour.service.js';
 
 export function trace(c, p) {
   c.beginPath();
@@ -46,35 +46,19 @@ export const riverCol = () => worldCol('l', TW.l.c);
 const RIVER_INK = '#2a2522',
   RIVER_OW = 0.9;
 
-/**
- * Ruban (polygone) le long du tracé lissé `s`, de largeur ws[i] en chaque point, de i0 à i1.
- * Les bouts sont arrondis si demandé (source, rivière qui finit à terre).
- */
-function ribbon(c, s: number[][], ws: number[], i0: number, i1: number, cap0: boolean, cap1: boolean) {
-  const Lp: number[][] = [],
-    Rp: number[][] = [];
-  for (let i = i0; i <= i1; i++) {
-    const a = s[Math.max(i0, i - 1)],
-      b = s[Math.min(i1, i + 1)],
-      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-      nx = -(b[1] - a[1]) / l,
-      ny = (b[0] - a[0]) / l,
-      h = ws[i] / 2;
-    Lp.push([s[i][0] + nx * h, s[i][1] + ny * h]);
-    Rp.push([s[i][0] - nx * h, s[i][1] - ny * h]);
+/** Trace le tracé lissé `s` de i0 à i1, segment par segment, en largeur ws[i] + extra (bouts ronds). */
+function strokeRiver(c, s: number[][], ws: number[], i0: number, i1: number, extra: number) {
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.setLineDash([]);
+  if (i1 <= i0) return;
+  for (let i = i0 + 1; i <= i1; i++) {
+    c.lineWidth = ws[i] + extra;
+    c.beginPath();
+    c.moveTo(s[i - 1][0], s[i - 1][1]);
+    c.lineTo(s[i][0], s[i][1]);
+    c.stroke();
   }
-  c.beginPath();
-  Lp.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
-  for (let k = Rp.length - 1; k >= 0; k--) c.lineTo(Rp[k][0], Rp[k][1]);
-  c.closePath();
-  for (const [on, i] of [
-    [cap0, i0],
-    [cap1, i1],
-  ] as [boolean, number][])
-    if (on && ws[i] > 0) {
-      c.moveTo(s[i][0] + ws[i] / 2, s[i][1]);
-      c.arc(s[i][0], s[i][1], ws[i] / 2, 0, Math.PI * 2);
-    }
 }
 
 /**
@@ -89,9 +73,9 @@ export function taperRiver(c, p, w, pass?: number) {
     taperRiver(c, p, w, 0);
     pass = 1;
   }
-  const s = smoothPts(p.pts),
-    n = s.length,
+  const s: number[][] = smoothPts(p.pts),
     wd = Array.isArray(p.wd) && p.wd.length === p.pts.length ? p.wd : null;
+  let n = s.length;
   const baseW = (i: number) => {
     const t = i / (n - 1);
     // rivière tracée à la main : elle s'élargit doucement (×1,8 de la source à l'embouchure)
@@ -109,46 +93,149 @@ export function taperRiver(c, p, w, pass?: number) {
   for (let i = 0; i < n; i++) {
     // l'estuaire s'ouvre un peu sur les 20 derniers pixels avant le rivage
     const e = mouth > 0 ? Math.max(0, 1 - (rem[i] - cr) / 20) : 0;
-    ws.push(baseW(i) * (1 + e * e * 0.8));
+    ws.push(baseW(i) * (1 + Math.min(1, e) * Math.min(1, e) * 0.5));
   }
   const open = mouth > 0;
-  // l'eau déborde un peu au-delà du rivage pour couvrir le trait de côte : l'embouchure est ouverte
-  // (et le contour un peu plus loin, pour que la découpe par la côte tombe toujours sur lui ;
-  // pas jusqu'au bout : un bras de delta qui longe la côte repasserait sur la terre)
-  let fEnd = n - 1,
-    oEnd = n - 1;
+  // embouchure : la rivière s'arrête dès que ses deux berges sont passées en mer, selon le trait
+  // de côte dessiné (lissé), pas selon les cases. L'eau couvre ainsi le trait de côte à
+  // l'embouchure, et le contour, découpé par la côte, s'y raccroche pile.
+  let end = n - 1;
   if (open) {
-    while (fEnd > mouth && rem[fEnd] < cr - 2.5) fEnd--;
-    while (oEnd > mouth && rem[oEnd] < cr - 10) oEnd--;
+    const land = landTester();
+    let i = Math.max(1, mouth - 12);
+    while (i < n - 1 && land(s[i][0], s[i][1])) i++;
+    // la fin du tracé file droit vers la mer, perpendiculaire à la côte dessinée (lissée, elle
+    // ne suit pas les cases : sans ça le tracé peut longer la côte et faire une poche d'eau).
+    // On repart d'un peu avant le rivage : de la moitié de la largeur de la rivière.
+    let j = land(s[i][0], s[i][1]) ? mouth : i;
+    const back = rem[j] + Math.max(2, ws[j] * 0.5);
+    while (j > 1 && rem[j - 1] <= back) j--;
+    const [px, py] = s[j];
+    let best: number[] | null = null;
+    for (let r = 1; r <= 20 && !best; r++)
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * Math.PI * 2,
+          x = px + Math.cos(a) * r,
+          y = py + Math.sin(a) * r;
+        if (!land(x, y)) {
+          best = [Math.cos(a), Math.sin(a), r];
+          break;
+        }
+      }
+    if (best) {
+      const wm = ws[j],
+        L = best[2] + wm / 2 + RIVER_OW + 2;
+      s.length = ws.length = j + 1;
+      for (let d = 1; d <= L; d += 1) {
+        s.push([px + best[0] * d, py + best[1] * d]);
+        ws.push(wm);
+      }
+      n = s.length;
+    }
+    i = n - 1;
+    end = i;
   }
   if (pass === 0) {
-    // le contour va jusqu'au bout mais il est découpé par le trait de côte : il s'y raccroche pile
+    // le contour est découpé par le trait de côte : il s'y raccroche pile
     if (open) {
       c.save();
       c.beginPath();
       tracePath(c, coastLines());
       c.clip('evenodd');
     }
-    c.fillStyle = pathTone(RIVER_INK);
-    ribbon(c, s, ws.map((v) => v + 2 * RIVER_OW), 0, oEnd, true, !open);
-    c.fill();
+    c.strokeStyle = pathTone(RIVER_INK);
+    strokeRiver(c, s, ws, 0, end, 2 * RIVER_OW);
     if (open) c.restore();
     return;
   }
-  c.fillStyle = pathTone(riverCol());
-  ribbon(c, s, ws, 0, fEnd, true, !open);
-  c.fill();
-  if (open && oEnd > fEnd) {
-    // au-delà, l'eau n'est posée que sur la terre (là où le contour dépasse encore, dans un angle de côte)
+  c.strokeStyle = pathTone(riverCol());
+  if (!open) return strokeRiver(c, s, ws, 0, end, 0);
+  // l'embouchure : l'eau est posée sur la terre et sur l'épaisseur du trait de côte (qu'elle
+  // efface pour ouvrir la rivière), jamais plus loin en mer
+  const m0 = Math.max(0, mouth - 12);
+  strokeRiver(c, s, ws, 0, m0, 0);
+  mouthWater(c, s, ws, m0, end);
+}
+
+/** Eau de l'embouchure, de i0 à i1, gardée seulement sur la terre et sur le trait de côte. */
+function mouthWater(c, s: number[][], ws: number[], i0: number, i1: number) {
+  const T = c.getTransform(),
+    sx = Math.hypot(T.a, T.b),
+    sy = Math.hypot(T.c, T.d);
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9;
+  const band = Math.max(RS.s.coast.line[1] + 2.5, RS.s.coast.halo[1] + 1);
+  for (let i = i0; i <= i1; i++) {
+    const r = ws[i] / 2 + band;
+    x0 = Math.min(x0, s[i][0] - r);
+    y0 = Math.min(y0, s[i][1] - r);
+    x1 = Math.max(x1, s[i][0] + r);
+    y1 = Math.max(y1, s[i][1] + r);
+  }
+  const W = Math.ceil((x1 - x0) * sx) + 2,
+    H = Math.ceil((y1 - y0) * sy) + 2;
+  if (W <= 2 || H <= 2 || W * H > 4e6 || T.b || T.c) {
+    // repli (transformée inattendue) : l'eau sur la terre seulement
     c.save();
     c.beginPath();
     tracePath(c, coastLines());
     c.clip('evenodd');
-    ribbon(c, s, ws, fEnd, oEnd, false, false);
-    c.fill();
+    strokeRiver(c, s, ws, i0, i1, 0);
     c.restore();
+    return;
   }
+  const mk = () => {
+    const k = document.createElement('canvas');
+    k.width = W;
+    k.height = H;
+    const g = k.getContext('2d')!;
+    g.setTransform(sx, 0, 0, sy, -x0 * sx, -y0 * sy);
+    return { k, g };
+  };
+  const A = mk(),
+    M = mk();
+  A.g.strokeStyle = c.strokeStyle;
+  strokeRiver(A.g, s, ws, i0, i1, 0);
+  // masque : la terre + l'épaisseur du trait de côte
+  const lines = coastLines();
+  M.g.fillStyle = M.g.strokeStyle = '#000';
+  M.g.beginPath();
+  tracePath(M.g, lines);
+  M.g.fill('evenodd');
+  M.g.lineWidth = band;
+  M.g.lineJoin = 'round';
+  M.g.stroke();
+  A.g.setTransform(1, 0, 0, 1, 0, 0);
+  A.g.globalCompositeOperation = 'destination-in';
+  A.g.drawImage(M.k, 0, 0);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(A.k, T.a * x0 + T.e, T.d * y0 + T.f);
+  c.restore();
 }
+
+/** Test « ce point est-il à terre ? » selon le trait de côte lissé (mis en cache tant que la côte ne change pas). */
+let landCache: { key: string; path: Path2D; ctx: CanvasRenderingContext2D } | null = null;
+function landTester(): (x: number, y: number) => boolean {
+  const lines = coastLines(),
+    key = coastKey();
+  if (!landCache || landCache.key !== key) {
+    const path = new Path2D();
+    for (const l of lines) {
+      if (l.pts.length < 2) continue;
+      path.moveTo(l.pts[0][0], l.pts[0][1]);
+      for (let i = 1; i < l.pts.length; i++) path.lineTo(l.pts[i][0], l.pts[i][1]);
+      path.closePath();
+    }
+    const ctx = landCache?.ctx || document.createElement('canvas').getContext('2d')!;
+    landCache = { key, path, ctx };
+  }
+  const { path, ctx } = landCache;
+  return (x, y) => ctx.isPointInPath(path, x, y, 'evenodd');
+}
+
 /** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
 function coastIndex(s: number[][], lake = false): number {
   const M = st.M,
