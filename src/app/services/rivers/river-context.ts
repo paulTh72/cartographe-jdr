@@ -2,7 +2,7 @@
  * river-context
  * Ce que les étapes du tracé des rivières automatiques se transmettent.
  */
-import type { MapItem } from "../../models/map.model.js";
+import type { MapItem } from '../../models/map.model.js';
 
 /**
  * Chaque étape lit ce dont elle a besoin et y ajoute ce qu'elle a calculé.

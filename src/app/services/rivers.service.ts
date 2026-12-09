@@ -17,42 +17,29 @@
  *  - les villes attirent les rivières ; ponts là où une route traverse ; noms des grands fleuves.
  * Une graine tirée à chaque appel donne un nouveau réseau à chaque clic.
  */
-import { appState } from "../core/state.js";
-import { distanceField } from "./editing.service.js";
-import { toolOptions } from "../models/editor.model.js";
-import { isSea, DENS } from "./rivers/river-terrain.js";
-import type { RiverGen } from "./rivers/river-context.js";
+import { appState } from '../core/state.js';
+import { distanceField } from './editing.service.js';
+import { toolOptions } from '../models/editor.model.js';
+import { isSea, DENS } from './rivers/river-terrain.js';
+import type { RiverGen } from './rivers/river-context.js';
 import {
   accumulateFlow,
   computeFlowDirections,
   computeRelief,
   measureIslands,
   mergeCloseRivers,
-} from "./rivers/river-flow.js";
-import {
-  chooseRiverMouths,
-  snapTributaries,
-  traceRivers,
-} from "./rivers/river-tracing.js";
-import {
-  addDeltaOrMarsh,
-  finishRivers,
-  nameGreatRivers,
-} from "./rivers/river-finishing.js";
+} from './rivers/river-flow.js';
+import { chooseRiverMouths, snapTributaries, traceRivers } from './rivers/river-tracing.js';
+import { addDeltaOrMarsh, finishRivers, nameGreatRivers } from './rivers/river-finishing.js';
 
 /** Retire les rivières automatiques, leurs noms et les marais qu'elles avaient créés. */
 export function clearAutoRivers() {
   const C = appState.currentMap.cells;
   for (const p of appState.currentMap.paths)
-    if (p.auto === "river" && Array.isArray(p.marsh))
-      for (const [i, ch] of p.marsh) if (C[i] === "w") C[i] = ch;
+    if (p.auto === 'river' && Array.isArray(p.marsh)) for (const [i, ch] of p.marsh) if (C[i] === 'w') C[i] = ch;
   const n = appState.currentMap.paths.length;
-  appState.currentMap.paths = appState.currentMap.paths.filter(
-    (p) => p.auto !== "river",
-  );
-  appState.currentMap.objs = appState.currentMap.objs.filter(
-    (o) => !(o.auto === "rivername" && !o.hand),
-  );
+  appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== 'river');
+  appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto === 'rivername' && !o.hand));
   return appState.currentMap.paths.length < n;
 }
 
@@ -83,13 +70,9 @@ export function autoRivers(quiet, sameSeed = false): boolean {
 /** Efface les rivières automatiques précédentes, lit la carte et les réglages, tire la graine du réseau. */
 function startRiverNetwork(c: RiverGen) {
   const { sameSeed } = c;
-  const handNamedLabels = appState.currentMap.objs.filter(
-    (o) => o.auto === "rivername" && o.hand,
-  );
+  const handNamedLabels = appState.currentMap.objs.filter((o) => o.auto === 'rivername' && o.hand);
   clearAutoRivers();
-  appState.currentMap.objs = appState.currentMap.objs.filter(
-    (o) => o.auto !== "rivername",
-  );
+  appState.currentMap.objs = appState.currentMap.objs.filter((o) => o.auto !== 'rivername');
   const W = appState.currentMap.w,
     H = appState.currentMap.h,
     cellCount = W * H,
@@ -98,18 +81,12 @@ function startRiverNetwork(c: RiverGen) {
     scale = Math.max(1, Math.round(16 / cellPx)),
     seaDistance = distanceField(isSea),
     seed = sameSeed && lastSeed ? lastSeed : (Math.random() * 1e6) | 0,
-    amountSetting = Math.min(
-      5,
-      Math.max(1, Math.round(toolOptions.riverAmount ?? 3)),
-    ),
+    amountSetting = Math.min(5, Math.max(1, Math.round(toolOptions.riverAmount ?? 3))),
     amountFactor = DENS[amountSetting - 1],
     // sinuosité : 0 (presque droites) à 1,5 (méandres très amples)
-    windiness =
-      Math.min(5, Math.max(0, +(toolOptions.riverWindiness ?? 3))) * 0.22,
+    windiness = Math.min(5, Math.max(0, +(toolOptions.riverWindiness ?? 3))) * 0.22,
     // longueur : 1 = petits fleuves côtiers, 5 = grands bassins qui traversent le continent
-    lengthBoost = [0, 0.6, 1.2, 1.9, 2.7][
-      Math.min(5, Math.max(1, Math.round(toolOptions.riverLength ?? 3))) - 1
-    ];
+    lengthBoost = [0, 0.6, 1.2, 1.9, 2.7][Math.min(5, Math.max(1, Math.round(toolOptions.riverLength ?? 3))) - 1];
   lastSeed = seed;
   Object.assign(c, {
     handNamedLabels,
