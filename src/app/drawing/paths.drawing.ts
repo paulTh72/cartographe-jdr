@@ -90,10 +90,18 @@ export function taperRiver(c, p, w, pass?: number) {
         const e = Math.max(0, 1 - (rem[i] - coastRem) / estL); // 0 en amont → 1 à la côte (et au-delà)
         return baseW(i) * (1 + e * e * 2.2) + (rem[i] < coastRem ? (coastRem - rem[i]) * 0.9 : 0);
       };
+    // couleur : l'eau douce vire peu à peu vers la couleur de la mer dans l'estuaire,
+    // elle en a déjà la moitié à la côte, puis l'éventail achève le passage
+    const toSea = (i: number) => {
+      if (!sea) return 0;
+      const e = Math.max(0, 1 - (rem[i] - coastRem) / (estL * 2));
+      return 0.55 * e * e;
+    };
     // le lit, d'un seul tenant jusqu'à la côte
     for (let i = 1; i <= mouth; i++) {
-      const lw = flare(i);
-      c.strokeStyle = pathTone(col);
+      const lw = flare(i),
+        k = toSea(i);
+      c.strokeStyle = pathTone(k > 0 ? mix(col, sea!, k) : col);
       c.lineWidth = outline ? lw + 1.4 : lw;
       if (outline && rem[i] - coastRem < estL * 0.5) continue; // pas de berge encrée à l'embouchure
       c.beginPath();
@@ -118,11 +126,13 @@ export function taperRiver(c, p, w, pass?: number) {
     const A = s[mouth],
       B = s[n - 1],
       g = c.createLinearGradient(A[0], A[1], B[0], B[1]),
-      rgb = hexRGB(pathTone(col)).join(',');
-    g.addColorStop(0, `rgba(${rgb},1)`);
-    g.addColorStop(0.3, `rgba(${rgb},.75)`);
-    g.addColorStop(0.65, `rgba(${rgb},.3)`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
+      tone = (t: number, a: number) =>
+        `rgba(${hexRGB(pathTone(sea ? mix(col, sea, t) : col)).join(',')},${a})`;
+    // dégradé de couleur (rivière → mer) et de transparence en même temps
+    g.addColorStop(0, tone(0.55, 1));
+    g.addColorStop(0.3, tone(0.75, 0.8));
+    g.addColorStop(0.65, tone(0.92, 0.4));
+    g.addColorStop(1, tone(1, 0));
     c.fillStyle = g;
     c.beginPath();
     left.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
