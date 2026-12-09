@@ -14,7 +14,7 @@ import { appState } from '../../core/state.js';
 import { assetDefinition } from '../../drawing/assets.js';
 import { drawDeco } from '../../drawing/deco.drawing.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
-import { drawCityCell, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
+import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 
@@ -42,7 +42,9 @@ export function chipTerrain(kind, code) {
     for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
   } else {
     x.translate(-640, -640);
-    for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawCityCell(x, code, X + 40, y + 40);
+    // Les champs se dessinent d'après les cases voisines de la carte : la vignette dessine ses propres parcelles.
+    if (code === 'f') drawFieldParcels(x, 40, 40, 4, 3);
+    else for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawCityCell(x, code, X + 40, y + 40);
   }
   mono(c);
   return (swatchPreviewCache[key] = c.toDataURL());

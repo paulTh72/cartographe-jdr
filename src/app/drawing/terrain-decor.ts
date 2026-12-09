@@ -475,6 +475,17 @@ function worldFieldBlock(bx, by) {
 }
 
 /** Une case de ville est-elle un champ ? */
+/** Vignette « Champs » : des parcelles sur toute une zone de cases, comme un champ peint sur un plan de ville. */
+export function drawFieldParcels(c: CanvasRenderingContext2D, firstColumn: number, firstRow: number, columns: number, rows: number) {
+  // Toute la zone et son pourtour comptent comme des champs : les parcelles n'ont pas de bord arrondi.
+  const isField = () => true;
+  for (let j = firstRow; j < firstRow + rows; j++)
+    for (let i = firstColumn; i < firstColumn + columns; i++) drawCityCell(c, 'g', i, j);
+  // Une rangée de plus autour : les parcelles débordent de leur case, le bord de la vignette reste couvert.
+  for (let j = firstRow - 1; j <= firstRow + rows; j++)
+    for (let i = firstColumn - 1; i <= firstColumn + columns; i++) fieldParcel(c, i, j, isField);
+}
+
 function cityFieldCell(i, j) {
   const W = appState.currentMap.w;
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
