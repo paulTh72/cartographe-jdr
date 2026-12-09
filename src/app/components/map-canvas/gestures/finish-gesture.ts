@@ -1,0 +1,249 @@
+/**
+ * finish-gesture
+ * Fin d'un geste sur la carte (doigt levé, bouton de souris relâché ou geste annulé) :
+ * on enregistre ce que le geste a fait, selon son type (tracé, coup de pinceau, lasso, cadre…).
+ */
+import { finishTrace } from '../../../services/junctions.service.js';
+import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
+import { renderOptionsPanel } from '../../panel/panel.component.js';
+import { appState } from '../../../core/state.js';
+import type { PointerGesture } from '../../../models/pointer-gesture.model.js';
+import { distToSegment, newUniqueId } from '../../../core/utils/math.util.js';
+import { renderRegion } from '../../../services/terrain-render.service.js';
+import { toolOptions } from '../../../models/editor.model.js';
+import { fillZone } from '../../../services/city-fill.service.js';
+import { currentPathType, fillLasso, itemAt, pathAt, isItemVisible } from '../../../services/editing.service.js';
+import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
+import { openMap } from '../../../services/maps.service.js';
+import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../../services/placement.service.js';
+import { pruneRangeLabels } from '../../../services/labels.service.js';
+import { createRegion, zoneLabelHit } from '../../../services/region.service.js';
+import { requestMapRedraw } from '../../../services/scene.service.js';
+import { markMapModified } from '../../../services/storage.service.js';
+import { toast } from '../../../shared/toast.service.js';
+import { activePointers } from './pointers.js';
+import type { MapPath } from '../../../models/map.model.js';
+
+/** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
+const TINY_BOX_PIXELS = 6;
+
+/** Le doigt est levé (ou le geste annulé, `cancel`) : on termine le geste en cours. */
+export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.delete(e.pointerId);
+  const gesture = appState.pointerGesture;
+  if (!gesture) return;
+  if (gesture.type === 'pinch') {
+    if (activePointers.size < 2) appState.pointerGesture = null;
+    return;
+  }
+  if (gesture.type === 'pan' && !gesture.moved && !gesture.free && !cancel) {
+    if (finishTap(gesture)) return;
+  } else if (gesture.type === 'trace') finishTraceGesture(gesture, cancel);
+  else if (gesture.type === 'paint' || gesture.type === 'shapebrush') finishPaintStroke(gesture);
+  else if (gesture.type === 'flasso') finishCityFillLasso(gesture, cancel);
+  else if (gesture.type === 'lasso') finishShapeLasso(gesture, cancel);
+  else if (gesture.type === 'move' && gesture.pushed) {
+    if (SNAP_TO_PATHS[gesture.o.t]) snapItemToPath(gesture.o, true);
+    markMapModified();
+  } else if (gesture.type === 'gmove' && gesture.pushed) markMapModified();
+  else if (gesture.type === 'rbox') finishRegionBox(gesture, cancel);
+  else if (gesture.type === 'box' && !cancel) finishSelectionBox(gesture);
+  else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
+  else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
+  else if (gesture.type === 'realm') keepUndoStepIfChanged(gesture.hit);
+  else if (gesture.type === 'erase' || gesture.type === 'deco') finishEraseOrDecoration(gesture);
+  appState.pointerGesture = null;
+  requestMapRedraw();
+}
+
+/**
+ * Un toucher sans glisser. Renvoie true si le geste est déjà entièrement traité.
+ * Selon l'outil : sélectionner l'icône touchée, ouvrir une région, afficher une fiche, poser un élément…
+ */
+function finishTap(gesture: PointerGesture): boolean {
+  if (gesture.hold) {
+    // toucher une icône avec l'outil Placer : on la sélectionne au lieu d'en poser une autre dessus
+    appState.selectedItem = { kind: 'obj', item: gesture.hold };
+    appState.pointerGesture = null;
+    renderOptionsPanel();
+    requestMapRedraw();
+    return true;
+  }
+  const regionLabel = !gesture.tap && zoneLabelHit(gesture.w);
+  if (regionLabel) {
+    const regionMap = appState.savedMaps.find((m) => m.id === regionLabel.link);
+    if (regionMap) {
+      openMap(regionMap);
+      appState.pointerGesture = null;
+      requestMapRedraw();
+      return true;
+    }
+  }
+  if (gesture.pres) {
+    const item = itemAt(gesture.w);
+    if (item && item.t !== 'text') showFiche(item);
+    else hideFiche();
+  } else if (gesture.tap) handleMapTap(gesture.w);
+  else if (appState.activeTool === 'main') {
+    const path = pathAt(gesture.w);
+    appState.selectedItem = path ? { kind: 'path', path } : null;
+    renderOptionsPanel();
+    requestMapRedraw();
+  }
+  return false;
+}
+
+/** Garde l'étape d'annulation si le geste a changé la carte, sinon la retire. */
+function keepUndoStepIfChanged(changed: boolean) {
+  if (changed) markMapModified();
+  else {
+    appState.undoStack.pop();
+    updateUndoButtons();
+  }
+}
+
+/** Ajoute le tracé dessiné (route, rivière, rempart…) et le raccorde aux tracés voisins. */
+function finishTraceGesture(gesture: PointerGesture, cancel: boolean) {
+  if (!cancel && gesture.pts.length >= 2) {
+    pushUndo();
+    const path = { id: newUniqueId(), t: currentPathType(), pts: gesture.pts, w: toolOptions.pathWidth },
+      message = finishTrace(path);
+    appState.currentMap.paths.push(path);
+    if (path.t === 'riviere') {
+      clearTreesUnder(path);
+      // le terrain se redessine sans les arbres de forêt qui tombaient dans le lit
+      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+    }
+    markMapModified();
+    if (message) toast(message.charAt(0).toUpperCase() + message.slice(1));
+  }
+  requestMapRedraw();
+}
+
+/** Retire les arbres et buissons posés à la main qui tombent dans le lit d'une rivière. */
+function clearTreesUnder(river: MapPath) {
+  if (!appState.currentMap.deco || !appState.currentMap.deco.length) return;
+  const points = river.pts,
+    widths = Array.isArray(river.wd) && river.wd.length === points.length ? river.wd : null;
+  appState.currentMap.deco = appState.currentMap.deco.filter((d) => {
+    if (d[0] !== 'arbre' && d[0] !== 'buisson') return true;
+    for (let i = 1; i < points.length; i++) {
+      const halfWidth = (widths ? widths[i] : 2.7 * (river.w || 1)) / 2 + 5;
+      if (distToSegment(d[1], d[2], points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]) < halfWidth)
+        return false;
+    }
+    return true;
+  });
+}
+
+/** Fin d'un coup de pinceau (terrain ou forme des terres). */
+function finishPaintStroke(gesture: PointerGesture) {
+  if (gesture.hit) {
+    pruneRangeLabels();
+    markMapModified();
+  } else {
+    appState.undoStack.pop();
+    updateUndoButtons();
+  }
+}
+
+/** Plan de ville : remplit de bâtiments la zone entourée. */
+function finishCityFillLasso(gesture: PointerGesture, cancel: boolean) {
+  toolOptions.cityFillMode = false;
+  if (!cancel && gesture.pts.length >= 3) fillZone(gesture.pts);
+  renderOptionsPanel();
+}
+
+/** Outil Forme en mode lasso : la zone entourée devient terre ou mer. */
+function finishShapeLasso(gesture: PointerGesture, cancel: boolean) {
+  if (cancel || gesture.pts.length < 3) return;
+  pushUndo();
+  if (fillLasso(gesture.pts)) {
+    pruneRangeLabels();
+    markMapModified();
+  } else {
+    appState.undoStack.pop();
+    updateUndoButtons();
+  }
+}
+
+/** Cadre tracé pour créer une carte de région détaillée. */
+function finishRegionBox(gesture: PointerGesture, cancel: boolean) {
+  toolOptions.regionDrawMode = false;
+  renderOptionsPanel();
+  if (!cancel)
+    createRegion(
+      Math.min(gesture.w0.x, gesture.w1.x),
+      Math.min(gesture.w0.y, gesture.w1.y),
+      Math.max(gesture.w0.x, gesture.w1.x),
+      Math.max(gesture.w0.y, gesture.w1.y),
+    );
+}
+
+/** Cadre de sélection multiple : sélectionne les éléments visibles à l'intérieur (ou l'élément touché). */
+function finishSelectionBox(gesture: PointerGesture) {
+  const x0 = Math.min(gesture.w0.x, gesture.w1.x),
+    x1 = Math.max(gesture.w0.x, gesture.w1.x),
+    y0 = Math.min(gesture.w0.y, gesture.w1.y),
+    y1 = Math.max(gesture.w0.y, gesture.w1.y);
+  if ((x1 - x0) * appState.viewport.s < TINY_BOX_PIXELS && (y1 - y0) * appState.viewport.s < TINY_BOX_PIXELS) {
+    const item = itemAt(gesture.w0);
+    appState.selectedItem = item
+      ? { kind: 'multi', items: [item], rect: [item.x - 10, item.y - 10, item.x + 10, item.y + 10] }
+      : null;
+  } else {
+    const items = appState.currentMap.objs.filter(
+      (o) => isItemVisible(o) && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1,
+    );
+    appState.selectedItem = { kind: 'multi', items, rect: [x0, y0, x1, y1] };
+  }
+  renderOptionsPanel();
+}
+
+/** Annotation MJ dessinée à main levée (ligne, flèche ou zone). */
+function finishAnnotationLine(gesture: PointerGesture, cancel: boolean) {
+  if (!cancel && gesture.pts.length >= (toolOptions.annotationType === 'zone' ? 3 : 2)) {
+    pushUndo();
+    if (!appState.currentMap.notes) appState.currentMap.notes = [];
+    appState.currentMap.notes.push({
+      id: newUniqueId(),
+      t: toolOptions.annotationType,
+      pts: gesture.pts,
+      col: toolOptions.annotationColor,
+    });
+    markMapModified();
+  }
+  requestMapRedraw();
+}
+
+/** Annotation MJ en cercle, si le cercle est assez grand pour avoir été voulu. */
+function finishAnnotationCircle(gesture: PointerGesture, cancel: boolean) {
+  if (!cancel && gesture.r * appState.viewport.s > TINY_BOX_PIXELS) {
+    pushUndo();
+    if (!appState.currentMap.notes) appState.currentMap.notes = [];
+    appState.currentMap.notes.push({
+      id: newUniqueId(),
+      t: 'circle',
+      x: gesture.x,
+      y: gesture.y,
+      r: gesture.r,
+      col: toolOptions.annotationColor,
+    });
+    markMapModified();
+  }
+  requestMapRedraw();
+}
+
+/** Fin d'un coup de gomme ou de pinceau de décor. */
+function finishEraseOrDecoration(gesture: PointerGesture) {
+  if (gesture.hit) {
+    // une rivière gommée : les arbres de la forêt repoussent à sa place
+    if (gesture.type === 'erase' && /paths/i.test(gesture.mode || ''))
+      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+    markMapModified();
+  } else {
+    appState.undoStack.pop();
+    updateUndoButtons();
+  }
+}
