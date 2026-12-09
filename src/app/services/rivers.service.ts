@@ -255,7 +255,7 @@ export function autoRivers(quiet, sameSeed = false) {
     const idx = new Int32Array(N).fill(-1);
     order.forEach((c, k) => (idx[c] = k));
     const Tch = Math.max(1.2 * f * f, Math.max(3 * f * f, land / 700) / dk) * 0.6, // seuil d'un cours visible
-      Rm = Math.round(3.5 * f), // distance sous laquelle deux cours d'eau fusionnent
+      Rm = Math.round(2.5 * f), // distance sous laquelle deux cours d'eau fusionnent
       ridge = 0.3 * f; // dénivelé toléré entre les deux : on ne franchit pas une crête
     // ajoute v au débit de toute la descente à partir de c
     const addDown = (c: number, v: number, rv: number) => {
@@ -485,8 +485,8 @@ export function autoRivers(quiet, sameSeed = false) {
         off = A * (Math.sin(ph) + 0.22 * Math.sin(2 * ph + 1)); // boucles légèrement dissymétriques
       pts.push([x - (ty / tl) * off, y + (tx / tl) * off]);
     }
-    // cases où arrive un affluent : on retient leur position finale
-    for (let k = 0; k < ks.length; k++) if (keep.has(ks[k])) posOf.set(ks[k], pts[k * SUB]);
+    // position finale de chaque sommet du tracé : un affluent y arrive pile sur la rivière dessinée
+    for (let k = 0; k < ks.length; k++) posOf.set(ks[k], pts[k * SUB]);
     const p: any = {
       id: uid(),
       t: 'riviere',
@@ -503,10 +503,13 @@ export function autoRivers(quiet, sameSeed = false) {
     return p;
   };
 
-  const joins: number[] = []; // confluences déjà posées
+  const joins: number[] = [], // confluences déjà posées
+    Rd = Math.round(4 * f), // rayon de recherche (cases)
+    Dpx = U * 2.2; // deux rivières tracées ne se longent pas à moins de cette distance (pixels)
   while (queue.length) {
     const it = queue.shift();
-    const seq = [it.start];
+    const seq = [it.start],
+      pend: { start: number; end: number; at: number }[] = []; // affluents, posés une fois le tracé arrêté
     let cur = it.start,
       lastJoin = -1e9; // rang (dans seq) du dernier affluent reçu
     for (;;) {
@@ -533,28 +536,72 @@ export function autoRivers(quiet, sameSeed = false) {
         if (!big && joins.some((j) => Math.hypot((j % W) - ex, ((j / W) | 0) - ey) < 4 * f)) continue;
         joins.push(end);
         lastJoin = seq.length;
-        keep.add(end);
-        queue.push({ start: k, end, main: false });
+        pend.push({ start: k, end, at: seq.length - 1 });
       }
       cur = main;
       seq.push(cur);
     }
     seq.reverse(); // source → aval
+    const n = seq.length;
+    // pas de rivières parallèles : si celle-ci vient longer une rivière déjà tracée (ailleurs qu'à
+    // sa confluence), elle la rejoint là où elle s'en approche ; la partie parallèle disparaît
+    let itEnd = it.end,
+      itMain = it.main,
+      cutAt = n - 1;
+    for (let s = 0; s < n && opt.rivMerge !== false; s++) {
+      if (n - 1 - s < 3.5 * f) break; // l'approche finale, c'est la confluence normale
+      const c = seq[s];
+      if (C[c] === 'l') continue;
+      const x = c % W,
+        y = (c / W) | 0,
+        [px, py] = place(c);
+      let tg = -1,
+        td = Infinity;
+      for (let dy = -Rd; dy <= Rd; dy++)
+        for (let dx = -Rd; dx <= Rd; dx++) {
+          if (dx * dx + dy * dy > Rd * Rd) continue;
+          const j = (y + dy) * W + x + dx;
+          if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H) continue;
+          const q = posOf.get(j);
+          if (!q) continue;
+          // distance mesurée sur la rivière telle qu'elle est dessinée (méandres compris)
+          const d = Math.hypot(q[0] - px, q[1] - py);
+          if (d < Dpx && d < td) {
+            tg = j;
+            td = d;
+          }
+        }
+      if (tg < 0) continue;
+      cutAt = s;
+      itEnd = tg;
+      itMain = false;
+      break;
+    }
+    // presque tout le cours longe une autre rivière : on ne la trace pas
+    if (cutAt < n - 1 && cutAt < 3 * f) continue;
+    // ses propres affluents, sur la partie gardée seulement
+    for (const q of pend)
+      if (n - 1 - q.at <= cutAt) {
+        keep.add(q.end);
+        queue.push({ start: q.start, end: q.end, main: false });
+      }
+    const kept = seq.slice(0, cutAt + 1);
     // découpe aux lacs : la rivière entre dans le lac et en ressort
     let run: number[] = [];
-    const endCh = C[it.end];
-    for (let k = 0; k <= seq.length; k++) {
-      const c = seq[k];
-      if (k < seq.length && C[c] !== 'l') {
-        if (!run.length && k > 0) run.push(seq[k - 1]); // sortie du lac
+    const endCh = C[itEnd],
+      toLake = itEnd === it.end && C[itEnd] === 'l';
+    for (let k = 0; k <= kept.length; k++) {
+      const c = kept[k];
+      if (k < kept.length && C[c] !== 'l') {
+        if (!run.length && k > 0) run.push(kept[k - 1]); // sortie du lac
         run.push(c);
         continue;
       }
       if (run.length) {
-        const last = k === seq.length;
-        const end = last ? it.end : c,
-          into = last ? (isW(endCh) ? endCh : C[it.end] === 'l' ? 'l' : undefined) : 'l';
-        emit(run, end, into, it.main && last);
+        const last = k === kept.length;
+        const end = last ? itEnd : c,
+          into = last ? (itEnd !== it.end ? undefined : isW(endCh) ? endCh : toLake ? 'l' : undefined) : 'l';
+        emit(run, end, into, itMain && last);
         run = [];
       }
     }
