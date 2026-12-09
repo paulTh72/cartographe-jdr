@@ -1,3 +1,27 @@
+import type { MapData, MapItem, MapPath } from '../models/map.model.js';
+import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
+
+/** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
+export interface Viewport {
+  x: number;
+  y: number;
+  s: number;
+}
+
+/** Ce qui est sélectionné : un élément, un tracé, ou plusieurs éléments à la fois. */
+export interface Selection {
+  kind: 'obj' | 'path' | 'multi';
+  /** L'élément sélectionné (k = 'obj'). */
+  item?: MapItem;
+  /** Le tracé sélectionné (k = 'path'). */
+  path?: MapPath;
+  /** Les éléments sélectionnés et le cadre qui les entoure [x0, y0, x1, y1] (k = 'multi'). */
+  items?: MapItem[];
+  rect?: number[];
+  /** L'état d'avant le déplacement en cours est déjà dans l'historique. */
+  pushed?: boolean;
+}
+
 /**
  * state.ts
  * Store central de l’application (équivalent d’un service d’état Angular) :
@@ -6,91 +30,94 @@
 interface AppState {
   // --- Cartes ---
   /** Toutes les cartes enregistrées (mondes et villes). */
-  savedMaps: any;
+  savedMaps: MapData[];
   /** Carte ouverte (voir MapData dans models/map.model.ts). */
-  currentMap: any;
+  currentMap: MapData | null;
   /** Taille d'une case de la carte ouverte, en unités de dessin (8 pour un monde, 16 pour une ville). */
-  cellSize: any;
+  cellSize: number;
   /** Culture des noms générés (clé de CULTURES dans models/culture.model.ts). */
-  nameCulture: any;
+  nameCulture: string;
 
   // --- Vue et interaction ---
   /** Déplacement et zoom de la vue : { x, y, s }. */
-  viewport: any;
+  viewport: Viewport;
   /** Outil actif de la barre d'outils. */
-  activeTool: any;
+  activeTool: string;
   /** Élément sélectionné (lieu, tracé, texte…) ou null. */
-  selectedItem: any;
-  /** Geste en cours avec la souris ou les doigts (déplacement, pincement, tracé…) ou null. */
+  selectedItem: Selection | null;
+  /** Geste en cours avec la souris ou les doigts, ou null. Son champ `type` dit lequel :
+   *  'pan' (déplacer la vue), 'pinch' (zoomer à deux doigts), 'paint', 'erase', 'move' (déplacer un élément),
+   *  'gmove' (déplacer une sélection), 'box' / 'rbox' (cadre de sélection ou de région)… */
   pointerGesture: any;
-  /** Élément survolé par la souris. */
-  hoveredItem: any;
+  /** Position de la souris à l'écran (pour l'aperçu du pinceau), ou null. */
+  hoverPoint: { x: number; y: number } | null;
   /** Mode présentation : la carte en plein écran, sans édition. */
-  presentationMode: any;
+  presentationMode: boolean;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
   handMode: boolean;
   /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
   travelSteps: any[];
   /** Dernier lieu posé, pour le renommer depuis le panneau. */
-  lastPlacedItem: any;
+  lastPlacedItem: MapItem | null;
   /** Copie en mémoire d'une zone de carte (Ctrl+C / Ctrl+V). */
   mapClipboard: any;
 
   // --- Annuler / rétablir ---
-  undoStack: any;
-  redoStack: any;
+  /** États précédents et suivants de la carte, sérialisés (voir serializeForHistory). */
+  undoStack: string[];
+  redoStack: string[];
 
   // --- Dessin à l'écran ---
   /** Canvas visible et son contexte 2D. */
-  canvas: any;
-  canvasCtx: any;
+  canvas: HTMLCanvasElement | null;
+  canvasCtx: CanvasRenderingContext2D | null;
   /** Élément qui contient le canvas (sa taille donne celle de la vue). */
-  canvasContainer: any;
+  canvasContainer: HTMLElement | null;
   /** Densité de pixels de l'écran (2 sur un écran Retina). */
-  pixelRatio: any;
+  pixelRatio: number;
   /** Un redessin est déjà demandé pour la prochaine image. */
-  redrawPending: any;
+  redrawPending: boolean;
   /** Canvas hors écran où le terrain est peint une fois pour toutes, son contexte et son échelle. */
-  terrainCanvas: any;
-  terrainCtx: any;
-  terrainScale: any;
+  terrainCanvas: HTMLCanvasElement;
+  terrainCtx: CanvasRenderingContext2D | null;
+  terrainScale: number;
   /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
-  terrainMipmaps: any;
-  terrainMipmapsDirty: any;
+  terrainMipmaps: HTMLCanvasElement[];
+  terrainMipmapsDirty: boolean;
   /** Motif de hachures du fond (style gravure). */
-  hatchPattern: any;
+  hatchPattern: CanvasPattern | null;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountDepth). */
   mountainDepth: Int16Array | null;
   /** Graine du hasard des icônes aquarelle (voir wcRandom dans drawing/watercolor.ts). */
-  iconRandomSeed: any;
+  iconRandomSeed: number;
 
   // --- Interface ---
   /** Panneau d'options de l'outil. */
   optionsPanelEl: any;
   /** Contenu affiché par la barre de sélection, pour ne pas la refaire à l'identique. */
-  selectionBarKey: any;
+  selectionBarKey: string | null;
   /** Lieu affiché dans la fiche. */
-  ficheTarget: any;
+  ficheTarget: MapItem | null;
   /** Groupes de lieux de la liste « Lieux » (identifiants par groupe). */
-  placeGroups: any;
+  placeGroups: string[][];
   /** Choix de la fenêtre « Nouvelle carte » : type, taille, génération automatique. */
-  newMapKind: any;
-  newMapSize: any;
-  newMapGenerate: any;
+  newMapKind: (() => string) | null;
+  newMapSize: (() => string) | null;
+  newMapGenerate: (() => string) | null;
   /** Forme des villes générées : 'organique' (par défaut) ou 'ronde'. */
-  newCityShape: any;
+  newCityShape: (() => CityShape) | null;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
-  newCityWater: any;
+  newCityWater: (() => CityWater | 'hasard') | null;
   /** Minuteries de la bulle d'information et de l'enregistrement automatique. */
-  toastTimer: any;
-  saveTimer: any;
+  toastTimer: ReturnType<typeof setTimeout> | null;
+  saveTimer: ReturnType<typeof setTimeout> | null;
 
   // --- Hôte Claude (facultatif) ---
   /** Stockage de l'hôte et identifiant de l'utilisateur, pour synchroniser les cartes. */
   remoteDb: any;
-  remoteUserId: any;
+  remoteUserId: string | null;
   /** API de téléchargement de l'hôte (promesse, null hors de Claude). */
-  downloadsApi: any;
+  downloadsApi: Promise<any> | null;
 }
 
 export const appState: AppState = {
@@ -106,7 +133,7 @@ export const appState: AppState = {
   redrawPending: false,
   presentationMode: false,
   pointerGesture: null,
-  hoveredItem: null,
+  hoverPoint: null,
   travelSteps: [],
   handMode: false,
   mountainDepth: null,

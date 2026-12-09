@@ -12,6 +12,85 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
 
+/**
+ * Un élément posé sur la carte : lieu, bâtiment, pont, texte…
+ * Les champs propres à certains types (port, vocation, police…) sont facultatifs.
+ */
+export interface MapItem {
+  id: string;
+  /** Type d'élément : clé de WORLD_ASSETS ou CITY_ASSETS, ou 'text'. */
+  t: string;
+  /** Position, en unités de dessin. */
+  x: number;
+  y: number;
+  /** Rotation en radians. */
+  r?: number;
+  /** Taille (1 = normale). */
+  s?: number;
+  /** Nombre au hasard entre 0 et 1, tiré à la pose : il fixe les variations du dessin de l'icône. */
+  v?: number;
+  /** Nom affiché. */
+  label?: string;
+  /** Notes du MJ et lien vers une autre carte (plan de ville, région). */
+  note?: string;
+  link?: string;
+  /** Texte, police, taille, couleur et courbure (éléments 'text'). */
+  text?: string;
+  font?: string;
+  size?: number;
+  col?: string;
+  curve?: number;
+  /** Port : '' automatique, 'oui' ou 'non'. */
+  port?: string;
+  /** Vocation d'une ville (place forte, cité sainte, cité minière…). */
+  role?: string;
+  /** Longueur d'un pont (1 = normale). */
+  span?: number;
+  /** Élément posé automatiquement : true, ou le générateur qui l'a posé ('realm', 'range', 'rivername'…). */
+  auto?: boolean | string;
+  [key: string]: any;
+}
+
+/** Un tracé : rivière, route, rue, rempart, frontière… */
+export interface MapPath {
+  id: string;
+  /** Type de tracé : clé de WORLD_PATH_TYPES ou CITY_PATH_TYPES. */
+  t: string;
+  /** Points du tracé [x, y], en unités de dessin. */
+  pts: number[][];
+  /** Épaisseur (1 = normale). */
+  w?: number;
+  /** Largeur en chaque point (rivières générées, qui s'élargissent vers l'aval). */
+  wd?: number[];
+  /** Rivière qui s'affine vers sa source. */
+  taper?: boolean;
+  /** Terrain où se jette une rivière générée (lettre de terrain). */
+  into?: string;
+  /** Tracé posé automatiquement : true (routes), ou le générateur qui l'a posé ('river', 'border'…). */
+  auto?: boolean | string;
+  [key: string]: any;
+}
+
+/** Un royaume : code (une lettre, voir RCODES), nom, couleur et culture des noms. */
+export interface Realm {
+  c: string;
+  name: string;
+  col: string;
+  cul: string;
+}
+
+/** Une région de la carte reliée à une carte détaillée. */
+export interface MapZone {
+  id: string;
+  link: string;
+  /** Rectangle [x0, y0, x1, y1]. */
+  rect: number[];
+  name: string;
+}
+
+/** Un élément de décor peint : [type (clé de DECORATIONS), x, y, …]. */
+export type DecorItem = any[];
+
 /** Une carte (monde ou ville) telle qu'elle vit en mémoire. */
 export interface MapData {
   id: string;
@@ -24,18 +103,30 @@ export interface MapData {
   cells: string[];
   /** Quartiers (cartes de ville) : un code par case. */
   dist: string[] | null;
-  objs: any[];
-  paths: any[];
-  deco?: any[];
-  zones?: any[];
+  /** Éléments posés (lieux, bâtiments, textes…). */
+  objs: MapItem[];
+  /** Tracés (rivières, routes, rues…). */
+  paths: MapPath[];
+  /** Décor peint (arbres, rochers…). */
+  deco?: DecorItem[];
+  /** Régions reliées à des cartes détaillées. */
+  zones?: MapZone[];
+  /** Annotations du MJ (flèches, zones, cercles, notes). */
   notes?: any[];
+  /** Royaume de chaque case (code, '0' = aucun) et liste des royaumes. */
   realm?: string[];
-  realms?: any[];
+  realms?: Realm[];
+  /** Culture des noms de la carte (clé de CULTURES). */
   culture?: string;
+  /** Carte dont celle-ci est une région détaillée. */
   parent?: string;
+  /** Taille du décor peint (1 à 3). */
   dscale?: number;
+  /** Ombrage du relief. */
   shade?: boolean;
+  /** Mise en page (cadre, cartouche, échelle…), voir models/layout.model.ts. */
   lay?: any;
+  /** Carte d'exemple créée au premier lancement. */
   sample?: boolean;
   /** Versions enregistrées de la carte (voir services/versions.service.ts). */
   versions?: { id: string; name: string; at: number; data: string }[];

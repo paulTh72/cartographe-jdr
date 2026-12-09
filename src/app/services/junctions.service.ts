@@ -134,7 +134,7 @@ function autoWidth(p, into) {
     at = [0];
   for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = at[n - 1] || 1,
-    k = toolOptions.pw || 1;
+    k = toolOptions.pathWidth || 1;
   let wEnd = Math.min(6, 0.6 + 0.9 * Math.log2(1 + L / (5 * U))) * k;
   if (into) {
     const { k: j, w: tw } = riverWidthAt(into.q, into.x, into.y),
@@ -160,7 +160,7 @@ function autoWidth(p, into) {
  * Renvoie un petit compte rendu à afficher (ou une chaîne vide).
  */
 export function finishTrace(p) {
-  if (toolOptions.smartTrace === false) return '';
+  if (toolOptions.autoConnectPaths === false) return '';
   const msgs = [];
   const D = snapD();
   if (p.t === 'riviere' && appState.currentMap.kind === 'world') {

@@ -137,7 +137,7 @@ export const PlacesDialogComponent: ComponentDef = {
         let ids = x.dataset.del ? [x.dataset.del] : appState.placeGroups[+x.dataset.clr] || [];
         pushUndo();
         appState.currentMap.objs = appState.currentMap.objs.filter((o) => !ids.includes(o.id));
-        if (appState.selectedItem && appState.selectedItem.k === 'obj' && ids.includes(appState.selectedItem.o.id)) appState.selectedItem = null;
+        if (appState.selectedItem && appState.selectedItem.kind === 'obj' && ids.includes(appState.selectedItem.item.id)) appState.selectedItem = null;
         markMapModified();
         renderPlaces();
         renderOptionsPanel();

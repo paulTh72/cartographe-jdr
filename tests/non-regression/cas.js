@@ -11,8 +11,8 @@ export const CAS = [
   // Mondes : une graine par style de carte.
   ...STYLES_MONDE.map((style, i) => ({ nom: `monde-${style || 'aquarelle'}`, type: 'monde', graine: 101 + i, style })),
   // Mondes avec des réglages poussés (rivières, collines) et les lieux en blason.
-  { nom: 'monde-rivieres-max', type: 'monde', graine: 201, reglages: { rivDens: 5, rivSin: 5, rivLen: 5, hills: 4 } },
-  { nom: 'monde-rivieres-min', type: 'monde', graine: 202, reglages: { rivDens: 1, rivSin: 0, rivMerge: false, hills: 0 } },
+  { nom: 'monde-rivieres-max', type: 'monde', graine: 201, reglages: { riverAmount: 5, riverWindiness: 5, riverLength: 5, hillAmount: 4 } },
+  { nom: 'monde-rivieres-min', type: 'monde', graine: 202, reglages: { riverAmount: 1, riverWindiness: 0, mergeCloseRivers: false, hillAmount: 0 } },
   { nom: 'monde-blasons', type: 'monde', graine: 203, icones: 'blason' },
   // Villes : chaque forme avec chaque type d'eau.
   ...['organique', 'ronde'].flatMap((forme, i) =>

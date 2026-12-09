@@ -158,7 +158,7 @@ function updateTiny() {
  * les royaumes peints, tant qu'aucune frontière n'a été tracée à la main.
  */
 function autoBorders(c) {
-  if (!activeMapStyle.current.dottedBorders || toolOptions.hide.royaumes || !appState.currentMap.realm || appState.currentMap.paths.some((p) => p.t === 'frontiere')) return;
+  if (!activeMapStyle.current.dottedBorders || toolOptions.hiddenLayers.royaumes || !appState.currentMap.realm || appState.currentMap.paths.some((p) => p.t === 'frontiere')) return;
   const lines = realmLines();
   if (!lines.length) return;
   c.save();
@@ -307,7 +307,7 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
     }
-    if (!toolOptions.hide.royaumes && updateRealmTint()) {
+    if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
       if ('filter' in appState.terrainCtx) appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.45).toFixed(1)}px)`;
@@ -410,7 +410,7 @@ export function renderRegion(x0, y0, x1, y1) {
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const d = D[y * W + x];
-        if (d === '0' || toolOptions.hide.quartiers) continue;
+        if (d === '0' || toolOptions.hiddenLayers.quartiers) continue;
         const X = x * appState.cellSize,
           Y = y * appState.cellSize,
           col = DISTRICTS[d].c;
@@ -449,7 +449,7 @@ export function renderRegion(x0, y0, x1, y1) {
 }
 
 function renderDeco(c, x0, y0, x1, y1) {
-  if (!appState.currentMap.deco || !appState.currentMap.deco.length || toolOptions.hide.details) return;
+  if (!appState.currentMap.deco || !appState.currentMap.deco.length || toolOptions.hiddenLayers.details) return;
   const X0 = x0 * appState.cellSize - 14,
     Y0 = y0 * appState.cellSize - 14,
     X1 = (x1 + 1) * appState.cellSize + 14,

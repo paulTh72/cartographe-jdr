@@ -199,7 +199,7 @@ export function drawScene(c, exp, vis) {
   paperNight(c, Wu, Hu);
   if (activeMapStyle.current.vignette) vignette(c, Wu, Hu);
   if (activeMapStyle.current.grain && kind === 'world') paperGrain(c, Wu, Hu);
-  if (activeMapStyle.current.ships && kind === 'world' && !toolOptions.hide.lieux) drawShips(c, 1);
+  if (activeMapStyle.current.ships && kind === 'world' && !toolOptions.hiddenLayers.lieux) drawShips(c, 1);
   fillHatching(c, Wu, Hu);
   c.save();
   c.beginPath();
@@ -214,7 +214,7 @@ export function drawScene(c, exp, vis) {
     for (let k = i; k < j; k++) drawPath(c, ps[k], kind, 1);
     i = j;
   }
-  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pw }, kind);
+  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth }, kind);
   if (appState.pointerGesture && (appState.pointerGesture.type === 'lasso' || appState.pointerGesture.type === 'flasso') && appState.pointerGesture.pts.length > 1) {
     const p = appState.pointerGesture.pts;
     c.beginPath();
@@ -224,7 +224,7 @@ export function drawScene(c, exp, vis) {
     c.fillStyle =
       appState.pointerGesture.type === 'flasso'
         ? 'rgba(224,150,60,.35)'
-        : toolOptions.shapeAdd
+        : toolOptions.landShapeAdds
           ? 'rgba(179,204,132,.55)'
           : 'rgba(70,120,150,.55)';
     c.fill();
@@ -243,7 +243,7 @@ export function drawScene(c, exp, vis) {
   }
   const inV = (o, r) =>
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
-  if (!toolOptions.hide.lieux)
+  if (!toolOptions.hiddenLayers.lieux)
     for (const o of appState.currentMap.objs) {
       if (o.t === 'text') continue;
       const d = assetDefinition(o.t);
@@ -277,19 +277,19 @@ export function drawScene(c, exp, vis) {
       }
       c.restore();
     }
-  if (!toolOptions.hide.lieux)
+  if (!toolOptions.hiddenLayers.lieux)
     for (const o of appState.currentMap.objs) {
       if (o.t === 'text' || !o.label) continue;
       const d = assetDefinition(o.t);
       if (d && inV(o, d.r * iconScale(o, d, exp) + 90)) drawLabel(c, o, d, kind, iconScale(o, d, exp), exp);
     }
-  if (!toolOptions.hide.textes) for (const o of appState.currentMap.objs) if (o.t === 'text') drawText(c, o);
+  if (!toolOptions.hiddenLayers.textes) for (const o of appState.currentMap.objs) if (o.t === 'text') drawText(c, o);
   drawNotes(c, exp);
-  if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annT, pts: appState.pointerGesture.pts, col: toolOptions.annCol });
+  if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annotationType, pts: appState.pointerGesture.pts, col: toolOptions.annotationColor });
   if (appState.pointerGesture && appState.pointerGesture.type === 'acirc' && appState.pointerGesture.r > 0)
-    drawNote(c, { t: 'circle', x: appState.pointerGesture.x, y: appState.pointerGesture.y, r: appState.pointerGesture.r, col: toolOptions.annCol });
+    drawNote(c, { t: 'circle', x: appState.pointerGesture.x, y: appState.pointerGesture.y, r: appState.pointerGesture.r, col: toolOptions.annotationColor });
   if (!exp) drawZones(c);
-  if (toolOptions.grid && !exp) {
+  if (toolOptions.showGrid && !exp) {
     c.strokeStyle = 'rgba(40,30,20,.2)';
     c.lineWidth = 1 / appState.viewport.s;
     c.beginPath();
@@ -331,8 +331,8 @@ export function renderFrame() {
     appState.canvasCtx.strokeStyle = '#e0503c';
     appState.canvasCtx.lineWidth = 1.6 / appState.viewport.s;
     appState.canvasCtx.setLineDash([5 / appState.viewport.s, 4 / appState.viewport.s]);
-    if (appState.selectedItem.k === 'obj') {
-      const o = appState.selectedItem.o;
+    if (appState.selectedItem.kind === 'obj') {
+      const o = appState.selectedItem.item;
       if (o.t === 'text') {
         const b = textBounds(o);
         appState.canvasCtx.save();
@@ -356,12 +356,12 @@ export function renderFrame() {
           appState.canvasCtx.stroke();
         }
       }
-    } else if (appState.selectedItem.k === 'path') {
+    } else if (appState.selectedItem.kind === 'path') {
       appState.canvasCtx.lineWidth = 2.4 / appState.viewport.s;
-      tracePolyline(appState.canvasCtx, appState.selectedItem.p.pts);
+      tracePolyline(appState.canvasCtx, appState.selectedItem.path.pts);
       appState.canvasCtx.stroke();
-    } else if (appState.selectedItem.k === 'multi') {
-      for (const o of appState.selectedItem.list) {
+    } else if (appState.selectedItem.kind === 'multi') {
+      for (const o of appState.selectedItem.items) {
         const d = assetDefinition(o.t),
           r = o.t === 'text' ? Math.max(10, textBounds(o).w / 2) : d.r * iconScale(o, d, false);
         circlePath(appState.canvasCtx, o.x, o.y, r + 4 / appState.viewport.s);
@@ -388,24 +388,24 @@ export function renderFrame() {
     appState.canvasCtx.setLineDash([]);
   }
   if (
-    appState.hoveredItem &&
+    appState.hoverPoint &&
     !appState.presentationMode &&
     !appState.handMode &&
-    ((appState.activeTool === 'paint' && !toolOptions.fill) ||
-      (appState.activeTool === 'realm' && !toolOptions.fill) ||
+    ((appState.activeTool === 'paint' && !toolOptions.bucketFill) ||
+      (appState.activeTool === 'realm' && !toolOptions.bucketFill) ||
       appState.activeTool === 'erase' ||
-      (appState.activeTool === 'trace' && toolOptions.traceErase) ||
+      (appState.activeTool === 'trace' && toolOptions.pathEraseMode) ||
       appState.activeTool === 'deco' ||
-      (appState.activeTool === 'shape' && toolOptions.shapeMode === 'brush')) &&
+      (appState.activeTool === 'shape' && toolOptions.landShapeMode === 'brush')) &&
     !activePointers.size
   ) {
-    const w2 = toWorld(appState.hoveredItem.x, appState.hoveredItem.y);
+    const w2 = toWorld(appState.hoverPoint.x, appState.hoverPoint.y);
     const R =
       appState.activeTool === 'erase' || appState.activeTool === 'trace'
         ? eraseRadius()
         : appState.activeTool === 'deco'
-          ? toolOptions.size * 16 * 0.5
-          : (brushRadius(toolOptions.size) + 0.6) * appState.cellSize;
+          ? toolOptions.brushSize * 16 * 0.5
+          : (brushRadius(toolOptions.brushSize) + 0.6) * appState.cellSize;
     circlePath(appState.canvasCtx, w2.x, w2.y, R);
     appState.canvasCtx.strokeStyle = 'rgba(255,255,255,.85)';
     appState.canvasCtx.lineWidth = 1.5 / appState.viewport.s;

@@ -28,7 +28,7 @@ export function openMap(m) {
   setupTerrainCanvas();
   fitView();
   if (m.kind === 'world' && m.cells.every(isWater)) {
-    toolOptions.step = 'forme';
+    toolOptions.worldBuildStep = 'forme';
     applyStep();
     setTool('shape');
   } else applyStep();

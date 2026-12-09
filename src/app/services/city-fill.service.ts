@@ -14,7 +14,7 @@ import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function fillZone(poly) {
-  const kind = toolOptions.fillKind,
+  const kind = toolOptions.cityFillKind,
     hwC = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, riviere: 15, quai: 7, ponton: 4.5 };
   pushUndo();
   let n = 0,

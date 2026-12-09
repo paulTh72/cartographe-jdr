@@ -135,12 +135,12 @@ export function autoRivers(quiet, sameSeed = false) {
     f = Math.max(1, Math.round(16 / CS)),
     hs = distanceField(isSea),
     rs = sameSeed && lastSeed ? lastSeed : (Math.random() * 1e6) | 0,
-    dens = Math.min(5, Math.max(1, Math.round(toolOptions.rivDens ?? 3))),
+    dens = Math.min(5, Math.max(1, Math.round(toolOptions.riverAmount ?? 3))),
     dk = DENS[dens - 1],
     // sinuosité : 0 (presque droites) à 1,5 (méandres très amples)
-    sinK = Math.min(5, Math.max(0, +(toolOptions.rivSin ?? 3))) * 0.22,
+    sinK = Math.min(5, Math.max(0, +(toolOptions.riverWindiness ?? 3))) * 0.22,
     // longueur : 1 = petits fleuves côtiers, 5 = grands bassins qui traversent le continent
-    lenK = [0, 0.6, 1.2, 1.9, 2.7][Math.min(5, Math.max(1, Math.round(toolOptions.rivLen ?? 3))) - 1];
+    lenK = [0, 0.6, 1.2, 1.9, 2.7][Math.min(5, Math.max(1, Math.round(toolOptions.riverLength ?? 3))) - 1];
   lastSeed = rs;
 
   // 1. relief : altitude du terrain, adoucie en massifs, + distance à la mer + un peu de bruit
@@ -255,7 +255,7 @@ export function autoRivers(quiet, sameSeed = false) {
 
   // 3 bis. rivières trop voisines : la plus petite est détournée vers la plus grande là où elles
   // se rapprochent ; elles ne font plus qu'une rivière, plus grosse, qui prend moins de place.
-  if (toolOptions.rivMerge !== false) {
+  if (toolOptions.mergeCloseRivers !== false) {
     const idx = new Int32Array(N).fill(-1);
     order.forEach((c, k) => (idx[c] = k));
     const Tch = Math.max(1.2 * f * f, Math.max(3 * f * f, land / 700) / dk) * 0.6, // seuil d'un cours visible
@@ -598,7 +598,7 @@ export function autoRivers(quiet, sameSeed = false) {
     let itEnd = it.end,
       itMain = it.main,
       cutAt = n - 1;
-    for (let s = 0; s < n && toolOptions.rivMerge !== false; s++) {
+    for (let s = 0; s < n && toolOptions.mergeCloseRivers !== false; s++) {
       if (n - 1 - s < 3.5 * f) break; // l'approche finale, c'est la confluence normale
       const c = seq[s];
       if (C[c] === 'l') continue;

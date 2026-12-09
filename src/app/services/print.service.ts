@@ -302,13 +302,13 @@ export async function exportPrint(o: PrintOptions) {
   const P = posterPlan(o.cols);
   toast('Préparation du PDF…');
   await new Promise((r) => setTimeout(r, 30));
-  const hid = toolOptions.hide.notes;
-  toolOptions.hide.notes = true; // les annotations MJ ne s'impriment jamais
+  const hid = toolOptions.hiddenLayers.notes;
+  toolOptions.hiddenLayers.notes = true; // les annotations MJ ne s'impriment jamais
   let map: HTMLCanvasElement;
   try {
     map = renderMapCanvas(P.S);
   } finally {
-    toolOptions.hide.notes = hid;
+    toolOptions.hiddenLayers.notes = hid;
   }
   const pages = posterPages(P, map);
   if (o.index) pages.push(...indexPages(P, o.notes));

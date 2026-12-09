@@ -115,7 +115,7 @@ export function pruneRangeLabels() {
   const before = M.objs.length;
   M.objs = M.objs.filter((o) => o.t !== 'text' || o.auto !== 'range' || alive(o));
   const gone = before - M.objs.length;
-  if (gone && appState.selectedItem && appState.selectedItem.k === 'obj' && !M.objs.includes(appState.selectedItem.o)) appState.selectedItem = null;
+  if (gone && appState.selectedItem && appState.selectedItem.kind === 'obj' && !M.objs.includes(appState.selectedItem.item)) appState.selectedItem = null;
   return gone;
 }
 

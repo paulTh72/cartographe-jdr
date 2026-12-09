@@ -293,7 +293,7 @@ export const NAME_BY_TYPE = {
 
 export function handleMapTap(w) {
   if (w.x < 0 || w.y < 0 || w.x > appState.currentMap.w * appState.cellSize || w.y > appState.currentMap.h * appState.cellSize) return;
-  if (toolOptions.pasting) {
+  if (toolOptions.pasteMode) {
     pasteAt(w);
     return;
   }
@@ -303,15 +303,15 @@ export function handleMapTap(w) {
     requestMapRedraw();
     return;
   }
-  if (appState.activeTool === 'annot' && toolOptions.annT === 'note') {
-    const t = toolOptions.annText.trim();
+  if (appState.activeTool === 'annot' && toolOptions.annotationType === 'note') {
+    const t = toolOptions.annotationText.trim();
     if (!t) {
       toast("Écrivez d'abord le texte de la note dans le panneau");
       return;
     }
     pushUndo();
     if (!appState.currentMap.notes) appState.currentMap.notes = [];
-    appState.currentMap.notes.push({ id: newUniqueId(), t: 'note', x: round1(w.x), y: round1(w.y), text: t.slice(0, 140), col: toolOptions.annCol });
+    appState.currentMap.notes.push({ id: newUniqueId(), t: 'note', x: round1(w.x), y: round1(w.y), text: t.slice(0, 140), col: toolOptions.annotationColor });
     markMapModified();
     requestMapRedraw();
     return;
@@ -320,8 +320,8 @@ export function handleMapTap(w) {
     pushUndo();
     const city = appState.currentMap.kind === 'city';
     const t = currentAssetType();
-    let label = toolOptions.label.trim();
-    appState.nameCulture = toolOptions.cul === 'auto' ? cultureAtPoint(w) : toolOptions.cul;
+    let label = toolOptions.placeName.trim();
+    appState.nameCulture = toolOptions.placeNameCulture === 'auto' ? cultureAtPoint(w) : toolOptions.placeNameCulture;
     if (!label && !city && NAME_BY_TYPE[t]) label = NAME_BY_TYPE[t]();
     appState.nameCulture = 'generique';
     const o = {
@@ -329,8 +329,8 @@ export function handleMapTap(w) {
       t,
       x: round1(w.x),
       y: round1(w.y),
-      r: (toolOptions.rot * Math.PI) / 180 + (city && toolOptions.jit ? (Math.random() - 0.5) * 0.3 : 0),
-      s: toolOptions.sc,
+      r: (toolOptions.placeRotation * Math.PI) / 180 + (city && toolOptions.placeRandomAngle ? (Math.random() - 0.5) * 0.3 : 0),
+      s: toolOptions.placeScale,
       v: Math.random(),
       label,
       note: '',
@@ -338,8 +338,8 @@ export function handleMapTap(w) {
     if (SNAP_TO_PATHS[t]) snapItemToPath(o);
     appState.currentMap.objs.push(o);
     appState.lastPlacedItem = o;
-    if (toolOptions.label) {
-      toolOptions.label = '';
+    if (toolOptions.placeName) {
+      toolOptions.placeName = '';
       const li = appState.optionsPanelEl.querySelector('[data-act=label]');
       if (li) li.value = '';
     }
@@ -353,7 +353,7 @@ export function handleMapTap(w) {
         (hb ? (hb.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
     );
   } else if (appState.activeTool === 'text') {
-    const t = toolOptions.txt.trim();
+    const t = toolOptions.textToPlace.trim();
     if (!t) {
       toast("Écrivez d'abord le texte dans le panneau");
       return;
@@ -366,10 +366,10 @@ export function handleMapTap(w) {
       y: round1(w.y),
       r: 0,
       text: t.slice(0, 80),
-      size: toolOptions.tsize,
-      font: toolOptions.tfont,
-      col: toolOptions.tcol,
-      curve: toolOptions.tcurve || 0,
+      size: toolOptions.textSize,
+      font: toolOptions.textFont,
+      col: toolOptions.textColor,
+      curve: toolOptions.textCurve || 0,
     };
     appState.currentMap.objs.push(o);
     markMapModified();
