@@ -6,7 +6,7 @@
  * Une case de décor fait 16 unités ; les dessins peuvent déborder sur les voisines.
  */
 import { mountScale, mountShift } from './terrain-decor.js';
-import { hh } from '../core/utils/math.util.js';
+import { hash2 } from '../core/utils/math.util.js';
 
 const INK = '#1c1c1c',
   LIGHT = '#c4c4c0',
@@ -56,7 +56,7 @@ export function cypress(c, x, y, w, h) {
     c.bezierCurveTo(x + w * 0.22, y - h, x + w / 2, y - h * 0.55, x + w / 2, y);
     c.quadraticCurveTo(x, y + w * 0.25, x - w / 2, y);
   };
-  shadedShape(c, path, x + w * 0.08, hh(x | 0, y | 0, 3) < 0.5 ? '#b2b2ae' : '#a2a29e', '#575754');
+  shadedShape(c, path, x + w * 0.08, hash2(x | 0, y | 0, 3) < 0.5 ? '#b2b2ae' : '#a2a29e', '#575754');
   // petites encoches de feuillage
   c.strokeStyle = 'rgba(20,20,20,.5)';
   c.lineWidth = 0.35;
@@ -155,7 +155,7 @@ const GRAY_RANGE: RangePal = {
 };
 
 export function range(c, cx, b, hw, h, snowy, seed, P: RangePal = GRAY_RANGE) {
-  const j = (k) => (hh(seed, k, 91) - 0.5) * 2;
+  const j = (k) => (hash2(seed, k, 91) - 0.5) * 2;
   const px = cx - hw * 0.08 + j(1) * hw * 0.08,
     py = b - h;
   const ridge = [
@@ -236,15 +236,15 @@ function hill(c, x, b, w, h) {
 export function brigandineDecor(c, ch: string, x: number, y: number) {
   const X = x * 16,
     Y = y * 16,
-    r = hh(x, y, 1),
-    q = hh(x, y, 2);
+    r = hash2(x, y, 1),
+    q = hash2(x, y, 2);
   switch (ch) {
     case 'f': {
       // bosquet serré de cyprès
       const n = 3 + ((r * 2.99) | 0),
         T = [];
       for (let k = 0; k < n; k++)
-        T.push([X + 2 + hh(x, y, 10 + k) * 12, Y + 6 + hh(x, y, 20 + k) * 10, 3.6 + hh(x, y, 30 + k) * 1.4, 8 + hh(x, y, 40 + k) * 4]);
+        T.push([X + 2 + hash2(x, y, 10 + k) * 12, Y + 6 + hash2(x, y, 20 + k) * 10, 3.6 + hash2(x, y, 30 + k) * 1.4, 8 + hash2(x, y, 40 + k) * 4]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) cypress(c, t[0], t[1], t[2], t[3]);
       return true;
@@ -253,7 +253,7 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
       const n = 3 + ((r * 1.99) | 0),
         T = [];
       for (let k = 0; k < n; k++)
-        T.push([X + 2 + hh(x, y, 10 + k) * 12, Y + 7 + hh(x, y, 20 + k) * 9, 5 + hh(x, y, 30 + k) * 1.5, 9 + hh(x, y, 40 + k) * 3]);
+        T.push([X + 2 + hash2(x, y, 10 + k) * 12, Y + 7 + hash2(x, y, 20 + k) * 9, 5 + hash2(x, y, 30 + k) * 1.5, 9 + hash2(x, y, 40 + k) * 3]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) spruce(c, t[0], t[1], t[2], t[3]);
       return true;

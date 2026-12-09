@@ -2,9 +2,9 @@
  * paths.drawing
  * Dessin des tracés (rivières évasées, routes…).
  */
-import { RS, pathTone, worldCol } from '../core/render-style.js';
-import { TW, isW } from '../models/terrain.model.js';
-import { st } from '../core/state.js';
+import { renderStyle, pathTone, worldCol } from '../core/render-style.js';
+import { WORLD_TERRAINS, isWater } from '../models/terrain.model.js';
+import { state } from '../core/state.js';
 import { coastKey, coastLines, tracePath } from '../services/contour.service.js';
 
 export function trace(c, p) {
@@ -40,7 +40,7 @@ export function smoothPts(p) {
 }
 
 /** Couleur de l'eau des rivières : celle des lacs du style courant (même bleu partout). */
-const riverCol = () => worldCol('l', TW.l.c);
+const riverCol = () => worldCol('l', WORLD_TERRAINS.l.c);
 
 /** Contour des rivières : un trait noir fin, comme le trait de côte. */
 const RIVER_INK = '#2a2522',
@@ -166,7 +166,7 @@ function mouthWater(c, s: number[][], ws: number[], i0: number, i1: number) {
     y0 = 1e9,
     x1 = -1e9,
     y1 = -1e9;
-  const band = Math.max(RS.s.coast.line[1] + 2.5, RS.s.coast.halo[1] + 1);
+  const band = Math.max(renderStyle.current.coast.line[1] + 2.5, renderStyle.current.coast.halo[1] + 1);
   for (let i = i0; i <= i1; i++) {
     const r = ws[i] / 2 + band;
     x0 = Math.min(x0, s[i][0] - r);
@@ -238,15 +238,15 @@ function landTester(): (x: number, y: number) => boolean {
 
 /** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
 function coastIndex(s: number[][], lake = false): number {
-  const M = st.M,
-    CS = st.CS;
+  const M = state.map,
+    CS = state.cellSize;
   if (!M || !M.cells || !CS) return -1;
   const wet = (x: number, y: number) => {
     const cx = Math.floor(x / CS),
       cy = Math.floor(y / CS);
     if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return true;
     const ch = M.cells[cy * M.w + cx];
-    return lake ? ch === 'l' : ch !== 'l' && isW(ch);
+    return lake ? ch === 'l' : ch !== 'l' && isWater(ch);
   };
   // premier point en mer depuis la source (un marais posé après coup peut recouvrir le bout du tracé)
   const e = s[s.length - 1];
@@ -352,9 +352,9 @@ export function drawPath(c, p, kind, pass?: number) {
   };
   /** Trait de route : couleur d'accent du style s'il en a une (ex. rouge des cartes de pirate). */
   const accentL = (col, lw, dash?) => {
-    if (!RS.s.accent) return L(col, lw, dash);
+    if (!renderStyle.current.accent) return L(col, lw, dash);
     if (skip()) return;
-    c.strokeStyle = RS.s.accent;
+    c.strokeStyle = renderStyle.current.accent;
     c.lineWidth = lw * 1.1;
     c.setLineDash(dash || []);
     trace(c, pts);
@@ -402,7 +402,7 @@ export function drawPath(c, p, kind, pass?: number) {
         accentL('#8a6b47', 1.1 * w, [1.6 * w, 2.6 * w]);
         break;
       case 'frontiere':
-        if (RS.s.dottedBorders) {
+        if (renderStyle.current.dottedBorders) {
           // pointillés blancs lumineux, comme sur les cartes de campagne
           c.strokeStyle = 'rgba(30,30,30,.28)';
           c.lineWidth = 4.2 * w;

@@ -3,79 +3,79 @@
  * Royaumes : peinture, frontières, noms, cultures.
  */
 import { curveFor, zoneAxis } from './labels.service.js';
-import { st } from '../core/state.js';
-import { lit } from '../core/utils/color.util.js';
-import { r1, uid } from '../core/utils/math.util.js';
-import { opt } from '../models/editor.model.js';
-import { RCODES, RCOL } from '../models/realm.model.js';
-import { isW } from '../models/terrain.model.js';
+import { state } from '../core/state.js';
+import { shade } from '../core/utils/color.util.js';
+import { round1, newId } from '../core/utils/math.util.js';
+import { options } from '../models/editor.model.js';
+import { RCODES, REALM_COLORS } from '../models/realm.model.js';
+import { isWater } from '../models/terrain.model.js';
 import { brushLine } from './editing.service.js';
-import { cname, de } from './names.service.js';
-import { NAMEF, autoInfra } from './placement.service.js';
-import { req } from './scene.service.js';
+import { cultureName, withDe } from './names.service.js';
+import { NAME_BY_TYPE, autoInfra } from './placement.service.js';
+import { requestRedraw } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export const realmOf = (c) => (st.M.realms || []).find((r) => r.c === c);
+export const realmOf = (c) => (state.map.realms || []).find((r) => r.c === c);
 
 export function cultureAt(w) {
-  if (st.M.realm) {
-    const x = Math.floor(w.x / st.CS),
-      y = Math.floor(w.y / st.CS);
-    if (x >= 0 && y >= 0 && x < st.M.w && y < st.M.h) {
-      const r = realmOf(st.M.realm[y * st.M.w + x]);
+  if (state.map.realm) {
+    const x = Math.floor(w.x / state.cellSize),
+      y = Math.floor(w.y / state.cellSize);
+    if (x >= 0 && y >= 0 && x < state.map.w && y < state.map.h) {
+      const r = realmOf(state.map.realm[y * state.map.w + x]);
       if (r && r.cul) return r.cul;
     }
   }
-  return st.M.culture || 'generique';
+  return state.map.culture || 'generique';
 }
 
 function ensureRealm() {
-  if (!st.M.realm) st.M.realm = Array(st.M.w * st.M.h).fill('0');
-  if (!st.M.realms) st.M.realms = [];
+  if (!state.map.realm) state.map.realm = Array(state.map.w * state.map.h).fill('0');
+  if (!state.map.realms) state.map.realms = [];
 }
 
 export function addRealm() {
   ensureRealm();
-  const used = new Set(st.M.realms.map((r) => r.c)),
+  const used = new Set(state.map.realms.map((r) => r.c)),
     c = [...RCODES].find((k) => !used.has(k));
   if (!c) {
     toast('15 royaumes au maximum');
     return null;
   }
-  const cul = opt.newCul || 'generique',
-    pc = st.CUL;
-  st.CUL = cul;
-  const r = { c, name: 'Royaume ' + de(cname()), col: RCOL[st.M.realms.length % RCOL.length], cul };
-  st.CUL = pc;
-  st.M.realms.push(r);
-  opt.realmC = c;
+  const cul = options.newCul || 'generique',
+    pc = state.culture;
+  state.culture = cul;
+  const r = { c, name: 'Royaume ' + withDe(cultureName()), col: REALM_COLORS[state.map.realms.length % REALM_COLORS.length], cul };
+  state.culture = pc;
+  state.map.realms.push(r);
+  options.realmC = c;
   return r;
 }
 
 export function realmLine(a, b) {
   ensureRealm();
-  const v = opt.realmErase ? '0' : opt.realmC;
+  const v = options.realmErase ? '0' : options.realmC;
   if (!v) return;
   brushLine(
     a,
     b,
-    opt.size,
-    st.M.realm,
+    options.size,
+    state.map.realm,
     (o) => v,
-    (k) => !isW(st.M.cells[k]),
+    (k) => !isWater(state.map.cells[k]),
   );
 }
 
 export function realmFill(w) {
   ensureRealm();
-  const v = opt.realmErase ? '0' : opt.realmC,
-    W = st.M.w,
-    H = st.M.h,
-    x = Math.floor(w.x / st.CS),
-    y = Math.floor(w.y / st.CS);
-  if (!v || x < 0 || y < 0 || x >= W || y >= H || isW(st.M.cells[y * W + x])) return false;
-  const R = st.M.realm,
+  const v = options.realmErase ? '0' : options.realmC,
+    W = state.map.w,
+    H = state.map.h,
+    x = Math.floor(w.x / state.cellSize),
+    y = Math.floor(w.y / state.cellSize);
+  if (!v || x < 0 || y < 0 || x >= W || y >= H || isWater(state.map.cells[y * W + x])) return false;
+  const R = state.map.realm,
     from = R[y * W + x];
   if (from === v) return false;
   const stack = [y * W + x];
@@ -94,26 +94,26 @@ export function realmFill(w) {
         ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
-      if (R[j] === from && !isW(st.M.cells[j])) {
+      if (R[j] === from && !isWater(state.map.cells[j])) {
         R[j] = v;
         stack.push(j);
       }
     }
   }
   renderRegion(0, 0, W - 1, H - 1);
-  req();
+  requestRedraw();
   return true;
 }
 
 export function realmBorders() {
-  if (!st.M.realm) {
+  if (!state.map.realm) {
     toast("Peignez d'abord des royaumes");
     return false;
   }
-  const W = st.M.w,
-    H = st.M.h,
-    R = st.M.realm,
-    C = st.M.cells,
+  const W = state.map.w,
+    H = state.map.h,
+    R = state.map.realm,
+    C = state.map.cells,
     adj = new Map(),
     key = (x, y) => x + ',' + y,
     addE = (a, b) => {
@@ -125,8 +125,8 @@ export function realmBorders() {
         adj.get(p).push(q);
       }
     };
-  st.M.paths = st.M.paths.filter((p) => p.auto !== 'border');
-  const L = (i) => !isW(C[i]);
+  state.map.paths = state.map.paths.filter((p) => p.auto !== 'border');
+  const L = (i) => !isWater(C[i]);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
@@ -143,7 +143,7 @@ export function realmBorders() {
   const used = new Set(),
     ek = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
   let n = 0;
-  const f = Math.max(1, Math.round(16 / st.CS));
+  const f = Math.max(1, Math.round(16 / state.cellSize));
   for (const [start, ns] of adj) {
     for (const nx of ns) {
       if (used.has(ek(start, nx))) continue;
@@ -168,9 +168,9 @@ export function realmBorders() {
         .filter((k, i) => i % f === 0 || i === chain.length - 1)
         .map((k) => {
           const [x, y] = k.split(',').map(Number);
-          return [x * st.CS, y * st.CS];
+          return [x * state.cellSize, y * state.cellSize];
         });
-      st.M.paths.push({ id: uid(), t: 'frontiere', pts, w: 1, auto: 'border' });
+      state.map.paths.push({ id: newId(), t: 'frontiere', pts, w: 1, auto: 'border' });
       n++;
     }
   }
@@ -182,30 +182,30 @@ export function realmBorders() {
 }
 
 export function realmNames() {
-  if (!st.M.realm || !st.M.realms || !st.M.realms.length) {
+  if (!state.map.realm || !state.map.realms || !state.map.realms.length) {
     toast("Créez d'abord un royaume");
     return false;
   }
-  st.M.objs = st.M.objs.filter((o) => o.auto !== 'realm');
+  state.map.objs = state.map.objs.filter((o) => o.auto !== 'realm');
   let n = 0;
-  for (const r of st.M.realms) {
+  for (const r of state.map.realms) {
     const cells: number[] = [];
-    for (let i = 0; i < st.M.realm.length; i++) if (st.M.realm[i] === r.c && !isW(st.M.cells[i])) cells.push(i);
+    for (let i = 0; i < state.map.realm.length; i++) if (state.map.realm[i] === r.c && !isWater(state.map.cells[i])) cells.push(i);
     const k = cells.length;
     if (!k) continue;
     // le nom suit l'axe du royaume, un peu courbé s'il est allongé
     const A = zoneAxis(cells);
-    const size = Math.max(16, Math.min(54, Math.sqrt(k) * st.CS * 0.09));
-    st.M.objs.push({
-      id: uid(),
+    const size = Math.max(16, Math.min(54, Math.sqrt(k) * state.cellSize * 0.09));
+    state.map.objs.push({
+      id: newId(),
       t: 'text',
-      x: r1(A.x),
-      y: r1(A.y),
+      x: round1(A.x),
+      y: round1(A.y),
       r: Math.round(A.angle * 0.8 * 100) / 100,
       text: r.name.replace(/^Royaume (de |d')/i, '').toUpperCase(),
       size: Math.round(size),
       font: 'titre',
-      col: lit(r.col, -0.45),
+      col: shade(r.col, -0.45),
       curve: curveFor(A.elong),
       auto: 'realm',
     });
@@ -216,23 +216,23 @@ export function realmNames() {
 }
 
 export function realmRename() {
-  if (!st.M.realm) {
+  if (!state.map.realm) {
     toast("Créez d'abord des royaumes");
     return false;
   }
   let n = 0;
-  for (const o of st.M.objs) {
-    if (o.t === 'text' || !NAMEF[o.t]) continue;
-    const x = Math.floor(o.x / st.CS),
-      y = Math.floor(o.y / st.CS);
-    if (x < 0 || y < 0 || x >= st.M.w || y >= st.M.h) continue;
-    const r = realmOf(st.M.realm[y * st.M.w + x]);
+  for (const o of state.map.objs) {
+    if (o.t === 'text' || !NAME_BY_TYPE[o.t]) continue;
+    const x = Math.floor(o.x / state.cellSize),
+      y = Math.floor(o.y / state.cellSize);
+    if (x < 0 || y < 0 || x >= state.map.w || y >= state.map.h) continue;
+    const r = realmOf(state.map.realm[y * state.map.w + x]);
     if (!r) continue;
-    st.CUL = r.cul || 'generique';
-    o.label = NAMEF[o.t]();
+    state.culture = r.cul || 'generique';
+    o.label = NAME_BY_TYPE[o.t]();
     n++;
   }
-  st.CUL = 'generique';
+  state.culture = 'generique';
   toast(
     n
       ? n +

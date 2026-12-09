@@ -4,7 +4,7 @@
  */
 import { SHOP_KEYS } from '../drawing/shop-assets.js';
 
-export const CATW: [string, string[]][] = [
+export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
   ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
@@ -15,7 +15,7 @@ export const CATW: [string, string[]][] = [
   ['Décor', ['rose']],
 ];
 
-export const CATC: [string, string[]][] = [
+export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
   ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],
   ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
   ['Commerces et artisans', SHOP_KEYS],
@@ -24,8 +24,8 @@ export const CATC: [string, string[]][] = [
   ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'voilier']],
 ];
 
-export const SETTLE = CATW[0][1];
+export const SETTLE = WORLD_ASSET_CATEGORIES[0][1];
 
-export const RANK = { hameau: 0, village: 1, bourg: 2, ville: 3, grandeville: 4, capitale: 5 };
+export const TOWN_RANK = { hameau: 0, village: 1, bourg: 2, ville: 3, grandeville: 4, capitale: 5 };
 
 export const KEYCITY = ['eglise', 'temple', 'chateau', 'taverne', 'marche', 'forge', 'porte', 'fontaine', 'moulin'];

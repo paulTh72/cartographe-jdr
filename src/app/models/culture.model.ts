@@ -2,7 +2,7 @@
  * culture.model
  * Cultures et syllabes pour les noms.
  */
-export const CULT = {
+export const CULTURES = {
   generique: { n: 'Générique', s: null, x: [] },
   elfique: {
     n: 'Elfique',
@@ -129,7 +129,7 @@ export const CULT = {
   },
 };
 
-export const SY = [
+export const DEFAULT_SYLLABLES = [
   'al',
   'dor',
   'mar',

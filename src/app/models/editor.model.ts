@@ -9,7 +9,7 @@ interface EditorOptions {
   [key: string]: any;
 }
 
-export const opt: EditorOptions = {
+export const options: EditorOptions = {
   terrW: 'p',
   terrC: 'c',
   dist: '1',
@@ -68,6 +68,6 @@ export const opt: EditorOptions = {
   rivMerge: true,
 };
 
-export const TCOLS = [INK, '#f6efdf', '#9a2f28', '#284f7a'];
+export const TEXT_COLORS = [INK, '#f6efdf', '#9a2f28', '#284f7a'];
 
-export const ACOL = ['#c0392b', '#1d1b19', '#2a62a8', '#2e7d4f', '#d68910'];
+export const ANNOTATION_COLORS = ['#c0392b', '#1d1b19', '#2a62a8', '#2e7d4f', '#d68910'];

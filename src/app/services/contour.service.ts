@@ -5,9 +5,9 @@
  * légèrement découpées par un bruit déterministe, pour un tracé organique.
  * Coordonnées en unités de carte (cases × CS).
  */
-import { st } from '../core/state.js';
-import { hh } from '../core/utils/math.util.js';
-import { isW } from '../models/terrain.model.js';
+import { state } from '../core/state.js';
+import { hash2 } from '../core/utils/math.util.js';
+import { isWater } from '../models/terrain.model.js';
 
 interface Line {
   pts: number[][];
@@ -91,7 +91,7 @@ function organic(L: Line, rough: number, seed: number): Line {
         dy = b[1] - a[1],
         len = Math.hypot(dx, dy) || 1,
         // bruit à deux échelles, accroché à la position : identique d'un rendu à l'autre
-        k = (hh(Math.round(mx * 4), Math.round(my * 4), seed) - 0.5) * 2 + (hh(Math.round(mx), Math.round(my), seed + 1) - 0.5);
+        k = (hash2(Math.round(mx * 4), Math.round(my * 4), seed) - 0.5) * 2 + (hash2(Math.round(mx), Math.round(my), seed + 1) - 0.5);
       R.push([mx - (dy / len) * k * rough, my + (dx / len) * k * rough]);
     }
     P = R;
@@ -106,17 +106,17 @@ export const coastKey = () => (coastCache ? coastCache.key : '');
 
 /** Côtes lissées de toute la carte (l'extérieur de la carte compte comme de l'eau). */
 export function coastLines(): Line[] {
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
-    CS = st.CS;
+  const W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells,
+    CS = state.cellSize;
   let key = W + 'x' + H + ':' + CS + ':';
   // empreinte légère de la répartition terre / eau
   let h1 = 0;
-  for (let i = 0; i < W * H; i++) h1 = (Math.imul(h1, 31) + (isW(C[i]) ? 1 : 2)) | 0;
+  for (let i = 0; i < W * H; i++) h1 = (Math.imul(h1, 31) + (isWater(C[i]) ? 1 : 2)) | 0;
   key += h1;
   if (coastCache && coastCache.key === key) return coastCache.lines;
-  const L = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : isW(C[y * W + x]) ? 0 : 1);
+  const L = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : isWater(C[y * W + x]) ? 0 : 1);
   const segs: Seg[] = [];
   for (let y = -1; y < H; y++)
     for (let x = -1; x < W; x++) {
@@ -171,13 +171,13 @@ export function tracePath(c, lines: Line[]) {
 
 /** Frontières lissées entre royaumes (sur la terre ferme seulement). */
 export function realmLines(): Line[] {
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
-    R = st.M.realm,
-    CS = st.CS;
+  const W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells,
+    R = state.map.realm,
+    CS = state.cellSize;
   if (!R) return [];
-  const code = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || isW(C[y * W + x]) ? null : R[y * W + x]);
+  const code = (x, y) => (x < 0 || y < 0 || x >= W || y >= H || isWater(C[y * W + x]) ? null : R[y * W + x]);
   const segs: Seg[] = [];
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {

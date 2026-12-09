@@ -7,13 +7,13 @@ import { openPrint } from '../print-dialog/print-dialog.component.js';
 import { openVersions } from '../versions-dialog/versions-dialog.component.js';
 import { openLay } from '../layout-dialog/layout-dialog.component.js';
 import { showOut } from '../output-dialog/output-dialog.component.js';
-import { st } from '../../../core/state.js';
+import { state } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
-import { opt } from '../../../models/editor.model.js';
+import { options } from '../../../models/editor.model.js';
 import { LAYERS } from '../../../models/layers.model.js';
 import { toPlain } from '../../../models/map.model.js';
-import { exportPNG, fname, saveFile } from '../../../services/export.service.js';
-import { req } from '../../../services/scene.service.js';
+import { exportPNG, exportFileName, saveFile } from '../../../services/export.service.js';
+import { requestRedraw } from '../../../services/scene.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -49,25 +49,25 @@ export const ExportDialogComponent: ComponentDef = {
       $('#impFile').click();
     };
     $('#exJson2').onclick = () => {
-      const kids = st.maps.filter((x) => x.parent === st.M.id),
-        j = JSON.stringify({ app: 'cartographe', version: 2, ...toPlain(st.M), linked: kids.map(toPlain) });
+      const kids = state.maps.filter((x) => x.parent === state.map.id),
+        j = JSON.stringify({ app: 'cartographe', version: 2, ...toPlain(state.map), linked: kids.map(toPlain) });
       $('#dMore').hidden = true;
-      saveFile(fname('json'), j, () => showOut(null, j));
+      saveFile(exportFileName('json'), j, () => showOut(null, j));
     };
     $('#moreBtn').onclick = () => {
       $('#layersBox').innerHTML = LAYERS.map(
         ([k2, l]) =>
-          `<label class="chk"><input type="checkbox" data-layer="${k2}" ${opt.hide[k2] ? '' : 'checked'}>${l}</label>`,
+          `<label class="chk"><input type="checkbox" data-layer="${k2}" ${options.hide[k2] ? '' : 'checked'}>${l}</label>`,
       ).join('');
       $('#dMore').hidden = false;
     };
     $('#layersBox').addEventListener('change', (e) => {
       const k2 = e.target.dataset.layer;
       if (!k2) return;
-      opt.hide[k2] = !e.target.checked;
-      if (k2 === 'details' || k2 === 'quartiers' || k2 === 'royaumes') renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-      st.sel = null;
-      req();
+      options.hide[k2] = !e.target.checked;
+      if (k2 === 'details' || k2 === 'quartiers' || k2 === 'royaumes') renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
+      state.selection = null;
+      requestRedraw();
       toast(e.target.checked ? 'Calque affiché' : 'Calque masqué (il revient au rechargement)');
     });
     $('#prBtn').onclick = () => {
@@ -84,10 +84,10 @@ export const ExportDialogComponent: ComponentDef = {
     };
     $('#exPngHD').onclick = () => exportPNG(true);
     $('#gridM').onclick = () => {
-      opt.grid = !opt.grid;
-      $('#gridBtn').setAttribute('aria-pressed', opt.grid);
+      options.grid = !options.grid;
+      $('#gridBtn').setAttribute('aria-pressed', options.grid);
       $('#dMore').hidden = true;
-      req();
+      requestRedraw();
     };
   },
 };

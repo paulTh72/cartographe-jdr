@@ -3,24 +3,24 @@
  * Cartes de région et plans de ville liés.
  */
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
-import { st } from '../core/state.js';
-import { distPoly, fbm, r1, uid } from '../core/utils/math.util.js';
-import { RANK } from '../models/asset.model.js';
-import { opt } from '../models/editor.model.js';
-import { blank } from '../models/map.model.js';
-import { isW } from '../models/terrain.model.js';
+import { state } from '../core/state.js';
+import { distToPolyline, fractalNoise, round1, newId } from '../core/utils/math.util.js';
+import { TOWN_RANK } from '../models/asset.model.js';
+import { options } from '../models/editor.model.js';
+import { newMap } from '../models/map.model.js';
+import { isWater } from '../models/terrain.model.js';
 import { genCity } from './generators/city-generator.service.js';
 import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
-import { de, nm } from './names.service.js';
-import { saveLocal, saveRemote, touch } from './storage.service.js';
+import { withDe, randomName } from './names.service.js';
+import { saveLocal, saveRemote, markModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function createRegion(x0, y0, x1, y1) {
-  const src = st.M,
+  const src = state.map,
     W = src.w,
     H = src.h,
-    cs = st.CS;
+    cs = state.cellSize;
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(W * cs, x1);
@@ -37,11 +37,11 @@ export function createRegion(x0, y0, x1, y1) {
     sc = (Nw * 8) / (x1 - x0);
   const inR = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1,
     big = src.objs
-      .filter((o) => RANK[o.t] !== undefined && inR(o.x, o.y))
-      .sort((a, b) => RANK[b.t] - RANK[a.t])[0];
-  const name = 'Région ' + (big && big.label ? de(big.label) : de(nm(2)));
+      .filter((o) => TOWN_RANK[o.t] !== undefined && inR(o.x, o.y))
+      .sort((a, b) => TOWN_RANK[b.t] - TOWN_RANK[a.t])[0];
+  const name = 'Région ' + (big && big.label ? withDe(big.label) : withDe(randomName(2)));
   pushUndo();
-  const m = blank('world', Nw, Nh, name, 8),
+  const m = newMap('world', Nw, Nh, name, 8),
     sd = (Math.random() * 1e5) | 0,
     cx0 = x0 / cs,
     cy0 = y0 / cs;
@@ -50,11 +50,11 @@ export function createRegion(x0, y0, x1, y1) {
       let u = cx0 + (x + 0.5) / F,
         v = cy0 + (y + 0.5) / F;
       u +=
-        (fbm(x / (F * 1.6), y / (F * 1.6), sd) - 0.5) * 1.1 +
-        (fbm(x / (F * 0.5), y / (F * 0.5), sd + 3) - 0.5) * 0.35;
+        (fractalNoise(x / (F * 1.6), y / (F * 1.6), sd) - 0.5) * 1.1 +
+        (fractalNoise(x / (F * 0.5), y / (F * 0.5), sd + 3) - 0.5) * 0.35;
       v +=
-        (fbm(x / (F * 1.6) + 50, y / (F * 1.6), sd + 1) - 0.5) * 1.1 +
-        (fbm(x / (F * 0.5) + 50, y / (F * 0.5), sd + 4) - 0.5) * 0.35;
+        (fractalNoise(x / (F * 1.6) + 50, y / (F * 1.6), sd + 1) - 0.5) * 1.1 +
+        (fractalNoise(x / (F * 0.5) + 50, y / (F * 0.5), sd + 4) - 0.5) * 0.35;
       const si = Math.max(0, Math.min(W - 1, Math.floor(u))),
         sj = Math.max(0, Math.min(H - 1, Math.floor(v)));
       m.cells[y * Nw + x] = src.cells[sj * W + si];
@@ -65,21 +65,21 @@ export function createRegion(x0, y0, x1, y1) {
     }
   if (src.realms) m.realms = JSON.parse(JSON.stringify(src.realms));
   m.culture = src.culture || '';
-  const T = (x, y) => [r1((x - x0) * sc), r1((y - y0) * sc)],
+  const T = (x, y) => [round1((x - x0) * sc), round1((y - y0) * sc)],
     kz = Math.min(2.5, Math.max(1, sc / 2));
   for (const o of src.objs) {
     if (!inR(o.x, o.y) || o.t === 'rose') continue;
     const [x, y] = T(o.x, o.y);
     m.objs.push(
       o.t === 'text'
-        ? { ...o, id: uid(), x, y, size: Math.min(64, Math.round(o.size * Math.min(1.6, kz))) }
-        : { ...o, id: uid(), x, y, s: Math.round((o.s || 1) * Math.min(1.6, kz) * 100) / 100 },
+        ? { ...o, id: newId(), x, y, size: Math.min(64, Math.round(o.size * Math.min(1.6, kz))) }
+        : { ...o, id: newId(), x, y, s: Math.round((o.s || 1) * Math.min(1.6, kz) * 100) / 100 },
     );
   }
   for (const p of src.paths) {
     let run = [];
     const flush = () => {
-      if (run.length > 1) m.paths.push({ ...p, id: uid(), pts: run, w: r1((p.w || 1) * kz) });
+      if (run.length > 1) m.paths.push({ ...p, id: newId(), pts: run, w: round1((p.w || 1) * kz) });
       run = [];
     };
     const mg = 24;
@@ -92,10 +92,10 @@ export function createRegion(x0, y0, x1, y1) {
   for (const d of src.deco || [])
     if (inR(d[1], d[2])) {
       const [x, y] = T(d[1], d[2]);
-      m.deco.push([d[0], x, y, r1(d[3] * Math.min(1.8, kz)), d[4]]);
+      m.deco.push([d[0], x, y, round1(d[3] * Math.min(1.8, kz)), d[4]]);
     }
   m.objs.push({
-    id: uid(),
+    id: newId(),
     t: 'text',
     x: (Nw * 8) / 2,
     y: 36,
@@ -110,17 +110,17 @@ export function createRegion(x0, y0, x1, y1) {
   m.shade = src.shade;
   m.dscale = Math.max(1, Math.min(2.5, Math.round(kz * 2) / 2));
   src.zones = (src.zones || []).concat({
-    id: uid(),
+    id: newId(),
     link: m.id,
-    rect: [r1(x0), r1(y0), r1(x1), r1(y1)],
+    rect: [round1(x0), round1(y0), round1(x1), round1(y1)],
     name,
   });
-  touch();
-  st.maps.push(m);
+  markModified();
+  state.maps.push(m);
   saveLocal();
   saveRemote(m);
   openMap(m);
-  opt.step = 'terrain';
+  options.step = 'terrain';
   applyStep();
   setTool('paint');
   toast(
@@ -132,17 +132,17 @@ export function createRegion(x0, y0, x1, y1) {
 }
 
 export function zoneLabelHit(w) {
-  if (!st.M.zones) return null;
-  for (const z of st.M.zones) {
+  if (!state.map.zones) return null;
+  for (const z of state.map.zones) {
     const [x0, y0] = z.rect,
-      lw = ((z.name || '').length * 7.5 + 40) / st.view.s,
-      lh = 24 / st.view.s;
+      lw = ((z.name || '').length * 7.5 + 40) / state.view.s,
+      lh = 24 / state.view.s;
     if (
       w.x >= x0 &&
       w.x <= x0 + lw &&
       w.y >= y0 - lh &&
-      w.y <= y0 + 2 / st.view.s &&
-      st.maps.some((m) => m.id === z.link)
+      w.y <= y0 + 2 / state.view.s &&
+      state.maps.some((m) => m.id === z.link)
     )
       return z;
   }
@@ -150,11 +150,11 @@ export function zoneLabelHit(w) {
 }
 
 export function drawZones(c) {
-  if (!st.M.zones || !st.M.zones.length) return;
-  for (const z of st.M.zones) {
-    if (!st.maps.some((m) => m.id === z.link)) continue;
+  if (!state.map.zones || !state.map.zones.length) return;
+  for (const z of state.map.zones) {
+    if (!state.maps.some((m) => m.id === z.link)) continue;
     const [x0, y0, x1, y1] = z.rect,
-      k = 1 / st.view.s;
+      k = 1 / state.view.s;
     c.save();
     c.strokeStyle = 'rgba(43,35,30,.8)';
     c.lineWidth = 1.4 * k;
@@ -175,8 +175,8 @@ export function drawZones(c) {
 
 /** Eau autour d'un lieu de la carte du monde : mer, lac, rivière ou aucune (pour son plan de ville). */
 function waterAround(o) {
-  const M = st.M,
-    cs = st.CS,
+  const M = state.map,
+    cs = state.cellSize,
     gx = Math.floor(o.x / cs),
     gy = Math.floor(o.y / cs);
   let sea = 0,
@@ -186,11 +186,11 @@ function waterAround(o) {
       if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
       const ch = M.cells[y * M.w + x];
       if (ch === 'l') lake++;
-      else if (isW(ch)) sea++;
+      else if (isWater(ch)) sea++;
     }
   if (sea) return sea >= lake ? 'mer' : 'lac';
   if (lake) return 'lac';
-  if ((M.paths || []).some((p) => p.t === 'riviere' && distPoly(o.x, o.y, p.pts) < cs * 3)) return 'riviere';
+  if ((M.paths || []).some((p) => p.t === 'riviere' && distToPolyline(o.x, o.y, p.pts) < cs * 3)) return 'riviere';
   return 'aucune';
 }
 
@@ -198,13 +198,13 @@ export function cityFor(o) {
   const big = ['grandeville', 'capitale'].includes(o.t),
     small = ['hameau', 'village'].includes(o.t),
     [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
-  if (!o.label) o.label = nm(2);
+  if (!o.label) o.label = randomName(2);
   pushUndo();
-  const c = genCity(W, H, o.label, { shape: st.gShape ? st.gShape() : 'organique', water: waterAround(o) });
-  c.parent = st.M.id;
+  const c = genCity(W, H, o.label, { shape: state.newCityShape ? state.newCityShape() : 'organique', water: waterAround(o) });
+  c.parent = state.map.id;
   o.link = c.id;
-  touch();
-  st.maps.push(c);
+  markModified();
+  state.maps.push(c);
   saveLocal();
   saveRemote(c);
   openMap(c);

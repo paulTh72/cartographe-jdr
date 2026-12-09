@@ -6,19 +6,19 @@ import { cypress, range } from '../../../drawing/brigandine-decor.js';
 import { stylePixels } from '../../../drawing/layout.drawing.js';
 import { townStar } from '../../../services/scene.service.js';
 import { ComponentDef } from '../../../core/component.js';
-import { RS, useStyle, worldCol } from '../../../core/render-style.js';
-import { st } from '../../../core/state.js';
+import { renderStyle, useStyle, worldCol } from '../../../core/render-style.js';
+import { state } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
-import { AW } from '../../../drawing/world-assets.js';
-import { wMount, wTr } from '../../../drawing/terrain-decor.js';
+import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
+import { wMount, wTree } from '../../../drawing/terrain-decor.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
-import { TW } from '../../../models/terrain.model.js';
+import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
 import { panel } from '../../panel/panel.component.js';
 import { setIcons, setStyle, styleOf } from '../../../services/style.service.js';
 
 /** Petit paysage (mer, côte, montagne, forêt, château) dessiné dans le style `id`. */
 function preview(cv: HTMLCanvasElement, id: string) {
-  const prev = RS.s,
+  const prev = renderStyle.current,
     dpr = Math.min(2, window.devicePixelRatio || 1),
     W = 168,
     H = 96;
@@ -27,9 +27,9 @@ function preview(cv: HTMLCanvasElement, id: string) {
   const c = cv.getContext('2d');
   useStyle(id);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const S = RS.s;
+  const S = renderStyle.current;
   // mer et terre
-  c.fillStyle = worldCol('o', TW.o.c);
+  c.fillStyle = worldCol('o', WORLD_TERRAINS.o.c);
   c.fillRect(0, 0, W, H);
   const land = () => {
     c.beginPath();
@@ -46,14 +46,14 @@ function preview(cv: HTMLCanvasElement, id: string) {
       c.strokeStyle = S.coast.ripples.col;
       c.lineWidth = k * S.coast.ripples.gap * 2 + 1;
       c.stroke();
-      c.strokeStyle = worldCol('o', TW.o.c);
+      c.strokeStyle = worldCol('o', WORLD_TERRAINS.o.c);
       c.lineWidth = k * S.coast.ripples.gap * 2 - 0.4;
       c.stroke();
     }
     c.restore();
   }
   land();
-  c.fillStyle = worldCol('p', TW.p.c);
+  c.fillStyle = worldCol('p', WORLD_TERRAINS.p.c);
   c.fill();
   c.strokeStyle = S.coast.halo[0];
   c.lineWidth = S.coast.halo[1];
@@ -62,7 +62,7 @@ function preview(cv: HTMLCanvasElement, id: string) {
   c.lineWidth = S.coast.line[1];
   c.stroke();
   // décor
-  st.WS = 7;
+  state.wcSeed = 7;
   if (S.mono) {
     // Brigandine : chaîne dentelée, cyprès, ville en étoile
     range(c, 128, 54, 15, 30, false, 3);
@@ -88,16 +88,16 @@ function preview(cv: HTMLCanvasElement, id: string) {
       [62, 84],
       [92, 86],
     ])
-      wTr(c, x, y, 5, '#6e9c55');
+      wTree(c, x, y, 5, '#6e9c55');
     c.save();
     c.translate(112, 72);
     c.scale(1.3, 1.3);
-    AW.chateau.d(c, { v: 0.3 });
+    WORLD_ASSETS.chateau.d(c, { v: 0.3 });
     c.restore();
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (S.mono) stylePixels(cv, 'mono');
-  RS.s = prev;
+  renderStyle.current = prev;
 }
 
 export function openStyles() {
@@ -108,7 +108,7 @@ export function openStyles() {
       <canvas width="168" height="96"></canvas>
       <b>${STYLES[id].name}</b><small>${STYLES[id].desc}</small></button>`,
   ).join('');
-  document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (st.M.icons || '') === b.dataset.v));
+  document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (state.map.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
   $('#dStyle').hidden = false;
 }

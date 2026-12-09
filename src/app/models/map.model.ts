@@ -3,14 +3,14 @@
  * Modèle de carte : création, sérialisation et validation.
  */
 import { STYLES } from './style.model.js';
-import { uid } from '../core/utils/math.util.js';
-import { defOf } from '../drawing/assets.js';
-import { CULT } from './culture.model.js';
-import { DECO } from './deco.model.js';
-import { ACOL } from './editor.model.js';
-import { PC, PW } from './path.model.js';
-import { RCODES, RCOL } from './realm.model.js';
-import { DIST, TC, TW } from './terrain.model.js';
+import { newId } from '../core/utils/math.util.js';
+import { assetDef } from '../drawing/assets.js';
+import { CULTURES } from './culture.model.js';
+import { DECORATIONS } from './deco.model.js';
+import { ANNOTATION_COLORS } from './editor.model.js';
+import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
+import { RCODES, REALM_COLORS } from './realm.model.js';
+import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
 
 /** Une carte (monde ou ville) telle qu'elle vit en mémoire. */
 export interface MapData {
@@ -50,10 +50,10 @@ export interface MapData {
   [key: string]: any;
 }
 
-export function blank(kind, W, H, name, cs?): MapData {
+export function newMap(kind, W, H, name, cs?): MapData {
   const now = Date.now();
   return {
-    id: 'map-' + now.toString(36) + uid().slice(0, 5),
+    id: 'map-' + now.toString(36) + newId().slice(0, 5),
     name,
     kind,
     w: W,
@@ -104,19 +104,19 @@ export function fromPlain(d) {
     H = d.h | 0;
   if (W < 8 || H < 8 || W > 400 || H > 400 || typeof d.cells !== 'string' || d.cells.length !== W * H)
     return null;
-  const T = d.kind === 'world' ? TW : TC;
+  const T = d.kind === 'world' ? WORLD_TERRAINS : CITY_TERRAINS;
   const cells = [...d.cells].map((ch) => (T[ch] ? ch : d.kind === 'world' ? 'o' : 'g'));
   const dist =
     d.kind === 'city'
       ? typeof d.dist === 'string' && d.dist.length === W * H
-        ? [...d.dist].map((ch) => (DIST[ch] ? ch : '0'))
+        ? [...d.dist].map((ch) => (DISTRICTS[ch] ? ch : '0'))
         : Array(W * H).fill('0')
       : null;
   const objs = (Array.isArray(d.objs) ? d.objs : [])
-    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || defOf(o.t)))
+    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || assetDef(o.t)))
     .map((o) => ({
       ...o,
-      id: String(o.id || uid()),
+      id: String(o.id || newId()),
       label: typeof o.label === 'string' ? o.label : '',
       note: typeof o.note === 'string' ? o.note : '',
       link: typeof o.link === 'string' ? o.link : '',
@@ -127,11 +127,11 @@ export function fromPlain(d) {
       p &&
       Array.isArray(p.pts) &&
       p.pts.length > 1 &&
-      (PW[p.t] || PC[p.t]) &&
+      (WORLD_PATH_TYPES[p.t] || CITY_PATH_TYPES[p.t]) &&
       p.pts.every((q) => Array.isArray(q) && typeof q[0] === 'number' && typeof q[1] === 'number'),
   );
   const deco = (Array.isArray(d.deco) ? d.deco : [])
-    .filter((q) => Array.isArray(q) && DECO[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
+    .filter((q) => Array.isArray(q) && DECORATIONS[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
     .slice(0, 8000);
   const zones = (Array.isArray(d.zones) ? d.zones : [])
     .filter(
@@ -143,7 +143,7 @@ export function fromPlain(d) {
         z.rect.every((v) => typeof v === 'number'),
     )
     .map((z) => ({
-      id: String(z.id || uid()),
+      id: String(z.id || newId()),
       link: z.link,
       rect: z.rect,
       name: String(z.name || 'Région').slice(0, 80),
@@ -157,14 +157,14 @@ export function fromPlain(d) {
       .map((r) => ({
         c: r.c,
         name: String(r.name || 'Royaume').slice(0, 50),
-        col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : RCOL[0],
-        cul: CULT[r.cul] ? r.cul : 'generique',
+        col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : REALM_COLORS[0],
+        cul: CULTURES[r.cul] ? r.cul : 'generique',
       })),
     notes = (Array.isArray(d.notes) ? d.notes : [])
       .filter((n) => n && ['arrow', 'zone', 'circle', 'note'].includes(n.t))
       .map((n) => ({
         ...n,
-        col: /^#[0-9a-f]{6}$/i.test(n.col) ? n.col : ACOL[0],
+        col: /^#[0-9a-f]{6}$/i.test(n.col) ? n.col : ANNOTATION_COLORS[0],
         text: typeof n.text === 'string' ? n.text.slice(0, 140) : '',
       }))
       .filter((n) =>
@@ -176,14 +176,14 @@ export function fromPlain(d) {
     realm,
     realms,
     notes,
-    culture: CULT[d.culture] ? d.culture : '',
+    culture: CULTURES[d.culture] ? d.culture : '',
     dscale: Math.max(1, Math.min(3, +d.dscale || 1)),
     zones,
     deco,
     shade: d.shade !== false,
     lay: d.lay && typeof d.lay === 'object' ? d.lay : null,
     parent: typeof d.parent === 'string' ? d.parent : '',
-    id: String(d.id || 'map-' + uid()),
+    id: String(d.id || 'map-' + newId()),
     name: String(d.name || 'Sans titre').slice(0, 80),
     kind: d.kind,
     w: W,
@@ -202,9 +202,9 @@ export function fromPlain(d) {
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)
-      .map((v) => ({ id: String(v.id || uid()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
+      .map((v) => ({ id: String(v.id || newId()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
   };
 }
 
 /** Sérialisation pour l'historique Annuler / Rétablir (sans les versions, trop lourdes). */
-export const ser = (m) => JSON.stringify({ ...toPlain(m), versions: [] });
+export const serializeForHistory = (m) => JSON.stringify({ ...toPlain(m), versions: [] });

@@ -3,7 +3,7 @@
  * Repère si un lieu habité touche l'eau (mer, lac ou rivière) et de quel côté,
  * pour lui dessiner un port tourné vers l'eau.
  */
-import { st } from '../core/state.js';
+import { state } from '../core/state.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { nearestOn } from './placement.service.js';
 
@@ -30,19 +30,19 @@ function sideOf(vx: number, vy: number): -1 | 0 | 1 | 2 {
 
 /** Ce point de la carte est-il dans l'eau (mer ou lac) ? */
 export function wetAt(x: number, y: number) {
-  const cx = Math.floor(x / st.CS),
-    cy = Math.floor(y / st.CS);
-  if (cx < 0 || cy < 0 || cx >= st.M.w || cy >= st.M.h) return false;
-  const ch = st.M.cells[cy * st.M.w + cx];
+  const cx = Math.floor(x / state.cellSize),
+    cy = Math.floor(y / state.cellSize);
+  if (cx < 0 || cy < 0 || cx >= state.map.w || cy >= state.map.h) return false;
+  const ch = state.map.cells[cy * state.map.w + cx];
   return SEA.includes(ch) || ch === LAKE;
 }
 
 /** Eau au bord d'un lieu de rayon d'icône `r` (en unités de carte), ou null. */
 function detect(o, r: number): Harbor | null {
-  const CS = st.CS,
-    W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
+  const CS = state.cellSize,
+    W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells,
     R = r * 1.6 + 24,
     x0 = Math.max(0, Math.floor((o.x - R) / CS)),
     x1 = Math.min(W - 1, Math.floor((o.x + R) / CS)),
@@ -96,8 +96,8 @@ function detect(o, r: number): Harbor | null {
  * ('' automatique, 'oui', 'non') et l'eau qui l'entoure.
  */
 export function harborOf(o, r: number): Harbor | null {
-  if (!st.M || st.M.kind !== 'world' || o.port === 'non') return null;
-  const key = [st.M.id, st.M.updated, st.M.paths.length, o.x, o.y, o.s, o.t].join('|');
+  if (!state.map || state.map.kind !== 'world' || o.port === 'non') return null;
+  const key = [state.map.id, state.map.updated, state.map.paths.length, o.x, o.y, o.s, o.t].join('|');
   let c = cache.get(o.id);
   if (!c || c.key !== key) {
     c = { key, h: detect(o, r * (o.s || 1)) };

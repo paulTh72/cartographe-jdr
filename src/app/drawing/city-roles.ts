@@ -6,8 +6,8 @@
  * de l'étoile / du point / du blason pour les styles qui n'illustrent pas les villes.
  */
 import { TAU } from '../core/constants.js';
-import { lit } from '../core/utils/color.util.js';
-import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, pc, pe, pp, pr, wbanner, wc, wline, wsr, wtower, wwall } from './watercolor.js';
+import { shade } from '../core/utils/color.util.js';
+import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, circPath, ellipsePath, polyPath, rectPath, wbanner, wash, wline, wcRandom, wtower, wwall } from './watercolor.js';
 
 type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
 
@@ -37,7 +37,7 @@ const HULL = '#7a5234',
 function hull(c, L, h, d, sternUp, bowUp, col) {
   const a = -L / 2,
     b = L / 2;
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(a, -h - sternUp);
@@ -53,7 +53,7 @@ function hull(c, L, h, d, sternUp, bowUp, col) {
 
 /** Voile carrée gonflée par le vent, entre deux vergues. */
 function squareSail(c, x, top, w, h, col, stripe?) {
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(x - w / 2, top);
@@ -70,7 +70,7 @@ function squareSail(c, x, top, w, h, col, stripe?) {
     c.beginPath();
     c.rect(x - w * 0.12, top, w * 0.24, h);
     c.clip();
-    wc(
+    wash(
       c,
       () => {
         c.moveTo(x - w / 2, top);
@@ -95,7 +95,7 @@ function mast(c, x, base, top) {
 }
 
 function pennant(c, x, y, col, long = false) {
-  wc(c, pp(c, long ? [x, y, x - 7, y + 1, x, y + 2.2] : [x, y, x - 4.5, y + 1.1, x, y + 2.2]), col, false);
+  wash(c, polyPath(c, long ? [x, y, x - 7, y + 1, x, y + 2.2] : [x, y, x - 4.5, y + 1.1, x, y + 2.2]), col, false);
 }
 
 /** Barque de pêcheur : coque, rames, un pêcheur. */
@@ -106,8 +106,8 @@ function barque(c) {
     [-1.5, -1, -4.5, 3],
     [1.5, -1, 4, 3.2],
   ]);
-  wc(c, pc(c, 0, -3, 0.9), '#d9a07a', false);
-  wc(c, pp(c, [-1, -2.2, 1, -2.2, 1.1, -0.9, -1.1, -0.9]), '#6d8299', false);
+  wash(c, circPath(c, 0, -3, 0.9), '#d9a07a', false);
+  wash(c, polyPath(c, [-1, -2.2, 1, -2.2, 1.1, -0.9, -1.1, -0.9]), '#6d8299', false);
 }
 
 /** Cogue : un mât, une voile carrée rayée, petits châteaux. */
@@ -116,8 +116,8 @@ function cogue(c, stripe) {
   squareSail(c, 0, -15.5, 10, 10, SAIL, stripe);
   hull(c, 15, 2.2, 2.4, 2.2, 2, HULL);
   // châteaux avant et arrière
-  wc(c, pr(c, -7, -5.4, 4.2, 2.4), lit(HULL, 0.12));
-  wc(c, pr(c, 3.6, -5, 3.4, 2), lit(HULL, 0.12));
+  wash(c, rectPath(c, -7, -5.4, 4.2, 2.4), shade(HULL, 0.12));
+  wash(c, rectPath(c, 3.6, -5, 3.4, 2), shade(HULL, 0.12));
   wline(c, HULL_D, 0.5, 0.8, [[-6.5, -0.8, 7, -1.1]]);
   pennant(c, 0, -17, stripe, true);
   wline(c, ROPE, 0.35, 0.7, [
@@ -139,7 +139,7 @@ function caravelle(c, flag) {
   mast(c, 0, -2, -24);
   mast(c, 6, -2, -19);
   // artimon : voile latine sur une antenne oblique
-  wc(c, pp(c, [-13, -7.5, -4, -21, -3.2, -7.5]), SAIL);
+  wash(c, polyPath(c, [-13, -7.5, -4, -21, -3.2, -7.5]), SAIL);
   wline(c, ROPE, 0.6, 1, [[-14, -6.6, -3.5, -22]]);
   // grand-voile et hunier
   squareSail(c, 0, -22.5, 4.6, 3.6, SAIL);
@@ -155,9 +155,9 @@ function caravelle(c, flag) {
   // coque
   hull(c, 21, 2.8, 2.8, 3.6, 2.6, HULL);
   // château arrière à deux étages et gaillard d'avant
-  wc(c, pp(c, [-11, -3, -11.8, -8.6, -5, -8.4, -5, -3]), lit(HULL, 0.1));
-  wc(c, pp(c, [-11.8, -8.6, -12.4, -11.6, -8, -11.4, -8, -8.5]), lit(HULL, 0.18));
-  wc(c, pp(c, [7, -4.2, 7, -6.6, 11.6, -6.9, 11.2, -4.4]), lit(HULL, 0.1));
+  wash(c, polyPath(c, [-11, -3, -11.8, -8.6, -5, -8.4, -5, -3]), shade(HULL, 0.1));
+  wash(c, polyPath(c, [-11.8, -8.6, -12.4, -11.6, -8, -11.4, -8, -8.5]), shade(HULL, 0.18));
+  wash(c, polyPath(c, [7, -4.2, 7, -6.6, 11.6, -6.9, 11.2, -4.4]), shade(HULL, 0.1));
   wline(c, W_GOLD, 0.5, 0.9, [
     [-12.4, -11.6, -8, -11.4],
     [-11.8, -8.6, -5, -8.4],
@@ -167,12 +167,12 @@ function caravelle(c, flag) {
   c.fillRect(-11, -10.5, 0.9, 1.1);
   // préceinte et boucliers peints le long du bastingage
   wline(c, W_GOLD, 0.7, 1, [[-10.5, -1.4, 10.5, -2]]);
-  for (const [x, col] of [[-2.5, flag], [0.5, '#f1e6cf'], [3.5, flag]]) wc(c, pc(c, x, -3.6, 0.9), col, false);
+  for (const [x, col] of [[-2.5, flag], [0.5, '#f1e6cf'], [3.5, flag]]) wash(c, circPath(c, x, -3.6, 0.9), col, false);
   // fanions
   pennant(c, 0, -24, flag, true);
   pennant(c, 6, -19, flag);
   pennant(c, -7.5, -18, flag);
-  wc(c, pc(c, -12.6, -12.6, 0.7), '#f6d36a', false);
+  wash(c, circPath(c, -12.6, -12.6, 0.7), '#f6d36a', false);
 }
 
 /** Galion : trois mâts à voiles carrées étagées, sabords, château arrière à fenêtres. */
@@ -198,12 +198,12 @@ function galion(c, flag) {
   }
   // foc et beaupré
   wline(c, HULL_D, 1, 1, [[13, -5, 19, -9]]);
-  wc(c, pp(c, [18.5, -8.6, 10, -25, 12, -8]), SAIL);
+  wash(c, polyPath(c, [18.5, -8.6, 10, -25, 12, -8]), SAIL);
   // coque
   hull(c, 29, 3.4, 3.2, 5.2, 3, HULL_D);
   // château arrière et gaillard d'avant
-  wc(c, pp(c, [-14.5, -3.2, -15.5, -11.5, -8, -11, -7.5, -3.2]), HULL);
-  wc(c, pr(c, 9, -7.2, 5, 3), HULL);
+  wash(c, polyPath(c, [-14.5, -3.2, -15.5, -11.5, -8, -11, -7.5, -3.2]), HULL);
+  wash(c, rectPath(c, 9, -7.2, 5, 3), HULL);
   c.fillStyle = '#f2d58a';
   for (const x of [-14, -12.2, -10.4]) c.fillRect(x, -9.6, 1.1, 1.5);
   // préceinte dorée et sabords
@@ -212,7 +212,7 @@ function galion(c, flag) {
   c.fillStyle = '#1e1610';
   for (let x = -10; x < 11; x += 3.3) c.fillRect(x, -1.5, 1.3, 1.2);
   // lanterne de poupe
-  wc(c, pc(c, -15.5, -13, 0.9), '#f6d36a', false);
+  wash(c, circPath(c, -15.5, -13, 0.9), '#f6d36a', false);
 }
 
 /** Taille de navire selon la ville : 0 barque, 1 cogue, 2 caravelle, 3 galion. */
@@ -274,11 +274,11 @@ function water(c, x, y, rx, ry) {
 
 /** Phare trapu à rayures (grandes villes portuaires). */
 function lighthouse(c, x, y, k) {
-  wc(c, pp(c, [x - 2.6 * k, y, x - 1.6 * k, y - 11 * k, x + 1.6 * k, y - 11 * k, x + 2.6 * k, y]), '#f3ead6');
-  wc(c, pr(c, x - 2.2 * k, y - 4.5 * k, 4.4 * k, 2 * k), W_RED, false);
-  wc(c, pr(c, x - 1.9 * k, y - 8.6 * k, 3.8 * k, 1.8 * k), W_RED, false);
-  wc(c, pr(c, x - 1.8 * k, y - 14 * k, 3.6 * k, 3 * k), '#f6d36a');
-  wc(c, pp(c, [x - 2.3 * k, y - 14 * k, x, y - 16.5 * k, x + 2.3 * k, y - 14 * k]), W_RED);
+  wash(c, polyPath(c, [x - 2.6 * k, y, x - 1.6 * k, y - 11 * k, x + 1.6 * k, y - 11 * k, x + 2.6 * k, y]), '#f3ead6');
+  wash(c, rectPath(c, x - 2.2 * k, y - 4.5 * k, 4.4 * k, 2 * k), W_RED, false);
+  wash(c, rectPath(c, x - 1.9 * k, y - 8.6 * k, 3.8 * k, 1.8 * k), W_RED, false);
+  wash(c, rectPath(c, x - 1.8 * k, y - 14 * k, 3.6 * k, 3 * k), '#f6d36a');
+  wash(c, polyPath(c, [x - 2.3 * k, y - 14 * k, x, y - 16.5 * k, x + 2.3 * k, y - 14 * k]), W_RED);
 }
 
 /** Port d'une ville, en repère local de l'icône. */
@@ -293,7 +293,7 @@ interface PortSpot {
 
 /** Bassin dragué au bord d'une rivière, pour que le navire flotte vraiment. */
 function basin(c, x, y, rx, ry) {
-  wc(c, pe(c, x, y, rx, ry), '#7fb0c8');
+  wash(c, ellipsePath(c, x, y, rx, ry), '#7fb0c8');
   water(c, x, y, rx * 0.85, ry * 0.75);
 }
 
@@ -311,7 +311,7 @@ export function drawPort(c, R, rank, h: PortSpot, wet: ((x: number, y: number) =
   const k = 0.85 + rank * 0.05,
     big = Math.min(SHIP_SEA[rank], h.sea ? 3 : 2),
     small = Math.max(0, big - 2),
-    flag = [W_RED, '#3d6c9c', W_GOLD][(wsr() * 3) | 0],
+    flag = [W_RED, '#3d6c9c', W_GOLD][(wcRandom() * 3) | 0],
     Lb = SHIP_LEN[big] * k,
     Ls = SHIP_LEN[small] * k,
     [ux, uy] = side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
@@ -366,8 +366,8 @@ export function drawPort(c, R, rank, h: PortSpot, wet: ((x: number, y: number) =
           len = d + 6 * k;
           break;
         }
-    if (side === 0) wc(c, pr(c, ex, ey, 2.6 * k, len), W_WOOD);
-    else wc(c, pr(c, side > 0 ? ex : ex - len, ey, len, 2.4 * k), W_WOOD);
+    if (side === 0) wash(c, rectPath(c, ex, ey, 2.6 * k, len), W_WOOD);
+    else wash(c, rectPath(c, side > 0 ? ex : ex - len, ey, len, 2.4 * k), W_WOOD);
     const pl = [];
     for (let t = 2; t < len; t += 3.2)
       pl.push(side === 0 ? [ex - 0.6, ey + t, ex + 3.2 * k, ey + t] : [ex + side * t, ey + 2.4 * k, ex + side * t, ey + 4.6 * k]);
@@ -394,7 +394,7 @@ export function drawFortFront(c, R, rank) {
   for (const s of [-1, 1]) {
     // bastion en pointe
     const bx = s * hw;
-    wc(c, pp(c, [bx - 4 * k, y, bx, y + 4 * k, bx + 4 * k, y, bx + 3 * k, y - 6 * k, bx - 3 * k, y - 6 * k]), W_STONE);
+    wash(c, polyPath(c, [bx - 4 * k, y, bx, y + 4 * k, bx + 4 * k, y, bx + 3 * k, y - 6 * k, bx - 3 * k, y - 6 * k]), W_STONE);
     wline(c, '#7d6c58', 0.4, 0.5, [[bx - 3 * k, y - 3 * k, bx + 3 * k, y - 3 * k]]);
   }
   // fossé
@@ -420,10 +420,10 @@ export function drawSainteBack(c, R, rank) {
   c.arc(0, y - 14 * k, 18 * k, 0, TAU);
   c.fill();
   // nef
-  wc(c, pr(c, -8 * k, y - 8 * k, 16 * k, 8 * k), '#f2e8d2');
+  wash(c, rectPath(c, -8 * k, y - 8 * k, 16 * k, 8 * k), '#f2e8d2');
   // tambour et coupole
-  wc(c, pr(c, -4.5 * k, y - 12 * k, 9 * k, 4 * k), '#efe3c8');
-  wc(
+  wash(c, rectPath(c, -4.5 * k, y - 12 * k, 9 * k, 4 * k), '#efe3c8');
+  wash(
     c,
     () => {
       c.moveTo(-5 * k, y - 12 * k);
@@ -439,8 +439,8 @@ export function drawSainteBack(c, R, rank) {
   ]);
   // clochetons
   for (const s of [-1, 1]) {
-    wc(c, pr(c, s * 8 * k - 1.6 * k, y - 13 * k, 3.2 * k, 13 * k), '#efe3c8');
-    wc(c, pp(c, [s * 8 * k - 2 * k, y - 13 * k, s * 8 * k, y - 17.5 * k, s * 8 * k + 2 * k, y - 13 * k]), W_SLATE);
+    wash(c, rectPath(c, s * 8 * k - 1.6 * k, y - 13 * k, 3.2 * k, 13 * k), '#efe3c8');
+    wash(c, polyPath(c, [s * 8 * k - 2 * k, y - 13 * k, s * 8 * k, y - 17.5 * k, s * 8 * k + 2 * k, y - 13 * k]), W_SLATE);
   }
   // rosace et portail
   c.fillStyle = 'rgba(60,75,90,.8)';
@@ -456,8 +456,8 @@ export function drawMineBack(c, R, rank, side) {
     x = s * (R + 6 * k),
     y = R * 0.45;
   // terril
-  wc(c, pp(c, [x - 9 * k, y + 2, x - 2 * k, y - 8 * k, x + 2 * k, y - 7 * k, x + 9 * k, y + 2]), W_ROCKS);
-  wc(c, pp(c, [x - 2 * k, y - 8 * k, x + 9 * k, y + 2, x + 2 * k, y + 2]), lit(W_ROCKS, -0.2), false);
+  wash(c, polyPath(c, [x - 9 * k, y + 2, x - 2 * k, y - 8 * k, x + 2 * k, y - 7 * k, x + 9 * k, y + 2]), W_ROCKS);
+  wash(c, polyPath(c, [x - 2 * k, y - 8 * k, x + 9 * k, y + 2, x + 2 * k, y + 2]), shade(W_ROCKS, -0.2), false);
 }
 export function drawMineFront(c, R, rank, side) {
   const k = 0.8 + rank * 0.06,
@@ -476,11 +476,11 @@ export function drawMineFront(c, R, rank, side) {
   c.arc(x, y - 13 * k, 2.4 * k, 0, TAU);
   c.stroke();
   // entrée de galerie
-  wc(c, pp(c, [x - 3 * k, y + 1, x - 3 * k, y - 2.5 * k, x, y - 4 * k, x + 3 * k, y - 2.5 * k, x + 3 * k, y + 1]), W_DARK);
+  wash(c, polyPath(c, [x - 3 * k, y + 1, x - 3 * k, y - 2.5 * k, x, y - 4 * k, x + 3 * k, y - 2.5 * k, x + 3 * k, y + 1]), W_DARK);
   // wagonnet de minerai
   const wx = x - s * 7 * k;
-  wc(c, pp(c, [wx - 3 * k, y - 2.6 * k, wx + 3 * k, y - 2.6 * k, wx + 2.2 * k, y, wx - 2.2 * k, y]), '#6b6056');
-  wc(c, pe(c, wx, y - 3 * k, 2.6 * k, 1.1 * k), W_ROCK, false);
+  wash(c, polyPath(c, [wx - 3 * k, y - 2.6 * k, wx + 3 * k, y - 2.6 * k, wx + 2.2 * k, y, wx - 2.2 * k, y]), '#6b6056');
+  wash(c, ellipsePath(c, wx, y - 3 * k, 2.6 * k, 1.1 * k), W_ROCK, false);
   c.fillStyle = W_DARK;
   for (const d of [-1.4, 1.4]) {
     c.beginPath();

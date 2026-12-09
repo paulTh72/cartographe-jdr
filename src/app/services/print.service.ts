@@ -4,10 +4,10 @@
  * pour l'assemblage) et un index des lieux, le tout dans un seul PDF.
  * Le PDF est écrit à la main : chaque page est une image JPEG.
  */
-import { st } from '../core/state.js';
-import { defOf } from '../drawing/assets.js';
-import { opt } from '../models/editor.model.js';
-import { fname, renderMapCanvas, saveFile } from './export.service.js';
+import { state } from '../core/state.js';
+import { assetDef } from '../drawing/assets.js';
+import { options } from '../models/editor.model.js';
+import { exportFileName, renderMapCanvas, saveFile } from './export.service.js';
 import { toast } from '../shared/toast.service.js';
 
 /** Page A4 à 150 points par pouce. */
@@ -26,8 +26,8 @@ interface PrintOptions {
 
 /** Orientation et découpage du poster. */
 export function posterPlan(cols: number) {
-  const Wu = st.M.w * st.CS,
-    Hu = st.M.h * st.CS,
+  const Wu = state.map.w * state.cellSize,
+    Hu = state.map.h * state.cellSize,
     land = Wu >= Hu,
     pw = land ? A4.h : A4.w,
     ph = land ? A4.w : A4.h,
@@ -121,7 +121,7 @@ function posterPages(P, map: HTMLCanvasElement) {
       x.font = `600 ${Math.round(3.2 * MM)}px "Alegreya Sans", sans-serif`;
       x.textBaseline = 'bottom';
       x.fillText(
-        `${st.M.name} · page ${pageName(r, c)} (rangée ${ROWS[r]}, colonne ${c + 1}) sur ${P.rows * P.cols}` +
+        `${state.map.name} · page ${pageName(r, c)} (rangée ${ROWS[r]}, colonne ${c + 1}) sur ${P.rows * P.cols}` +
           (P.rows * P.cols > 1 ? ' · les pointillés marquent la bande à recouvrir' : ''),
         MARGIN,
         P.ph - Math.round(4 * MM),
@@ -154,19 +154,19 @@ function wrap(x: CanvasRenderingContext2D, text: string, w: number) {
 }
 
 function realmAt(o) {
-  if (!st.M.realm || !st.M.realms) return '';
-  const cx = Math.floor(o.x / st.CS),
-    cy = Math.floor(o.y / st.CS);
-  if (cx < 0 || cy < 0 || cx >= st.M.w || cy >= st.M.h) return '';
-  const c = st.M.realm[cy * st.M.w + cx],
-    r = st.M.realms.find((q) => q.c === c);
+  if (!state.map.realm || !state.map.realms) return '';
+  const cx = Math.floor(o.x / state.cellSize),
+    cy = Math.floor(o.y / state.cellSize);
+  if (cx < 0 || cy < 0 || cx >= state.map.w || cy >= state.map.h) return '';
+  const c = state.map.realm[cy * state.map.w + cx],
+    r = state.map.realms.find((q) => q.c === c);
   return r ? r.name : '';
 }
 
 function indexPages(P, notes: boolean) {
-  const items = st.M.objs
-    .filter((o) => o.t !== 'text' && (o.label || '').trim() && defOf(o.t))
-    .map((o) => ({ name: o.label.trim(), type: defOf(o.t).n, realm: realmAt(o), page: pageOf(P, o.x, o.y), note: notes ? (o.note || '').trim() : '' }))
+  const items = state.map.objs
+    .filter((o) => o.t !== 'text' && (o.label || '').trim() && assetDef(o.t))
+    .map((o) => ({ name: o.label.trim(), type: assetDef(o.t).n, realm: realmAt(o), page: pageOf(P, o.x, o.y), note: notes ? (o.note || '').trim() : '' }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   if (!items.length) return [];
   const pages: HTMLCanvasElement[] = [];
@@ -191,7 +191,7 @@ function indexPages(P, notes: boolean) {
     if (!pages.length) {
       x.font = `700 ${Math.round(9 * MM)}px Cinzel, serif`;
       y += Math.round(9 * MM);
-      x.fillText(st.M.name, m, y);
+      x.fillText(state.map.name, m, y);
       x.font = `italic ${Math.round(4.6 * MM)}px "IM Fell English", serif`;
       y += Math.round(7 * MM);
       x.fillText('Index des lieux', m, y);
@@ -302,21 +302,21 @@ export async function exportPrint(o: PrintOptions) {
   const P = posterPlan(o.cols);
   toast('Préparation du PDF…');
   await new Promise((r) => setTimeout(r, 30));
-  const hid = opt.hide.notes;
-  opt.hide.notes = true; // les annotations MJ ne s'impriment jamais
+  const hid = options.hide.notes;
+  options.hide.notes = true; // les annotations MJ ne s'impriment jamais
   let map: HTMLCanvasElement;
   try {
     map = renderMapCanvas(P.S);
   } finally {
-    opt.hide.notes = hid;
+    options.hide.notes = hid;
   }
   const pages = posterPages(P, map);
   if (o.index) pages.push(...indexPages(P, o.notes));
   const pdf = await buildPdf(pages);
-  saveFile(fname('pdf'), pdf, () => {
+  saveFile(exportFileName('pdf'), pdf, () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(pdf);
-    a.download = fname('pdf');
+    a.download = exportFileName('pdf');
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -6,9 +6,9 @@
  *  - campement : camp militaire, caravane de voyageurs, camp de chasseurs.
  */
 import { TAU } from '../core/constants.js';
-import { lit } from '../core/utils/color.util.js';
-import { MARBLE, column, cypress, flame, glow, pick } from './landmark-assets.js';
-import { BANW, W_DARK, W_GOLD, W_RED, W_STONE, W_STONES, W_WOOD, pc, pe, pp, pr, scat, seedOf, wbanner, wc, wgnd, wline, wsr, wtree } from './watercolor.js';
+import { shade } from '../core/utils/color.util.js';
+import { MARBLE, column, cypress, flame, glow, pickSeeded } from './landmark-assets.js';
+import { W_BANNERS, W_DARK, W_GOLD, W_RED, W_STONE, W_STONES, W_WOOD, circPath, ellipsePath, polyPath, rectPath, scatter, seedFrom, wbanner, wash, wgnd, wline, wcRandom, wtree } from './watercolor.js';
 
 const IVY = '#6f9a5a';
 const CANVAS = ['#efe2c4', '#e6d3a8', '#d9c9a4'];
@@ -20,15 +20,15 @@ const CANVAS = ['#efe2c4', '#e6d3a8', '#d9c9a4'];
 /** Touffes de lierre accrochées à la pierre. */
 function ivy(c, x, y, n = 4, spread = 2.2) {
   for (let i = 0; i < n; i++)
-    wc(c, pc(c, x + (wsr() - 0.5) * spread * 2, y + (wsr() - 0.5) * spread * 2.4, 0.9 + wsr() * 0.8), pick([IVY, '#5f8c52', '#7fa66a']), false);
+    wash(c, circPath(c, x + (wcRandom() - 0.5) * spread * 2, y + (wcRandom() - 0.5) * spread * 2.4, 0.9 + wcRandom() * 0.8), pickSeeded([IVY, '#5f8c52', '#7fa66a']), false);
 }
 
 /** Blocs de pierre tombés au sol. */
 function rubble(c, x, y, rx, n = 5) {
-  for (const [px, py] of scat(n, rx, rx * 0.3, y, 1.8)) {
-    const w = 1.4 + wsr() * 1.6,
-      h = 1 + wsr() * 1;
-    wc(c, pp(c, [x + px - w / 2, py, x + px - w / 2 + 0.3, py - h, x + px + w / 2, py - h + 0.2, x + px + w / 2, py]), pick([W_STONE, W_STONES]), false);
+  for (const [px, py] of scatter(n, rx, rx * 0.3, y, 1.8)) {
+    const w = 1.4 + wcRandom() * 1.6,
+      h = 1 + wcRandom() * 1;
+    wash(c, polyPath(c, [x + px - w / 2, py, x + px - w / 2 + 0.3, py - h, x + px + w / 2, py - h + 0.2, x + px + w / 2, py]), pickSeeded([W_STONE, W_STONES]), false);
   }
 }
 
@@ -36,12 +36,12 @@ function rubble(c, x, y, rx, n = 5) {
 function brokenWall(c, x, y, w, h, col = W_STONE) {
   const pts = [x, y];
   const n = 5;
-  for (let i = 0; i <= n; i++) pts.push(x + (w * i) / n, y - h * (0.55 + wsr() * 0.45) * (i === 0 || i === n ? 0.85 : 1));
+  for (let i = 0; i <= n; i++) pts.push(x + (w * i) / n, y - h * (0.55 + wcRandom() * 0.45) * (i === 0 || i === n ? 0.85 : 1));
   pts.push(x + w, y);
-  wc(c, pp(c, pts), col);
+  wash(c, polyPath(c, pts), col);
   const L = [];
   for (let yy = y - 2; yy > y - h * 0.6; yy -= 2) L.push([x + 0.4, yy, x + w - 0.4, yy]);
-  wline(c, lit(col, -0.3), 0.3, 0.6, L);
+  wline(c, shade(col, -0.3), 0.3, 0.6, L);
 }
 
 /** Feu de camp : bûches, flammes et fumée. */
@@ -60,25 +60,25 @@ function campfire(c, x, y, smoke = true) {
     c.save();
     c.translate(x, y);
     c.rotate(a);
-    wc(c, pr(c, -2.6, -0.5, 5.2, 1), '#6b4e34', false);
+    wash(c, rectPath(c, -2.6, -0.5, 5.2, 1), '#6b4e34', false);
     c.restore();
   }
-  for (const [px, py] of scat(5, 3.2, 1.1, y + 0.4, 1.4)) wc(c, pc(c, x + px, py, 0.55), '#8c8f94', false);
+  for (const [px, py] of scatter(5, 3.2, 1.1, y + 0.4, 1.4)) wash(c, circPath(c, x + px, py, 0.55), '#8c8f94', false);
   flame(c, x, y, 3.6);
 }
 
 /** Tente à deux pans vue de trois quarts. */
 function ridgeTent(c, x, y, w, h, col) {
   const d = w * 0.55;
-  wc(c, pp(c, [x - w / 2, y, x, y - h, x + d, y - h - 1.4, x + d + w / 2, y - 1.4]), lit(col, -0.12));
-  wc(c, pp(c, [x - w / 2, y, x, y - h, x + w / 2, y]), col);
-  wc(c, pp(c, [x - w * 0.16, y, x, y - h * 0.6, x + w * 0.16, y]), '#3d2f26', false);
+  wash(c, polyPath(c, [x - w / 2, y, x, y - h, x + d, y - h - 1.4, x + d + w / 2, y - 1.4]), shade(col, -0.12));
+  wash(c, polyPath(c, [x - w / 2, y, x, y - h, x + w / 2, y]), col);
+  wash(c, polyPath(c, [x - w * 0.16, y, x, y - h * 0.6, x + w * 0.16, y]), '#3d2f26', false);
   wline(c, '#5b4128', 0.6, 1, [[x, y - h, x, y - h - 1.4]]);
 }
 
 /** Tente conique (pavillon) avec fanion. */
 function coneTent(c, x, y, r, h, col, band?) {
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(x - r, y);
@@ -105,7 +105,7 @@ function coneTent(c, x, y, r, h, col, band?) {
     c.quadraticCurveTo(x, y - h * 0.3, x + r * 0.62, y - h * 0.38);
     c.stroke();
   }
-  wc(c, pp(c, [x - r * 0.22, y + 0.2, x, y - h * 0.45, x + r * 0.22, y + 0.2]), '#3d2f26', false);
+  wash(c, polyPath(c, [x - r * 0.22, y + 0.2, x, y - h * 0.45, x + r * 0.22, y + 0.2]), '#3d2f26', false);
 }
 
 /* ------------------------------------------------------------------ */
@@ -114,12 +114,12 @@ function coneTent(c, x, y, r, h, col, band?) {
 
 /** Forteresse éventrée : donjon brisé, murs percés, gravats et lierre. */
 function ruinKeep(c) {
-  const flip = wsr() < 0.5 ? -1 : 1;
+  const flip = wcRandom() < 0.5 ? -1 : 1;
   c.save();
   c.scale(flip, 1);
   wgnd(c, 0, 11, 18, 4.2);
   // donjon brisé
-  wc(c, pp(c, [-6, 10, -6, -12, -4, -14.5, -2.5, -11.5, -0.5, -15.5, 1.5, -9, 3, -10.5, 4.5, -4, 4.5, 10]), W_STONE);
+  wash(c, polyPath(c, [-6, 10, -6, -12, -4, -14.5, -2.5, -11.5, -0.5, -15.5, 1.5, -9, 3, -10.5, 4.5, -4, 4.5, 10]), W_STONE);
   c.globalAlpha = 0.28;
   c.fillStyle = '#5a4632';
   c.fillRect(1.8, -8, 2.7, 18);
@@ -133,7 +133,7 @@ function ruinKeep(c) {
     [-3.2, -1],
     [1, 3],
   ])
-    wc(
+    wash(
       c,
       () => {
         c.moveTo(x, y + 3);
@@ -146,10 +146,10 @@ function ruinKeep(c) {
       false,
     );
   // brèche dans le mur du donjon
-  wc(c, pp(c, [4.5, -4, 2.6, -1.5, 3.4, 2, 4.5, 3]), '#4a3e33', false);
+  wash(c, polyPath(c, [4.5, -4, 2.6, -1.5, 3.4, 2, 4.5, 3]), '#4a3e33', false);
   // courtine effondrée à droite, tour basse à gauche
   brokenWall(c, 4.5, 10, 10, 7);
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(9, 10);
@@ -161,12 +161,12 @@ function ruinKeep(c) {
     '#2a211b',
     false,
   );
-  brokenWall(c, -14, 10, 8, 5.5, lit(W_STONE, -0.05));
+  brokenWall(c, -14, 10, 8, 5.5, shade(W_STONE, -0.05));
   // végétation
   ivy(c, -5, -4, 6, 1.6);
   ivy(c, 6, 5, 4, 1.8);
   ivy(c, -12, 6.5, 3, 1.5);
-  if (wsr() < 0.7) wtree(c, 0.8, -9.5, 1.6, IVY);
+  if (wcRandom() < 0.7) wtree(c, 0.8, -9.5, 1.6, IVY);
   rubble(c, 8, 11.5, 7, 6);
   rubble(c, -9, 11.2, 5, 4);
   c.restore();
@@ -175,10 +175,10 @@ function ruinKeep(c) {
 /** Sanctuaire antique : colonnes brisées, linteau resté debout, tambours tombés. */
 function ruinTemple(c) {
   wgnd(c, 0, 11, 18, 4.2);
-  if (wsr() < 0.7) cypress(c, 15, 10.5, 12);
+  if (wcRandom() < 0.7) cypress(c, 15, 10.5, 12);
   // soubassement
-  wc(c, pr(c, -14, 8, 27, 2.6), W_STONE);
-  wc(c, pr(c, -12.5, 6.2, 22, 1.9), W_STONE);
+  wash(c, rectPath(c, -14, 8, 27, 2.6), W_STONE);
+  wash(c, rectPath(c, -12.5, 6.2, 22, 1.9), W_STONE);
   c.globalAlpha = 0.5;
   c.fillStyle = '#fbf6ea';
   c.fillRect(-14, 8, 27, 0.4);
@@ -187,7 +187,7 @@ function ruinTemple(c) {
   const H = [-9, -9, -2.5, 2, -6, -0.5];
   const X = [-12, -8, -4, 0, 4, 8];
   X.forEach((x, i) => {
-    const top = H[i] + (wsr() - 0.5) * 2;
+    const top = H[i] + (wcRandom() - 0.5) * 2;
     column(c, x, top, 6.2, 2.3);
     if (i !== 0 && i !== 1) {
       // sommet cassé
@@ -204,7 +204,7 @@ function ruinTemple(c) {
     }
   });
   // linteau encore posé sur les deux premières colonnes
-  wc(c, pp(c, [-13.2, -12.4, -5, -12.4, -5, -11, -6.4, -10, -13.2, -10]), W_STONE);
+  wash(c, polyPath(c, [-13.2, -12.4, -5, -12.4, -5, -11, -6.4, -10, -13.2, -10]), W_STONE);
   wline(c, '#8a7a62', 0.4, 0.7, [
     [-12, -12, -12, -10.4],
     [-9.8, -12, -9.8, -10.4],
@@ -218,16 +218,16 @@ function ruinTemple(c) {
     c.save();
     c.translate(x, y);
     c.rotate(rot);
-    wc(c, pr(c, -2.6, -2.2, 5.2, 2.2), MARBLE);
-    wc(c, pe(c, 2.6, -1.1, 0.8, 1.1), lit(MARBLE, -0.15), false);
+    wash(c, rectPath(c, -2.6, -2.2, 5.2, 2.2), MARBLE);
+    wash(c, ellipsePath(c, 2.6, -1.1, 0.8, 1.1), shade(MARBLE, -0.15), false);
     c.restore();
   }
   // statue renversée (tête) et fleurs
-  wc(c, pc(c, 6.5, 11.6, 1.2), MARBLE, false);
+  wash(c, circPath(c, 6.5, 11.6, 1.2), MARBLE, false);
   ivy(c, -4, 3.5, 3, 1.2);
   ivy(c, 4.4, -1, 3, 1.4);
-  c.fillStyle = pick(['#e7c44a', '#d97a8a', '#f1ece0']);
-  for (const [x, y] of scat(5, 14, 1.2, 10.8, 3)) {
+  c.fillStyle = pickSeeded(['#e7c44a', '#d97a8a', '#f1ece0']);
+  for (const [x, y] of scatter(5, 14, 1.2, 10.8, 3)) {
     c.beginPath();
     c.arc(x, y, 0.45, 0, TAU);
     c.fill();
@@ -236,14 +236,14 @@ function ruinTemple(c) {
 
 /** Abbaye en ruine : pignon gothique à rosace vide, nef sans toit, tombes. */
 function ruinAbbey(c) {
-  const flip = wsr() < 0.5 ? -1 : 1;
+  const flip = wcRandom() < 0.5 ? -1 : 1;
   c.save();
   c.scale(flip, 1);
   wgnd(c, 0, 11, 18, 4.2);
   // mur de nef (côté), en arrière-plan
-  brokenWall(c, 1, 9, 13, 9, lit(W_STONE, -0.06));
+  brokenWall(c, 1, 9, 13, 9, shade(W_STONE, -0.06));
   for (const x of [4, 8.5])
-    wc(
+    wash(
       c,
       () => {
         c.moveTo(x, 6);
@@ -261,15 +261,15 @@ function ruinAbbey(c) {
     [4, -9, 6, 2.5],
   ]);
   // grand pignon
-  wc(c, pp(c, [-10, 10, -10, -6, -3, -15, 0.5, -11, 1.5, -6, 1.5, 10]), W_STONE);
+  wash(c, polyPath(c, [-10, 10, -10, -6, -3, -15, 0.5, -11, 1.5, -6, 1.5, 10]), W_STONE);
   c.globalAlpha = 0.25;
   c.fillStyle = '#5a4632';
   c.fillRect(-1, -8, 2.5, 18);
   c.globalAlpha = 1;
   // contreforts
-  wc(c, pp(c, [-12, 10, -10, 10, -10, -3, -11, -2]), W_STONES, false);
+  wash(c, polyPath(c, [-12, 10, -10, 10, -10, -3, -11, -2]), W_STONES, false);
   // rosace vide
-  wc(c, pc(c, -4.2, -6, 2.8), '#2a211b');
+  wash(c, circPath(c, -4.2, -6, 2.8), '#2a211b');
   c.strokeStyle = W_STONE;
   c.lineWidth = 0.5;
   c.beginPath();
@@ -280,7 +280,7 @@ function ruinAbbey(c) {
   }
   c.stroke();
   // portail en arc brisé
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(-6.6, 10);
@@ -301,7 +301,7 @@ function ruinAbbey(c) {
     [10, 11.8],
     [13.5, 11.2],
   ]) {
-    if (wsr() < 0.5) wc(c, pp(c, [x - 1, y, x - 1, y - 2.4, x, y - 3.1, x + 1, y - 2.4, x + 1, y]), W_STONES, false);
+    if (wcRandom() < 0.5) wash(c, polyPath(c, [x - 1, y, x - 1, y - 2.4, x, y - 3.1, x + 1, y - 2.4, x + 1, y]), W_STONES, false);
     else
       wline(c, W_STONES, 0.9, 1, [
         [x, y, x, y - 3.6],
@@ -318,20 +318,20 @@ function ruinAbbey(c) {
 
 /** Camp militaire : pavillons, tentes, palissade, bannières, râtelier d'armes. */
 function campMilitary(c) {
-  const col = pick(BANW);
+  const col = pickSeeded(W_BANNERS);
   wgnd(c, 0, 11, 18, 4.4);
   // palissade en arrière
   for (let x = -15; x <= 15; x += 2) {
     const y = 4 - Math.cos((x / 15) * 1.4) * 2.2;
-    wc(c, pp(c, [x - 0.7, y + 2, x - 0.7, y - 0.6, x, y - 1.6, x + 0.7, y - 0.6, x + 0.7, y + 2]), lit(W_WOOD, 0.1), false);
+    wash(c, polyPath(c, [x - 0.7, y + 2, x - 0.7, y - 0.6, x, y - 1.6, x + 0.7, y - 0.6, x + 0.7, y + 2]), shade(W_WOOD, 0.1), false);
   }
   // grand pavillon du commandant
   coneTent(c, 0, 6, 6, 13, '#f1e6cf', col);
   wbanner(c, 0, -10.5, col);
   // tentes
-  ridgeTent(c, -12, 9.4, 8, 6.4, pick(CANVAS));
-  ridgeTent(c, 7.4, 10.4, 7.4, 6, pick(CANVAS));
-  coneTent(c, -6.5, 11.5, 3.4, 7, pick(CANVAS));
+  ridgeTent(c, -12, 9.4, 8, 6.4, pickSeeded(CANVAS));
+  ridgeTent(c, 7.4, 10.4, 7.4, 6, pickSeeded(CANVAS));
+  coneTent(c, -6.5, 11.5, 3.4, 7, pickSeeded(CANVAS));
   // râtelier de lances et bouclier
   wline(c, '#6b4e34', 0.6, 1, [
     [12.5, 12, 13.6, 3.6],
@@ -343,32 +343,32 @@ function campMilitary(c) {
     [14.6, 3.6, 14.7, 2.4],
     [15.6, 3.6, 15.6, 2.4],
   ]);
-  wc(c, pe(c, 12.2, 10.6, 1.6, 2), col, false);
+  wash(c, ellipsePath(c, 12.2, 10.6, 1.6, 2), col, false);
   campfire(c, 3.5, 12.2);
 }
 
 /** Caravane de voyageurs : roulotte bâchée, tente ronde, marmite sur le feu. */
 function campCaravan(c) {
-  const cover = pick(['#efe2c4', '#e8cfa0', '#d8b6a0']),
-    wood = pick([W_WOOD, '#8a5d3b', '#7a6a50']);
-  const flip = wsr() < 0.5 ? -1 : 1;
+  const cover = pickSeeded(['#efe2c4', '#e8cfa0', '#d8b6a0']),
+    wood = pickSeeded([W_WOOD, '#8a5d3b', '#7a6a50']);
+  const flip = wcRandom() < 0.5 ? -1 : 1;
   c.save();
   c.scale(flip, 1);
   wgnd(c, 0, 11, 18, 4.4);
-  if (wsr() < 0.7) wtree(c, -14, 7, 3, '#6f9a5a');
+  if (wcRandom() < 0.7) wtree(c, -14, 7, 3, '#6f9a5a');
   // tente ronde (yourte) à motifs
-  const tc = pick(['#e6d3a8', '#d9c09a', '#e9dcc0']);
-  wc(c, pr(c, -12, 1, 11, 7.6), tc);
-  wc(
+  const tc = pickSeeded(['#e6d3a8', '#d9c09a', '#e9dcc0']);
+  wash(c, rectPath(c, -12, 1, 11, 7.6), tc);
+  wash(
     c,
     () => {
       c.moveTo(-12.6, 1.2);
       c.quadraticCurveTo(-6.5, -7, -0.4, 1.2);
       c.closePath();
     },
-    lit(tc, -0.1),
+    shade(tc, -0.1),
   );
-  c.strokeStyle = pick([W_RED, '#3d6c9c', '#4f7d4a']);
+  c.strokeStyle = pickSeeded([W_RED, '#3d6c9c', '#4f7d4a']);
   c.lineWidth = 1;
   c.beginPath();
   c.moveTo(-12, 3.4);
@@ -384,15 +384,15 @@ function campCaravan(c) {
     c.closePath();
     c.fill();
   }
-  wc(c, pr(c, -7.6, 4.4, 2.6, 4.2), W_DARK, false);
+  wash(c, rectPath(c, -7.6, 4.4, 2.6, 4.2), W_DARK, false);
   // roulotte bâchée
-  wc(c, pr(c, 1, 2, 12, 4.4), wood);
-  wline(c, lit(wood, -0.3), 0.35, 0.8, [
+  wash(c, rectPath(c, 1, 2, 12, 4.4), wood);
+  wline(c, shade(wood, -0.3), 0.35, 0.8, [
     [1, 4.2, 13, 4.2],
     [5, 2, 5, 6.4],
     [9, 2, 9, 6.4],
   ]);
-  wc(
+  wash(
     c,
     () => {
       c.moveTo(1, 2);
@@ -401,7 +401,7 @@ function campCaravan(c) {
     },
     cover,
   );
-  wline(c, lit(cover, -0.3), 0.4, 0.7, [
+  wline(c, shade(cover, -0.3), 0.4, 0.7, [
     [4, -2.6, 4, 2],
     [7, -3.6, 7, 2],
     [10, -2.6, 10, 2],
@@ -429,22 +429,22 @@ function campCaravan(c) {
     [0, 12.6, -3, 6.4],
   ]);
   wline(c, '#3d2f26', 0.3, 1, [[-3, 6.4, -3, 8]]);
-  wc(c, pe(c, -3, 8.9, 1.7, 1.1), '#3d3a38', false);
+  wash(c, ellipsePath(c, -3, 8.9, 1.7, 1.1), '#3d3a38', false);
   // tonneau et caisse
-  wc(c, pe(c, 14.6, 10.6, 1.5, 2), '#8a6a48', false);
+  wash(c, ellipsePath(c, 14.6, 10.6, 1.5, 2), '#8a6a48', false);
   wline(c, '#4a3a30', 0.35, 1, [
     [13.2, 9.8, 16, 9.8],
     [13.2, 11.4, 16, 11.4],
   ]);
-  wc(c, pr(c, 10, 9.8, 2.8, 2.4), '#a37b4b', false);
+  wash(c, rectPath(c, 10, 9.8, 2.8, 2.4), '#a37b4b', false);
   c.restore();
 }
 
 /** Camp de chasseurs : tipis de peaux, séchoir à peaux, totem, broche au feu. */
 function campHunters(c) {
-  const hide = pick(['#d9b98a', '#cfae80', '#e0c79e']);
+  const hide = pickSeeded(['#d9b98a', '#cfae80', '#e0c79e']);
   wgnd(c, 0, 11, 18, 4.4);
-  if (wsr() < 0.8) {
+  if (wcRandom() < 0.8) {
     wtree(c, 15, 6, 2.8, '#5f8c52');
     wtree(c, -15.5, 5.5, 2.6, '#6f9a5a');
   }
@@ -463,31 +463,31 @@ function campHunters(c) {
       c.fill();
     }
   };
-  tipi(-6, 6, 5.4, 14, pick([W_RED, '#3d6c9c', '#2f2721']));
-  tipi(5.5, 8, 4.4, 11, pick([W_RED, '#4f7d4a', '#7b4a8a']));
+  tipi(-6, 6, 5.4, 14, pickSeeded([W_RED, '#3d6c9c', '#2f2721']));
+  tipi(5.5, 8, 4.4, 11, pickSeeded([W_RED, '#4f7d4a', '#7b4a8a']));
   // séchoir à peaux
   wline(c, '#6b4e34', 0.6, 1, [
     [-15, 11, -15, 2],
     [-10.5, 11, -10.5, 2],
     [-15.6, 2.6, -10, 2.6],
   ]);
-  wc(c, pp(c, [-14.6, 2.8, -11, 2.8, -10.8, 6, -12.8, 7.4, -14.8, 6]), lit(hide, -0.15));
+  wash(c, polyPath(c, [-14.6, 2.8, -11, 2.8, -10.8, 6, -12.8, 7.4, -14.8, 6]), shade(hide, -0.15));
   wline(c, '#6b4e34', 0.3, 0.8, [[-12.8, 3, -12.8, 7.2]]);
   // totem
   const tx = 12.5;
-  wc(c, pr(c, tx - 1.2, -6, 2.4, 17), '#8a6a48');
+  wash(c, rectPath(c, tx - 1.2, -6, 2.4, 17), '#8a6a48');
   for (const [y, col] of [
     [-5.4, W_RED],
     [-1, '#3d6c9c'],
     [3.4, W_GOLD],
   ] as [number, string][]) {
-    wc(c, pr(c, tx - 1.4, y, 2.8, 3.4), col, false);
+    wash(c, rectPath(c, tx - 1.4, y, 2.8, 3.4), col, false);
     c.fillStyle = '#2f2721';
     c.fillRect(tx - 0.8, y + 0.9, 0.5, 0.5);
     c.fillRect(tx + 0.3, y + 0.9, 0.5, 0.5);
     c.fillRect(tx - 0.5, y + 2.2, 1, 0.35);
   }
-  wc(c, pp(c, [tx - 3.6, -5.6, tx, -6.4, tx + 3.6, -5.6, tx, -4.8]), '#5b4128', false);
+  wash(c, polyPath(c, [tx - 3.6, -5.6, tx, -6.4, tx + 3.6, -5.6, tx, -4.8]), '#5b4128', false);
   // feu avec broche
   campfire(c, -1, 12.2);
   wline(c, '#3d2f26', 0.5, 1, [
@@ -495,7 +495,7 @@ function campHunters(c) {
     [2.4, 12.6, 2, 8.6],
     [-4.6, 8.8, 2.6, 8.8],
   ]);
-  wc(c, pe(c, -1, 8.9, 1.6, 0.9), '#9a5a3a', false);
+  wash(c, ellipsePath(c, -1, 8.9, 1.6, 0.9), '#9a5a3a', false);
   glow(c, -1, 10, 6, '#ffd27a', 0.25);
 }
 
@@ -504,8 +504,8 @@ export const RUINS_CAMPS = {
     n: 'Ruines',
     r: 14,
     d(c, o) {
-      seedOf(o);
-      const k = wsr();
+      seedFrom(o);
+      const k = wcRandom();
       if (k < 0.4) ruinKeep(c);
       else if (k < 0.7) ruinTemple(c);
       else ruinAbbey(c);
@@ -515,8 +515,8 @@ export const RUINS_CAMPS = {
     n: 'Campement',
     r: 14,
     d(c, o) {
-      seedOf(o);
-      const k = wsr();
+      seedFrom(o);
+      const k = wcRandom();
       if (k < 0.4) campMilitary(c);
       else if (k < 0.7) campCaravan(c);
       else campHunters(c);

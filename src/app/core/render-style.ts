@@ -5,21 +5,21 @@
  */
 import { MapStyle, STYLES } from '../models/style.model.js';
 
-export const RS: { s: MapStyle } = { s: STYLES.aquarelle };
+export const renderStyle: { current: MapStyle } = { current: STYLES.aquarelle };
 
 /** Active le style d'identifiant `id` (aquarelle si inconnu). */
 export function useStyle(id?: string) {
-  RS.s = STYLES[id || 'aquarelle'] || STYLES.aquarelle;
+  renderStyle.current = STYLES[id || 'aquarelle'] || STYLES.aquarelle;
 }
 
 /** Couleur d'un terrain du monde dans le style courant. */
 export function worldCol(ch: string, base: string) {
-  return RS.s.world[ch] || base;
+  return renderStyle.current.world[ch] || base;
 }
 
 /** Couleur d'une case de ville dans le style courant. */
 export function cityCol(ch: string, base: string) {
-  return RS.s.city[ch] || base;
+  return renderStyle.current.city[ch] || base;
 }
 
 /* ---- conversions de couleur pour les modes d'icônes ---------------- */
@@ -73,7 +73,7 @@ export function paintTone(col: string) {
 
 /** Couleur d'un trait de détail (wline) selon le mode. */
 export function lineTone(col: string) {
-  switch (RS.s.icon) {
+  switch (renderStyle.current.icon) {
     case 'ink':
       return memo('l' + col, () => {
         const [r, g, b] = toRGB(col),
@@ -92,8 +92,8 @@ export function lineTone(col: string) {
 
 /** Couleur d'un tracé (route, rivière, rempart…) dans le style courant ; l'opacité est gardée. */
 export function pathTone(col: string) {
-  const mode = RS.s.icon;
-  if (RS.s.mono)
+  const mode = renderStyle.current.icon;
+  if (renderStyle.current.mono)
     return memo('m' + col, () => {
       // noir et blanc : l'eau (rivières, canaux) devient blanche, le reste en gris
       const a = col.startsWith('rgba') ? Number(col.match(/[\d.]+/g)![3]) : 1;

@@ -2,7 +2,7 @@
  * realm.model
  * Couleurs et codes des royaumes.
  */
-export const RCOL = [
+export const REALM_COLORS = [
     '#c0473a',
     '#3d6c9c',
     '#d9a441',

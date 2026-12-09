@@ -3,8 +3,8 @@
  * Sauvegarde locale et sur le compte.
  */
 import { renderList } from '../components/dialogs/maps-dialog/maps-dialog.component.js';
-import { KEY } from '../core/constants.js';
-import { st } from '../core/state.js';
+import { STORAGE_KEY } from '../core/constants.js';
+import { state } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, toPlain } from '../models/map.model.js';
 import { openMap } from './maps.service.js';
@@ -13,13 +13,13 @@ import { toast } from '../shared/toast.service.js';
 const writing = {},
   pendingW = {};
 
-export function touch() {
-  if (!st.M) return;
-  const m = st.M;
+export function markModified() {
+  if (!state.map) return;
+  const m = state.map;
   m.updated = Date.now();
   m.sample = false;
-  clearTimeout(st.saveT);
-  st.saveT = setTimeout(() => {
+  clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(() => {
     saveLocal();
     saveRemote(m);
   }, 900);
@@ -27,27 +27,27 @@ export function touch() {
 
 export function saveLocal() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(st.maps.map(toPlain)));
-    localStorage.setItem(KEY + '.last', st.M ? st.M.id : '');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.maps.map(toPlain)));
+    localStorage.setItem(STORAGE_KEY + '.last', state.map ? state.map.id : '');
   } catch (_) {}
 }
 
 export async function saveRemote(m) {
-  if (!st.db || !st.dbUid || !m) return;
+  if (!state.remoteDb || !state.remoteUserId || !m) return;
   if (writing[m.id]) {
     pendingW[m.id] = true;
     return;
   }
   writing[m.id] = true;
   try {
-    await st.db
-      .collection('data/users/' + st.dbUid)
+    await state.remoteDb
+      .collection('data/users/' + state.remoteUserId)
       .doc(m.id)
       .set(toPlain(m));
   } catch (err) {
     if (err && err.code === 'quota_exceeded') toast('Espace de stockage plein : supprimez une carte.');
     else if (err && (err.code === 'revoked' || err.code === 'invalid_argument')) {
-      st.db = null;
+      state.remoteDb = null;
       syncNote();
     }
   }
@@ -59,7 +59,7 @@ export async function saveRemote(m) {
 }
 
 export function syncNote() {
-  $('#syncNote').textContent = st.db
+  $('#syncNote').textContent = state.remoteDb
     ? "Vos cartes sont enregistrées sur votre compte et vous suivent d'un appareil à l'autre."
     : 'Vos cartes sont enregistrées dans ce navigateur. Exportez-les en .json pour les garder en lieu sûr.';
 }
@@ -75,21 +75,21 @@ export async function initRemote() {
       d.collection('data/users/' + id).get(),
       new Promise((_, rj) => setTimeout(() => rj({ code: 'timeout' }), 10000)),
     ]);
-    st.db = d;
-    st.dbUid = id;
+    state.remoteDb = d;
+    state.remoteUserId = id;
     const remote = snap.docs.map((s) => (s.exists ? fromPlain(s.data()) : null)).filter(Boolean);
-    if (remote.length) st.maps = st.maps.filter((m) => !(m.sample && !remote.some((r) => r.id === m.id)));
+    if (remote.length) state.maps = state.maps.filter((m) => !(m.sample && !remote.some((r) => r.id === m.id)));
     for (const r of remote) {
-      const i = st.maps.findIndex((m) => m.id === r.id);
-      if (i < 0) st.maps.push(r);
-      else if (r.updated > st.maps[i].updated) st.maps[i] = r;
+      const i = state.maps.findIndex((m) => m.id === r.id);
+      if (i < 0) state.maps.push(r);
+      else if (r.updated > state.maps[i].updated) state.maps[i] = r;
     }
-    for (const m of st.maps) {
+    for (const m of state.maps) {
       const r = remote.find((x) => x.id === m.id);
       if (!r || m.updated > r.updated) saveRemote(m);
     }
-    const cur = st.M && st.maps.find((m) => m.id === st.M.id);
-    if (cur !== st.M) openMap(cur || st.maps[0]);
+    const cur = state.map && state.maps.find((m) => m.id === state.map.id);
+    if (cur !== state.map) openMap(cur || state.maps[0]);
     saveLocal();
     syncNote();
     renderList();

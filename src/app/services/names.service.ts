@@ -2,24 +2,24 @@
  * names.service
  * Générateur de noms.
  */
-import { st } from '../core/state.js';
-import { pick } from '../core/utils/math.util.js';
-import { CULT, SY } from '../models/culture.model.js';
+import { state } from '../core/state.js';
+import { pickRandom } from '../core/utils/math.util.js';
+import { CULTURES, DEFAULT_SYLLABLES } from '../models/culture.model.js';
 
-export function cname(n?) {
-  const C = CULT[st.CUL] || CULT.generique;
+export function cultureName(n?) {
+  const C = CULTURES[state.culture] || CULTURES.generique;
   if (!C.x.length) {
     let s = '';
-    for (let i = 0; i < (n || 2); i++) s += pick(C.s || SY);
+    for (let i = 0; i < (n || 2); i++) s += pickRandom(C.s || DEFAULT_SYLLABLES);
     return s[0].toUpperCase() + s.slice(1);
   }
-  let s = pick(C.s);
-  if (Math.random() < 0.5) s += pick(C.s);
-  if (Math.random() < 0.65 || s.length < 4) s += pick(C.x);
+  let s = pickRandom(C.s);
+  if (Math.random() < 0.5) s += pickRandom(C.s);
+  if (Math.random() < 0.65 || s.length < 4) s += pickRandom(C.x);
   s = s.replace(/(.)\1\1/g, '$1$1');
   return s[0].toUpperCase() + s.slice(1);
 }
 
-export const nm = (n = 2) => cname(n);
+export const randomName = (n = 2) => cultureName(n);
 
-export const de = (n) => (/^[aeiouyh]/i.test(n) ? "d'" + n : 'de ' + n);
+export const withDe = (n) => (/^[aeiouyh]/i.test(n) ? "d'" + n : 'de ' + n);

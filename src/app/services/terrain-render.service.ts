@@ -3,33 +3,33 @@
  * Rendu hors-écran du terrain (couleurs, ombrage, royaumes, côtes, décor).
  */
 import { coastLines, realmLines, tracePath } from './contour.service.js';
-import { RS, useStyle, worldCol } from '../core/render-style.js';
-import { TW } from '../models/terrain.model.js';
-import { st } from '../core/state.js';
-import { rgb } from '../core/utils/color.util.js';
-import { fbm, hh } from '../core/utils/math.util.js';
+import { renderStyle, useStyle, worldCol } from '../core/render-style.js';
+import { WORLD_TERRAINS } from '../models/terrain.model.js';
+import { state } from '../core/state.js';
+import { hexToRgb } from '../core/utils/color.util.js';
+import { fractalNoise, hash2 } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
-import { cCell, updateMountDepth, wDecor } from '../drawing/terrain-decor.js';
-import { opt } from '../models/editor.model.js';
-import { DIST, HT, N8, isW } from '../models/terrain.model.js';
+import { drawCityCell, updateMountDepth, wDecor } from '../drawing/terrain-decor.js';
+import { options } from '../models/editor.model.js';
+import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, isWater } from '../models/terrain.model.js';
 import { distFrom } from './editing.service.js';
 
 const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
 
 export function setupOff() {
-  st.K = Math.min(2, 4096 / (Math.max(st.M.w, st.M.h) * st.CS));
-  st.off.width = Math.round(st.M.w * st.CS * st.K);
-  st.off.height = Math.round(st.M.h * st.CS * st.K);
-  tiny.width = st.M.w;
-  tiny.height = st.M.h;
-  renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
+  state.offScale = Math.min(2, 4096 / (Math.max(state.map.w, state.map.h) * state.cellSize));
+  state.offCanvas.width = Math.round(state.map.w * state.cellSize * state.offScale);
+  state.offCanvas.height = Math.round(state.map.h * state.cellSize * state.offScale);
+  tiny.width = state.map.w;
+  tiny.height = state.map.h;
+  renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
 }
 
 /** Couleur RVB d'un terrain du monde dans le style courant. */
 function tcol(ch) {
-  const t = TW[ch] || TW.o;
-  return rgb(worldCol(ch in TW ? ch : 'o', t.c));
+  const t = WORLD_TERRAINS[ch] || WORLD_TERRAINS.o;
+  return hexToRgb(worldCol(ch in WORLD_TERRAINS ? ch : 'o', t.c));
 }
 
 /** Terrains qui prennent le dégradé des prairies. */
@@ -40,14 +40,14 @@ const MEADOW = 'pcsu';
  * et des marais on verdit ; de grandes nappes de bruit varient le reste.
  */
 function meadowWetness() {
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
-    f = Math.max(1, Math.round(16 / st.CS)),
+  const W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells,
+    f = Math.max(1, Math.round(16 / state.cellSize)),
     d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (isW(C[i]) || 'fjwt'.includes(C[i])) {
+    if (isWater(C[i]) || 'fjwt'.includes(C[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -76,24 +76,24 @@ function meadowWetness() {
     const x = i % W,
       y = (i / W) | 0,
       near = d[i] < 0 ? 0 : Math.max(0, 1 - d[i] / (7 * f)),
-      n = fbm(x / (14 * f), y / (14 * f), 404) - 0.5,
-      n2 = fbm(x / (5 * f) + 9, y / (5 * f), 405) - 0.5;
+      n = fractalNoise(x / (14 * f), y / (14 * f), 404) - 0.5,
+      n2 = fractalNoise(x / (5 * f) + 9, y / (5 * f), 405) - 0.5;
     wet[i] = Math.max(0, Math.min(1, 0.32 + near * 0.6 + n * 1.1 + n2 * 0.35));
   }
   return wet;
 }
 
 function updateTiny() {
-  const W = st.M.w,
-    H = st.M.h,
+  const W = state.map.w,
+    H = state.map.h,
     id = tc.createImageData(W, H),
     d = id.data,
-    C = st.M.cells,
-    MD = RS.s.meadow,
+    C = state.map.cells,
+    MD = renderStyle.current.meadow,
     wet = MD ? meadowWetness() : null,
-    dry = MD ? rgb(MD.dry) : null,
-    mid = MD ? rgb(MD.mid) : null,
-    lush = MD ? rgb(MD.lush) : null,
+    dry = MD ? hexToRgb(MD.dry) : null,
+    mid = MD ? hexToRgb(MD.mid) : null,
+    lush = MD ? hexToRgb(MD.lush) : null,
     DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') };
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -132,18 +132,18 @@ function updateTiny() {
         if (mixed) col = [s0 / n, s1 / n, s2 / n];
       }
       if (ch === 'o') {
-        for (const [dx, dy] of N8) {
+        for (const [dx, dy] of NEIGHBORS_8) {
           const nx = x + dx,
             ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          if (!isW(C[ny * W + nx])) {
+          if (!isWater(C[ny * W + nx])) {
             const e = tcol('e');
             col = col.map((v, k) => v + (e[k] - v) * 0.55);
             break;
           }
         }
       }
-      const j = (hh(x, y, 5) - 0.5) * 9,
+      const j = (hash2(x, y, 5) - 0.5) * 9,
         k = i * 4;
       d[k] = col[0] + j;
       d[k + 1] = col[1] + j;
@@ -158,7 +158,7 @@ function updateTiny() {
  * les royaumes peints, tant qu'aucune frontière n'a été tracée à la main.
  */
 function autoBorders(c) {
-  if (!RS.s.dottedBorders || opt.hide.royaumes || !st.M.realm || st.M.paths.some((p) => p.t === 'frontiere')) return;
+  if (!renderStyle.current.dottedBorders || options.hide.royaumes || !state.map.realm || state.map.paths.some((p) => p.t === 'frontiere')) return;
   const lines = realmLines();
   if (!lines.length) return;
   c.save();
@@ -179,7 +179,7 @@ function autoBorders(c) {
 }
 
 /** Couleur (texte) d'un terrain du monde dans le style courant. */
-const worldColStr = (ch) => worldCol(ch, TW[ch].c);
+const worldColStr = (ch) => worldCol(ch, WORLD_TERRAINS[ch].c);
 
 export function coast(c, x0, y0, x1, y1) {
   // côtes lissées et découpées, calculées sur toute la carte (pas de raccord visible entre zones)
@@ -194,12 +194,12 @@ export function coast(c, x0, y0, x1, y1) {
     tracePath(c, lines);
     c.stroke();
   };
-  const S = RS.s.coast;
+  const S = renderStyle.current.coast;
   if (S.ripples) {
     // lignes d'eau parallèles à la côte, côté mer seulement (la terre est retirée du masque)
     c.save();
     c.beginPath();
-    c.rect(-1e4, -1e4, 2e4 + st.M.w * st.CS, 2e4 + st.M.h * st.CS);
+    c.rect(-1e4, -1e4, 2e4 + state.map.w * state.cellSize, 2e4 + state.map.h * state.cellSize);
     tracePath(c, lines);
     c.clip('evenodd');
     for (let k = S.ripples.n; k >= 1; k--) {
@@ -213,18 +213,18 @@ export function coast(c, x0, y0, x1, y1) {
 }
 
 export function mipFor(scale) {
-  if (scale > 0.55 || st.g) {
-    return st.off;
+  if (scale > 0.55 || state.gesture) {
+    return state.offCanvas;
   }
-  if (st.mipDirty) {
-    st.mips = [];
-    st.mipDirty = false;
+  if (state.mipmapsDirty) {
+    state.mipmaps = [];
+    state.mipmapsDirty = false;
   }
-  let src = st.off,
+  let src = state.offCanvas,
     l = 0,
     s2 = scale;
   while (s2 <= 0.55 && l < 3) {
-    if (!st.mips[l]) {
+    if (!state.mipmaps[l]) {
       const m = document.createElement('canvas');
       m.width = Math.max(1, src.width >> 1);
       m.height = Math.max(1, src.height >> 1);
@@ -232,9 +232,9 @@ export function mipFor(scale) {
       mc.imageSmoothingEnabled = true;
       mc.imageSmoothingQuality = 'high';
       mc.drawImage(src, 0, 0, m.width, m.height);
-      st.mips[l] = m;
+      state.mipmaps[l] = m;
     }
-    src = st.mips[l];
+    src = state.mipmaps[l];
     l++;
     s2 *= 2;
   }
@@ -250,7 +250,7 @@ const TREES = 'ftj';
  */
 function riverBlocks(B: number, nx: number) {
   const out = new Set<number>();
-  for (const p of st.M.paths) {
+  for (const p of state.map.paths) {
     if (p.t !== 'riviere' || !p.pts || p.pts.length < 2) continue;
     const P = p.pts,
       wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
@@ -272,76 +272,76 @@ function riverBlocks(B: number, nx: number) {
 }
 
 export function renderRegion(x0, y0, x1, y1) {
-  useStyle(st.M.style);
-  st.mipDirty = true;
-  if (st.M.kind === 'world') {
+  useStyle(state.map.style);
+  state.mipmapsDirty = true;
+  if (state.map.kind === 'world') {
     updateMountDepth();
     // la hauteur d'une montagne dépend de ses voisines : on redessine un peu plus large
-    if (st.M.relief !== 'plat') {
-      const g = Math.round(64 / st.CS);
+    if (state.map.relief !== 'plat') {
+      const g = Math.round(64 / state.cellSize);
       x0 -= g;
       y0 -= g;
       x1 += g;
       y1 += g;
     }
   }
-  const W = st.M.w,
-    H = st.M.h;
+  const W = state.map.w,
+    H = state.map.h;
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(W - 1, x1);
   y1 = Math.min(H - 1, y1);
   if (x1 < x0 || y1 < y0) return;
-  st.oc.save();
-  st.oc.setTransform(st.K, 0, 0, st.K, 0, 0);
-  st.oc.beginPath();
-  st.oc.rect(x0 * st.CS, y0 * st.CS, (x1 - x0 + 1) * st.CS, (y1 - y0 + 1) * st.CS);
-  st.oc.clip();
-  if (st.M.kind === 'world') {
+  state.offCtx.save();
+  state.offCtx.setTransform(state.offScale, 0, 0, state.offScale, 0, 0);
+  state.offCtx.beginPath();
+  state.offCtx.rect(x0 * state.cellSize, y0 * state.cellSize, (x1 - x0 + 1) * state.cellSize, (y1 - y0 + 1) * state.cellSize);
+  state.offCtx.clip();
+  if (state.map.kind === 'world') {
     updateTiny();
-    st.oc.imageSmoothingEnabled = true;
-    st.oc.imageSmoothingQuality = 'high';
-    st.oc.drawImage(tiny, 0, 0, W * st.CS, H * st.CS);
-    if ('filter' in st.oc) {
-      st.oc.filter = `blur(${(st.CS * st.K * 0.4).toFixed(1)}px)`;
-      st.oc.drawImage(tiny, 0, 0, W * st.CS, H * st.CS);
-      st.oc.filter = 'none';
+    state.offCtx.imageSmoothingEnabled = true;
+    state.offCtx.imageSmoothingQuality = 'high';
+    state.offCtx.drawImage(tiny, 0, 0, W * state.cellSize, H * state.cellSize);
+    if ('filter' in state.offCtx) {
+      state.offCtx.filter = `blur(${(state.cellSize * state.offScale * 0.4).toFixed(1)}px)`;
+      state.offCtx.drawImage(tiny, 0, 0, W * state.cellSize, H * state.cellSize);
+      state.offCtx.filter = 'none';
     }
-    if (!opt.hide.royaumes && updateRealmTint()) {
-      st.oc.save();
-      st.oc.imageSmoothingEnabled = true;
-      if ('filter' in st.oc) st.oc.filter = `blur(${(st.CS * st.K * 0.45).toFixed(1)}px)`;
-      st.oc.drawImage(realmTint, 0, 0, W * st.CS, H * st.CS);
-      st.oc.filter = 'none';
-      st.oc.restore();
+    if (!options.hide.royaumes && updateRealmTint()) {
+      state.offCtx.save();
+      state.offCtx.imageSmoothingEnabled = true;
+      if ('filter' in state.offCtx) state.offCtx.filter = `blur(${(state.cellSize * state.offScale * 0.45).toFixed(1)}px)`;
+      state.offCtx.drawImage(realmTint, 0, 0, W * state.cellSize, H * state.cellSize);
+      state.offCtx.filter = 'none';
+      state.offCtx.restore();
     }
-    if (st.M.shade !== false) {
+    if (state.map.shade !== false) {
       updateShade();
-      st.oc.save();
-      st.oc.imageSmoothingEnabled = true;
-      if ('filter' in st.oc) st.oc.filter = `blur(${(st.CS * st.K * 0.7).toFixed(1)}px)`;
-      st.oc.globalAlpha = RS.s.shade;
-      st.oc.drawImage(shadeC, 0, 0, W * st.CS, H * st.CS);
-      st.oc.globalAlpha = 1;
-      st.oc.filter = 'none';
-      st.oc.restore();
+      state.offCtx.save();
+      state.offCtx.imageSmoothingEnabled = true;
+      if ('filter' in state.offCtx) state.offCtx.filter = `blur(${(state.cellSize * state.offScale * 0.7).toFixed(1)}px)`;
+      state.offCtx.globalAlpha = renderStyle.current.shade;
+      state.offCtx.drawImage(shadeC, 0, 0, W * state.cellSize, H * state.cellSize);
+      state.offCtx.globalAlpha = 1;
+      state.offCtx.filter = 'none';
+      state.offCtx.restore();
     }
-    coast(st.oc, x0 - 1, y0 - 1, x1, y1);
-    autoBorders(st.oc);
-    if (st.CS >= 16) {
-      const rb = riverBlocks(st.CS, W + 2);
+    coast(state.offCtx, x0 - 1, y0 - 1, x1, y1);
+    autoBorders(state.offCtx);
+    if (state.cellSize >= 16) {
+      const rb = riverBlocks(state.cellSize, W + 2);
       for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++)
         for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
-          const ch = st.M.cells[y * W + x];
+          const ch = state.map.cells[y * W + x];
           if (TREES.includes(ch) && rb.has(y * (W + 2) + x)) continue;
-          wDecor(st.oc, ch, x, y);
+          wDecor(state.offCtx, ch, x, y);
         }
     } else {
-      const ds = st.M.dscale || 1,
-        f = Math.max(1, Math.round((16 * ds) / st.CS)),
-        C = st.M.cells,
+      const ds = state.map.dscale || 1,
+        f = Math.max(1, Math.round((16 * ds) / state.cellSize)),
+        C = state.map.cells,
         nbx = Math.ceil(W / f) + 2,
-        rb = riverBlocks(f * st.CS, nbx);
+        rb = riverBlocks(f * state.cellSize, nbx);
       for (
         let by = Math.max(0, Math.floor(y0 / f) - 1);
         by <= Math.min(Math.ceil(H / f) - 1, Math.floor(y1 / f) + 1);
@@ -362,117 +362,117 @@ export function renderRegion(x0, y0, x1, y1) {
               if (x >= W || y >= H) continue;
               const v = C[y * W + x];
               n++;
-              if (isW(v)) wc++;
+              if (isWater(v)) wc++;
               if (ch === null || (dx === f - 1 && dy === f - 1)) ch = v;
             }
           if (!n) continue;
-          if (!isW(ch) && wc * 2 >= n) continue;
-          if (isW(ch) && wc * 2 < n) continue;
+          if (!isWater(ch) && wc * 2 >= n) continue;
+          if (isWater(ch) && wc * 2 < n) continue;
           if (TREES.includes(ch) && rb.has(by * nbx + bx)) continue;
           if (ds !== 1) {
-            st.oc.save();
-            st.oc.scale((f * st.CS) / 16, (f * st.CS) / 16);
-            wDecor(st.oc, ch, bx, by);
-            st.oc.restore();
-          } else wDecor(st.oc, ch, bx, by);
+            state.offCtx.save();
+            state.offCtx.scale((f * state.cellSize) / 16, (f * state.cellSize) / 16);
+            wDecor(state.offCtx, ch, bx, by);
+            state.offCtx.restore();
+          } else wDecor(state.offCtx, ch, bx, by);
         }
     }
   } else {
-    const C = st.M.cells,
-      D = st.M.dist;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cCell(st.oc, C[y * W + x], x, y);
-    st.oc.strokeStyle = '#4b7a8c';
-    st.oc.lineWidth = 1.2;
-    st.oc.beginPath();
+    const C = state.map.cells,
+      D = state.map.dist;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawCityCell(state.offCtx, C[y * W + x], x, y);
+    state.offCtx.strokeStyle = '#4b7a8c';
+    state.offCtx.lineWidth = 1.2;
+    state.offCtx.beginPath();
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         if (C[y * W + x] !== 'e') continue;
-        const X = x * st.CS,
-          Y = y * st.CS;
+        const X = x * state.cellSize,
+          Y = y * state.cellSize;
         if (y > 0 && C[(y - 1) * W + x] !== 'e') {
-          st.oc.moveTo(X, Y);
-          st.oc.lineTo(X + st.CS, Y);
+          state.offCtx.moveTo(X, Y);
+          state.offCtx.lineTo(X + state.cellSize, Y);
         }
         if (y < H - 1 && C[(y + 1) * W + x] !== 'e') {
-          st.oc.moveTo(X, Y + st.CS);
-          st.oc.lineTo(X + st.CS, Y + st.CS);
+          state.offCtx.moveTo(X, Y + state.cellSize);
+          state.offCtx.lineTo(X + state.cellSize, Y + state.cellSize);
         }
         if (x > 0 && C[y * W + x - 1] !== 'e') {
-          st.oc.moveTo(X, Y);
-          st.oc.lineTo(X, Y + st.CS);
+          state.offCtx.moveTo(X, Y);
+          state.offCtx.lineTo(X, Y + state.cellSize);
         }
         if (x < W - 1 && C[y * W + x + 1] !== 'e') {
-          st.oc.moveTo(X + st.CS, Y);
-          st.oc.lineTo(X + st.CS, Y + st.CS);
+          state.offCtx.moveTo(X + state.cellSize, Y);
+          state.offCtx.lineTo(X + state.cellSize, Y + state.cellSize);
         }
       }
-    st.oc.stroke();
+    state.offCtx.stroke();
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const d = D[y * W + x];
-        if (d === '0' || opt.hide.quartiers) continue;
-        const X = x * st.CS,
-          Y = y * st.CS,
-          col = DIST[d].c;
-        st.oc.globalAlpha = 0.24;
-        st.oc.fillStyle = col;
-        st.oc.fillRect(X, Y, st.CS, st.CS);
-        st.oc.globalAlpha = 0.9;
-        st.oc.strokeStyle = col;
-        st.oc.lineWidth = 1.6;
-        st.oc.setLineDash([4, 3]);
-        st.oc.beginPath();
+        if (d === '0' || options.hide.quartiers) continue;
+        const X = x * state.cellSize,
+          Y = y * state.cellSize,
+          col = DISTRICTS[d].c;
+        state.offCtx.globalAlpha = 0.24;
+        state.offCtx.fillStyle = col;
+        state.offCtx.fillRect(X, Y, state.cellSize, state.cellSize);
+        state.offCtx.globalAlpha = 0.9;
+        state.offCtx.strokeStyle = col;
+        state.offCtx.lineWidth = 1.6;
+        state.offCtx.setLineDash([4, 3]);
+        state.offCtx.beginPath();
         const nb = (xx, yy) => (xx < 0 || yy < 0 || xx >= W || yy >= H ? '0' : D[yy * W + xx]);
         if (nb(x, y - 1) !== d) {
-          st.oc.moveTo(X, Y + 0.8);
-          st.oc.lineTo(X + st.CS, Y + 0.8);
+          state.offCtx.moveTo(X, Y + 0.8);
+          state.offCtx.lineTo(X + state.cellSize, Y + 0.8);
         }
         if (nb(x, y + 1) !== d) {
-          st.oc.moveTo(X, Y + st.CS - 0.8);
-          st.oc.lineTo(X + st.CS, Y + st.CS - 0.8);
+          state.offCtx.moveTo(X, Y + state.cellSize - 0.8);
+          state.offCtx.lineTo(X + state.cellSize, Y + state.cellSize - 0.8);
         }
         if (nb(x - 1, y) !== d) {
-          st.oc.moveTo(X + 0.8, Y);
-          st.oc.lineTo(X + 0.8, Y + st.CS);
+          state.offCtx.moveTo(X + 0.8, Y);
+          state.offCtx.lineTo(X + 0.8, Y + state.cellSize);
         }
         if (nb(x + 1, y) !== d) {
-          st.oc.moveTo(X + st.CS - 0.8, Y);
-          st.oc.lineTo(X + st.CS - 0.8, Y + st.CS);
+          state.offCtx.moveTo(X + state.cellSize - 0.8, Y);
+          state.offCtx.lineTo(X + state.cellSize - 0.8, Y + state.cellSize);
         }
-        st.oc.stroke();
-        st.oc.setLineDash([]);
-        st.oc.globalAlpha = 1;
+        state.offCtx.stroke();
+        state.offCtx.setLineDash([]);
+        state.offCtx.globalAlpha = 1;
       }
   }
-  renderDeco(st.oc, x0, y0, x1, y1);
-  st.oc.restore();
+  renderDeco(state.offCtx, x0, y0, x1, y1);
+  state.offCtx.restore();
 }
 
 function renderDeco(c, x0, y0, x1, y1) {
-  if (!st.M.deco || !st.M.deco.length || opt.hide.details) return;
-  const X0 = x0 * st.CS - 14,
-    Y0 = y0 * st.CS - 14,
-    X1 = (x1 + 1) * st.CS + 14,
-    Y1 = (y1 + 1) * st.CS + 14;
-  const L = st.M.deco
+  if (!state.map.deco || !state.map.deco.length || options.hide.details) return;
+  const X0 = x0 * state.cellSize - 14,
+    Y0 = y0 * state.cellSize - 14,
+    X1 = (x1 + 1) * state.cellSize + 14,
+    Y1 = (y1 + 1) * state.cellSize + 14;
+  const L = state.map.deco
     .filter((d) => d[1] > X0 && d[1] < X1 && d[2] > Y0 && d[2] < Y1)
     .sort((a, b) => a[2] - b[2]);
   for (const d of L) drawDeco(c, d);
 }
 
 function heightField() {
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
-    dw = distFrom(isW),
-    f = 16 / st.CS,
+  const W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells,
+    dw = distFrom(isWater),
+    f = 16 / state.cellSize,
     h = new Float32Array(W * H);
   for (let i = 0; i < W * H; i++) {
-    if (isW(C[i])) {
+    if (isWater(C[i])) {
       h[i] = -1;
       continue;
     }
-    h[i] = Math.min(dw[i] / f, 10) * 0.35 + (HT[C[i]] || 0) + hh(i, 0, 91) * 0.08;
+    h[i] = Math.min(dw[i] / f, 10) * 0.35 + (TERRAIN_HEIGHT[C[i]] || 0) + hash2(i, 0, 91) * 0.08;
   }
   const o = new Float32Array(W * H);
   for (let y = 0; y < H; y++)
@@ -516,19 +516,19 @@ const shadeC = document.createElement('canvas'),
   shc = shadeC.getContext('2d');
 
 function updateShade() {
-  const W = st.M.w,
-    H = st.M.h;
+  const W = state.map.w,
+    H = state.map.h;
   shadeC.width = W;
   shadeC.height = H;
   const id = shc.createImageData(W, H),
     d = id.data,
     h = heightField(),
-    f = 16 / st.CS,
-    C = st.M.cells;
+    f = 16 / state.cellSize,
+    C = state.map.cells;
   for (let y = 1; y < H - 1; y++)
     for (let x = 1; x < W - 1; x++) {
       const i = y * W + x;
-      if (isW(C[i])) continue;
+      if (isWater(C[i])) continue;
       const v = (h[i - W - 1] - h[i + W + 1]) * (1.6 / f),
         k = i * 4;
       if (v > 0) {
@@ -550,23 +550,23 @@ const realmTint = document.createElement('canvas'),
   rtc = realmTint.getContext('2d');
 
 function updateRealmTint() {
-  const W = st.M.w,
-    H = st.M.h;
+  const W = state.map.w,
+    H = state.map.h;
   realmTint.width = W;
   realmTint.height = H;
-  if (!st.M.realm) return false;
+  if (!state.map.realm) return false;
   const id = rtc.createImageData(W, H),
     d = id.data,
-    R = st.M.realm,
-    C = st.M.cells,
+    R = state.map.realm,
+    C = state.map.cells,
     cols = {};
-  for (const r of st.M.realms || []) cols[r.c] = rgb(r.col);
+  for (const r of state.map.realms || []) cols[r.c] = hexToRgb(r.col);
   let any = false;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         c = R[i];
-      if (c === '0' || isW(C[i]) || !cols[c]) continue;
+      if (c === '0' || isWater(C[i]) || !cols[c]) continue;
       any = true;
       let edge = false;
       for (const [dx, dy] of [
@@ -579,7 +579,7 @@ function updateRealmTint() {
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx;
-        if (R[j] !== c && !isW(C[j])) {
+        if (R[j] !== c && !isWater(C[j])) {
           edge = true;
           break;
         }
@@ -589,7 +589,7 @@ function updateRealmTint() {
       d[k] = col[0];
       d[k + 1] = col[1];
       d[k + 2] = col[2];
-      d[k + 3] = edge ? RS.s.realm[1] : RS.s.realm[0];
+      d[k + 3] = edge ? renderStyle.current.realm[1] : renderStyle.current.realm[0];
     }
   rtc.putImageData(id, 0, 0);
   return any;

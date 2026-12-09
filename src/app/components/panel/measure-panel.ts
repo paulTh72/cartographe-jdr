@@ -2,12 +2,12 @@
  * measure-panel
  * Panneau de l'outil « Règle » : résultat du trajet et réglage de l'échelle.
  */
-import { st } from '../../core/state.js';
-import { esc } from '../../core/utils/dom.util.js';
-import { lay } from '../../models/layout.model.js';
+import { state } from '../../core/state.js';
+import { escapeHtml } from '../../core/utils/dom.util.js';
+import { currentLayout } from '../../models/layout.model.js';
 import { setLay } from '../../services/layout.service.js';
 import { fmtDays, fmtDist, travelStats } from '../../services/travel.service.js';
-import { blk, seg } from './panel-ui.js';
+import { blockHtml, segmentedHtml } from './panel-ui.js';
 
 const UNITS = [
   ['km', 'km'],
@@ -18,10 +18,10 @@ const UNITS = [
 
 /** Résultat du trajet (distance, durées). */
 function measureResult() {
-  const S = travelStats(st.meas || []);
+  const S = travelStats(state.travelSteps || []);
   let res = '';
   if (!S)
-    res = `<p class="help">${st.meas && st.meas.length ? 'Touchez une deuxième étape.' : 'Touchez la carte pour poser le départ, puis chaque étape du trajet. Une étape posée près d’un lieu se cale dessus.'}</p>`;
+    res = `<p class="help">${state.travelSteps && state.travelSteps.length ? 'Touchez une deuxième étape.' : 'Touchez la carte pour poser le départ, puis chaque étape du trajet. Une étape posée près d’un lieu se cale dessus.'}</p>`;
   else {
     const row = (l, v, sub = '') => `<div class="msr"><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     res = row('Distance', fmtDist(S.dist, S.unit));
@@ -42,16 +42,16 @@ function measureResult() {
 
 /** Contenu du panneau de la règle. */
 export function measurePanel() {
-  const L = lay(),
-    world = st.M.kind === 'world',
+  const L = currentLayout(),
+    world = state.map.kind === 'world',
     res = measureResult();
   const html =
     `<div class="msbox">${res}</div>` +
-    `<div class="btns blk"><button class="btn" data-act="ms-undo"${st.meas && st.meas.length ? '' : ' disabled'}>Retirer la dernière étape</button><button class="btn dng" data-act="ms-clear"${st.meas && st.meas.length ? '' : ' disabled'}>Effacer le trajet</button></div>` +
-    blk(
+    `<div class="btns blk"><button class="btn" data-act="ms-undo"${state.travelSteps && state.travelSteps.length ? '' : ' disabled'}>Retirer la dernière étape</button><button class="btn dng" data-act="ms-clear"${state.travelSteps && state.travelSteps.length ? '' : ' disabled'}>Effacer le trajet</button></div>` +
+    blockHtml(
       'Échelle de la carte',
-      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>1 carreau de grille =</span><input class="txt" data-act="ms-per" type="number" min="0.01" step="0.1" value="${esc(L.per)}" style="width:84px"></div>` +
-        seg('ms-unit', UNITS, UNITS.some(([u]) => u === L.unit) ? L.unit : 'km') +
+      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>1 carreau de grille =</span><input class="txt" data-act="ms-per" type="number" min="0.01" step="0.1" value="${escapeHtml(L.per)}" style="width:84px"></div>` +
+        segmentedHtml('ms-unit', UNITS, UNITS.some(([u]) => u === L.unit) ? L.unit : 'km') +
         `<p class="help">${world ? 'Affichez la grille (bouton grille en haut) pour voir les carreaux.' : ''} Cette échelle sert aussi à la barre d’échelle de la mise en page.</p>`,
     );
   return { title: 'Règle de voyage', html };
@@ -61,10 +61,10 @@ export function measurePanel() {
 export function measureAction(a: string, v: string) {
   switch (a) {
     case 'ms-undo':
-      if (st.meas) st.meas.pop();
+      if (state.travelSteps) state.travelSteps.pop();
       return true;
     case 'ms-clear':
-      st.meas = [];
+      state.travelSteps = [];
       return true;
     case 'ms-unit':
       setLay('unit', v);

@@ -3,13 +3,13 @@
  * Dessin des annotations MJ.
  */
 import { TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
+import { state } from '../core/state.js';
 import { trace } from './paths.drawing.js';
-import { opt } from '../models/editor.model.js';
+import { options } from '../models/editor.model.js';
 
 export function drawNotes(c, exp) {
-  if (!st.M.notes || !st.M.notes.length || opt.hide.notes || (st.present && !exp)) return;
-  for (const n of st.M.notes) drawNote(c, n);
+  if (!state.map.notes || !state.map.notes.length || options.hide.notes || (state.presenting && !exp)) return;
+  for (const n of state.map.notes) drawNote(c, n);
 }
 
 export function drawNote(c, n) {

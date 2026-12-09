@@ -5,22 +5,22 @@
 import { openStyles } from '../dialogs/style-dialog/style-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
 import { focusObj } from '../fiche/fiche.component.js';
-import { st } from '../../core/state.js';
+import { state } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { opt } from '../../models/editor.model.js';
+import { options } from '../../models/editor.model.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
-import { req } from '../../services/scene.service.js';
-import { clampS, fit, resize } from '../../services/view.service.js';
+import { requestRedraw } from '../../services/scene.service.js';
+import { clampZoom, fitView, resize } from '../../services/view.service.js';
 
 export function setPresent(on) {
-  st.present = on;
+  state.presenting = on;
   document.body.classList.toggle('present', on);
   $('#exitPres').hidden = !on;
-  st.sel = null;
+  state.selection = null;
   setTimeout(() => {
     resize();
-    st.M && fit();
+    state.map && fitView();
   }, 30);
 }
 
@@ -58,15 +58,15 @@ export const HeaderComponent: ComponentDef = {
     $('#undo').onclick = undo;
     $('#redo').onclick = redo;
     $('#gridBtn').onclick = (e) => {
-      opt.grid = !opt.grid;
-      e.currentTarget.setAttribute('aria-pressed', opt.grid);
-      req();
+      options.grid = !options.grid;
+      e.currentTarget.setAttribute('aria-pressed', options.grid);
+      requestRedraw();
     };
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openStyles();
     $('#backBtn').onclick = () => {
-      const cur = st.M,
-        p = st.maps.find((x) => x.id === cur.parent);
+      const cur = state.map,
+        p = state.maps.find((x) => x.id === cur.parent);
       if (!p) return;
       openMap(p);
       const o = p.objs.find((x) => x.link === cur.id);
@@ -77,12 +77,12 @@ export const HeaderComponent: ComponentDef = {
       const z = (p.zones || []).find((x) => x.link === cur.id);
       if (z) {
         const [a, b, c2, d2] = z.rect,
-          w = st.cv.clientWidth,
-          h = st.cv.clientHeight;
-        st.view.s = clampS(Math.min((w - 60) / (c2 - a), (h - 120) / (d2 - b)));
-        st.view.x = w / 2 - ((a + c2) / 2) * st.view.s;
-        st.view.y = h / 2 + 20 - ((b + d2) / 2) * st.view.s;
-        req();
+          w = state.canvas.clientWidth,
+          h = state.canvas.clientHeight;
+        state.view.s = clampZoom(Math.min((w - 60) / (c2 - a), (h - 120) / (d2 - b)));
+        state.view.x = w / 2 - ((a + c2) / 2) * state.view.s;
+        state.view.y = h / 2 + 20 - ((b + d2) / 2) * state.view.s;
+        requestRedraw();
       }
     };
   },

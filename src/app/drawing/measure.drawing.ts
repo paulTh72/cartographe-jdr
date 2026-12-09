@@ -2,13 +2,13 @@
  * measure.drawing
  * Dessin du trajet de la règle de voyage (à l'écran seulement, jamais exporté).
  */
-import { st } from '../core/state.js';
+import { state } from '../core/state.js';
 import { fmtDist, travelStats } from '../services/travel.service.js';
 
 export function drawMeasure(c) {
-  const P = st.meas;
-  if (!P || !P.length || st.present) return;
-  const k = 1 / st.view.s;
+  const P = state.travelSteps;
+  if (!P || !P.length || state.presenting) return;
+  const k = 1 / state.view.s;
   c.save();
   c.lineCap = 'round';
   c.lineJoin = 'round';

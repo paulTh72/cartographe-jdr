@@ -15,7 +15,9 @@ export async function genererEtRendre(cas, avecImage) {
   const { genCity } = await import(base + 'services/generators/city-generator.service.js');
   const { openMap } = await import(base + 'services/maps.service.js');
   const { renderMapCanvas } = await import(base + 'services/export.service.js');
-  const { opt } = await import(base + 'models/editor.model.js');
+  // « options » s'appelait « opt » avant le renommage : on accepte les deux noms.
+  const editeur = await import(base + 'models/editor.model.js');
+  const opt = editeur.options ?? editeur.opt;
 
   // Réglages par défaut, puis ceux du cas.
   window.__optDefaut ??= JSON.parse(JSON.stringify(opt));

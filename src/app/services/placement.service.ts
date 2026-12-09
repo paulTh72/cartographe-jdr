@@ -5,28 +5,28 @@
 import { panel } from '../components/panel/panel.component.js';
 import { addMeasurePoint } from './travel.service.js';
 import { WATER_PATHS } from '../models/path.model.js';
-import { RANK } from '../models/asset.model.js';
-import { st } from '../core/state.js';
-import { r1, segX, uid } from '../core/utils/math.util.js';
-import { defOf } from '../drawing/assets.js';
+import { TOWN_RANK } from '../models/asset.model.js';
+import { state } from '../core/state.js';
+import { round1, segmentIntersection, newId } from '../core/utils/math.util.js';
+import { assetDef } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
-import { opt } from '../models/editor.model.js';
+import { options } from '../models/editor.model.js';
 import { pasteAt } from './clipboard.service.js';
 import { curAsset } from './editing.service.js';
 import { pushUndo } from './history.service.js';
-import { de, nm } from './names.service.js';
+import { withDe, randomName } from './names.service.js';
 import { cultureAt } from './realm.service.js';
-import { req } from './scene.service.js';
-import { touch } from './storage.service.js';
+import { requestRedraw } from './scene.service.js';
+import { markModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SETTLE } from '../models/asset.model.js';
 import { harborOf } from './harbor.service.js';
 
-export const SNAP = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
+export const SNAP_TO_PATHS = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
 export function nearestOn(x, y, types) {
   let best = null;
-  for (const p of st.M.paths) {
+  for (const p of state.map.paths) {
     if (!types.includes(p.t)) continue;
     const P = p.pts;
     for (let i = 1; i < P.length; i++) {
@@ -50,13 +50,13 @@ export function nearestOn(x, y, types) {
 
 function crossings(aT, bT) {
   const out = [];
-  for (const A of st.M.paths) {
+  for (const A of state.map.paths) {
     if (!aT.includes(A.t)) continue;
-    for (const B of st.M.paths) {
+    for (const B of state.map.paths) {
       if (!bT.includes(B.t) || A === B) continue;
       for (let i = 1; i < A.pts.length; i++)
         for (let j = 1; j < B.pts.length; j++) {
-          const X = segX(A.pts[i - 1], A.pts[i], B.pts[j - 1], B.pts[j]);
+          const X = segmentIntersection(A.pts[i - 1], A.pts[i], B.pts[j - 1], B.pts[j]);
           if (X) out.push({ ...X, pair: A.id + '|' + B.id });
         }
     }
@@ -76,17 +76,17 @@ const BRIDGE_LEN = 24;
  * Un tracé qui finit dans l'eau ne compte pas.
  */
 function waterRuns(maxLen = Infinity, minLen = 0) {
-  const CS = st.CS,
-    W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells;
+  const CS = state.cellSize,
+    W = state.map.w,
+    H = state.map.h,
+    C = state.map.cells;
   const wet = (x, y) => {
     const i = Math.floor(x / CS),
       j = Math.floor(y / CS);
     return i >= 0 && j >= 0 && i < W && j < H && BRIDGEABLE.includes(C[j * W + i]);
   };
   const out = [];
-  for (const p of st.M.paths) {
+  for (const p of state.map.paths) {
     if (!['route', 'chemin'].includes(p.t) || !p.pts || p.pts.length < 2) continue;
     // échantillonnage régulier du tracé lissé
     const sm = smoothPts(p.pts),
@@ -128,23 +128,23 @@ function distSeg(x, y, a, b) {
 
 /** Pose un pont sur une traversée d'eau : centré, dans l'axe, assez long pour toucher les rives. */
 function bridgeOver(o, run) {
-  o.x = r1(run.x);
-  o.y = r1(run.y);
+  o.x = round1(run.x);
+  o.y = round1(run.y);
   o.r = run.aA;
-  o.span = Math.round(Math.max(1, (run.len + st.CS * 0.9) / (BRIDGE_LEN * (o.s || 1))) * 100) / 100;
+  o.span = Math.round(Math.max(1, (run.len + state.cellSize * 0.9) / (BRIDGE_LEN * (o.s || 1))) * 100) / 100;
 }
 
 export function snapObj(o, quiet?) {
-  const T = SNAP[o.t];
-  if (!T || st.M.kind !== 'world') return false;
-  const lim = Math.max(40, 36 / st.view.s);
+  const T = SNAP_TO_PATHS[o.t];
+  if (!T || state.map.kind !== 'world') return false;
+  const lim = Math.max(40, 36 / state.view.s);
   if (o.t === 'poste') {
     const X = crossings(['route', 'chemin'], ['frontiere'])
       .filter((q) => Math.hypot(q.x - o.x, q.y - o.y) < lim)
       .sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
     if (X) {
-      o.x = r1(X.x);
-      o.y = r1(X.y);
+      o.x = round1(X.x);
+      o.y = round1(X.y);
       o.r = 0;
       return true;
     }
@@ -169,16 +169,16 @@ export function snapObj(o, quiet?) {
       .filter((q) => Math.hypot(q.x - o.x, q.y - o.y) < lim * 0.6)
       .sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
     if (X && o.t !== 'barrage') {
-      o.x = r1(X.x);
-      o.y = r1(X.y);
+      o.x = round1(X.x);
+      o.y = round1(X.y);
       o.r = X.aA;
       return true;
     }
   }
   const n = nearestOn(o.x, o.y, T);
   if (n && n.d < lim) {
-    o.x = r1(n.x);
-    o.y = r1(n.y);
+    o.x = round1(n.x);
+    o.y = round1(n.y);
     o.r = o.t === 'poste' ? 0 : o.t === 'barrage' ? n.ang - Math.PI / 2 : n.ang + Math.PI / 2;
     return true;
   }
@@ -195,13 +195,13 @@ export function snapObj(o, quiet?) {
 
 export function autoInfra(kind, quiet?) {
   let n = 0;
-  const near = (t, x, y) => st.M.objs.some((o) => o.t === t && Math.hypot(o.x - x, o.y - y) < 24);
+  const near = (t, x, y) => state.map.objs.some((o) => o.t === t && Math.hypot(o.x - x, o.y - y) < 24);
   if (kind === 'pont') {
-    st.M.objs = st.M.objs.filter((o) => !(o.auto && o.t === 'pont'));
+    state.map.objs = state.map.objs.filter((o) => !(o.auto && o.t === 'pont'));
     // un lieu habité cache déjà la traversée : pas de pont dessiné sur son icône
     const onTown = (x, y) =>
-      st.M.kind === 'world' &&
-      st.M.objs.some((o) => (RANK[o.t] ?? -1) >= 1 && Math.hypot(o.x - x, o.y - y) < 13 + 2 * RANK[o.t]);
+      state.map.kind === 'world' &&
+      state.map.objs.some((o) => (TOWN_RANK[o.t] ?? -1) >= 1 && Math.hypot(o.x - x, o.y - y) < 13 + 2 * TOWN_RANK[o.t]);
     const made: { x: number; y: number; pair: string }[] = [];
     for (const X of crossings(['route', 'chemin'], WATER_PATHS)) {
       if (near('pont', X.x, X.y)) continue;
@@ -210,11 +210,11 @@ export function autoInfra(kind, quiet?) {
       if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_LEN * 1.6)) continue;
       if (onTown(X.x, X.y)) continue;
       made.push({ x: X.x, y: X.y, pair: X.pair });
-      st.M.objs.push({
-        id: uid(),
+      state.map.objs.push({
+        id: newId(),
         t: 'pont',
-        x: r1(X.x),
-        y: r1(X.y),
+        x: round1(X.x),
+        y: round1(X.y),
         r: X.aA,
         s: 1,
         v: Math.random(),
@@ -225,25 +225,25 @@ export function autoInfra(kind, quiet?) {
       n++;
     }
     // détroits et lacs traversés par une route (jusqu'à 12 cases de large)
-    for (const R of waterRuns(st.CS * 12, st.CS * 1.5)) {
+    for (const R of waterRuns(state.cellSize * 12, state.cellSize * 1.5)) {
       if (near('pont', R.x, R.y) || onTown(R.x, R.y)) continue;
-      const o = { id: uid(), t: 'pont', x: 0, y: 0, r: 0, s: 1, v: Math.random(), label: '', note: '', auto: true };
+      const o = { id: newId(), t: 'pont', x: 0, y: 0, r: 0, s: 1, v: Math.random(), label: '', note: '', auto: true };
       bridgeOver(o, R);
-      st.M.objs.push(o);
+      state.map.objs.push(o);
       n++;
     }
   } else {
     for (const X of crossings(['route', 'chemin'], ['frontiere'])) {
       if (near('poste', X.x, X.y)) continue;
-      st.M.objs.push({
-        id: uid(),
+      state.map.objs.push({
+        id: newId(),
         t: 'poste',
-        x: r1(X.x),
-        y: r1(X.y),
+        x: round1(X.x),
+        y: round1(X.y),
         r: 0,
         s: 1,
         v: Math.random(),
-        label: NAMEF.poste(),
+        label: NAME_BY_TYPE.poste(),
         note: '',
       });
       n++;
@@ -263,117 +263,117 @@ export function autoInfra(kind, quiet?) {
   return n > 0;
 }
 
-export const NAMEF = {
-  hameau: () => nm(2),
-  village: () => nm(2),
-  bourg: () => nm(2),
-  ville: () => nm(2),
-  grandeville: () => nm(2),
-  capitale: () => nm(2),
-  ruine: () => 'Ruines ' + de(nm(2)),
-  grotte: () => 'Antre ' + de(nm(2)),
-  chateau: () => 'Fort ' + nm(2),
-  tour: () => 'Tour ' + de(nm(2)),
-  temple: () => 'Temple ' + de(nm(2)),
-  mine: () => 'Mine ' + de(nm(2)),
-  port: () => 'Port-' + nm(2),
-  barrage: () => 'Barrage ' + de(nm(2)),
-  poste: () => 'Poste ' + de(nm(2)),
-  pic: () => 'Mont ' + nm(2),
-  massif: () => 'Massif ' + de(nm(2)),
-  volcan: () => 'Mont ' + nm(2),
-  phare: () => 'Phare ' + de(nm(2)),
-  ecueil: () => 'Écueils ' + de(nm(2)),
-  corail: () => 'Récif ' + de(nm(2)),
-  epave: () => 'Épave ' + de(nm(2)),
-  tourbillon: () => 'Gouffre ' + de(nm(2)),
-  arche: () => 'Arche ' + de(nm(2)),
-  ilot: () => 'Îlot ' + de(nm(2)),
+export const NAME_BY_TYPE = {
+  hameau: () => randomName(2),
+  village: () => randomName(2),
+  bourg: () => randomName(2),
+  ville: () => randomName(2),
+  grandeville: () => randomName(2),
+  capitale: () => randomName(2),
+  ruine: () => 'Ruines ' + withDe(randomName(2)),
+  grotte: () => 'Antre ' + withDe(randomName(2)),
+  chateau: () => 'Fort ' + randomName(2),
+  tour: () => 'Tour ' + withDe(randomName(2)),
+  temple: () => 'Temple ' + withDe(randomName(2)),
+  mine: () => 'Mine ' + withDe(randomName(2)),
+  port: () => 'Port-' + randomName(2),
+  barrage: () => 'Barrage ' + withDe(randomName(2)),
+  poste: () => 'Poste ' + withDe(randomName(2)),
+  pic: () => 'Mont ' + randomName(2),
+  massif: () => 'Massif ' + withDe(randomName(2)),
+  volcan: () => 'Mont ' + randomName(2),
+  phare: () => 'Phare ' + withDe(randomName(2)),
+  ecueil: () => 'Écueils ' + withDe(randomName(2)),
+  corail: () => 'Récif ' + withDe(randomName(2)),
+  epave: () => 'Épave ' + withDe(randomName(2)),
+  tourbillon: () => 'Gouffre ' + withDe(randomName(2)),
+  arche: () => 'Arche ' + withDe(randomName(2)),
+  ilot: () => 'Îlot ' + withDe(randomName(2)),
 };
 
 export function tapAction(w) {
-  if (w.x < 0 || w.y < 0 || w.x > st.M.w * st.CS || w.y > st.M.h * st.CS) return;
-  if (opt.pasting) {
+  if (w.x < 0 || w.y < 0 || w.x > state.map.w * state.cellSize || w.y > state.map.h * state.cellSize) return;
+  if (options.pasting) {
     pasteAt(w);
     return;
   }
-  if (st.tool === 'measure') {
+  if (state.tool === 'measure') {
     addMeasurePoint(w);
     panel();
-    req();
+    requestRedraw();
     return;
   }
-  if (st.tool === 'annot' && opt.annT === 'note') {
-    const t = opt.annText.trim();
+  if (state.tool === 'annot' && options.annT === 'note') {
+    const t = options.annText.trim();
     if (!t) {
       toast("Écrivez d'abord le texte de la note dans le panneau");
       return;
     }
     pushUndo();
-    if (!st.M.notes) st.M.notes = [];
-    st.M.notes.push({ id: uid(), t: 'note', x: r1(w.x), y: r1(w.y), text: t.slice(0, 140), col: opt.annCol });
-    touch();
-    req();
+    if (!state.map.notes) state.map.notes = [];
+    state.map.notes.push({ id: newId(), t: 'note', x: round1(w.x), y: round1(w.y), text: t.slice(0, 140), col: options.annCol });
+    markModified();
+    requestRedraw();
     return;
   }
-  if (st.tool === 'place') {
+  if (state.tool === 'place') {
     pushUndo();
-    const city = st.M.kind === 'city';
+    const city = state.map.kind === 'city';
     const t = curAsset();
-    let label = opt.label.trim();
-    st.CUL = opt.cul === 'auto' ? cultureAt(w) : opt.cul;
-    if (!label && !city && NAMEF[t]) label = NAMEF[t]();
-    st.CUL = 'generique';
+    let label = options.label.trim();
+    state.culture = options.cul === 'auto' ? cultureAt(w) : options.cul;
+    if (!label && !city && NAME_BY_TYPE[t]) label = NAME_BY_TYPE[t]();
+    state.culture = 'generique';
     const o = {
-      id: uid(),
+      id: newId(),
       t,
-      x: r1(w.x),
-      y: r1(w.y),
-      r: (opt.rot * Math.PI) / 180 + (city && opt.jit ? (Math.random() - 0.5) * 0.3 : 0),
-      s: opt.sc,
+      x: round1(w.x),
+      y: round1(w.y),
+      r: (options.rot * Math.PI) / 180 + (city && options.jit ? (Math.random() - 0.5) * 0.3 : 0),
+      s: options.sc,
       v: Math.random(),
       label,
       note: '',
     };
-    if (SNAP[t]) snapObj(o);
-    st.M.objs.push(o);
-    st.lastPlaced = o;
-    if (opt.label) {
-      opt.label = '';
-      const li = st.opts.querySelector('[data-act=label]');
+    if (SNAP_TO_PATHS[t]) snapObj(o);
+    state.map.objs.push(o);
+    state.lastPlaced = o;
+    if (options.label) {
+      options.label = '';
+      const li = state.optionsPanel.querySelector('[data-act=label]');
       if (li) li.value = '';
     }
-    touch();
-    req();
-    const hb = !city && SETTLE.includes(t) ? harborOf(o, defOf(t).r) : null;
+    markModified();
+    requestRedraw();
+    const hb = !city && SETTLE.includes(t) ? harborOf(o, assetDef(t).r) : null;
     toast(
-      defOf(t).n +
+      assetDef(t).n +
         (label ? ' « ' + label + ' »' : '') +
         ' ajouté' +
         (hb ? (hb.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
     );
-  } else if (st.tool === 'text') {
-    const t = opt.txt.trim();
+  } else if (state.tool === 'text') {
+    const t = options.txt.trim();
     if (!t) {
       toast("Écrivez d'abord le texte dans le panneau");
       return;
     }
     pushUndo();
     const o = {
-      id: uid(),
+      id: newId(),
       t: 'text',
-      x: r1(w.x),
-      y: r1(w.y),
+      x: round1(w.x),
+      y: round1(w.y),
       r: 0,
       text: t.slice(0, 80),
-      size: opt.tsize,
-      font: opt.tfont,
-      col: opt.tcol,
-      curve: opt.tcurve || 0,
+      size: options.tsize,
+      font: options.tfont,
+      col: options.tcol,
+      curve: options.tcurve || 0,
     };
-    st.M.objs.push(o);
-    touch();
-    req();
+    state.map.objs.push(o);
+    markModified();
+    requestRedraw();
     toast("Texte posé. « Déplacer » permet de l'ajuster.");
   }
 }

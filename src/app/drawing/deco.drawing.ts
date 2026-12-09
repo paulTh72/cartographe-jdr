@@ -3,30 +3,30 @@
  * Dessin des détails peints.
  */
 import { TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
+import { state } from '../core/state.js';
 import { tuft } from './primitives.js';
-import { wPine, wTr } from './terrain-decor.js';
-import { pc, pe, pp, wc, wline } from './watercolor.js';
+import { wPine, wTree } from './terrain-decor.js';
+import { circPath, ellipsePath, polyPath, wash, wline } from './watercolor.js';
 
 export function drawDeco(c, d) {
   const [t, x, y, s, v] = d;
-  st.WS = 1 + ((v * 1e6) | 0);
+  state.wcSeed = 1 + ((v * 1e6) | 0);
   switch (t) {
     case 'arbre':
-      wTr(c, x, y, 2.8 * s, ['#5f8f4c', '#6e9c55', '#4f7f45', '#7aa65c', '#86a85a', '#94ad5c'][(v * 6) | 0]);
+      wTree(c, x, y, 2.8 * s, ['#5f8f4c', '#6e9c55', '#4f7f45', '#7aa65c', '#86a85a', '#94ad5c'][(v * 6) | 0]);
       break;
     case 'sapin':
       wPine(c, x, y, 3.8 * s, ['#3d6b52', '#335e46', '#4a785c', '#2e5440'][(v * 4) | 0]);
       break;
     case 'buisson':
-      wc(c, pc(c, x - 1.3 * s, y, 1.6 * s), '#6f9a5a');
-      wc(c, pc(c, x + 1.2 * s, y - 0.4 * s, 1.5 * s), '#5f8c52');
+      wash(c, circPath(c, x - 1.3 * s, y, 1.6 * s), '#6f9a5a');
+      wash(c, circPath(c, x + 1.2 * s, y - 0.4 * s, 1.5 * s), '#5f8c52');
       break;
     case 'rocher': {
       const k = s * (0.8 + v * 0.6);
-      wc(
+      wash(
         c,
-        pp(c, [
+        polyPath(c, [
           x - 3 * k,
           y + 1.2 * k,
           x - 2.2 * k,
@@ -51,9 +51,9 @@ export function drawDeco(c, d) {
       c.fill();
       c.globalAlpha = 1;
       if (v > 0.5)
-        wc(
+        wash(
           c,
-          pp(c, [x + 2.4 * k, y + 1.2 * k, x + 3 * k, y - 0.2 * k, x + 4.4 * k, y + 1.2 * k]),
+          polyPath(c, [x + 2.4 * k, y + 1.2 * k, x + 3 * k, y - 0.2 * k, x + 4.4 * k, y + 1.2 * k]),
           '#a8a194',
           false,
         );
@@ -92,7 +92,7 @@ export function drawDeco(c, d) {
       }
       break;
     case 'dune':
-      wc(
+      wash(
         c,
         () => {
           c.moveTo(x - 5 * s, y + 1);
@@ -106,16 +106,16 @@ export function drawDeco(c, d) {
       wline(c, '#b8955b', 0.5, 0.6, [[x - 3 * s, y, x + 3 * s, y - 0.6 * s]]);
       break;
     case 'souche':
-      wc(c, pe(c, x, y, 1.8 * s, 1.1 * s), '#8a6648');
+      wash(c, ellipsePath(c, x, y, 1.8 * s, 1.1 * s), '#8a6648');
       c.strokeStyle = '#5b4128';
       c.lineWidth = 0.4;
       c.beginPath();
       c.ellipse(x, y - 0.1, 1 * s, 0.6 * s, 0, 0, TAU);
       c.stroke();
       if (v > 0.4) {
-        wc(
+        wash(
           c,
-          pp(c, [x + 2 * s, y + 0.6, x + 6 * s, y - 0.6 * s, x + 6.2 * s, y + 0.2 * s, x + 2.2 * s, y + 1.4]),
+          polyPath(c, [x + 2 * s, y + 0.6, x + 6 * s, y - 0.6 * s, x + 6.2 * s, y + 0.2 * s, x + 2.2 * s, y + 1.4]),
           '#7a5a40',
         );
       }
@@ -126,9 +126,9 @@ export function drawDeco(c, d) {
         [0, -0.5, 5.5],
         [2.5, 0, 3.6],
       ])
-        wc(
+        wash(
           c,
-          pp(c, [
+          polyPath(c, [
             x + (a - 0.9) * s,
             y + b,
             x + (a - 0.7) * s,

@@ -9,11 +9,11 @@ import { hideFiche, showFiche } from '../fiche/fiche.component.js';
 import { setPresent } from '../header/header.component.js';
 import { delSel, panel } from '../panel/panel.component.js';
 import { allowed, setTool } from '../toolbar/toolbar.component.js';
-import { st } from '../../core/state.js';
+import { state } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { distSeg, r1, uid } from '../../core/utils/math.util.js';
+import { distToSegment, round1, newId } from '../../core/utils/math.util.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
-import { opt } from '../../models/editor.model.js';
+import { options } from '../../models/editor.model.js';
 import { fromPlain, toPlain } from '../../models/map.model.js';
 import { fillZone } from '../../services/city-fill.service.js';
 import { copyZone } from '../../services/clipboard.service.js';
@@ -21,32 +21,32 @@ import { brushLine, curPath, decoAt, eraseAt, eraseLine, fillAt, fillLasso, hitO
 import { genWorld } from '../../services/generators/world-generator.service.js';
 import { pushUndo, redo, undo, updUndo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
-import { SNAP, snapObj, tapAction } from '../../services/placement.service.js';
+import { SNAP_TO_PATHS, snapObj, tapAction } from '../../services/placement.service.js';
 import { pruneRangeLabels } from '../../services/labels.service.js';
 import { realmFill, realmLine } from '../../services/realm.service.js';
 import { createRegion, zoneLabelHit } from '../../services/region.service.js';
-import { req } from '../../services/scene.service.js';
-import { saveLocal, saveRemote, touch } from '../../services/storage.service.js';
-import { clampS, fit, resize, toWorld, zoomAt } from '../../services/view.service.js';
+import { requestRedraw } from '../../services/scene.service.js';
+import { saveLocal, saveRemote, markModified } from '../../services/storage.service.js';
+import { clampZoom, fitView, resize, toWorld, zoomAt } from '../../services/view.service.js';
 import { toast } from '../../shared/toast.service.js';
 
-export const ptrs = new Map();
+export const activePointers = new Map();
 
-export const pt = (e) => {
-  const r = st.cv.getBoundingClientRect();
+export const screenPoint = (e) => {
+  const r = state.canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 };
 
 /** Retire les arbres et buissons posés à la main qui tombent dans le lit d'une rivière. */
 function clearTreesUnder(p) {
-  if (!st.M.deco || !st.M.deco.length) return;
+  if (!state.map.deco || !state.map.deco.length) return;
   const P = p.pts,
     wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
-  st.M.deco = st.M.deco.filter((d) => {
+  state.map.deco = state.map.deco.filter((d) => {
     if (d[0] !== 'arbre' && d[0] !== 'buisson') return true;
     for (let i = 1; i < P.length; i++) {
       const half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + 5;
-      if (distSeg(d[1], d[2], P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < half) return false;
+      if (distToSegment(d[1], d[2], P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]) < half) return false;
     }
     return true;
   });
@@ -56,145 +56,145 @@ function clearTreesUnder(p) {
 let spaceDown = false;
 
 function up(e, cancel) {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId);
-  if (!st.g) return;
-  if (st.g.type === 'pinch') {
-    if (ptrs.size < 2) st.g = null;
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.delete(e.pointerId);
+  if (!state.gesture) return;
+  if (state.gesture.type === 'pinch') {
+    if (activePointers.size < 2) state.gesture = null;
     return;
   }
-  if (st.g.type === 'pan' && !st.g.moved && !st.g.free && !cancel && st.g.hold) {
+  if (state.gesture.type === 'pan' && !state.gesture.moved && !state.gesture.free && !cancel && state.gesture.hold) {
     // toucher une icône avec l'outil Placer : on la sélectionne au lieu d'en poser une autre dessus
-    st.sel = { k: 'obj', o: st.g.hold };
-    st.g = null;
+    state.selection = { k: 'obj', o: state.gesture.hold };
+    state.gesture = null;
     panel();
-    req();
+    requestRedraw();
     return;
   }
-  if (st.g.type === 'pan' && !st.g.moved && !st.g.free && !cancel) {
-    const zh = !st.g.tap && zoneLabelHit(st.g.w);
+  if (state.gesture.type === 'pan' && !state.gesture.moved && !state.gesture.free && !cancel) {
+    const zh = !state.gesture.tap && zoneLabelHit(state.gesture.w);
     if (zh) {
-      const rm = st.maps.find((m) => m.id === zh.link);
+      const rm = state.maps.find((m) => m.id === zh.link);
       if (rm) {
         openMap(rm);
-        st.g = null;
-        req();
+        state.gesture = null;
+        requestRedraw();
         return;
       }
     }
-    if (st.g.pres) {
-      const o = hitObj(st.g.w);
+    if (state.gesture.pres) {
+      const o = hitObj(state.gesture.w);
       if (o && o.t !== 'text') showFiche(o);
       else hideFiche();
-    } else if (st.g.tap) tapAction(st.g.w);
-    else if (st.tool === 'main') {
-      const ph = hitPath(st.g.w);
-      st.sel = ph ? { k: 'path', p: ph } : null;
+    } else if (state.gesture.tap) tapAction(state.gesture.w);
+    else if (state.tool === 'main') {
+      const ph = hitPath(state.gesture.w);
+      state.selection = ph ? { k: 'path', p: ph } : null;
       panel();
-      req();
+      requestRedraw();
     }
-  } else if (st.g.type === 'trace') {
-    if (!cancel && st.g.pts.length >= 2) {
+  } else if (state.gesture.type === 'trace') {
+    if (!cancel && state.gesture.pts.length >= 2) {
       pushUndo();
-      const np = { id: uid(), t: curPath(), pts: st.g.pts, w: opt.pw },
+      const np = { id: newId(), t: curPath(), pts: state.gesture.pts, w: options.pw },
         msg = finishTrace(np);
-      st.M.paths.push(np);
+      state.map.paths.push(np);
       if (np.t === 'riviere') {
         clearTreesUnder(np);
         // le terrain se redessine sans les arbres de forêt qui tombaient dans le lit
-        renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
+        renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
       }
-      touch();
+      markModified();
       if (msg) toast(msg.charAt(0).toUpperCase() + msg.slice(1));
     }
-    req();
-  } else if (st.g.type === 'paint' || st.g.type === 'shapebrush') {
-    if (st.g.hit) {
+    requestRedraw();
+  } else if (state.gesture.type === 'paint' || state.gesture.type === 'shapebrush') {
+    if (state.gesture.hit) {
       pruneRangeLabels();
-      touch();
+      markModified();
     }
     else {
-      st.undoS.pop();
+      state.undoStack.pop();
       updUndo();
     }
-  } else if (st.g.type === 'flasso') {
-    opt.fillMode = false;
-    if (!cancel && st.g.pts.length >= 3) fillZone(st.g.pts);
+  } else if (state.gesture.type === 'flasso') {
+    options.fillMode = false;
+    if (!cancel && state.gesture.pts.length >= 3) fillZone(state.gesture.pts);
     panel();
-  } else if (st.g.type === 'lasso') {
-    if (!cancel && st.g.pts.length >= 3) {
+  } else if (state.gesture.type === 'lasso') {
+    if (!cancel && state.gesture.pts.length >= 3) {
       pushUndo();
-      if (fillLasso(st.g.pts)) {
+      if (fillLasso(state.gesture.pts)) {
         pruneRangeLabels();
-        touch();
+        markModified();
       }
       else {
-        st.undoS.pop();
+        state.undoStack.pop();
         updUndo();
       }
     }
-  } else if (st.g.type === 'move' && st.g.pushed) {
-    if (SNAP[st.g.o.t]) snapObj(st.g.o, true);
-    touch();
-  } else if (st.g.type === 'gmove' && st.g.pushed) touch();
-  else if (st.g.type === 'rbox') {
-    opt.regionMode = false;
+  } else if (state.gesture.type === 'move' && state.gesture.pushed) {
+    if (SNAP_TO_PATHS[state.gesture.o.t]) snapObj(state.gesture.o, true);
+    markModified();
+  } else if (state.gesture.type === 'gmove' && state.gesture.pushed) markModified();
+  else if (state.gesture.type === 'rbox') {
+    options.regionMode = false;
     panel();
     if (!cancel)
       createRegion(
-        Math.min(st.g.w0.x, st.g.w1.x),
-        Math.min(st.g.w0.y, st.g.w1.y),
-        Math.max(st.g.w0.x, st.g.w1.x),
-        Math.max(st.g.w0.y, st.g.w1.y),
+        Math.min(state.gesture.w0.x, state.gesture.w1.x),
+        Math.min(state.gesture.w0.y, state.gesture.w1.y),
+        Math.max(state.gesture.w0.x, state.gesture.w1.x),
+        Math.max(state.gesture.w0.y, state.gesture.w1.y),
       );
-  } else if (st.g.type === 'box' && !cancel) {
-    const x0 = Math.min(st.g.w0.x, st.g.w1.x),
-      x1 = Math.max(st.g.w0.x, st.g.w1.x),
-      y0 = Math.min(st.g.w0.y, st.g.w1.y),
-      y1 = Math.max(st.g.w0.y, st.g.w1.y);
-    if ((x1 - x0) * st.view.s < 6 && (y1 - y0) * st.view.s < 6) {
-      const o = hitObj(st.g.w0);
-      st.sel = o ? { k: 'multi', list: [o], rect: [o.x - 10, o.y - 10, o.x + 10, o.y + 10] } : null;
+  } else if (state.gesture.type === 'box' && !cancel) {
+    const x0 = Math.min(state.gesture.w0.x, state.gesture.w1.x),
+      x1 = Math.max(state.gesture.w0.x, state.gesture.w1.x),
+      y0 = Math.min(state.gesture.w0.y, state.gesture.w1.y),
+      y1 = Math.max(state.gesture.w0.y, state.gesture.w1.y);
+    if ((x1 - x0) * state.view.s < 6 && (y1 - y0) * state.view.s < 6) {
+      const o = hitObj(state.gesture.w0);
+      state.selection = o ? { k: 'multi', list: [o], rect: [o.x - 10, o.y - 10, o.x + 10, o.y + 10] } : null;
     } else {
-      const list = st.M.objs.filter((o) => visObj(o) && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
-      st.sel = { k: 'multi', list, rect: [x0, y0, x1, y1] };
+      const list = state.map.objs.filter((o) => visObj(o) && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
+      state.selection = { k: 'multi', list, rect: [x0, y0, x1, y1] };
     }
     panel();
-  } else if (st.g.type === 'annot') {
-    if (!cancel && st.g.pts.length >= (opt.annT === 'zone' ? 3 : 2)) {
+  } else if (state.gesture.type === 'annot') {
+    if (!cancel && state.gesture.pts.length >= (options.annT === 'zone' ? 3 : 2)) {
       pushUndo();
-      if (!st.M.notes) st.M.notes = [];
-      st.M.notes.push({ id: uid(), t: opt.annT, pts: st.g.pts, col: opt.annCol });
-      touch();
+      if (!state.map.notes) state.map.notes = [];
+      state.map.notes.push({ id: newId(), t: options.annT, pts: state.gesture.pts, col: options.annCol });
+      markModified();
     }
-    req();
-  } else if (st.g.type === 'acirc') {
-    if (!cancel && st.g.r * st.view.s > 6) {
+    requestRedraw();
+  } else if (state.gesture.type === 'acirc') {
+    if (!cancel && state.gesture.r * state.view.s > 6) {
       pushUndo();
-      if (!st.M.notes) st.M.notes = [];
-      st.M.notes.push({ id: uid(), t: 'circle', x: st.g.x, y: st.g.y, r: st.g.r, col: opt.annCol });
-      touch();
+      if (!state.map.notes) state.map.notes = [];
+      state.map.notes.push({ id: newId(), t: 'circle', x: state.gesture.x, y: state.gesture.y, r: state.gesture.r, col: options.annCol });
+      markModified();
     }
-    req();
-  } else if (st.g.type === 'realm') {
-    if (st.g.hit) touch();
+    requestRedraw();
+  } else if (state.gesture.type === 'realm') {
+    if (state.gesture.hit) markModified();
     else {
-      st.undoS.pop();
+      state.undoStack.pop();
       updUndo();
     }
-  } else if (st.g.type === 'erase' || st.g.type === 'deco') {
-    if (st.g.hit) {
+  } else if (state.gesture.type === 'erase' || state.gesture.type === 'deco') {
+    if (state.gesture.hit) {
       // une rivière gommée : les arbres de la forêt repoussent à sa place
-      if (st.g.type === 'erase' && /paths/i.test(st.g.mode || '')) renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-      touch();
+      if (state.gesture.type === 'erase' && /paths/i.test(state.gesture.mode || '')) renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
+      markModified();
     }
     else {
-      st.undoS.pop();
+      state.undoStack.pop();
       updUndo();
     }
   }
-  st.g = null;
-  req();
+  state.gesture = null;
+  requestRedraw();
 }
 
 /** Composant MapCanvasComponent : template + styles + initialisation des interactions. */
@@ -252,321 +252,321 @@ body.present{grid-template:"stage" minmax(0,1fr)/minmax(0,1fr)!important}
 body.present #top,body.present #tools,body.present #panel,body.present .zoom{display:none}
 `,
   init(): void {
-    st.cv = $('#cv');
-    st.ctx = st.cv.getContext('2d');
-    st.stage = $('#stage');
-    new ResizeObserver(resize).observe(st.stage);
+    state.canvas = $('#cv');
+    state.ctx = state.canvas.getContext('2d');
+    state.stage = $('#stage');
+    new ResizeObserver(resize).observe(state.stage);
     $('#fUndo').onclick = undo;
     $('#fRedo').onclick = redo;
     $('#fHand').onclick = () => {
-      st.hand = !st.hand;
-      $('#fHand').classList.toggle('on', st.hand);
-      toast(st.hand ? 'Main : un doigt déplace la carte' : 'Outil repris');
+      state.handMode = !state.handMode;
+      $('#fHand').classList.toggle('on', state.handMode);
+      toast(state.handMode ? 'Main : un doigt déplace la carte' : 'Outil repris');
     };
-    st.cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    st.cv.addEventListener('pointerdown', (e) => {
-      if (!st.M) return;
+    state.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    state.canvas.addEventListener('pointerdown', (e) => {
+      if (!state.map) return;
       try {
-        st.cv.setPointerCapture(e.pointerId);
+        state.canvas.setPointerCapture(e.pointerId);
       } catch (_) {}
-      const p = pt(e);
-      ptrs.set(e.pointerId, p);
-      if (ptrs.size === 2) {
-        if (st.g && (st.g.type === 'paint' || st.g.type === 'erase' || st.g.type === 'shapebrush') && st.g.hit) {
-          if (st.g.type !== 'erase') pruneRangeLabels();
-          touch();
+      const p = screenPoint(e);
+      activePointers.set(e.pointerId, p);
+      if (activePointers.size === 2) {
+        if (state.gesture && (state.gesture.type === 'paint' || state.gesture.type === 'erase' || state.gesture.type === 'shapebrush') && state.gesture.hit) {
+          if (state.gesture.type !== 'erase') pruneRangeLabels();
+          markModified();
         }
-        if (st.g && st.g.type === 'erase' && !st.g.hit) {
-          st.undoS.pop();
+        if (state.gesture && state.gesture.type === 'erase' && !state.gesture.hit) {
+          state.undoStack.pop();
           updUndo();
         }
-        const [a, b] = [...ptrs.values()];
-        st.g = {
+        const [a, b] = [...activePointers.values()];
+        state.gesture = {
           type: 'pinch',
           d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
           mx: (a.x + b.x) / 2,
           my: (a.y + b.y) / 2,
-          v: { ...st.view },
+          v: { ...state.view },
         };
         return;
       }
-      if (ptrs.size > 2) return;
+      if (activePointers.size > 2) return;
       const w = toWorld(p.x, p.y);
-      if (st.present || e.button === 1 || e.button === 2 || st.hand || spaceDown) {
-        st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, free: !st.present, pres: st.present, w };
+      if (state.presenting || e.button === 1 || e.button === 2 || state.handMode || spaceDown) {
+        state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, free: !state.presenting, pres: state.presenting, w };
         return;
       }
-      switch (st.tool) {
+      switch (state.tool) {
         case 'main': {
-          if (opt.regionMode) {
-            st.g = { type: 'rbox', w0: w, w1: w };
+          if (options.regionMode) {
+            state.gesture = { type: 'rbox', w0: w, w1: w };
             break;
           }
-          if (opt.pasting) {
-            st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          if (options.pasting) {
+            state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w, tap: true };
             break;
           }
-          if (opt.multi || e.shiftKey) {
-            if (st.sel && st.sel.k === 'multi') {
+          if (options.multi || e.shiftKey) {
+            if (state.selection && state.selection.k === 'multi') {
               const o = hitObj(w);
-              if (o && st.sel.list.includes(o)) {
-                st.g = { type: 'gmove', w0: w, orig: st.sel.list.map((q) => [q, q.x, q.y]), pushed: false };
+              if (o && state.selection.list.includes(o)) {
+                state.gesture = { type: 'gmove', w0: w, orig: state.selection.list.map((q) => [q, q.x, q.y]), pushed: false };
                 break;
               }
             }
-            st.g = { type: 'box', w0: w, w1: w };
+            state.gesture = { type: 'box', w0: w, w1: w };
             break;
           }
           const o = hitObj(w);
           if (o) {
-            st.sel = { k: 'obj', o };
-            st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+            state.selection = { k: 'obj', o };
+            state.gesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
             panel();
-            req();
-          } else st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w };
+            requestRedraw();
+          } else state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w };
           break;
         }
         case 'paint':
           pushUndo();
-          if (opt.fill) {
+          if (options.fill) {
             if (fillAt(w)) {
               pruneRangeLabels();
-              touch();
+              markModified();
             }
             else {
-              st.undoS.pop();
+              state.undoStack.pop();
               updUndo();
             }
-            st.g = null;
+            state.gesture = null;
           } else {
-            st.g = { type: 'paint', last: w, hit: false };
+            state.gesture = { type: 'paint', last: w, hit: false };
             paintLine(w, w);
           }
           break;
         case 'erase':
           pushUndo();
-          st.g = { type: 'erase', hit: false, last: w };
+          state.gesture = { type: 'erase', hit: false, last: w };
           eraseAt(w);
           break;
         case 'deco':
           pushUndo();
-          st.g = { type: 'deco', hit: false };
+          state.gesture = { type: 'deco', hit: false };
           decoAt(w, true);
           break;
         case 'realm':
-          if (!opt.realmErase && !(st.M.realms || []).some((r) => r.c === opt.realmC)) {
+          if (!options.realmErase && !(state.map.realms || []).some((r) => r.c === options.realmC)) {
             toast("Créez ou choisissez d'abord un royaume");
-            st.g = null;
+            state.gesture = null;
             break;
           }
           pushUndo();
-          if (opt.fill) {
-            if (realmFill(w)) touch();
+          if (options.fill) {
+            if (realmFill(w)) markModified();
             else {
-              st.undoS.pop();
+              state.undoStack.pop();
               updUndo();
             }
-            st.g = null;
+            state.gesture = null;
           } else {
-            st.g = { type: 'realm', last: w, hit: false };
+            state.gesture = { type: 'realm', last: w, hit: false };
             realmLine(w, w);
           }
           break;
         case 'measure':
-          st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w, tap: true };
           break;
         case 'annot':
-          if (opt.annT === 'note') {
-            st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          if (options.annT === 'note') {
+            state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w, tap: true };
             break;
           }
-          if (opt.annT === 'circle') {
-            st.g = { type: 'acirc', x: r1(w.x), y: r1(w.y), r: 0 };
+          if (options.annT === 'circle') {
+            state.gesture = { type: 'acirc', x: round1(w.x), y: round1(w.y), r: 0 };
             break;
           }
-          st.g = { type: 'annot', pts: [[r1(w.x), r1(w.y)]] };
+          state.gesture = { type: 'annot', pts: [[round1(w.x), round1(w.y)]] };
           break;
         case 'shape':
-          if (opt.shapeMode === 'lasso') st.g = { type: 'lasso', pts: [[r1(w.x), r1(w.y)]] };
+          if (options.shapeMode === 'lasso') state.gesture = { type: 'lasso', pts: [[round1(w.x), round1(w.y)]] };
           else {
             pushUndo();
-            st.g = { type: 'shapebrush', last: w, hit: false };
-            brushLine(w, w, opt.size, st.M.cells, shapeF());
+            state.gesture = { type: 'shapebrush', last: w, hit: false };
+            brushLine(w, w, options.size, state.map.cells, shapeF());
           }
           break;
         case 'trace':
-          if (opt.traceErase) {
+          if (options.traceErase) {
             // outil Tracer en mode gomme : efface les tracés sous le doigt
             pushUndo();
-            const tm = st.M.kind === 'world' ? (opt.step === 'terrain' ? 'terrainPaths' : 'detailPaths') : 'paths';
-            st.g = { type: 'erase', hit: false, mode: tm, last: w };
+            const tm = state.map.kind === 'world' ? (options.step === 'terrain' ? 'terrainPaths' : 'detailPaths') : 'paths';
+            state.gesture = { type: 'erase', hit: false, mode: tm, last: w };
             eraseAt(w, tm);
             break;
           }
-          st.g = { type: 'trace', pts: [[r1(w.x), r1(w.y)]] };
+          state.gesture = { type: 'trace', pts: [[round1(w.x), round1(w.y)]] };
           break;
         default: {
-          if (st.tool === 'place' && opt.fillMode && st.M.kind === 'city') {
-            st.g = { type: 'flasso', pts: [[r1(w.x), r1(w.y)]] };
+          if (state.tool === 'place' && options.fillMode && state.map.kind === 'city') {
+            state.gesture = { type: 'flasso', pts: [[round1(w.x), round1(w.y)]] };
             break;
           }
           const o = hitObj(w);
-          if (o && st.tool === 'place') {
+          if (o && state.tool === 'place') {
             // outil Placer : glisser déplace la vue ; un appui long prend l'icône ; un toucher la sélectionne
-            const g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true, hold: o };
-            st.g = g;
+            const g = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w, tap: true, hold: o };
+            state.gesture = g;
             setTimeout(() => {
-              if (st.g !== g || g.moved) return;
-              st.sel = { k: 'obj', o };
-              st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+              if (state.gesture !== g || g.moved) return;
+              state.selection = { k: 'obj', o };
+              state.gesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
               if (navigator.vibrate) navigator.vibrate(15);
               panel();
-              req();
+              requestRedraw();
             }, 380);
             break;
           }
           if (o) {
-            st.sel = { k: 'obj', o };
-            st.g = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
-            req();
+            state.selection = { k: 'obj', o };
+            state.gesture = { type: 'move', o, w0: w, x0: o.x, y0: o.y, pushed: false };
+            requestRedraw();
             break;
           }
-          st.g = { type: 'pan', sx: p.x, sy: p.y, v: { ...st.view }, moved: false, w, tap: true };
+          state.gesture = { type: 'pan', sx: p.x, sy: p.y, v: { ...state.view }, moved: false, w, tap: true };
         }
       }
     });
-    st.cv.addEventListener('pointermove', (e) => {
-      const p = pt(e);
-      if (e.pointerType === 'mouse') st.hover = p;
-      if (!ptrs.has(e.pointerId)) {
-        if (st.tool === 'paint' || st.tool === 'erase' || st.tool === 'shape' || st.tool === 'deco' || st.tool === 'realm')
-          req();
+    state.canvas.addEventListener('pointermove', (e) => {
+      const p = screenPoint(e);
+      if (e.pointerType === 'mouse') state.hover = p;
+      if (!activePointers.has(e.pointerId)) {
+        if (state.tool === 'paint' || state.tool === 'erase' || state.tool === 'shape' || state.tool === 'deco' || state.tool === 'realm')
+          requestRedraw();
         return;
       }
-      ptrs.set(e.pointerId, p);
-      if (!st.g) return;
-      if (st.g.type === 'pinch') {
-        if (ptrs.size < 2) return;
-        const [a, b] = [...ptrs.values()],
+      activePointers.set(e.pointerId, p);
+      if (!state.gesture) return;
+      if (state.gesture.type === 'pinch') {
+        if (activePointers.size < 2) return;
+        const [a, b] = [...activePointers.values()],
           d = Math.hypot(a.x - b.x, a.y - b.y),
           mx = (a.x + b.x) / 2,
           my = (a.y + b.y) / 2,
-          s = clampS((st.g.v.s * d) / st.g.d),
-          wx = (st.g.mx - st.g.v.x) / st.g.v.s,
-          wy = (st.g.my - st.g.v.y) / st.g.v.s;
-        st.view.s = s;
-        st.view.x = mx - wx * s;
-        st.view.y = my - wy * s;
-        req();
+          s = clampZoom((state.gesture.v.s * d) / state.gesture.d),
+          wx = (state.gesture.mx - state.gesture.v.x) / state.gesture.v.s,
+          wy = (state.gesture.my - state.gesture.v.y) / state.gesture.v.s;
+        state.view.s = s;
+        state.view.x = mx - wx * s;
+        state.view.y = my - wy * s;
+        requestRedraw();
         return;
       }
       const w = toWorld(p.x, p.y);
-      switch (st.g.type) {
+      switch (state.gesture.type) {
         case 'pan':
-          if (Math.hypot(p.x - st.g.sx, p.y - st.g.sy) > (e.pointerType === 'mouse' ? 6 : 12)) st.g.moved = true;
-          if (st.g.moved) {
-            st.view.x = st.g.v.x + p.x - st.g.sx;
-            st.view.y = st.g.v.y + p.y - st.g.sy;
-            req();
+          if (Math.hypot(p.x - state.gesture.sx, p.y - state.gesture.sy) > (e.pointerType === 'mouse' ? 6 : 12)) state.gesture.moved = true;
+          if (state.gesture.moved) {
+            state.view.x = state.gesture.v.x + p.x - state.gesture.sx;
+            state.view.y = state.gesture.v.y + p.y - state.gesture.sy;
+            requestRedraw();
           }
           break;
         case 'box':
         case 'rbox':
-          st.g.w1 = w;
-          req();
+          state.gesture.w1 = w;
+          requestRedraw();
           break;
         case 'gmove': {
-          if (!st.g.pushed) {
-            if (Math.hypot(w.x - st.g.w0.x, w.y - st.g.w0.y) * st.view.s < 4) break;
+          if (!state.gesture.pushed) {
+            if (Math.hypot(w.x - state.gesture.w0.x, w.y - state.gesture.w0.y) * state.view.s < 4) break;
             pushUndo();
-            st.g.pushed = true;
+            state.gesture.pushed = true;
           }
-          const dx = w.x - st.g.w0.x,
-            dy = w.y - st.g.w0.y;
-          for (const [q, x, y] of st.g.orig) {
-            q.x = r1(x + dx);
-            q.y = r1(y + dy);
+          const dx = w.x - state.gesture.w0.x,
+            dy = w.y - state.gesture.w0.y;
+          for (const [q, x, y] of state.gesture.orig) {
+            q.x = round1(x + dx);
+            q.y = round1(y + dy);
           }
-          req();
+          requestRedraw();
           break;
         }
         case 'move':
-          if (!st.g.pushed) {
-            if (Math.hypot(w.x - st.g.w0.x, w.y - st.g.w0.y) * st.view.s < 4) break;
+          if (!state.gesture.pushed) {
+            if (Math.hypot(w.x - state.gesture.w0.x, w.y - state.gesture.w0.y) * state.view.s < 4) break;
             pushUndo();
-            st.g.pushed = true;
+            state.gesture.pushed = true;
           }
-          st.g.o.x = r1(st.g.x0 + w.x - st.g.w0.x);
-          st.g.o.y = r1(st.g.y0 + w.y - st.g.w0.y);
-          req();
+          state.gesture.o.x = round1(state.gesture.x0 + w.x - state.gesture.w0.x);
+          state.gesture.o.y = round1(state.gesture.y0 + w.y - state.gesture.w0.y);
+          requestRedraw();
           break;
         case 'paint':
-          paintLine(st.g.last, w);
-          st.g.last = w;
+          paintLine(state.gesture.last, w);
+          state.gesture.last = w;
           break;
         case 'erase':
-          eraseLine(st.g.last || w, w, st.g.mode);
-          st.g.last = w;
-          req();
+          eraseLine(state.gesture.last || w, w, state.gesture.mode);
+          state.gesture.last = w;
+          requestRedraw();
           break;
         case 'deco':
           decoAt(w, false);
           break;
         case 'realm':
-          realmLine(st.g.last, w);
-          st.g.last = w;
+          realmLine(state.gesture.last, w);
+          state.gesture.last = w;
           break;
         case 'annot': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = state.gesture.pts[state.gesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / state.view.s)) {
+            state.gesture.pts.push([round1(w.x), round1(w.y)]);
+            requestRedraw();
           }
           break;
         }
         case 'acirc':
-          st.g.r = r1(Math.hypot(w.x - st.g.x, w.y - st.g.y));
-          req();
+          state.gesture.r = round1(Math.hypot(w.x - state.gesture.x, w.y - state.gesture.y));
+          requestRedraw();
           break;
         case 'shapebrush':
-          brushLine(st.g.last, w, opt.size, st.M.cells, shapeF());
-          st.g.last = w;
+          brushLine(state.gesture.last, w, options.size, state.map.cells, shapeF());
+          state.gesture.last = w;
           break;
         case 'flasso':
         case 'lasso': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = state.gesture.pts[state.gesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(2, 5 / state.view.s)) {
+            state.gesture.pts.push([round1(w.x), round1(w.y)]);
+            requestRedraw();
           }
           break;
         }
         case 'trace': {
-          const l = st.g.pts[st.g.pts.length - 1];
-          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(3, 8 / st.view.s)) {
-            st.g.pts.push([r1(w.x), r1(w.y)]);
-            req();
+          const l = state.gesture.pts[state.gesture.pts.length - 1];
+          if (Math.hypot(w.x - l[0], w.y - l[1]) > Math.max(3, 8 / state.view.s)) {
+            state.gesture.pts.push([round1(w.x), round1(w.y)]);
+            requestRedraw();
           }
           break;
         }
       }
     });
-    st.cv.addEventListener('pointerup', (e) => up(e, false));
-    st.cv.addEventListener('pointercancel', (e) => up(e, true));
-    st.cv.addEventListener('pointerleave', () => {
-      st.hover = null;
-      req();
+    state.canvas.addEventListener('pointerup', (e) => up(e, false));
+    state.canvas.addEventListener('pointercancel', (e) => up(e, true));
+    state.canvas.addEventListener('pointerleave', () => {
+      state.hover = null;
+      requestRedraw();
     });
-    st.cv.addEventListener(
+    state.canvas.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        const p = pt(e);
+        const p = screenPoint(e);
         zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), p.x, p.y);
       },
       { passive: false },
     );
-    st.cv.addEventListener(
+    state.canvas.addEventListener(
       'pointerdown',
       () => {
         const a = document.activeElement;
@@ -574,9 +574,9 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       },
       true,
     );
-    $('#zIn').onclick = () => zoomAt(1.35, st.cv.clientWidth / 2, st.cv.clientHeight / 2);
-    $('#zOut').onclick = () => zoomAt(1 / 1.35, st.cv.clientWidth / 2, st.cv.clientHeight / 2);
-    $('#zFit').onclick = () => st.M && fit();
+    $('#zIn').onclick = () => zoomAt(1.35, state.canvas.clientWidth / 2, state.canvas.clientHeight / 2);
+    $('#zOut').onclick = () => zoomAt(1 / 1.35, state.canvas.clientWidth / 2, state.canvas.clientHeight / 2);
+    $('#zFit').onclick = () => state.map && fitView();
     // barre d'espace maintenue : main temporaire (ordinateur)
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space') spaceDown = false;
@@ -594,15 +594,15 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
             ((tg as any).tagName === 'INPUT' && !['range', 'checkbox', 'button'].includes((tg as any).type)));
       if (typing) return;
       const k = (e.key || '').toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && k === 'c' && st.sel && st.sel.k === 'multi') {
+      if ((e.ctrlKey || e.metaKey) && k === 'c' && state.selection && state.selection.k === 'multi') {
         e.preventDefault();
         copyZone();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && k === 'v' && st.CLIP) {
+      if ((e.ctrlKey || e.metaKey) && k === 'v' && state.clipboard) {
         e.preventDefault();
-        if (st.tool !== 'main') setTool('main');
-        opt.pasting = true;
+        if (state.tool !== 'main') setTool('main');
+        options.pasting = true;
         panel();
         toast("Touchez la carte à l'endroit où coller");
         return;
@@ -623,7 +623,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
         redo();
         return;
       }
-      if ((k === 'delete' || k === 'backspace') && st.sel) {
+      if ((k === 'delete' || k === 'backspace') && state.selection) {
         e.preventDefault();
         delSel();
         return;
@@ -633,11 +633,11 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
           hideFiche();
           return;
         }
-        if (st.present) setPresent(false);
+        if (state.presenting) setPresent(false);
         else {
-          st.sel = null;
+          state.selection = null;
           panel();
-          req();
+          requestRedraw();
         }
         return;
       }
@@ -650,7 +650,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       const b = e.target.closest('[data-act]'),
         row = e.target.closest('.mi');
       if (!b || !row) return;
-      const m = st.maps.find((x) => x.id === row.dataset.id);
+      const m = state.maps.find((x) => x.id === row.dataset.id);
       if (!m) return;
       switch (b.dataset.act) {
         case 'open':
@@ -674,7 +674,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
               m.sample = false;
               saveLocal();
               saveRemote(m);
-              if (m === st.M) $('#mapName').textContent = v;
+              if (m === state.map) $('#mapName').textContent = v;
             }
             renderList();
           };
@@ -692,13 +692,13 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
         case 'dup': {
           const d = fromPlain({
             ...toPlain(m),
-            id: 'map-' + Date.now().toString(36) + uid().slice(0, 4),
+            id: 'map-' + Date.now().toString(36) + newId().slice(0, 4),
             name: m.name + ' (copie)',
             created: Date.now(),
             updated: Date.now(),
             sample: false,
           });
-          st.maps.push(d);
+          state.maps.push(d);
           saveLocal();
           saveRemote(d);
           renderList();
@@ -713,17 +713,17 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
             }, 3500);
             return;
           }
-          st.maps = st.maps.filter((x) => x !== m);
-          if (st.db && st.dbUid)
-            st.db.collection('data/users/' + st.dbUid)
+          state.maps = state.maps.filter((x) => x !== m);
+          if (state.remoteDb && state.remoteUserId)
+            state.remoteDb.collection('data/users/' + state.remoteUserId)
               .doc(m.id)
               .delete()
               .catch(() => {});
-          if (!st.maps.length) {
+          if (!state.maps.length) {
             const n = genWorld(192, 128, 8);
-            st.maps.push(n);
+            state.maps.push(n);
           }
-          if (m === st.M) openMap(st.maps[0]);
+          if (m === state.map) openMap(state.maps[0]);
           saveLocal();
           renderList();
           toast('Carte supprimée');

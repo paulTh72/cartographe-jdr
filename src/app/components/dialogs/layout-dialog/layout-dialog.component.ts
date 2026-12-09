@@ -3,12 +3,12 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../../core/component.js';
-import { $, esc } from '../../../core/utils/dom.util.js';
-import { lay } from '../../../models/layout.model.js';
+import { $, escapeHtml } from '../../../core/utils/dom.util.js';
+import { currentLayout } from '../../../models/layout.model.js';
 import { setLay } from '../../../services/layout.service.js';
 
 export function openLay() {
-  const L = lay();
+  const L = currentLayout();
   const S = (id, items, cur) =>
     `<div class="seg">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   $('#layBody').innerHTML = `<div class="stack"><p class="lab">Style de la carte</p>${S(
@@ -40,9 +40,9 @@ export function openLay() {
    L.paper,
  )}
  <label class="chk"><input type="checkbox" data-l="cart" ${L.cart ? 'checked' : ''}>Cartouche de titre</label>
- <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${esc(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${esc(L.sub)}" maxlength="80">
+ <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${escapeHtml(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${escapeHtml(L.sub)}" maxlength="80">
  <label class="chk"><input type="checkbox" data-l="scale" ${L.scale ? 'checked' : ''}>Échelle graphique</label>
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lab" style="margin:0">1 carreau de grille =</span><input class="txt" data-l="per" type="number" min="0.1" step="0.1" value="${esc(L.per)}" style="width:90px"><div style="flex:1;min-width:180px">${S(
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lab" style="margin:0">1 carreau de grille =</span><input class="txt" data-l="per" type="number" min="0.1" step="0.1" value="${escapeHtml(L.per)}" style="width:90px"><div style="flex:1;min-width:180px">${S(
    'unit',
    [
      ['km', 'km'],

@@ -4,11 +4,11 @@
  */
 import { applyClimate, riverMask } from './climate.js';
 import { INK } from '../../core/constants.js';
-import { st } from '../../core/state.js';
-import { fbm, pick, r1, shuffle, uid } from '../../core/utils/math.util.js';
-import { blank } from '../../models/map.model.js';
-import { N8, isW } from '../../models/terrain.model.js';
-import { de, nm } from '../names.service.js';
+import { state } from '../../core/state.js';
+import { fractalNoise, pickRandom, round1, shuffle, newId } from '../../core/utils/math.util.js';
+import { newMap } from '../../models/map.model.js';
+import { NEIGHBORS_8, isWater } from '../../models/terrain.model.js';
+import { withDe, randomName } from '../names.service.js';
 import { autoRivers, withMap } from '../rivers.service.js';
 import { autoRoads } from '../roads.service.js';
 import { autoDepths } from '../sea.service.js';
@@ -21,7 +21,7 @@ import { autoDepths } from '../sea.service.js';
 function inlandWaters(C: string[], E: Float32Array, W: number, H: number, f: number) {
   const seen = new Uint8Array(W * H);
   for (let s = 0; s < W * H; s++) {
-    if (seen[s] || !isW(C[s])) continue;
+    if (seen[s] || !isWater(C[s])) continue;
     const q = [s];
     seen[s] = 1;
     let edge = false;
@@ -30,12 +30,12 @@ function inlandWaters(C: string[], E: Float32Array, W: number, H: number, f: num
         x = i % W,
         y = (i / W) | 0;
       if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
-      for (const [dx, dy] of N8) {
+      for (const [dx, dy] of NEIGHBORS_8) {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = ny * W + nx;
-        if (!seen[j] && isW(C[j])) {
+        if (!seen[j] && isWater(C[j])) {
           seen[j] = 1;
           q.push(j);
         }
@@ -62,7 +62,7 @@ function inlandWaters(C: string[], E: Float32Array, W: number, H: number, f: num
               for (let ex = -2; ex <= 2; ex++) {
                 const bx = nx + ex,
                   by = ny + ey;
-                if (bx >= 0 && by >= 0 && bx < W && by < H && isW(C[by * W + bx])) {
+                if (bx >= 0 && by >= 0 && bx < W && by < H && isWater(C[by * W + bx])) {
                   wet = true;
                   break;
                 }
@@ -75,10 +75,10 @@ function inlandWaters(C: string[], E: Float32Array, W: number, H: number, f: num
 
 export function genWorld(W, H, cs) {
   cs = cs || 8;
-  const pCS = st.CS;
-  st.CS = cs;
+  const pCS = state.cellSize;
+  state.cellSize = cs;
   const f = 16 / cs,
-    m = blank('world', W, H, '', cs),
+    m = newMap('world', W, H, '', cs),
     sd = (Math.random() * 1e5) | 0,
     E = new Float32Array(W * H),
     C = m.cells,
@@ -93,17 +93,17 @@ export function genWorld(W, H, cs) {
         d = Math.hypot(dx * 0.9, dy),
         X = x / f,
         Y = y / f;
-      const e = fbm(X / 15, Y / 15, sd) + 0.13 - 0.46 * d * d;
+      const e = fractalNoise(X / 15, Y / 15, sd) + 0.13 - 0.46 * d * d;
       E[i] = e;
       // la terre reçoit son biome plus bas, une fois les rivières creusées
       C[i] = e < 0.44 ? 'o' : e < 0.5 ? 'e' : e < 0.515 ? 'b' : 'p';
     }
   inlandWaters(C, E, W, H, f);
-  const kingdom = nm(R0() < 0.4 ? 3 : 2);
-  m.name = 'Royaume ' + de(kingdom);
-  const ctr = (x, y) => [r1((x + 0.5) * st.CS), r1((y + 0.5) * st.CS)];
+  const kingdom = randomName(R0() < 0.4 ? 3 : 2);
+  m.name = 'Royaume ' + withDe(kingdom);
+  const ctr = (x, y) => [round1((x + 0.5) * state.cellSize), round1((y + 0.5) * state.cellSize)];
   const srcs = [];
-  for (let i = 0; i < W * H; i++) if (!isW(C[i]) && E[i] > 0.65 && R0() < 0.04 / (f * f)) srcs.push(i);
+  for (let i = 0; i < W * H; i++) if (!isWater(C[i]) && E[i] > 0.65 && R0() < 0.04 / (f * f)) srcs.push(i);
   shuffle(srcs);
   let nr = 0;
   for (const s0 of srcs) {
@@ -117,7 +117,7 @@ export function genWorld(W, H, cs) {
         y = (i / W) | 0;
       let best = -1,
         bv = 1e9;
-      for (const [dx, dy] of N8) {
+      for (const [dx, dy] of NEIGHBORS_8) {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -133,7 +133,7 @@ export function genWorld(W, H, cs) {
       seen.add(best);
       path.push(best);
       i = best;
-      if (isW(C[i])) {
+      if (isWater(C[i])) {
         ok = true;
         break;
       }
@@ -142,16 +142,16 @@ export function genWorld(W, H, cs) {
       ok &&
       path.length >= 6 * f &&
       !P.some((p) =>
-        p.pts.some((q) => Math.hypot(q[0] - ((s0 % W) + 0.5) * st.CS, q[1] - (((s0 / W) | 0) + 0.5) * st.CS) < 48),
+        p.pts.some((q) => Math.hypot(q[0] - ((s0 % W) + 0.5) * state.cellSize, q[1] - (((s0 / W) | 0) + 0.5) * state.cellSize) < 48),
       )
     ) {
       const pts = path
         .filter((j, k) => k % f === 0 || k === path.length - 1)
         .map((j) => {
           const [x, y] = ctr(j % W, (j / W) | 0);
-          return [r1(x + (R0() - 0.5) * 5), r1(y + (R0() - 0.5) * 5)];
+          return [round1(x + (R0() - 0.5) * 5), round1(y + (R0() - 0.5) * 5)];
         });
-      P.push({ id: uid(), t: 'riviere', pts, w: path.length > 18 * f ? 1.25 : 1 });
+      P.push({ id: newId(), t: 'riviere', pts, w: path.length > 18 * f ? 1.25 : 1 });
       nr++;
     }
   }
@@ -166,12 +166,12 @@ export function genWorld(W, H, cs) {
     far = (x, y, d) => placed.every((p) => Math.hypot(p[0] - x, p[1] - y) >= d * f);
   const coastal = (x, y) => {
     for (let dy = -f; dy <= f; dy++)
-      for (let dx = -f; dx <= f; dx++) if (isW(C[(y + dy) * W + x + dx])) return true;
+      for (let dx = -f; dx <= f; dx++) if (isWater(C[(y + dy) * W + x + dx])) return true;
     return false;
   };
   const add = (t, x, y, label, s?) => {
     const [px, py] = ctr(x, y);
-    O.push({ id: uid(), t, x: px, y: py, r: 0, s: s || 1, v: R0(), label: label || '' });
+    O.push({ id: newId(), t, x: px, y: py, r: 0, s: s || 1, v: R0(), label: label || '' });
     placed.push([x, y]);
   };
   const take = (n, dist, filter, fn) => {
@@ -191,7 +191,7 @@ export function genWorld(W, H, cs) {
   ];
   const towns = [];
   if (cap) {
-    add('capitale', cap[0], cap[1], nm(2), 1.05);
+    add('capitale', cap[0], cap[1], randomName(2), 1.05);
     towns.push(cap);
   }
   take(
@@ -199,7 +199,7 @@ export function genWorld(W, H, cs) {
     11,
     (x, y) => C[y * W + x] !== 'b',
     (x, y) => {
-      add('ville', x, y, nm(2));
+      add('ville', x, y, randomName(2));
       towns.push([x, y]);
       if (coastal(x, y)) {
         for (const [dx, dy] of [
@@ -214,9 +214,9 @@ export function genWorld(W, H, cs) {
         ]) {
           const nx = x + dx * f,
             ny = y + dy * f;
-          if (nx > 1 && ny > 1 && nx < W - 2 && ny < H - 2 && isW(C[ny * W + nx])) {
+          if (nx > 1 && ny > 1 && nx < W - 2 && ny < H - 2 && isWater(C[ny * W + nx])) {
             const [px, py] = ctr(nx, ny);
-            O.push({ id: uid(), t: 'navire', x: px, y: py, r: 0, s: 0.75, v: R0(), label: '' });
+            O.push({ id: newId(), t: 'navire', x: px, y: py, r: 0, s: 0.75, v: R0(), label: '' });
             break;
           }
         }
@@ -229,7 +229,7 @@ export function genWorld(W, H, cs) {
     6,
     (x, y) => 'pfb'.includes(C[y * W + x]),
     (x, y) => {
-      add('village', x, y, nm(2));
+      add('village', x, y, randomName(2));
       vill.push([x, y]);
     },
   );
@@ -237,31 +237,31 @@ export function genWorld(W, H, cs) {
     2,
     6,
     (x, y) => C[y * W + x] === 'h',
-    (x, y) => add('chateau', x, y, 'Fort ' + nm(2)),
+    (x, y) => add('chateau', x, y, 'Fort ' + randomName(2)),
   );
   take(
     2,
     6,
     (x, y) => 'hf'.includes(C[y * W + x]),
-    (x, y) => add('ruine', x, y, 'Ruines ' + de(nm(2))),
+    (x, y) => add('ruine', x, y, 'Ruines ' + withDe(randomName(2))),
   );
   take(
     1,
     5,
     (x, y) => 'pf'.includes(C[y * W + x]),
-    (x, y) => add('tour', x, y, 'Tour ' + de(nm(2))),
+    (x, y) => add('tour', x, y, 'Tour ' + withDe(randomName(2))),
   );
   take(
     1,
     5,
-    (x, y) => N8.some(([dx, dy]) => C[(y + dy * f) * W + x + dx * f] === 'm'),
-    (x, y) => add('grotte', x, y, 'Antre ' + de(nm(2))),
+    (x, y) => NEIGHBORS_8.some(([dx, dy]) => C[(y + dy * f) * W + x + dx * f] === 'm'),
+    (x, y) => add('grotte', x, y, 'Antre ' + withDe(randomName(2))),
   );
   take(
     1,
     6,
     (x, y) => 'ph'.includes(C[y * W + x]),
-    (x, y) => add('temple', x, y, 'Temple ' + de(nm(2))),
+    (x, y) => add('temple', x, y, 'Temple ' + withDe(randomName(2))),
   );
   take(
     1,
@@ -281,9 +281,9 @@ export function genWorld(W, H, cs) {
     for (let i = 0; i <= n; i++) {
       const t2 = i / n,
         o = Math.sin(t2 * Math.PI) * amp + (i && i < n ? (R0() - 0.5) * 13 : 0);
-      pts.push([r1(ax + (bx - ax) * t2 + nx * o), r1(ay + (by - ay) * t2 + ny * o)]);
+      pts.push([round1(ax + (bx - ax) * t2 + nx * o), round1(ay + (by - ay) * t2 + ny * o)]);
     }
-    P.push({ id: uid(), t, pts, w: 1, auto: true });
+    P.push({ id: newId(), t, pts, w: 1, auto: true });
   };
   if (cap) for (const t of towns.slice(1)) road(cap, t, 'route');
   for (const v of vill) {
@@ -299,7 +299,7 @@ export function genWorld(W, H, cs) {
     if (best && bd < W * 0.45) road(v, best, 'chemin');
   }
   const T = (text, x, y, size, font, col?) =>
-    O.push({ id: uid(), t: 'text', x: r1(x), y: r1(y), r: 0, text, size, font, col: col || INK });
+    O.push({ id: newId(), t: 'text', x: round1(x), y: round1(y), r: 0, text, size, font, col: col || INK });
   const Wc = W / f;
   let sx = 0,
     sy = 0,
@@ -312,8 +312,8 @@ export function genWorld(W, H, cs) {
   if (n)
     T(
       kingdom.toUpperCase(),
-      (sx / n + 0.5) * st.CS,
-      (sy / n - 4 * f) * st.CS,
+      (sx / n + 0.5) * state.cellSize,
+      (sy / n - 4 * f) * state.cellSize,
       Math.round(Wc / 3.4),
       'titre',
       '#5a2a22',
@@ -321,7 +321,7 @@ export function genWorld(W, H, cs) {
   const dist = new Int32Array(W * H).fill(-1),
     q = [];
   for (let i = 0; i < W * H; i++)
-    if (!isW(C[i])) {
+    if (!isWater(C[i])) {
       dist[i] = 0;
       q.push(i);
     }
@@ -350,42 +350,42 @@ export function genWorld(W, H, cs) {
   for (let y = 4 * f; y < H - 4 * f; y++)
     for (let x = 8 * f; x < W - 8 * f; x++) {
       const i = y * W + x;
-      if (isW(C[i]) && dist[i] > bv) {
+      if (isWater(C[i]) && dist[i] > bv) {
         bv = dist[i];
         bi = i;
       }
     }
   if (bi >= 0 && bv > 3 * f)
     T(
-      'Mer ' + de(nm(2)),
-      ((bi % W) + 0.5) * st.CS,
-      (((bi / W) | 0) + 0.5) * st.CS,
+      'Mer ' + withDe(randomName(2)),
+      ((bi % W) + 0.5) * state.cellSize,
+      (((bi / W) | 0) + 0.5) * state.cellSize,
       Math.round(Wc / 4.5),
       'plume',
       '#284f7a',
     );
   const mc = [];
   for (let i = W * f + f; i < W * H - W * f - f; i++)
-    if (C[i] === 'm' && N8.filter(([dx, dy]) => C[i + dy * W * f + dx * f] === 'm').length > 4) mc.push(i);
+    if (C[i] === 'm' && NEIGHBORS_8.filter(([dx, dy]) => C[i + dy * W * f + dx * f] === 'm').length > 4) mc.push(i);
   if (mc.length) {
-    const i = pick(mc);
-    T('Monts ' + nm(2), ((i % W) + 0.5) * st.CS, (((i / W) | 0) + 0.5) * st.CS + 35, 15, 'plume');
+    const i = pickRandom(mc);
+    T('Monts ' + randomName(2), ((i % W) + 0.5) * state.cellSize, (((i / W) | 0) + 0.5) * state.cellSize + 35, 15, 'plume');
     // nom de chaîne : il disparaît si ses montagnes sont effacées
     O[O.length - 1].auto = 'range';
   }
   const fc = [];
   for (let i = W * f + f; i < W * H - W * f - f; i++)
-    if (C[i] === 'f' && N8.every(([dx, dy]) => C[i + dy * W * f + dx * f] === 'f')) fc.push(i);
+    if (C[i] === 'f' && NEIGHBORS_8.every(([dx, dy]) => C[i + dy * W * f + dx * f] === 'f')) fc.push(i);
   if (fc.length) {
-    const i = pick(fc);
-    T('Forêt ' + de(nm(2)), ((i % W) + 0.5) * st.CS, (((i / W) | 0) + 0.5) * st.CS, 14, 'plume');
+    const i = pickRandom(fc);
+    T('Forêt ' + withDe(randomName(2)), ((i % W) + 0.5) * state.cellSize, (((i / W) | 0) + 0.5) * state.cellSize, 14, 'plume');
   }
-  O.push({ id: uid(), t: 'rose', x: W * st.CS - 96, y: H * st.CS - 96, r: 0, s: 0.9, v: 0.5, label: '' });
+  O.push({ id: newId(), t: 'rose', x: W * state.cellSize - 96, y: H * state.cellSize - 96, r: 0, s: 0.9, v: 0.5, label: '' });
   withMap(m, () => {
-    st.M.paths = st.M.paths.filter((p) => !['riviere', 'route', 'chemin'].includes(p.t));
+    state.map.paths = state.map.paths.filter((p) => !['riviere', 'route', 'chemin'].includes(p.t));
     autoRivers(true);
     // vallées : les rivières creusent le relief et humidifient leurs rives
-    const rm = riverMask(st.M.paths, W, H, cs);
+    const rm = riverMask(state.map.paths, W, H, cs);
     for (let i = 0; i < W * H; i++) {
       if (!rm[i]) continue;
       const x = i % W,
@@ -396,15 +396,15 @@ export function genWorld(W, H, cs) {
             ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const j = ny * W + nx;
-          if (!isW(C[j])) E[j] = Math.max(0.52, E[j] - (dx || dy ? 0.025 : 0.05));
+          if (!isWater(C[j])) E[j] = Math.max(0.52, E[j] - (dx || dy ? 0.025 : 0.05));
         }
     }
     applyClimate({ C, E, W, H, f, sd, river: rm, keepBeach: true });
     // le marais d'embouchure posé par les rivières survit à la seconde passe de climat
-    for (const p of st.M.paths)
+    for (const p of state.map.paths)
       if (p.auto === 'river' && Array.isArray(p.marsh))
         for (const e of p.marsh)
-          if (!isW(C[e[0]]) && C[e[0]] !== 'b') {
+          if (!isWater(C[e[0]]) && C[e[0]] !== 'b') {
             e[1] = C[e[0]];
             C[e[0]] = 'w';
           }
@@ -412,6 +412,6 @@ export function genWorld(W, H, cs) {
   });
   // fonds marins : haute mer et abysses au large
   autoDepths(C, W, H, cs, sd + 7);
-  st.CS = pCS;
+  state.cellSize = pCS;
   return m;
 }
