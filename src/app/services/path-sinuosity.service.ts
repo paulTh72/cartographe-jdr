@@ -24,11 +24,17 @@
  */
 import type { MapPath } from '../models/map.model.js';
 import { randomAt, round1 } from '../core/utils/math.util.js';
+import {
+  followDrawnCurve,
+  normalAt,
+  pathLength,
+  resampleEvenly,
+  smoothCenterLine,
+  smoothStep,
+} from './path-geometry.service.js';
 
 /** Écart entre deux points du tracé repris, en cases. Plus petit, les méandres sont plus doux mais le tracé plus lourd. */
 const RESAMPLE_STEP_IN_CELLS = 0.5;
-/** Points pris sur chaque arc de la courbe dessinée, avant la reprise à pas réguliers. */
-const POINTS_PER_CURVE_ARC = 8;
 /** Portée du lissage de « Adoucir » à 100, en cases : un cran ou un angle plus court que ça disparaît. */
 const MAX_SOFTENING_IN_CELLS = 2.5;
 /** Longueur, en cases, adoucie de chaque côté d'un raccord entre deux tracés. */
@@ -39,8 +45,6 @@ const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
 const MIN_STRAIGHT_LINE_SMOOTHING_IN_CELLS = 3;
 /** Lissage de la ligne qui sert à faire serpenter, en cases : seuls les virages plus courts sont accentués. */
 const WINDING_LINE_SMOOTHING_IN_CELLS = 2;
-/** Limite le calcul de la ligne moyenne sur les très longs tracés. */
-const MAX_SMOOTHING_PASSES = 800;
 /** À +100, les détours existants sont agrandis de ce facteur en plus (×2,5). Au-delà, le tracé se recoupe souvent. */
 const MAX_DETOUR_GAIN = 1.5;
 /** Écart des méandres ajoutés de part et d'autre de la ligne moyenne à +100, en cases. */
@@ -243,8 +247,19 @@ function keepOutOfWater(edit: SinuosityEdit, reshaped: number[][]): number[][] {
       // arrondi avant de vérifier : un dixième peut faire passer un point posé au bord dans la case d'eau voisine
       kept = [round1(start[0] + (point[0] - start[0]) * factor), round1(start[1] + (point[1] - start[1]) * factor)];
     // rare : la moyenne a remis le point dans une autre eau ; il reste alors à sa place
-    return waterRetreatFactor(edit, start, kept) === 1 ? kept : start;
+    return waterRetreatFactor(edit, start, kept) === 1 ? kept : roundTowardLand(edit, start);
   });
+}
+
+/** Arrondit un point au dixième sans le faire passer dans l'eau voisine quand il est posé tout au bord d'une case. */
+function roundTowardLand(edit: SinuosityEdit, point: number[]): number[] {
+  const tenth = (value: number, roundValue: (value: number) => number) => roundValue(value * 10) / 10;
+  for (const roundX of [Math.round, Math.floor, Math.ceil])
+    for (const roundY of [Math.round, Math.floor, Math.ceil]) {
+      const rounded = [tenth(point[0], roundX), tenth(point[1], roundY)];
+      if (!edit.isWaterAt(rounded[0], rounded[1])) return rounded;
+    }
+  return point;
 }
 
 /** Part du déplacement de `start` vers `target` que le point peut faire sans entrer dans l'eau (1 = tout). */
@@ -281,87 +296,6 @@ export function sinuosityPortionPoints(edit: SinuosityEdit): number[][] | null {
   // à 0, le tracé a repris ses points d'origine : la partie se montre sur sa copie à pas réguliers, de même forme
   const points = edit.amount === 0 ? edit.evenPoints : edit.path.pts;
   return points.slice(edit.firstIndex, edit.lastIndex + 1);
-}
-
-/**
- * Points de la courbe telle que le tracé est dessiné (voir tracePolyline) : un arc de parabole autour de chaque
- * point intérieur, d'un milieu de segment au suivant. Les largeurs suivent.
- */
-function followDrawnCurve(points: number[][], widths: number[] | null) {
-  if (points.length < 3) return { points, widths };
-  const curvePoints = [points[0]],
-    curveWidths = widths ? [widths[0]] : null,
-    middle = (a: number, b: number) => (a + b) / 2;
-  for (let i = 1; i < points.length - 1; i++) {
-    const start =
-        i === 1 ? points[0] : [middle(points[i - 1][0], points[i][0]), middle(points[i - 1][1], points[i][1])],
-      end = [middle(points[i][0], points[i + 1][0]), middle(points[i][1], points[i + 1][1])],
-      startWidth = widths && (i === 1 ? widths[0] : middle(widths[i - 1], widths[i])),
-      endWidth = widths && middle(widths[i], widths[i + 1]);
-    for (let k = 1; k <= POINTS_PER_CURVE_ARC; k++) {
-      const t = k / POINTS_PER_CURVE_ARC,
-        u = 1 - t;
-      curvePoints.push([
-        u * u * start[0] + 2 * u * t * points[i][0] + t * t * end[0],
-        u * u * start[1] + 2 * u * t * points[i][1] + t * t * end[1],
-      ]);
-      if (curveWidths) curveWidths.push(startWidth + (endWidth - startWidth) * t);
-    }
-  }
-  curvePoints.push(points[points.length - 1]);
-  if (curveWidths) curveWidths.push(widths[widths.length - 1]);
-  return { points: curvePoints, widths: curveWidths };
-}
-
-/** Reprend le tracé avec des points espacés de `step`, en gardant ses deux bouts ; les largeurs suivent. */
-function resampleEvenly(points: number[][], widths: number[] | null, step: number) {
-  const evenPoints = [points[0].slice()],
-    evenWidths = widths ? [widths[0]] : null;
-  let carried = 0;
-  for (let i = 1; i < points.length; i++) {
-    const start = points[i - 1],
-      end = points[i],
-      segment = Math.hypot(end[0] - start[0], end[1] - start[1]);
-    let along = step - carried;
-    for (; along < segment; along += step) {
-      const t = along / segment;
-      evenPoints.push([start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t]);
-      if (evenWidths) evenWidths.push(widths[i - 1] + (widths[i] - widths[i - 1]) * t);
-    }
-    carried = segment - (along - step);
-  }
-  evenPoints.push(points[points.length - 1].slice());
-  if (evenWidths) evenWidths.push(widths[widths.length - 1]);
-  return { points: evenPoints, widths: evenWidths };
-}
-
-/**
- * Ligne moyenne : le tracé lissé de nombreuses fois par la moyenne de chaque point avec ses voisins,
- * bouts fixes. `smoothingInPoints` est la portée du lissage, en nombre de points.
- */
-function smoothCenterLine(points: number[][], smoothingInPoints: number): number[][] {
-  // chaque passe (¼, ½, ¼) étale comme une cloche de variance ½ : il en faut 2 × portée² pour cette portée
-  const passes = Math.min(MAX_SMOOTHING_PASSES, Math.round(2 * smoothingInPoints * smoothingInPoints));
-  let line = points.map((point) => point.slice());
-  for (let pass = 0; pass < passes; pass++) {
-    const next = line.map((point) => point.slice());
-    for (let i = 1; i < line.length - 1; i++) {
-      next[i][0] = (line[i - 1][0] + 2 * line[i][0] + line[i + 1][0]) / 4;
-      next[i][1] = (line[i - 1][1] + 2 * line[i][1] + line[i + 1][1]) / 4;
-    }
-    line = next;
-  }
-  return line;
-}
-
-/** Direction perpendiculaire à la ligne moyenne au point `index` (longueur 1). */
-function normalAt(line: number[][], index: number): number[] {
-  const before = line[Math.max(0, index - 1)],
-    after = line[Math.min(line.length - 1, index + 1)],
-    dx = after[0] - before[0],
-    dy = after[1] - before[1],
-    length = Math.hypot(dx, dy) || 1;
-  return [-dy / length, dx / length];
 }
 
 /** Ondulation des méandres ajoutés, entre -1 et 1 : deux vagues de longueurs différentes, pour qu'elle soit moins régulière. */
@@ -423,20 +357,6 @@ function anchorWeight(edit: SinuosityEdit, index: number): number {
   for (const anchorIndex of edit.anchorIndices)
     weight = Math.min(weight, smoothStep(Math.abs(index - anchorIndex) / fadeInPoints));
   return weight;
-}
-
-/** Passage en douceur de 0 à 1 quand `t` va de 0 à 1. */
-function smoothStep(t: number): number {
-  const clamped = Math.max(0, Math.min(1, t));
-  return clamped * clamped * (3 - 2 * clamped);
-}
-
-/** Longueur totale d'une ligne brisée. */
-function pathLength(points: number[][]): number {
-  let length = 0;
-  for (let i = 1; i < points.length; i++)
-    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-  return length;
 }
 
 /** Graine tirée de l'identifiant du tracé : le même tracé ondule toujours de la même façon. */
