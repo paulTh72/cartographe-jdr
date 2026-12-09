@@ -2,6 +2,17 @@
 
 Éditeur de cartes pour le jeu de rôle : cartes du monde (terrains, reliefs, rivières, royaumes) et plans de ville (quartiers, rues, bâtiments). Rendu aquarelle sur Canvas 2D, sans framework ni dépendance d'exécution.
 
+## Ce que fait l'application
+
+- **Cartes du monde**, construites en trois étapes : *Forme* (terres et mer, au pinceau ou au lasso), *Terrain* (forêts, montagnes, déserts…, rivières automatiques, fonds marins) et *Détails* (villes, villages, routes, textes). Chaque étape a un bouton de génération automatique.
+- **Plans de ville** générés (forme organique ou ronde, au bord d'une rivière, de la mer ou d'un lac) puis modifiables : quartiers, rues, bâtiments, port.
+- **Carte de région** : un cadre tracé sur le monde en fait une carte détaillée, liée à la carte du monde.
+- **Royaumes** peints sur la carte, avec leurs frontières et leurs noms ; **annotations MJ** privées ; **règle de voyage** (distances et temps de trajet).
+- **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.
+- **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
+
+Comment les mondes, les villes et les rivières sont générés, étape par étape : [docs/generation.md](docs/generation.md).
+
 ## Démarrer
 
 Il faut Node.js 20 ou plus récent.
@@ -53,11 +64,18 @@ src/
                          royaumes, cultures de noms, carte…)
     services/            logique métier (rendu du terrain, édition, historique,
                          routes, rivières, royaumes, stockage, export…)
-      generators/        génération procédurale monde / ville
+      generators/        génération procédurale (voir docs/generation.md)
+        world/  city/    les étapes du monde et de la ville
+        climate.ts       biomes selon la température et l'humidité
+      rivers/            les étapes des rivières automatiques
     drawing/             fonctions de dessin Canvas (aquarelle, icônes,
                          textes, cartouche…)
     components/          un dossier par composant d'interface
-      header/  toolbar/  map-canvas/  panel/  selection-bar/  fiche/
+      header/  toolbar/  selection-bar/  fiche/
+      map-canvas/        la carte : gestures/ (doigt posé, glissé, levé),
+                         raccourcis clavier
+      panel/             panneau d'options : tool-options/ (contenu par outil),
+                         panel-actions/ (réactions aux boutons et curseurs)
       dialogs/           maps, places, export, layout, output
     shared/              toast
 ```
@@ -93,8 +111,11 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin) ou `city-assets.ts` |
 | ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
-| un outil de la barre (clics sur la carte) | `components/map-canvas/`, `services/placement.service.ts` |
-| le panneau d'options de l'outil         | `components/panel/`                          |
+| ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |
+| les raccourcis clavier                  | `components/map-canvas/keyboard-shortcuts.ts` |
+| le contenu du panneau d'options d'un outil | `components/panel/tool-options/`          |
+| ce que fait un bouton ou un curseur du panneau | `components/panel/panel-actions/`      |
+| une étape de la génération d'un monde, d'une ville ou des rivières | [docs/generation.md](docs/generation.md) |
 | ajouter ou régler un style de carte     | `models/style.model.ts` (palettes, côtes, étiquettes), `core/render-style.ts` (rendu des formes) |
 | la règle de voyage (vitesses, coûts du terrain) | `services/travel.service.ts`, `components/panel/measure-panel.ts` |
 | les versions d'une carte                | `services/versions.service.ts`               |
