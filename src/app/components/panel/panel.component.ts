@@ -44,7 +44,7 @@ function portHelp(o, d) {
   if (o.port === 'non') return 'Pas de port, même au bord de l’eau.';
   const h = harborOf(o, d.r);
   if (!h) return 'Aucune eau tout près : la ville n’a pas de port. Posez-la au bord de la mer, d’un lac ou d’une rivière.';
-  const where = h.side === 0 ? 'devant' : h.side < 0 ? 'à gauche' : 'à droite';
+  const where = h.side === 0 ? 'devant' : h.side === 2 ? 'derrière' : h.side < 0 ? 'à gauche' : 'à droite';
   return o.port === 'oui' && !harborOf({ ...o, port: '' }, d.r)
     ? 'Port forcé, sans eau détectée.'
     : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;

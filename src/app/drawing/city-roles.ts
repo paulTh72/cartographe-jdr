@@ -233,6 +233,8 @@ function galion(c, flag) {
 /** Taille de navire selon la ville : 0 barque, 1 cogue, 2 caravelle, 3 galion. */
 const SHIP_SEA = [0, 0, 1, 1, 2, 3];
 const SHIP_LEN = [9, 14, 19, 28];
+/** Hauteur des mâts au-dessus de la ligne de flottaison. */
+const MAST_H = [4, 18, 25, 35];
 
 /**
  * Navire de taille `tier` posé sur l'eau, ligne de flottaison en (x, y),
@@ -294,43 +296,103 @@ function lighthouse(c, x, y, k) {
   wc(c, pp(c, [x - 2.3 * k, y - 14 * k, x, y - 16.5 * k, x + 2.3 * k, y - 14 * k]), W_RED);
 }
 
+/** Port d'une ville, en repère local de l'icône. */
+export interface PortSpot {
+  /** Côté de l'eau : -1 gauche, 1 droite, 0 devant, 2 derrière (au nord). */
+  side: -1 | 0 | 1 | 2;
+  /** Mer (sinon lac ou rivière). */
+  sea: boolean;
+  /** Point le plus proche d'une rivière, si c'est une rivière qui borde la ville. */
+  river?: [number, number] | null;
+}
+
+/** Bassin dragué au bord d'une rivière, pour que le navire flotte vraiment. */
+function basin(c, x, y, rx, ry) {
+  wc(c, pe(c, x, y, rx, ry), '#7fb0c8');
+  water(c, x, y, rx * 0.85, ry * 0.75);
+}
+
 /**
- * Port : bassin, jetée et navires du côté de l'eau.
- * `side` : -1 (eau à gauche), 1 (eau à droite), 0 (eau devant).
+ * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
- * `sea` : mer (navires jusqu'au galion) ou lac / rivière (caravelle au plus).
+ * En mer, les navires grandissent avec la ville jusqu'au galion ; sur un lac ou une rivière,
+ * la caravelle au plus. `wet(x, y)` dit si un point (repère de l'icône) est dans l'eau :
+ * chaque navire glisse vers le large jusqu'à ce que toute sa coque flotte.
+ * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord), 'front' le reste.
  */
-export function drawPort(c, R, rank, side, sea = true) {
+export function drawPort(c, R, rank, h: PortSpot, wet: ((x: number, y: number) => boolean) | null, layer: 'back' | 'front') {
+  const side = h.side;
+  if ((side === 2) !== (layer === 'back')) return;
   const k = 0.85 + rank * 0.05,
-    big = Math.min(SHIP_SEA[rank], sea ? 3 : 2),
+    big = Math.min(SHIP_SEA[rank], h.sea ? 3 : 2),
     small = Math.max(0, big - 2),
     flag = [W_RED, '#3d6c9c', W_GOLD][(wsr() * 3) | 0],
-    Lb = SHIP_LEN[big] * k;
-  if (side === 0) {
-    const y = R * 1.28;
-    water(c, 0, y + 5, R * 1.2, 6.5 * k);
-    wc(c, pr(c, -R * 0.8, y - 1, R * 1.6, 2.6 * k), W_STONE);
-    const bt = [];
-    for (let x = -R * 0.8 + 3; x < R * 0.8; x += 3) bt.push([x, y - 1, x, y + 1.6 * k]);
-    wline(c, '#7d6c58', 0.35, 0.5, bt);
-    wc(c, pr(c, -R * 0.1, y + 1.4 * k, 2.6 * k, 7 * k), W_WOOD);
-    if (rank >= 4 && sea) lighthouse(c, -R * 0.95, y + 1.5, k * 0.85);
-    if (rank >= 2) wship(c, -R * 0.55, y + 9 * k, small, -1, k, flag);
-    wship(c, R * 0.1 + Lb * 0.4, y + 12 * k, big, 1, k, flag);
+    Lb = SHIP_LEN[big] * k,
+    Ls = SHIP_LEN[small] * k,
+    [ux, uy] = side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
+  // une coque flotte si toute sa ligne de flottaison est dans l'eau
+  const floats = (x, y, L) => !!wet && [-0.45, -0.22, 0, 0.22, 0.45].every((t) => wet(x + t * L, y + 0.6)) && wet(x, y + 2.6 * k);
+  const seek = (x, y, L, avoid?) => {
+    if (wet)
+      for (let d = 0; d <= 120; d += 1.5) {
+        const px = x + ux * d,
+          py = y + uy * d;
+        if (floats(px, py, L) && !(avoid && avoid(px, py))) return { x: px, y: py, ok: true };
+      }
+    return { x, y, ok: false };
+  };
+
+  // rivière : un seul navire, dans un bassin creusé au bord du lit
+  if (h.river) {
+    const [rx, ry] = h.river,
+      tier = Math.min(big, 2),
+      L = SHIP_LEN[tier] * k;
+    basin(c, rx, ry + 1, L / 2 + 3.5, 4.2 * k);
+    wline(c, '#5b4128', 0.6, 0.8, [[rx - L / 2 - 1.5, ry - 1, rx - L / 2 - 1.5, ry + 2.5], [rx + L / 2 + 1.5, ry - 1, rx + L / 2 + 1.5, ry + 2.5]]);
+    wship(c, rx, ry + 1, tier, rx < 0 ? 1 : -1, k, flag);
     return;
   }
-  const s = side,
-    x0 = s * R * 0.92,
-    yj = R * 0.45;
-  water(c, x0 + s * 9 * k, R * 0.6, 13 * k, 8 * k);
-  wc(c, pr(c, s > 0 ? x0 : x0 - 11 * k, yj, 11 * k, 2.4 * k), W_WOOD);
-  const pl = [];
-  for (let t = 1; t < 11; t += 3) pl.push([x0 + s * t * k, yj + 2.4 * k, x0 + s * t * k, yj + 5 * k]);
-  wline(c, '#5b4128', 0.6, 0.8, pl);
-  for (const t of [2, 9]) wc(c, pc(c, x0 + s * t * k, yj - 0.6, 0.9), '#6b4e34', false);
-  if (rank >= 4 && sea) lighthouse(c, x0 + s * 12 * k, yj + 2, k * 0.85);
-  if (rank >= 2) wship(c, x0 + s * (4 + SHIP_LEN[small] / 2) * k, yj - 0.4, small, -s, k, flag);
-  wship(c, x0 + s * (11 * k + Lb / 2), R * 0.95 + 4 * k, big, s, k, flag);
+
+  // départ des navires, au ras de la ville, puis glissement vers l'eau
+  const start =
+    side === 2
+      ? { b: [R * 0.3, -R * 0.5], s: [-R * 0.5, -R * 0.65] }
+      : side === 0
+        ? { b: [R * 0.55 + Lb * 0.45, R * 1.1], s: [-(R * 0.55 + Ls * 0.45), R * 1.05] }
+        : { b: [side * (R * 0.9 + Lb / 2), R * 0.75], s: [side * (R * 0.9 + Ls / 2), R * 0.3] };
+  // eau devant : les mâts ne doivent pas monter sur le nom de la ville, posé sous l'icône
+  const clear = (tier) => (side === 0 ? MAST_H[tier] * k + 10 : 0),
+    seekFar = (x, y, L, tier, avoid?) => {
+      const far = seek(x, y + clear(tier), L, avoid);
+      return far.ok || !clear(tier) ? far : seek(x, y, L, avoid);
+    };
+  const B = seekFar(start.b[0], start.b[1], Lb, big),
+    apart = (x, y) => Math.abs(x - B.x) < (Lb + Ls) / 2 + 5 && Math.abs(y - B.y) < 15 * k,
+    S = rank >= 2 ? seekFar(start.s[0], start.s[1], Ls, small, apart) : null;
+
+  // jetée : du bord de la ville jusqu'à l'eau
+  if (side !== 2) {
+    const ex = side === 0 ? -R * 0.05 : side * R * 0.9,
+      ey = side === 0 ? R * 1.12 : R * 0.48;
+    let len = 11 * k;
+    if (wet)
+      for (let d = 2; d < 50; d += 1.5)
+        if (wet(ex + ux * d, ey + uy * d)) {
+          len = d + 6 * k;
+          break;
+        }
+    if (side === 0) wc(c, pr(c, ex, ey, 2.6 * k, len), W_WOOD);
+    else wc(c, pr(c, side > 0 ? ex : ex - len, ey, len, 2.4 * k), W_WOOD);
+    const pl = [];
+    for (let t = 2; t < len; t += 3.2)
+      pl.push(side === 0 ? [ex - 0.6, ey + t, ex + 3.2 * k, ey + t] : [ex + side * t, ey + 2.4 * k, ex + side * t, ey + 4.6 * k]);
+    wline(c, '#5b4128', 0.5, 0.7, pl);
+    if (rank >= 4 && h.sea) lighthouse(c, ex + ux * len + (side === 0 ? 1.3 * k : 0), ey + uy * len + (side === 0 ? 0 : 1.2 * k), k * 0.85);
+  }
+  // un navire qui ne trouve pas d'eau (port forcé loin de la côte) a son bassin
+  for (const P of [S, B]) if (P && !P.ok) basin(c, P.x, P.y + 1, (P === B ? Lb : Ls) / 2 + 3, 4 * k);
+  if (S) wship(c, S.x, S.y, small, S.x < B.x ? -1 : 1, k, flag);
+  wship(c, B.x, B.y, big, side === -1 ? -1 : 1, k, flag);
 }
 
 /** Place forte : enceinte bastionnée devant la ville, donjon et oriflamme. */

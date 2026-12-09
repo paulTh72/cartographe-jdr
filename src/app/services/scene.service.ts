@@ -26,7 +26,7 @@ import { brushR, curPath, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
 import { mipFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
-import { harborOf } from './harbor.service.js';
+import { harborOf, wetAt } from './harbor.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
 
 /** Lieux qui arborent le fanion de leur royaume (styles qui le demandent). */
@@ -129,17 +129,36 @@ function townGlyphs(c, t, star, port, role) {
   });
 }
 
-/** Icône illustrée d'un lieu habité, avec son port et sa vocation. */
-function drawSettlement(c, o, d, hb) {
+/** Icône illustrée d'un lieu habité, avec son port et sa vocation (`k` : échelle de l'icône). */
+function drawSettlement(c, o, d, hb, k) {
   const rank = RANK[o.t] ?? 2,
     R = d.r,
     role = o.role,
-    mineSide = hb && hb.side ? -hb.side : -1;
+    mineSide = hb && (hb.side === 1 || hb.side === -1) ? -hb.side : -1;
+  let spot = null,
+    wet = null;
+  if (hb) {
+    // repère de l'icône → carte (et retour), rotation et échelle comprises
+    const cs = Math.cos(o.r || 0),
+      sn = Math.sin(o.r || 0);
+    // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
+    const m = st.CS * 0.6,
+      wetW = (X, Y) => wetAt(X, Y) && wetAt(X + m, Y) && wetAt(X - m, Y) && wetAt(X, Y + m) && wetAt(X, Y - m);
+    wet = (x, y) => wetW(o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k);
+    let river = null;
+    if (hb.river) {
+      const dx = (hb.river[0] - o.x) / k,
+        dy = (hb.river[1] - o.y) / k;
+      river = [cs * dx + sn * dy, -sn * dx + cs * dy];
+    }
+    spot = { side: hb.side, sea: hb.sea, river };
+  }
+  if (spot) drawPort(c, R, rank, spot, wet, 'back');
   if (role === 'fort') drawFortBack(c, R, rank);
   else if (role === 'sainte') drawSainteBack(c, R, rank);
   else if (role === 'mine') drawMineBack(c, R, rank, mineSide);
   d.d(c, o);
-  if (hb) drawPort(c, R, rank, hb.side, hb.sea);
+  if (spot) drawPort(c, R, rank, spot, wet, 'front');
   if (role === 'fort') drawFortFront(c, R, rank);
   else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
 }
@@ -250,7 +269,7 @@ export function drawScene(c, exp, vis) {
         c.restore();
         continue;
       }
-      if (town) drawSettlement(c, o, d, hb);
+      if (town) drawSettlement(c, o, d, hb, s);
       else d.d(c, o);
       if (RS.s.flags && kind === 'world' && FLAG_T.has(o.t)) {
         const col = realmColAt(o);
