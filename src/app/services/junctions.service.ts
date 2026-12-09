@@ -17,6 +17,8 @@ import { WATER_PATHS } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { createRiverBridge } from './bridge-fitting.service.js';
+import { softenJoinedEnd } from './path-sinuosity.service.js';
+import { waterTestFor } from './path-water.service.js';
 
 const ROADS = ['route', 'chemin'];
 
@@ -294,16 +296,19 @@ function connectRiverMouth(river: MapPath, snapDistance: number): boolean {
   return true;
 }
 
-/** Rivière tracée : dans le bon sens, puis jetée dans une autre rivière, ou à défaut dans la mer ou un lac. */
+/** Rivière tracée : dans le bon sens, puis jetée dans une autre rivière (sans cran), sinon dans la mer ou un lac. */
 function finishRiverTrace(river: MapPath, snapDistance: number, messages: string[]) {
   orientRiverDownstream(river, snapDistance);
   const confluence = connectTributary(river, snapDistance);
-  if (confluence) messages.push('affluent raccordé');
+  if (confluence) {
+    messages.push('affluent raccordé');
+    softenJoinedEnd(river, appState.cellSize, true, null);
+  }
   else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
   autoWidth(river, confluence);
 }
 
-/** Raccorde les deux bouts d'une route ou d'un chemin à une route proche, sinon à un lieu proche. */
+/** Raccorde les deux bouts d'une route ou d'un chemin à une route proche, sinon à un lieu proche, sans cran. */
 function connectRoadEnds(road: MapPath, snapDistance: number) {
   for (const atEnd of [false, true]) {
     const point = atEnd ? road.pts[road.pts.length - 1] : road.pts[0],
@@ -318,6 +323,7 @@ function connectRoadEnds(road: MapPath, snapDistance: number) {
     if (!target) continue;
     if (atEnd) road.pts.push([round1(target.x), round1(target.y)]);
     else road.pts.unshift([round1(target.x), round1(target.y)]);
+    softenJoinedEnd(road, appState.cellSize, atEnd, waterTestFor(road));
   }
 }
 

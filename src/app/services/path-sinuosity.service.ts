@@ -31,6 +31,8 @@ const RESAMPLE_STEP_IN_CELLS = 0.5;
 const POINTS_PER_CURVE_ARC = 8;
 /** Portée du lissage de « Adoucir » à 100, en cases : un cran ou un angle plus court que ça disparaît. */
 const MAX_SOFTENING_IN_CELLS = 2.5;
+/** Longueur, en cases, adoucie au bout d'un tracé qu'on vient de raccorder à un autre. */
+const JOIN_SOFTENING_LENGTH_IN_CELLS = 6;
 /** Pour redresser, la ligne moyenne lisse les détours plus courts que la longueur du tracé divisée par ce nombre. */
 const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
 /** Lissage minimal de la ligne qui sert à redresser, en cases, pour qu'un petit tracé ait aussi des détours à redresser. */
@@ -151,6 +153,25 @@ export function applySoftness(edit: SinuosityEdit, softness: number) {
       ? edit.evenPoints
       : smoothCenterLine(edit.evenPoints, ((softness / 100) * MAX_SOFTENING_IN_CELLS * edit.cellSize) / edit.step);
   redrawPathShape(edit);
+}
+
+/**
+ * Adoucit le bout d'un tracé qu'on vient de raccorder à un autre tracé ou à un lieu (`atEnd` : sa fin, sinon
+ * son début) : le cran laissé par le raccord devient un virage doux. Le bout lui-même ne bouge pas.
+ */
+export function softenJoinedEnd(
+  path: MapPath,
+  cellSize: number,
+  atEnd: boolean,
+  isWaterAt: ((x: number, y: number) => boolean) | null,
+) {
+  const edit = startSinuosityEdit(path, cellSize, [], isWaterAt),
+    lastIndex = edit.evenPoints.length - 1,
+    softenedPoints = Math.round(JOIN_SOFTENING_LENGTH_IN_CELLS / RESAMPLE_STEP_IN_CELLS);
+  if (lastIndex < 2) return;
+  if (atEnd) edit.firstIndex = Math.max(0, lastIndex - softenedPoints);
+  else edit.lastIndex = Math.min(lastIndex, softenedPoints);
+  applySoftness(edit, 100);
 }
 
 /** Donne au tracé la forme des deux réglages (sinuosité et douceur) ; tous deux à 0, il redevient intact. */
