@@ -74,7 +74,8 @@ export function taperRiver(c, p, w, pass?: number) {
   for (let i = n - 2; i >= 0; i--) rem[i] = rem[i + 1] + Math.hypot(s[i + 1][0] - s[i][0], s[i + 1][1] - s[i][1]);
   const baseW = (i: number) => {
     const t = i / (n - 1);
-    if (!wd) return (0.8 + t * 1.9) * w;
+    // rivière tracée à la main : elle s'élargit doucement (×1,8 de la source à l'embouchure)
+    if (!wd) return (1.25 + t * 1.0) * w;
     const u = t * (wd.length - 1),
       k = Math.min(wd.length - 2, Math.floor(u));
     return wd[k] + (wd[k + 1] - wd[k]) * (u - k);

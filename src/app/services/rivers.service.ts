@@ -408,7 +408,9 @@ export function autoRivers(quiet, sameSeed = false) {
     return !isSea(C[i]) && seaAt(wx, wy) ? [x, y] : [wx, wy];
   };
   const S = (CS * f) / 16,
-    widthOf = (i) => Math.min(8, 0.6 + 1.25 * Math.log2(1 + acc[i] / T0)) * S;
+    // largeur selon le débit, resserrée : une source n'est pas un filet à peine visible, un grand
+    // fleuve pas un bras de mer (écart d'environ ×3 entre amont et aval, au lieu de ×7)
+    widthOf = (i) => Math.min(6, 1.3 + 0.85 * Math.log2(1 + acc[i] / T0)) * S;
   const keep = new Set<number>(), // cases à garder dans un tracé (là où un affluent arrive)
     posOf = new Map<number, number[]>(), // position finale (après méandres) de ces cases
     SUB = 4, // points intermédiaires par pas de tracé
