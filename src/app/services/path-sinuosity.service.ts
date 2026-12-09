@@ -16,6 +16,8 @@
  * Le réglage part toujours du tracé tel qu'il était au début : revenir à 0 le rend intact.
  * Les deux bouts du tracé ne bougent jamais, ni ses points d'attache (affluent, route qui s'y raccorde, pont…),
  * pour que le reste de la carte reste raccordé.
+ * Un tracé terrestre (route, sentier, rue…) n'entre jamais dans l'eau où il n'était pas : là où il y entrerait,
+ * l'effet est réduit (keepOutOfWater).
  */
 import type { MapPath } from '../models/map.model.js';
 import { randomAt, round1 } from '../core/utils/math.util.js';
@@ -40,6 +42,10 @@ const MEANDER_AMPLITUDE_IN_CELLS = 1.4;
 const MEANDER_WAVELENGTH_IN_CELLS = 10;
 /** Un tracé court ondule quand même : au moins ce nombre d'ondulations sur sa longueur. */
 const MIN_MEANDERS_PER_PATH = 2;
+/** Réductions de l'effet essayées, de la plus faible à la plus forte, pour qu'un point sorte de l'eau. */
+const WATER_RETREAT_FACTORS = [1, 0.75, 0.5, 0.25, 0];
+/** Portée, en cases, sur laquelle une réduction due à l'eau s'étend autour du point, pour garder une courbe douce. */
+const WATER_RETREAT_SPREAD_IN_CELLS = 1.5;
 /** Un point d'attache à moins de cette distance du tracé, en cases, le tient en place. */
 const ANCHOR_DISTANCE_IN_CELLS = 1;
 /** Longueur, en cases, sur laquelle le tracé se libère autour d'un point d'attache. */
@@ -70,6 +76,8 @@ export interface SinuosityEdit {
   meanderWavelength: number;
   /** Indices des points repris qui ne bougent pas : là où s'attachent un affluent, une route, un pont… */
   anchorIndices: number[];
+  /** Dit si un point de la carte est dans l'eau, pour un tracé qui doit rester à terre ; null pour un tracé d'eau. */
+  isWaterAt: ((x: number, y: number) => boolean) | null;
   /** Taille d'une case, en unités de dessin. */
   cellSize: number;
   /** Réglage actuel, de -100 (droit) à 100 (très sinueux). */
@@ -82,8 +90,14 @@ export interface SinuosityEdit {
 /**
  * Prépare le réglage de sinuosité d'un tracé, à partir de sa forme actuelle.
  * `anchors` : points de la carte qui doivent rester sur le tracé (bouts des tracés qui s'y raccordent, ponts…).
+ * `isWaterAt` : pour un tracé terrestre, dit où est l'eau qu'il ne doit pas gagner ; null pour un tracé d'eau.
  */
-export function startSinuosityEdit(path: MapPath, cellSize: number, anchors: number[][]): SinuosityEdit {
+export function startSinuosityEdit(
+  path: MapPath,
+  cellSize: number,
+  anchors: number[][],
+  isWaterAt: ((x: number, y: number) => boolean) | null,
+): SinuosityEdit {
   const step = RESAMPLE_STEP_IN_CELLS * cellSize,
     originalWidths = Array.isArray(path.wd) && path.wd.length === path.pts.length ? path.wd.slice() : null,
     curve = followDrawnCurve(path.pts, originalWidths),
@@ -104,6 +118,7 @@ export function startSinuosityEdit(path: MapPath, cellSize: number, anchors: num
     step,
     meanderWavelength: Math.min(MEANDER_WAVELENGTH_IN_CELLS * cellSize, length / MIN_MEANDERS_PER_PATH),
     anchorIndices: findAnchorIndices(even.points, anchors, ANCHOR_DISTANCE_IN_CELLS * cellSize),
+    isWaterAt,
     cellSize,
     amount: 0,
     firstIndex: 0,
@@ -120,24 +135,65 @@ export function applySinuosity(edit: SinuosityEdit, amount: number) {
     if (edit.originalWidths) path.wd = edit.originalWidths.slice();
     return;
   }
-  const strength = amount / 100,
-    detourFactor = strength < 0 ? 1 + strength : 1 + strength * MAX_DETOUR_GAIN,
+  const reshaped = reshapePoints(edit, amount / 100),
+    kept = edit.isWaterAt ? keepOutOfWater(edit, reshaped) : reshaped;
+  path.pts = kept.map((point) => [round1(point[0]), round1(point[1])]);
+  if (edit.evenWidths) path.wd = edit.evenWidths.slice();
+}
+
+/** Points du tracé redressé (strength < 0) ou rendu plus sinueux (strength > 0), strength allant de -1 à 1. */
+function reshapePoints(edit: SinuosityEdit, strength: number): number[][] {
+  const detourFactor = strength < 0 ? 1 + strength : 1 + strength * MAX_DETOUR_GAIN,
     // un tracé court a des méandres plus serrés, donc moins larges, pour garder leur allure
     meanderScale = edit.meanderWavelength / (MEANDER_WAVELENGTH_IN_CELLS * edit.cellSize),
     meanderAmplitude = Math.max(0, strength) * MEANDER_AMPLITUDE_IN_CELLS * edit.cellSize * meanderScale,
-    seed = seedOfPath(path.id),
+    seed = seedOfPath(edit.path.id),
     centerLine = strength < 0 ? edit.straightLine : edit.windingLine;
-  path.pts = edit.evenPoints.map((point, index) => {
+  return edit.evenPoints.map((point, index) => {
     const weight = portionWeight(edit, index) * anchorWeight(edit, index);
-    if (weight === 0) return point.slice();
+    if (weight === 0) return point;
     const center = centerLine[index],
       normal = normalAt(centerLine, index),
       meander = meanderAmplitude * meanderWave(edit, index, seed) * endFade(edit, index),
       x = center[0] + (point[0] - center[0]) * detourFactor + normal[0] * meander,
       y = center[1] + (point[1] - center[1]) * detourFactor + normal[1] * meander;
-    return [round1(point[0] + (x - point[0]) * weight), round1(point[1] + (y - point[1]) * weight)];
+    return [point[0] + (x - point[0]) * weight, point[1] + (y - point[1]) * weight];
   });
-  if (edit.evenWidths) path.wd = edit.evenWidths.slice();
+}
+
+/**
+ * Ramène vers sa place d'origine chaque point qui entrerait dans l'eau où le tracé n'était pas.
+ * La réduction s'étend un peu autour du point (plus forte réduction des voisins, puis moyenne) : le tracé
+ * longe l'eau en douceur au lieu de se casser, et aucun point ne se retrouve moins réduit qu'il ne le faut.
+ */
+function keepOutOfWater(edit: SinuosityEdit, reshaped: number[][]): number[][] {
+  const needed = reshaped.map((point, index) => waterRetreatFactor(edit, edit.evenPoints[index], point)),
+    spread = Math.max(1, Math.round((WATER_RETREAT_SPREAD_IN_CELLS * edit.cellSize) / edit.step)),
+    strictest = needed.map((_, index) => Math.min(...needed.slice(Math.max(0, index - spread), index + spread + 1))),
+    factors = strictest.map((_, index) => {
+      const around = strictest.slice(Math.max(0, index - spread), index + spread + 1);
+      return around.reduce((sum, factor) => sum + factor, 0) / around.length;
+    });
+  return reshaped.map((point, index) => {
+    const start = edit.evenPoints[index],
+      factor = factors[index],
+      // arrondi avant de vérifier : un dixième peut faire passer un point posé au bord dans la case d'eau voisine
+      kept = [round1(start[0] + (point[0] - start[0]) * factor), round1(start[1] + (point[1] - start[1]) * factor)];
+    // rare : la moyenne a remis le point dans une autre eau ; il reste alors à sa place
+    return waterRetreatFactor(edit, start, kept) === 1 ? kept : start;
+  });
+}
+
+/** Part du déplacement de `start` vers `target` que le point peut faire sans entrer dans l'eau (1 = tout). */
+function waterRetreatFactor(edit: SinuosityEdit, start: number[], target: number[]): number {
+  // un tracé qui était déjà dans l'eau (gué, pont) peut y rester
+  if (edit.isWaterAt(start[0], start[1])) return 1;
+  for (const factor of WATER_RETREAT_FACTORS) {
+    const x = start[0] + (target[0] - start[0]) * factor,
+      y = start[1] + (target[1] - start[1]) * factor;
+    if (!edit.isWaterAt(x, y)) return factor;
+  }
+  return 0;
 }
 
 /**
