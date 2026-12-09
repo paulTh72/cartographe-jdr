@@ -1,0 +1,99 @@
+# Comment les cartes sont générées
+
+Cette page explique, étape par étape, ce que fait l'application quand elle génère un monde, une ville
+ou des rivières. Chaque étape est une fonction qui porte son nom : on lit la recette ici, puis on ouvre
+la fonction qui nous intéresse.
+
+Toutes les générations suivent la même organisation (voir la [charte](../CLAUDE.md), section 2) :
+
+- une fonction courte, le **chef d'orchestre**, appelle les étapes dans l'ordre ;
+- les étapes sont rangées dans un dossier, un fichier par famille d'étapes ;
+- elles se passent un **objet de contexte** typé et documenté (`WorldGen`, `CityGen`, `RiverGen`) :
+  chacune y lit ce dont elle a besoin et y ajoute ce qu'elle a construit.
+
+**L'ordre des étapes compte.** Chaque étape tire des nombres au hasard, à la suite. Une même graine donne
+toujours la même carte, et le test `npm run test:rendu` le vérifie au pixel près. Ajouter, retirer ou
+déplacer un tirage change toutes les cartes générées : une PR qui le fait le dit et montre des images
+avant / après.
+
+## Un monde
+
+Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.ts`.
+Étapes : dossier `services/generators/world/`. Contexte : `WorldGen` (`world-context.ts`).
+
+| # | Étape | Fichier | Ce qu'elle fait |
+|---|---|---|---|
+| 1 | `raiseLand` | `world-terrain.ts` | Le relief : un bruit fractal, abaissé vers les bords, dessine une grande île. Selon l'altitude, chaque case devient océan, eaux côtières, plage ou terre. |
+| 2 | `fillInlandWaters` | `world-terrain.ts` | Les flaques enclavées deviennent de la terre, les mares plus grandes des lacs. Sinon, les rivières les prendraient pour la mer. |
+| 3 | `nameKingdom` | `world-generator.service.ts` | Le nom du royaume, qui devient aussi le nom de la carte. |
+| 4 | `applyFirstClimate` | `world-terrain.ts` | Premiers biomes (forêt, désert, neige…) selon la température (latitude et altitude) et l'humidité (`generators/climate.ts`). |
+| 5 | `listLandCells` | `world-places.ts` | Les cases de terre où l'on peut poser un lieu, loin du bord, dans un ordre tiré au hasard. |
+| 6 | `placeCapital` | `world-places.ts` | La capitale, près du centre, à l'intérieur des terres. |
+| 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes (avec un navire si elles sont au bord de l'eau), puis les villages, espacés. |
+| 8 | `placeLandmarks` | `world-places.ts` | Château, ruines, tour, antre, temple et campement, chacun sur son terrain. |
+| 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres. |
+| 10 | `writeSeaName` | `world-labels.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre. |
+| 11 | `writeMountainRangeName` | `world-labels.ts` | Le nom d'une chaîne de montagnes. |
+| 12 | `writeForestName` | `world-labels.ts` | Le nom d'une forêt, au cœur d'un bois. |
+| 13 | `addCompassRose` | `world-labels.ts` | La rose des vents, en bas à droite. |
+| 14 | `addRiversAndRoads` | `world-finishing.ts` | Les rivières automatiques (voir plus bas), les vallées qu'elles creusent, les biomes définitifs, puis les routes automatiques entre les lieux. |
+| 15 | `addSeaDepths` | `world-finishing.ts` | Les fonds marins : haute mer et abysses au large. |
+
+Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
+de 8 pixels) les adapte à la taille des cases du monde.
+
+## Une ville
+
+Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts`.
+Étapes : dossier `services/generators/city/`. Contexte : `CityGen` (`city-context.ts`).
+
+| # | Étape | Fichier | Ce qu'elle fait |
+|---|---|---|---|
+| 1 | `chooseCityBasics` | `city-context.ts` | Forme (organique ou ronde) et eau (rivière, mer, lac ou aucune), choisies ou tirées. |
+| 2 | `startCityMap` | `city-context.ts` | La carte vide, le nom de la ville et la grande place au centre. |
+| 3 | `layOutWater` | `city-water.ts` | Le tracé de la rivière, du bord de mer ou du lac, et la distance au rivage. |
+| 4 | `chooseMainAxes` | `city-streets.ts` | Les directions des grandes rues qui partent du centre (l'une descend toujours vers la mer ou le lac). |
+| 5 | `addPond` | `city-water.ts` | Ville organique : parfois un étang bordé de roseaux entre deux grandes rues. |
+| 6 | `shapeOutline` | `city-streets.ts` | Le contour : rayon du rempart et des faubourgs selon la direction. |
+| 7 | `buildRamparts` | `city-streets.ts` | Le rempart autour de la ville. |
+| 8 | `traceStreets` | `city-streets.ts` | Les grandes rues, la rue circulaire et les ruelles. |
+| 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre, et à quel quartier appartient un point. |
+| 10 | `placeLandmarks` | `city-buildings.ts` | Les monuments : fontaine, marché, statue et puits sur la place, église, château et temple. |
+| 11 | `placeGatesAndTowers` | `city-buildings.ts` | Les portes là où les grandes rues franchissent le rempart, et les tours. |
+| 12 | `addBridgesAndRiverBoats` | `city-harbor.ts` | Les ponts là où les rues franchissent la rivière, et les barques. |
+| 13 | `buildHarbor` | `city-harbor.ts` | Le port : quai de pierre, pontons, navires et entrepôts (petit port fluvial, port lacustre ou grand port de mer). |
+| 14 | `addBoatsAndCrates` | `city-harbor.ts` | Les barques au mouillage et les caisses de marchandises près de l'eau. |
+| 15 | `placeMill` | `city-outskirts.ts` | Un moulin hors les murs, du côté opposé à l'eau. |
+| 16 | `placeHouses` | `city-buildings.ts` | Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. |
+| 17 | `buildFaubourgs` | `city-outskirts.ts` | Les faubourgs hors les murs : masures devant les portes, le long des routes. |
+| 18 | `addFieldsAndTrees` | `city-outskirts.ts` | Champs, jardins et granges autour de la ville, et les arbres. |
+| 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
+| 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
+| 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
+
+## Les rivières automatiques
+
+Chef d'orchestre : `autoRivers` dans `services/rivers.service.ts` (son en-tête liste les règles suivies).
+Étapes : dossier `services/rivers/`. Contexte : `RiverGen` (`river-context.ts`).
+Elles servent à la génération d'un monde (étape 14) et au bouton « Rivières automatiques » de l'étape Terrain.
+
+| # | Étape | Fichier | Ce qu'elle fait |
+|---|---|---|---|
+| 1 | `computeRelief` | `river-flow.ts` | L'altitude de chaque case, d'après le terrain posé (pics, montagnes, collines…). Les villes creusent un peu le relief pour attirer les rivières. S'il n'y a pas assez de terres, rien n'est tracé. |
+| 2 | `computeFlowDirections` | `river-flow.ts` | Depuis la mer, chaque case apprend vers quelle voisine son eau s'écoule : toujours vers le bas, par les vallées. |
+| 3 | `accumulateFlow` | `river-flow.ts` | Le débit : chaque case reçoit la pluie de toutes les cases en amont. |
+| 4 | `mergeCloseRivers` | `river-flow.ts` | Deux rivières trop voisines : la plus petite est détournée vers la plus grande (réglage du panneau). |
+| 5 | `measureIslands` | `river-flow.ts` | La taille de chaque île : une petite île n'a qu'un ruisseau. |
+| 6 | `chooseRiverMouths` | `river-tracing.ts` | Quelles rivières garder : seuils de débit, embouchures espacées. |
+| 7 | `traceRivers` | `river-tracing.ts` | Chaque rivière remonte de son embouchure vers sa source avec ses affluents, en méandres de plus en plus amples en plaine. |
+| 8 | `snapTributaries` | `river-tracing.ts` | Les affluents rejoignent la rivière principale en Y, dans le sens du courant. |
+| 9 | `addDeltaOrMarsh` | `river-finishing.ts` | Un delta ou un marais pour le plus grand fleuve, s'il finit en plaine. |
+| 10 | `nameGreatRivers` | `river-finishing.ts` | Les noms des grands fleuves, écrits le long de leur cours. |
+| 11 | `finishRivers` | `river-finishing.ts` | Les ponts là où les routes traversent les nouvelles rivières, puis le message de bilan. |
+
+## Les autres générations
+
+- **Routes automatiques** : `autoRoads` (`services/roads.service.ts`), entre les villes, et des chemins vers les villages.
+- **Peupler une carte** : `autoSettlements` (`services/settlements.service.ts`), villages et villes sur une carte existante.
+- **Fonds marins** : `autoDepths` (`services/sea.service.ts`).
+- **Climat et biomes** : `applyClimate` (`services/generators/climate.ts`).
