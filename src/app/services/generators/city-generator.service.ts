@@ -34,7 +34,9 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
     O = m.objs,
     P = m.paths,
     col = [];
-  m.name = name || nm(2) + pick(['', 'bourg', 'ville', 'mont', 'port', 'castel', 'val', '']);
+  m.name =
+    name ||
+    nm(2) + pick(['', 'bourg', 'ville', 'mont', water === 'aucune' ? 'bourg' : 'port', 'castel', 'val', '']);
   const add = (t, x, y, r, s, rr, label?) => {
     const o = { id: uid(), t, x: r1(x), y: r1(y), r: r || 0, s: s || 1, v: R0(), label: label || '' };
     O.push(o);
@@ -112,7 +114,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
       obs.r = R * (0.24 + R0() * 0.12);
       obs.x = cx + Math.cos(obs.a) * obs.d;
       obs.y = cy + Math.sin(obs.a) * obs.d;
-      obs.code = R0() < (water === 'lac' || water === 'mer' ? 0.25 : 0.7) ? 'e' : 'r';
+      // « Sans eau » : jamais d'étang, seulement une butte rocheuse.
+      obs.code = water !== 'aucune' && R0() < (water === 'lac' || water === 'mer' ? 0.25 : 0.7) ? 'e' : 'r';
       obs.ph = R0() * TAU;
     } else obs = null;
   }
