@@ -66,7 +66,7 @@ export interface MapPath {
   wd?: number[];
   /** Rivière qui s'affine vers sa source. */
   taper?: boolean;
-  /** Terrain où se jette une rivière générée (lettre de terrain). */
+  /** Terrain où se jette une rivière, générée ou tracée à la main (lettre de terrain). */
   into?: string;
   /** Tracé posé automatiquement : true (routes), ou le générateur qui l'a posé ('river', 'border'…). */
   auto?: boolean | string;
