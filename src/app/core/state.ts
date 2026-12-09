@@ -1,6 +1,7 @@
 import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
+import type { SinuosityEdit } from '../services/path-sinuosity.service.js';
 
 /** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
 export interface Viewport {
@@ -21,6 +22,8 @@ export interface Selection {
   rect?: number[];
   /** L'état d'avant le déplacement en cours est déjà dans l'historique. */
   pushed?: boolean;
+  /** Réglage de sinuosité en cours sur le tracé sélectionné (k = 'path'). */
+  sinuosity?: SinuosityEdit;
 }
 
 /**

@@ -26,6 +26,26 @@ function portHelp(o, d) {
     : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
 }
 
+/** Réglages du tracé sélectionné : épaisseur, sinuosité, sens d'une rivière. */
+function pathSelectionOptionsHtml(world: boolean): string {
+  const selection = appState.selectedItem,
+    path = selection.path,
+    pathTypes = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
+    // le réglage repart de 0 quand on sélectionne à nouveau le tracé (ou après une annulation)
+    sinuosity = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity.amount : 0,
+    riverButtons =
+      path.t === 'riviere' && world
+        ? `<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">${path.taper === false ? "Largeur qui s'évase" : 'Largeur constante'}</button>`
+        : '';
+  return (
+    `<p class="help"><b>${escapeHtml(pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé')}</b> sélectionné.</p>` +
+    rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
+    rangeHtml('p-sin', 'Sinuosité', -100, 100, 5, sinuosity, '') +
+    `<p class="help">À gauche, le tracé se redresse ; à droite, il serpente davantage. Ses deux bouts ne bougent pas.</p>` +
+    `<div class="btns">${riverButtons}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`
+  );
+}
+
 /** Outil « Déplacer et modifier » : la sélection et ses réglages. */
 export function selectionToolOptions(world: boolean): ToolOptionsPanel {
   let h = '',
@@ -112,11 +132,7 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
     }
     h += `<div class="btns">${o.t !== 'text' ? '<button class="btn" data-act="o-reroll">Changer d\'aspect</button>' : ''}<button class="btn" data-act="o-dup">Dupliquer</button><button class="btn" data-act="o-front">Devant</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
   } else if (appState.selectedItem && appState.selectedItem.kind === 'path') {
-    const T = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
-    h +=
-      `<p class="help"><b>${escapeHtml(T[appState.selectedItem.path.t] ? T[appState.selectedItem.path.t].n : 'Tracé')}</b> sélectionné.</p>` +
-      rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((appState.selectedItem.path.w || 1) * 100), '%') +
-      `<div class="btns">${appState.selectedItem.path.t === 'riviere' && world ? '<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">' + (appState.selectedItem.path.taper === false ? "Largeur qui s'évase" : 'Largeur constante') + '</button>' : ''}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`;
+    h += pathSelectionOptionsHtml(world);
   } else
     h +=
       (toolOptions.multiSelect
