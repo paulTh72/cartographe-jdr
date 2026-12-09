@@ -164,7 +164,7 @@ function drawSettlement(c, o, d, hb, k) {
 }
 
 /** Bords assombris (parchemin roussi) des styles qui le demandent. */
-function vignette(c, Wu, Hu) {
+export function vignette(c, Wu, Hu) {
   const V = activeMapStyle.current.vignette,
     sz = Math.min(Wu, Hu) * V.size;
   const band = (x0, y0, x1, y1, rx, ry, rw, rh) => {

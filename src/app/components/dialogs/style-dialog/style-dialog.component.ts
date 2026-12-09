@@ -2,21 +2,34 @@
  * style-dialog.component
  * Choix du style de rendu de la carte, avec un aperçu dessiné dans chaque style.
  */
-import { cypress, mountainRange } from '../../../drawing/brigandine-decor.js';
+import { drawPath } from '../../../drawing/paths.drawing.js';
+import { seedIconRandom } from '../../../drawing/watercolor.js';
 import { stylePixels } from '../../../drawing/layout.drawing.js';
-import { townStar } from '../../../services/scene.service.js';
+import { townDot, townStar, vignette } from '../../../services/scene.service.js';
 import { ComponentDef } from '../../../core/component.js';
 import { activeMapStyle, useStyle, worldTerrainColor } from '../../../core/render-style.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
-import { wMountain, wTree } from '../../../drawing/terrain-decor.js';
+import { drawWorldCellDecor } from '../../../drawing/terrain-decor.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
 import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { setIcons, setStyle, styleOf } from '../../../services/style.service.js';
 
-/** Petit paysage (mer, côte, montagne, forêt, château) dessiné dans le style `id`. */
+/** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
+function previewCell(x: number, y: number): string {
+  if (x >= 7 && y <= 2) return 'm';
+  if (x >= 9 && y === 3) return 'h';
+  if (x <= 5 && y >= 4) return 'f';
+  return 'p';
+}
+
+/**
+ * Petit paysage (mer, côte, rivière, montagnes, forêt, ville, route) dessiné dans
+ * le style `id` avec les mêmes fonctions que la carte : décor du terrain, tracés,
+ * icône de ville (illustrée, étoile ou point), bords roussis et noir et blanc.
+ */
 function preview(cv: HTMLCanvasElement, id: string) {
   const prev = activeMapStyle.current,
     dpr = Math.min(2, window.devicePixelRatio || 1),
@@ -33,9 +46,9 @@ function preview(cv: HTMLCanvasElement, id: string) {
   c.fillRect(0, 0, W, H);
   const land = () => {
     c.beginPath();
-    c.moveTo(38, H);
-    c.bezierCurveTo(30, 60, 52, 30, 84, 22);
-    c.bezierCurveTo(120, 12, 150, 20, W, 14);
+    c.moveTo(30, H);
+    c.bezierCurveTo(22, 64, 40, 34, 76, 24);
+    c.bezierCurveTo(112, 14, 140, 10, W, 6);
     c.lineTo(W, H);
     c.closePath();
   };
@@ -53,48 +66,73 @@ function preview(cv: HTMLCanvasElement, id: string) {
     c.restore();
   }
   land();
-  c.fillStyle = worldTerrainColor('p', WORLD_TERRAINS.p.c);
+  c.fillStyle = S.meadow ? S.meadow.mid : worldTerrainColor('p', WORLD_TERRAINS.p.c);
   c.fill();
+  c.save();
+  land();
+  c.clip();
+  // rivière (contour et largeur du style) jusqu'à la mer, sous le trait de côte
+  drawPath(
+    c,
+    {
+      t: 'riviere',
+      pts: [
+        [132, 46],
+        [112, 50],
+        [96, 44],
+        [78, 50],
+        [60, 46],
+        [44, 52],
+        [24, 50],
+      ],
+      wd: [0.9, 1.1, 1.3, 1.5, 1.7, 2, 2.2],
+      w: 1,
+    },
+    'world',
+  );
+  c.restore();
+  land();
   c.strokeStyle = S.coast.halo[0];
   c.lineWidth = S.coast.halo[1];
   c.stroke();
   c.strokeStyle = S.coast.line[0];
   c.lineWidth = S.coast.line[1];
   c.stroke();
-  // décor
-  appState.iconRandomSeed = 7;
-  if (S.mono) {
-    // Brigandine : chaîne dentelée, cyprès, ville en étoile
-    mountainRange(c, 128, 54, 15, 30, false, 3);
-    mountainRange(c, 150, 60, 11, 20, false, 8);
-    for (const [x, y] of [
-      [66, 80],
-      [74, 84],
-      [60, 88],
-      [86, 88],
-    ])
-      cypress(c, x, y, 5, 12);
-    c.save();
-    c.translate(108, 76);
-    c.scale(1.8, 1.8);
-    townStar(c, 'capitale');
-    c.restore();
+  // route vers la ville
+  drawPath(
+    c,
+    {
+      t: 'route',
+      pts: [
+        [118, 78],
+        [134, 82],
+        [152, 78],
+        [W + 4, 88],
+      ],
+      w: 0.8,
+    },
+    'world',
+  );
+  // décor du terrain : le même que sur la carte (montagnes, forêts, herbes)
+  c.save();
+  land();
+  c.clip();
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) drawWorldCellDecor(c, previewCell(x, y), x, y);
+  c.restore();
+  // ville, comme sur la carte : étoile, point ou icône illustrée
+  c.save();
+  c.translate(108, 76);
+  seedIconRandom({ v: 0.3 });
+  if (S.stars || S.dots) {
+    c.scale(1.4, 1.4);
+    if (S.stars) townStar(c, 'grandeville');
+    else townDot(c, 'grandeville');
   } else {
-    wMountain(c, 132, 52, 16, 26, false);
-    wMountain(c, 150, 58, 12, 18, false);
-    for (const [x, y] of [
-      [70, 74],
-      [80, 80],
-      [62, 84],
-      [92, 86],
-    ])
-      wTree(c, x, y, 5, '#6e9c55');
-    c.save();
-    c.translate(112, 72);
-    c.scale(1.3, 1.3);
-    WORLD_ASSETS.chateau.d(c, { v: 0.3 });
-    c.restore();
+    c.scale(0.8, 0.8);
+    WORLD_ASSETS.grandeville.d(c, { v: 0.3, s: 1 });
   }
+  c.restore();
+  if (S.vignette) vignette(c, W, H);
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (S.mono) stylePixels(cv, 'mono');
   activeMapStyle.current = prev;
