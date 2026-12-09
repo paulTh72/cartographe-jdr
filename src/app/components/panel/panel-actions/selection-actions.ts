@@ -15,9 +15,11 @@ import { CITY_PATH_TYPES, SEA_PATHS, WATER_PATHS, WORLD_PATH_TYPES } from '../..
 import { isWater } from '../../../models/terrain.model.js';
 import {
   applySinuosity,
+  applySoftness,
   restrictSinuosityToBox,
   startSinuosityEdit,
 } from '../../../services/path-sinuosity.service.js';
+import type { SinuosityEdit } from '../../../services/path-sinuosity.service.js';
 import { cityMapOf } from '../../../services/region.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -77,11 +79,10 @@ function riverHalfWidth(river: MapPath, pathTypes: Record<string, { hw: number }
   return Math.max(widest / 2, typeWidth) + RIVER_BANK_MARGIN;
 }
 
-/** Rend le tracé sélectionné plus droit (amount < 0) ou plus sinueux (amount > 0) que lorsqu'on l'a sélectionné. */
-export function setSelectedPathSinuosity(amount: number) {
+/** Réglage de forme du tracé sélectionné ; au premier mouvement d'un curseur depuis la sélection, il part de sa forme actuelle. */
+function selectedPathShapeEdit(): SinuosityEdit | null {
   const selection = appState.selectedItem;
-  if (!selection || selection.kind !== 'path') return;
-  // premier mouvement du curseur depuis la sélection : on part de la forme actuelle du tracé
+  if (!selection || selection.kind !== 'path') return null;
   if (!selection.sinuosity || selection.sinuosity.path !== selection.path)
     selection.sinuosity = startSinuosityEdit(
       selection.path,
@@ -89,7 +90,19 @@ export function setSelectedPathSinuosity(amount: number) {
       anchorsOnPath(selection.path),
       waterTestFor(selection.path),
     );
-  editSelectedItem(() => applySinuosity(selection.sinuosity, amount));
+  return selection.sinuosity;
+}
+
+/** Rend le tracé sélectionné plus droit (amount < 0) ou plus sinueux (amount > 0) que lorsqu'on l'a sélectionné. */
+export function setSelectedPathSinuosity(amount: number) {
+  const edit = selectedPathShapeEdit();
+  if (edit) editSelectedItem(() => applySinuosity(edit, amount));
+}
+
+/** Adoucit les angles et les crans du tracé sélectionné (raccord entre deux tracés…), de 0 à 100. */
+export function setSelectedPathSoftness(softness: number) {
+  const edit = selectedPathShapeEdit();
+  if (edit) editSelectedItem(() => applySoftness(edit, softness));
 }
 
 /**
