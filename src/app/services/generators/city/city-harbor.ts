@@ -42,6 +42,7 @@ export function buildHarbor(c: CityGen) {
     lakeRadiusAt,
     paths,
     radius,
+    profile,
     rand,
     riverWidth,
     riverX,
@@ -53,8 +54,9 @@ export function buildHarbor(c: CityGen) {
   // Port : quai de pierre le long de la rive, pontons, navires et entrepôts.
   // Sa taille dépend de l'eau : petit port fluvial, port lacustre moyen, grand port de mer.
   if (water !== 'aucune') {
-    const big = water === 'mer',
-      mid = water === 'lac',
+    // Un hameau, un village ou un bourg n'a qu'un petit port, même au bord de la mer.
+    const big = water === 'mer' && !profile.hasSmallHarborOnly,
+      mid = water === 'lac' && !profile.hasSmallHarborOnly,
       grad = (x, y) => {
         const gx = shoreDistance(x + 2, y) - shoreDistance(x - 2, y),
           gy = shoreDistance(x, y + 2) - shoreDistance(x, y - 2),

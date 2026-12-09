@@ -10,7 +10,8 @@ import type { CityGen } from './city-context.js';
 
 /** Quartiers (noble, marchand, artisans…) de chaque case à l'intérieur du rempart. */
 export function paintDistricts(c: CityGen) {
-  const { H, W, cityMap, districtAt, insideWalls } = c;
+  const { H, W, cityMap, districtAt, insideWalls, profile } = c;
+  if (!profile.districts) return;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const X = (x + 0.5) * appState.cellSize,
@@ -19,24 +20,29 @@ export function paintDistricts(c: CityGen) {
     }
 }
 
+/** Noms des quartiers selon leur code (DISTRICTS) : le second sert quand deux quartiers ont le même code. */
+const DISTRICT_NAMES: Record<string, string[]> = {
+  '1': ['Haute-Ville', 'Quartier des Palais'],
+  '2': ['Quartier des Marchands', 'Quartier Neuf'],
+  '3': ['Quartier des Artisans', 'Quartier des Tanneurs'],
+  '4': ['Bas-Quartier', 'Quartier du Puits'],
+  '5': ['Quartier des Temples', 'Quartier des Moines'],
+  '6': ['Quartier du Port', 'Quartier des Quais'],
+};
+
 /** Noms : la ville, ses quartiers, ses faubourgs et le marché. */
 export function addLabels(c: CityGen) {
-  const { centerX, centerY, cityMap, faubourgs, items, organic, plaza, radius, wallRadius, water } = c;
-  const addLabel = (text, x, y, size, font) =>
+  const { centerX, centerY, cityMap, faubourgs, items, plaza, profile, radius, wallRadius } = c;
+  const addLabel = (text: string, x: number, y: number, size: number, font: string) =>
     items.push({ id: newUniqueId(), t: 'text', x: round1(x), y: round1(y), r: 0, text, size, font, col: INK });
-  const addDistrictLabel = (text, a, k) =>
-    addLabel(text, centerX + Math.cos(a) * wallRadius(a) * k, centerY + Math.sin(a) * wallRadius(a) * k, 17, 'plume');
   addLabel(
     cityMap.name.toUpperCase(),
     centerX,
     Math.max(34, centerY - Math.max(wallRadius(-Math.PI / 2), radius) - 44),
-    32,
+    profile.titleSize,
     'titre',
   );
-  addDistrictLabel('Haute-Ville', -1.71, 0.73);
-  addDistrictLabel(water === 'aucune' ? 'Quartier Neuf' : 'Quartier du Port', 0.15, organic ? 0.68 : 0.81);
-  addDistrictLabel('Quartier des Artisans', Math.PI / 2, 0.74);
-  addDistrictLabel('Bas-Quartier', Math.PI - 0.07, 0.74);
+  if (profile.districts && profile.hasDistrictNames) addDistrictLabels(c, addLabel);
   // Noms des faubourgs, à l'écart de la route.
   const faubourgNames = shuffle([
     'Les Masures',
@@ -51,7 +57,33 @@ export function addLabels(c: CityGen) {
       ly = f.y + Math.cos(f.a) * f.r * 0.55;
     addLabel(faubourgNames[i % faubourgNames.length], lx, ly, 15, 'plume');
   });
-  addLabel('Le Marché', centerX, plaza.y1 + 14, 14, 'plume');
+  if (profile.hasMarket) addLabel('Le Marché', centerX, plaza.y1 + 14, 14, 'plume');
+}
+
+/** Le nom de chaque quart de la ville (nord, est, sud, ouest), d'après le quartier qui l'occupe. */
+function addDistrictLabels(
+  c: CityGen,
+  addLabel: (text: string, x: number, y: number, size: number, font: string) => void,
+) {
+  const { centerX, centerY, organic, profile, wallRadius, water } = c;
+  const layout = profile.districts;
+  const east = water === 'aucune' ? layout.eastWithoutWater : layout.east;
+  // Angle et distance au centre (en part du rayon de l'enceinte) de chaque nom.
+  const spots: [string, number, number][] = [
+    [layout.north, -1.71, 0.73],
+    [east, 0.15, organic ? 0.68 : 0.81],
+    [layout.south, Math.PI / 2, 0.74],
+    [layout.west, Math.PI - 0.07, 0.74],
+  ];
+  const timesUsed: Record<string, number> = {};
+  for (const [code, a, k] of spots) {
+    const names = DISTRICT_NAMES[code],
+      used = timesUsed[code] || 0;
+    timesUsed[code] = used + 1;
+    // Sans eau, l'est de la ville ordinaire garde son ancien nom.
+    const text = code === '6' && water === 'aucune' ? 'Quartier Neuf' : names[Math.min(used, names.length - 1)];
+    addLabel(text, centerX + Math.cos(a) * wallRadius(a) * k, centerY + Math.sin(a) * wallRadius(a) * k, 17, 'plume');
+  }
 }
 
 /** Une fois sur deux, plan retourné de gauche à droite : l'eau n'est pas toujours à l'est de la ville. */

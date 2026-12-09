@@ -10,6 +10,7 @@ import { toolOptions } from '../models/editor.model.js';
 import { newMap } from '../models/map.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { genCity } from './generators/city-generator.service.js';
+import { SETTLEMENT_PROFILES, type SettlementType } from './generators/city/city-profiles.js';
 import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
 import { nameWithDe, randomName } from './names.service.js';
@@ -194,13 +195,17 @@ function waterAround(o) {
   return 'aucune';
 }
 
+/** Génère le plan d'un lieu habité de la carte du monde, à sa taille (hameau… capitale) et avec son eau, puis l'ouvre. */
 export function cityMapOf(o) {
-  const big = ['grandeville', 'capitale'].includes(o.t),
-    small = ['hameau', 'village'].includes(o.t),
-    [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
+  const settlement: SettlementType = o.t in SETTLEMENT_PROFILES ? o.t : 'ville',
+    { mapWidth, mapHeight } = SETTLEMENT_PROFILES[settlement];
   if (!o.label) o.label = randomName(2);
   pushUndo();
-  const c = genCity(W, H, o.label, { shape: appState.newCityShape ? appState.newCityShape() : 'organique', water: waterAround(o) });
+  const c = genCity(mapWidth, mapHeight, o.label, {
+    shape: appState.newCityShape ? appState.newCityShape() : 'organique',
+    water: waterAround(o),
+    settlement,
+  });
   c.parent = appState.currentMap.id;
   o.link = c.id;
   markMapModified();

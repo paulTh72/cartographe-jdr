@@ -82,9 +82,12 @@ export function shapeOutline(c: CityGen) {
   Object.assign(c, { wallRadius, outerRadius, angleFromCenter, insideWalls });
 }
 
-/** Rempart autour de la ville (et tours de chaque côté de la rivière qui traverse une ville ronde). */
+/** Nom du tracé de chaque enceinte (valeurs enregistrées dans les cartes). */
+const WALL_PATH_TYPES = { palisade: 'palissade', rampart: 'rempart' };
+
+/** Enceinte autour de la ville : rempart ou palissade (et tours de chaque côté de la rivière qui traverse une ville ronde). */
 export function buildRamparts(c: CityGen) {
-  const { addItem, centerX, centerY, organic, paths, rand, riverX, shoreDistance, wallRadius, water } = c;
+  const { addItem, centerX, centerY, organic, paths, profile, rand, riverX, shoreDistance, wallRadius, water } = c;
   const wallPts = [],
     wallPointCount = organic ? 30 : 20;
   for (let i = 0; i < wallPointCount; i++) {
@@ -93,10 +96,12 @@ export function buildRamparts(c: CityGen) {
     wallPts.push([round1(centerX + Math.cos(a) * rw), round1(centerY + Math.sin(a) * rw)]);
   }
   wallPts.push(wallPts[0].slice());
-  paths.push({ id: newUniqueId(), t: 'rempart', pts: wallPts, w: 1 });
+  // Sans enceinte (hameau, village), le contour sert encore à savoir où s'arrêtent les maisons.
+  if (profile.walls !== 'none')
+    paths.push({ id: newUniqueId(), t: WALL_PATH_TYPES[profile.walls], pts: wallPts, w: 1 });
   // Ville ronde : la rivière traverse l'enceinte. Le rempart la franchit par une porte d'eau,
   // gardée par une tour sur chaque rive.
-  if (water === 'riviere' && !organic)
+  if (water === 'riviere' && !organic && profile.walls === 'rampart')
     for (let i = 1; i < wallPts.length; i++) {
       const a = wallPts[i - 1],
         b = wallPts[i],
@@ -121,8 +126,21 @@ export function buildRamparts(c: CityGen) {
 
 /** Grandes rues, rue circulaire et ruelles. */
 export function traceStreets(c: CityGen) {
-  const { axes, centerX, centerY, heightPx, organic, paths, radius, rand, shoreDistance, wallRadius, water, widthPx } =
-    c;
+  const {
+    axes,
+    centerX,
+    centerY,
+    heightPx,
+    organic,
+    paths,
+    profile,
+    radius,
+    rand,
+    shoreDistance,
+    wallRadius,
+    water,
+    widthPx,
+  } = c;
   const streets = [];
   for (const a0 of axes) {
     const pts = [];
@@ -181,8 +199,8 @@ export function traceStreets(c: CityGen) {
     ]);
   }
   ringPts.push(ringPts[0].slice());
-  streets.push({ t: 'rue', pts: ringPts, w: 0.8 });
-  const alleyCount = organic ? 6 + ((rand() * 5) | 0) : 8;
+  if (profile.hasRingStreet) streets.push({ t: 'rue', pts: ringPts, w: 0.8 });
+  const alleyCount = !profile.hasAlleys ? 0 : organic ? 6 + ((rand() * 5) | 0) : 8;
   for (let k = 0; k < alleyCount; k++) {
     // Ville organique : ruelles en nombre et angles variables, légèrement courbes.
     const a0 = organic
@@ -198,7 +216,7 @@ export function traceStreets(c: CityGen) {
     }
     if (pts.length > 1) streets.push({ t: 'ruelle', pts, w: 1 });
   }
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < (profile.hasAlleys ? 4 : 0); k++) {
     const a = (k * Math.PI) / 2 + Math.PI / 4 + (rand() - 0.5) * 0.3,
       pts = [];
     for (let d = radius * 0.22; d <= ringRadius(a); d += 26)
