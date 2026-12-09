@@ -61,7 +61,8 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 
 ## 5. Vérifications et PR
 
-- **Avant chaque PR** :
+- **Avant chaque PR**, l'auteur lance lui-même ces vérifications sur son ordinateur (il n'y a pas de
+  vérification automatique sur GitHub : seul le déploiement du site est automatique) :
   - `npm run typecheck` passe sans erreur ;
   - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
