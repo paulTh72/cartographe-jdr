@@ -1,0 +1,166 @@
+/**
+ * panel-inputs
+ * Réactions du panneau d’options aux curseurs, cases à cocher et champs texte.
+ */
+import { measureInput } from '../measure-panel.js';
+import { appState } from '../../../core/state.js';
+import { toolOptions } from '../../../models/editor.model.js';
+import { editMapWithUndo } from '../../../services/editing.service.js';
+import { pushUndo } from '../../../services/history.service.js';
+import { realmByColor } from '../../../services/realm.service.js';
+import { autoRivers } from '../../../services/rivers.service.js';
+import { requestMapRedraw } from '../../../services/scene.service.js';
+import { markMapModified } from '../../../services/storage.service.js';
+import { renderRegion } from '../../../services/terrain-render.service.js';
+import { editSelectedItem } from './selection-actions.js';
+
+/** Retracé différé des rivières quand on bouge un curseur. */
+let rivTimer: any = 0;
+
+/** Un curseur, une case à cocher, un champ texte ou une liste du panneau a changé : on applique la valeur. */
+export function onPanelInput(e) {
+  const t = e.target,
+    a = t.dataset.act;
+  if (!a) return;
+  const v = t.type === 'checkbox' ? t.checked : t.value,
+    n = +v;
+  if (measureInput(a, v)) {
+    requestMapRedraw();
+    return;
+  }
+  const out = t.parentElement.querySelector('output');
+  switch (a) {
+    case 'size':
+      toolOptions.brushSize = n;
+      break;
+    case 'pw':
+      toolOptions.pathWidth = n / 100;
+      break;
+    case 'rot':
+      toolOptions.placeRotation = n;
+      break;
+    case 'sc':
+      toolOptions.placeScale = n / 100;
+      break;
+    case 'jit':
+      toolOptions.placeRandomAngle = v;
+      break;
+    case 'cul':
+      toolOptions.placeNameCulture = v;
+      break;
+    case 'anntext':
+      toolOptions.annotationText = v;
+      break;
+    case 'rname': {
+      const r = realmByColor(t.dataset.c);
+      if (r) {
+        r.name = String(v).slice(0, 50);
+        markMapModified();
+      }
+      break;
+    }
+    case 'rcul': {
+      const r = realmByColor(t.dataset.c);
+      if (r) {
+        r.cul = v;
+        markMapModified();
+      }
+      break;
+    }
+    case 'hills':
+      toolOptions.hillAmount = n;
+      break;
+    case 'ddens':
+      toolOptions.decorDensity = n;
+      break;
+    case 'rivdens':
+    case 'rivlen':
+    case 'rivsin':
+    case 'rivmerge':
+      if (a === 'rivdens') toolOptions.riverAmount = n;
+      else if (a === 'rivlen') toolOptions.riverLength = n;
+      else if (a === 'rivmerge') toolOptions.mergeCloseRivers = !!v;
+      else toolOptions.riverWindiness = n;
+      // retrace le même réseau (même graine) si des rivières automatiques existent déjà
+      if (appState.currentMap.paths.some((p) => p.auto === 'river')) {
+        clearTimeout(rivTimer);
+        rivTimer = setTimeout(() => editMapWithUndo(() => autoRivers(true, true), null), 180);
+      }
+      break;
+    case 'dsc':
+      toolOptions.decorScale = n / 100;
+      break;
+    case 'shade':
+      pushUndo();
+      appState.currentMap.shade = !!v;
+      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+      markMapModified();
+      break;
+    case 'smartTrace':
+      toolOptions.autoConnectPaths = !!v;
+      break;
+    case 'landOnly':
+      toolOptions.paintLandOnly = v;
+      break;
+    case 'settletowns':
+      toolOptions.settleTowns = !!v;
+      break;
+    case 'settleroads':
+      toolOptions.settleRoads = !!v;
+      break;
+    case 'label':
+      toolOptions.placeName = v;
+      break;
+    case 'txt':
+      toolOptions.textToPlace = v;
+      break;
+    case 'tsize':
+      toolOptions.textSize = n;
+      break;
+    case 'tcurve':
+      toolOptions.textCurve = n;
+      break;
+    case 'o-curve':
+      editSelectedItem((o) => (o.curve = n));
+      break;
+    case 'o-text':
+      editSelectedItem((o) => {
+        o.text = String(v).slice(0, 80);
+        // un nom de chaîne retouché à la main est gardé quand on renomme les chaînes
+        if (o.auto === 'range') o.hand = true;
+      });
+      break;
+    case 'o-label':
+      editSelectedItem((o) => (o.label = String(v).slice(0, 60)));
+      break;
+    case 'o-note':
+      editSelectedItem((o) => (o.note = String(v).slice(0, 4000)));
+      break;
+    case 'o-size':
+      editSelectedItem((o) => (o.size = n));
+      break;
+    case 'o-rot':
+      editSelectedItem((o) => (o.r = (n * Math.PI) / 180));
+      break;
+    case 'o-sc':
+      editSelectedItem((o) => (o.s = n / 100));
+      break;
+    case 'o-span':
+      editSelectedItem((o) => (o.span = n / 100));
+      break;
+    case 'p-w':
+      editSelectedItem((p) => {
+        // une rivière à largeur variable (wd) garde ses proportions
+        if (Array.isArray(p.wd)) {
+          const r = n / 100 / (p.w || 1);
+          p.wd = p.wd.map((v) => Math.round(v * r * 100) / 100);
+        }
+        p.w = n / 100;
+      });
+      break;
+  }
+  if (out)
+    out.textContent =
+      v + (['rot', 'o-rot'].includes(a) ? '°' : ['pw', 'sc', 'o-sc', 'o-span', 'p-w', 'dsc'].includes(a) ? '%' : '');
+  requestMapRedraw();
+}

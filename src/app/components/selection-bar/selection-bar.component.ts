@@ -3,7 +3,7 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../core/component.js';
-import { deleteSelection, duplicateSelection } from '../panel/panel.component.js';
+import { deleteSelection, duplicateSelection } from '../panel/panel-actions/selection-actions.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';

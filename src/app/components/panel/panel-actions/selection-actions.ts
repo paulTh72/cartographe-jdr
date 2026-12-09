@@ -1,0 +1,167 @@
+/**
+ * selection-actions
+ * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
+ */
+import { setTool } from '../../toolbar/toolbar.component.js';
+import { appState } from '../../../core/state.js';
+import { $ } from '../../../core/utils/dom.util.js';
+import { newUniqueId } from '../../../core/utils/math.util.js';
+import { copyZone } from '../../../services/clipboard.service.js';
+import { pushUndo } from '../../../services/history.service.js';
+import { openMap } from '../../../services/maps.service.js';
+import { cityMapOf } from '../../../services/region.service.js';
+import { requestMapRedraw } from '../../../services/scene.service.js';
+import { markMapModified } from '../../../services/storage.service.js';
+import { toast } from '../../../shared/toast.service.js';
+import { renderOptionsPanel } from '../panel.component.js';
+
+/** Modifie l’élément ou le tracé sélectionné (une seule étape d’annulation par sélection), puis redessine. */
+export function editSelectedItem(fn) {
+  if (!appState.selectedItem) return;
+  if (!appState.selectedItem.pushed) {
+    pushUndo();
+    appState.selectedItem.pushed = true;
+  }
+  fn(appState.selectedItem.kind === 'obj' ? appState.selectedItem.item : appState.selectedItem.path);
+  markMapModified();
+  requestMapRedraw();
+}
+
+/** Duplique l’élément ou la zone sélectionnés, un peu décalés, et sélectionne la copie. */
+export function duplicateSelection() {
+  if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
+    pushUndo();
+    const nl = appState.selectedItem.items.map((o) => ({
+      ...o,
+      id: newUniqueId(),
+      x: o.x + 20,
+      y: o.y + 20,
+      link: '',
+    }));
+    appState.currentMap.objs.push(...nl);
+    const [a, b, c2, d2] = appState.selectedItem.rect;
+    appState.selectedItem = { kind: 'multi', items: nl, rect: [a + 20, b + 20, c2 + 20, d2 + 20] };
+    appState.selectionBarKey = null;
+    markMapModified();
+    renderOptionsPanel();
+    requestMapRedraw();
+    return;
+  }
+  if (!appState.selectedItem || appState.selectedItem.kind !== 'obj') return;
+  pushUndo();
+  const o = {
+    ...appState.selectedItem.item,
+    id: newUniqueId(),
+    x: appState.selectedItem.item.x + 14,
+    y: appState.selectedItem.item.y + 14,
+    link: '',
+  };
+  appState.currentMap.objs.push(o);
+  appState.selectedItem = { kind: 'obj', item: o };
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
+}
+
+/** Supprime l’élément, le tracé ou les éléments sélectionnés. */
+export function deleteSelection() {
+  if (!appState.selectedItem) return;
+  pushUndo();
+  if (appState.selectedItem.kind === 'multi') {
+    const L = appState.selectedItem.items;
+    appState.currentMap.objs = appState.currentMap.objs.filter((o) => !L.includes(o));
+  } else if (appState.selectedItem.kind === 'obj')
+    appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.item);
+  else appState.currentMap.paths = appState.currentMap.paths.filter((p) => p !== appState.selectedItem.path);
+  appState.selectedItem = null;
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
+}
+
+/**
+ * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
+ * Renvoie true pour redessiner le panneau et la carte, false si c’est déjà fait, undefined si le bouton n’est pas de cette famille.
+ */
+export function selectionButtons(a: string, v: string): boolean | undefined {
+  switch (a) {
+    case 'o-font':
+      editSelectedItem((o) => (o.font = v));
+      return true;
+    case 'o-col':
+      editSelectedItem((o) => (o.col = v));
+      return true;
+    case 'o-dup':
+      duplicateSelection();
+      return false;
+    case 'o-front': {
+      pushUndo();
+      appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.item);
+      appState.currentMap.objs.push(appState.selectedItem.item);
+      markMapModified();
+      requestMapRedraw();
+      return true;
+    }
+    case 'o-del':
+    case 'p-del':
+      deleteSelection();
+      return false;
+    case 'm-copy':
+      copyZone();
+      return false;
+    case 'm-big':
+    case 'm-small':
+      if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
+        pushUndo();
+        const f2 = a === 'm-big' ? 1.15 : 1 / 1.15;
+        for (const o of appState.selectedItem.items) {
+          if (o.t === 'text') o.size = Math.round(o.size * f2);
+          else o.s = Math.round((o.s || 1) * f2 * 100) / 100;
+        }
+        markMapModified();
+        requestMapRedraw();
+      }
+      return false;
+    case 'm-var':
+      $('#sbVar').click();
+      return false;
+    case 'o-type':
+      editSelectedItem((o) => (o.t = v));
+      return true;
+    case 'o-port':
+      editSelectedItem((o) => (v ? (o.port = v) : delete o.port));
+      return true;
+    case 'o-role':
+      editSelectedItem((o) => (v ? (o.role = v) : delete o.role));
+      return true;
+    case 'p-rev':
+      editSelectedItem((p) => p.pts.reverse());
+      return true;
+    case 'p-tap':
+      editSelectedItem((p) => (p.taper = p.taper === false));
+      return true;
+    case 'o-reroll':
+      editSelectedItem((o) => (o.v = Math.random()));
+      return false;
+    case 'o-mk':
+      cityMapOf(appState.selectedItem.item);
+      return false;
+    case 'o-open': {
+      const c = appState.savedMaps.find((x) => x.id === appState.selectedItem.item.link);
+      if (c) openMap(c);
+      return false;
+    }
+    case 'edit-last':
+      if (appState.lastPlacedItem && appState.currentMap.objs.includes(appState.lastPlacedItem)) {
+        const o = appState.lastPlacedItem;
+        setTool('main');
+        appState.selectedItem = { kind: 'obj', item: o };
+        renderOptionsPanel();
+        requestMapRedraw();
+        const li = appState.optionsPanelEl.querySelector('[data-act=o-label]');
+        if (li) li.focus();
+      } else toast("Posez d'abord un élément sur la carte");
+      return false;
+  }
+  return undefined;
+}
