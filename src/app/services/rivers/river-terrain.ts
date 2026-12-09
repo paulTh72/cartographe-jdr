@@ -2,7 +2,7 @@
  * river-terrain
  * Ce que les rivières savent du terrain : altitude, pluie, mer, et deux outils de calcul.
  */
-import { isWater } from "../../models/terrain.model.js";
+import { isWater } from '../../models/terrain.model.js';
 
 /** Altitude de chaque terrain (sans unité). */
 export const ALT = {
@@ -44,10 +44,9 @@ export const RAIN = {
   w: 1.3,
   l: 1,
 };
-export const isRelief = (ch) =>
-  ch === "h" || ch === "m" || ch === "a" || ch === "v";
+export const isRelief = (ch) => ch === 'h' || ch === 'm' || ch === 'a' || ch === 'v';
 /** Eaux salées / ouvertes : là où les rivières finissent (les lacs, eux, sont traversés). */
-export const isSea = (ch) => ch !== "l" && isWater(ch);
+export const isSea = (ch) => ch !== 'l' && isWater(ch);
 
 /** Tas binaire minimal (clé, case). */
 export class Heap {
@@ -103,22 +102,18 @@ export function blur(a: Float32Array, W: number, H: number, r: number) {
     o = new Float32Array(a.length);
   for (let y = 0; y < H; y++) {
     let s = 0;
-    for (let x = -r; x <= r; x++)
-      s += a[y * W + Math.min(W - 1, Math.max(0, x))];
+    for (let x = -r; x <= r; x++) s += a[y * W + Math.min(W - 1, Math.max(0, x))];
     for (let x = 0; x < W; x++) {
       t[y * W + x] = s / (2 * r + 1);
-      s +=
-        a[y * W + Math.min(W - 1, x + r + 1)] - a[y * W + Math.max(0, x - r)];
+      s += a[y * W + Math.min(W - 1, x + r + 1)] - a[y * W + Math.max(0, x - r)];
     }
   }
   for (let x = 0; x < W; x++) {
     let s = 0;
-    for (let y = -r; y <= r; y++)
-      s += t[Math.min(H - 1, Math.max(0, y)) * W + x];
+    for (let y = -r; y <= r; y++) s += t[Math.min(H - 1, Math.max(0, y)) * W + x];
     for (let y = 0; y < H; y++) {
       o[y * W + x] = s / (2 * r + 1);
-      s +=
-        t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x];
+      s += t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x];
     }
   }
   return o;

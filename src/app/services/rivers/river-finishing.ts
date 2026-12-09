@@ -2,14 +2,14 @@
  * river-finishing
  * Rivières automatiques, étapes 6 à 8 : delta, noms des fleuves, ponts et bilan.
  */
-import { appState } from "../../core/state.js";
-import { randomAt, round1, newUniqueId } from "../../core/utils/math.util.js";
-import { generateInfrastructure } from "../placement.service.js";
-import { randomName } from "../names.service.js";
-import { toast } from "../../shared/toast.service.js";
-import { isWater } from "../../models/terrain.model.js";
-import { ALT, isSea } from "./river-terrain.js";
-import type { RiverGen } from "./river-context.js";
+import { appState } from '../../core/state.js';
+import { randomAt, round1, newUniqueId } from '../../core/utils/math.util.js';
+import { generateInfrastructure } from '../placement.service.js';
+import { randomName } from '../names.service.js';
+import { toast } from '../../shared/toast.service.js';
+import { isWater } from '../../models/terrain.model.js';
+import { ALT, isSea } from './river-terrain.js';
+import type { RiverGen } from './river-context.js';
 
 /** 6. Delta ou marais pour le plus grand fleuve, s'il finit en plaine. */
 export function addDeltaOrMarsh(c: RiverGen) {
@@ -31,10 +31,7 @@ export function addDeltaOrMarsh(c: RiverGen) {
       let qi = kc,
         run = 0;
       while (qi > 0 && run < 2.6 * scale * cellPx) {
-        run += Math.hypot(
-          pts[qi][0] - pts[qi - 1][0],
-          pts[qi][1] - pts[qi - 1][1],
-        );
+        run += Math.hypot(pts[qi][0] - pts[qi - 1][0], pts[qi][1] - pts[qi - 1][1]);
         qi--;
       }
       const Pc = pts[kc],
@@ -57,10 +54,7 @@ export function addDeltaOrMarsh(c: RiverGen) {
               Pc[1] + (ny * sg * d + uy * fw) * scale * cellPx,
             ];
             if (!seaAt(E2[0], E2[1])) continue;
-            const K = [
-                Pc[0] + nx * sg * d * 0.55 * scale * cellPx,
-                Pc[1] + ny * sg * d * 0.55 * scale * cellPx,
-              ],
+            const K = [Pc[0] + nx * sg * d * 0.55 * scale * cellPx, Pc[1] + ny * sg * d * 0.55 * scale * cellPx],
               a2: number[][] = [];
             for (let k = 0; k <= 8; k++) {
               const t = k / 8,
@@ -79,14 +73,12 @@ export function addDeltaOrMarsh(c: RiverGen) {
           ci = Math.floor(E2[1] / cellPx) * W + Math.floor(E2[0] / cellPx);
         appState.currentMap.paths.push({
           id: newUniqueId(),
-          t: "riviere",
+          t: 'riviere',
           pts: arm.map(([x, y]) => [round1(x), round1(y)]),
-          wd: arm.map(
-            (_, k) => Math.round(bw * (0.85 - (0.25 * k) / 8) * 100) / 100,
-          ),
+          wd: arm.map((_, k) => Math.round(bw * (0.85 - (0.25 * k) / 8) * 100) / 100),
           w: bw / 2.7,
           into: terrainCells[ci],
-          auto: "river",
+          auto: 'river',
           taper: true,
         });
       }
@@ -103,17 +95,16 @@ export function addDeltaOrMarsh(c: RiverGen) {
             y = my + dy,
             i = y * W + x;
           if (x < 0 || y < 0 || x >= W || y >= H) continue;
-          if (Math.hypot(dx, dy) > rad * (0.6 + randomAt(i, seed, 17) * 0.5))
-            continue;
+          if (Math.hypot(dx, dy) > rad * (0.6 + randomAt(i, seed, 17) * 0.5)) continue;
           if (
             (ALT[terrainCells[i]] ?? 9) > 1.5 ||
             isWater(terrainCells[i]) ||
-            terrainCells[i] === "b" ||
-            terrainCells[i] === "w"
+            terrainCells[i] === 'b' ||
+            terrainCells[i] === 'w'
           )
             continue;
           changed.push([i, terrainCells[i]]);
-          terrainCells[i] = "w";
+          terrainCells[i] = 'w';
         }
       if (changed.length) bigRiver.p.marsh = changed;
     }
@@ -135,27 +126,23 @@ export function nameGreatRivers(c: RiverGen) {
     let ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     if (ang > Math.PI / 2) ang -= Math.PI;
     if (ang < -Math.PI / 2) ang += Math.PI;
-    const size = Math.round(
-        Math.max(10, Math.min(16, (namedCount ? 11 : 14) * drawScale)),
-      ),
+    const size = Math.round(Math.max(10, Math.min(16, (namedCount ? 11 : 14) * drawScale))),
       off = (m.p.wd[k] || 2) / 2 + size * 0.75,
       x = pts[k][0] + Math.sin(ang) * off,
       y = pts[k][1] - Math.cos(ang) * off,
-      prev = handNamedLabels.find(
-        (o) => Math.hypot(o.x - x, o.y - y) < cellPx * 10 * scale,
-      );
+      prev = handNamedLabels.find((o) => Math.hypot(o.x - x, o.y - y) < cellPx * 10 * scale);
     appState.currentMap.objs.push({
       id: newUniqueId(),
-      t: "text",
+      t: 'text',
       x: round1(x),
       y: round1(y),
       r: Math.round(ang * 100) / 100,
       text: prev ? prev.text : randomName(2),
       size,
-      font: "plume",
-      col: "#2f5f7a",
+      font: 'plume',
+      col: '#2f5f7a',
       curve: 0,
-      auto: "rivername",
+      auto: 'rivername',
       ...(prev ? { hand: true } : {}),
     });
     namedCount++;
@@ -167,25 +154,20 @@ export function nameGreatRivers(c: RiverGen) {
 export function finishRivers(c: RiverGen): boolean {
   const { hasRelief, namedCount, quiet, riversMade } = c;
   // 8. ponts là où les routes traversent les nouvelles rivières
-  if (
-    appState.currentMap.paths.some((p) => p.t === "route" || p.t === "chemin")
-  )
-    generateInfrastructure("pont", true);
+  if (appState.currentMap.paths.some((p) => p.t === 'route' || p.t === 'chemin')) generateInfrastructure('pont', true);
 
   if (!quiet)
     toast(
       riversMade
         ? riversMade +
-            " rivière" +
-            (riversMade > 1 ? "s" : "") +
-            " tracée" +
-            (riversMade > 1 ? "s" : "") +
-            (namedCount
-              ? ", " + namedCount + " nommée" + (namedCount > 1 ? "s" : "")
-              : "")
+            ' rivière' +
+            (riversMade > 1 ? 's' : '') +
+            ' tracée' +
+            (riversMade > 1 ? 's' : '') +
+            (namedCount ? ', ' + namedCount + ' nommée' + (namedCount > 1 ? 's' : '') : '')
         : hasRelief
-          ? "Aucun bassin assez grand pour une rivière"
-          : "Posez des montagnes ou des collines : les rivières y prennent leur source",
+          ? 'Aucun bassin assez grand pour une rivière'
+          : 'Posez des montagnes ou des collines : les rivières y prennent leur source',
     );
   return riversMade > 0;
 }
