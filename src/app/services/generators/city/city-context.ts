@@ -7,6 +7,7 @@ import { pickRandom, round1, newUniqueId } from '../../../core/utils/math.util.j
 import { newMap } from '../../../models/map.model.js';
 import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
+import type { CityTurn } from './city-orientation.js';
 import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
@@ -19,6 +20,8 @@ export interface CityOptions {
   water?: CityWater | 'hasard';
   /** Type du lieu sur la carte du monde (hameau… capitale) : une ville ordinaire si on ne le sait pas. */
   settlement?: SettlementType;
+  /** Direction de l'eau vue du lieu sur la carte du monde (radians, 0 = est, π/2 = sud) : sinon à l'est ou à l'ouest, au hasard. */
+  waterAngle?: number;
 }
 
 /**
@@ -39,6 +42,8 @@ export interface CityGen {
   organic: boolean;
   /** Eau qui borde la ville. */
   water: CityWater;
+  /** Plan tourné vers l'eau du monde (W et H sont alors ceux de la carte de travail, plus grande), ou null. */
+  turn: CityTurn | null;
   /** La carte en construction. */
   cityMap: MapData;
   /** Tirage au hasard (Math.random au moment de la génération). */
@@ -123,7 +128,10 @@ export function startCityMap(c: CityGen) {
     heightPx = H * appState.cellSize,
     centerX = (Math.floor((widthPx * 0.45) / appState.cellSize) + 0.5) * appState.cellSize,
     centerY = (Math.floor((heightPx * 0.53) / appState.cellSize) + 0.5) * appState.cellSize,
-    radius = Math.min(widthPx, heightPx) * profile.radiusRatio,
+    // Plan tourné : la ville garde la taille qu'elle aurait sur la carte finale.
+    radius =
+      (c.turn ? Math.min(c.turn.width, c.turn.height) * appState.cellSize : Math.min(widthPx, heightPx)) *
+      profile.radiusRatio,
     items = cityMap.objs,
     paths = cityMap.paths,
     footprints = [];

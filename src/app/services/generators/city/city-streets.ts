@@ -6,6 +6,7 @@ import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
+import { isNearMapEdge } from './city-orientation.js';
 
 /** Directions des grandes rues qui partent du centre (une descend toujours vers la mer ou le lac). */
 export function chooseMainAxes(c: CityGen) {
@@ -33,7 +34,7 @@ export function chooseMainAxes(c: CityGen) {
 
 /** Contour de la ville : rayon du rempart et des faubourgs selon la direction. */
 export function shapeOutline(c: CityGen) {
-  const { angleDiff, axes, centerX, centerY, heightPx, organic, pond, radius, rand, shoreDistance, water, widthPx } = c;
+  const { angleDiff, axes, centerX, centerY, organic, pond, radius, rand, shoreDistance, water } = c;
   // Rayon de la ville selon la direction : contour irrégulier, étiré le long des routes, creusé par l'obstacle.
   const outlineWaves = organic
     ? [2, 3, 4, 5, 6].map((k) => ({ k, amp: (0.3 / k) * (0.4 + rand() * 1.2), ph: rand() * TAU }))
@@ -53,13 +54,7 @@ export function shapeOutline(c: CityGen) {
       const x = centerX + Math.cos(a) * d,
         y = centerY + Math.sin(a) * d;
       // Berge de la rivière, ou bord de la carte (marge en haut pour le nom de la ville).
-      if (
-        shoreDistance(x, y) < (water === 'aucune' ? 8 : 34) ||
-        x < 30 ||
-        x > widthPx - 30 ||
-        y < 96 ||
-        y > heightPx - 30
-      )
+      if (shoreDistance(x, y) < (water === 'aucune' ? 8 : 34) || isNearMapEdge(c, x, y))
         return Math.max(radius * 0.45, d);
     }
     return rmax;
