@@ -4,27 +4,27 @@
  */
 import { drawShips, paperGrain } from '../drawing/brigandine-extras.drawing.js';
 import { BLASON_T, drawBlason } from '../drawing/blason.drawing.js';
-import { renderStyle } from '../core/render-style.js';
+import { activeMapStyle } from '../core/render-style.js';
 import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
 import { drawMeasure } from '../drawing/measure.drawing.js';
 import { useStyle } from '../core/render-style.js';
 import { activePointers } from '../components/map-canvas/map-canvas.component.js';
-import { syncSelBar } from '../components/selection-bar/selection-bar.component.js';
+import { updateSelectionBar } from '../components/selection-bar/selection-bar.component.js';
 import { INK } from '../core/constants.js';
-import { state } from '../core/state.js';
-import { assetDef, iconScale } from '../drawing/assets.js';
-import { drawLayout, hatch, paperNight, paperOld } from '../drawing/layout.drawing.js';
+import { appState } from '../core/state.js';
+import { assetDefinition, iconScale } from '../drawing/assets.js';
+import { drawLayout, fillHatching, paperNight, paperOld } from '../drawing/layout.drawing.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
-import { drawPath, trace } from '../drawing/paths.drawing.js';
+import { drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
-import { drawLabel, drawText, fontOf } from '../drawing/text.drawing.js';
-import { seedFrom } from '../drawing/watercolor.js';
-import { options } from '../models/editor.model.js';
-import { STYLEF, currentLayout } from '../models/layout.model.js';
+import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
+import { seedIconRandom } from '../drawing/watercolor.js';
+import { toolOptions } from '../models/editor.model.js';
+import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
-import { brushR, curPath, eraseRadius, visPath } from './editing.service.js';
+import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
-import { mipFor } from './terrain-render.service.js';
+import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
@@ -34,12 +34,12 @@ const FLAG_T = new Set([...SETTLE, 'chateau', 'tour', 'poste']);
 
 /** Couleur du royaume sous un lieu, s'il y en a un. */
 function realmColAt(o) {
-  if (!state.map.realm || !state.map.realms) return null;
-  const x = Math.floor(o.x / state.cellSize),
-    y = Math.floor(o.y / state.cellSize);
-  if (x < 0 || y < 0 || x >= state.map.w || y >= state.map.h) return null;
-  const code = state.map.realm[y * state.map.w + x],
-    r = state.map.realms.find((q) => q.c === code);
+  if (!appState.currentMap.realm || !appState.currentMap.realms) return null;
+  const x = Math.floor(o.x / appState.cellSize),
+    y = Math.floor(o.y / appState.cellSize);
+  if (x < 0 || y < 0 || x >= appState.currentMap.w || y >= appState.currentMap.h) return null;
+  const code = appState.currentMap.realm[y * appState.currentMap.w + x],
+    r = appState.currentMap.realms.find((q) => q.c === code);
   return r ? r.col : null;
 }
 
@@ -142,7 +142,7 @@ function drawSettlement(c, o, d, hb, k) {
     const cs = Math.cos(o.r || 0),
       sn = Math.sin(o.r || 0);
     // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
-    const m = state.cellSize * 0.6,
+    const m = appState.cellSize * 0.6,
       wetW = (X, Y) => wetAt(X, Y) && wetAt(X + m, Y) && wetAt(X - m, Y) && wetAt(X, Y + m) && wetAt(X, Y - m);
     wet = (x, y) => wetW(o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k);
     let river = null;
@@ -165,7 +165,7 @@ function drawSettlement(c, o, d, hb, k) {
 
 /** Bords assombris (parchemin roussi) des styles qui le demandent. */
 function vignette(c, Wu, Hu) {
-  const V = renderStyle.current.vignette,
+  const V = activeMapStyle.current.vignette,
     sz = Math.min(Wu, Hu) * V.size;
   const band = (x0, y0, x1, y1, rx, ry, rw, rh) => {
     const g = c.createLinearGradient(x0, y0, x1, y1);
@@ -186,26 +186,26 @@ function vignette(c, Wu, Hu) {
 }
 
 export function drawScene(c, exp, vis) {
-  useStyle(state.map.style);
-  const Wu = state.map.w * state.cellSize,
-    Hu = state.map.h * state.cellSize,
-    kind = state.map.kind;
+  useStyle(appState.currentMap.style);
+  const Wu = appState.currentMap.w * appState.cellSize,
+    Hu = appState.currentMap.h * appState.cellSize,
+    kind = appState.currentMap.kind;
   if (!exp) {
     c.fillStyle = 'rgba(0,0,0,.4)';
     c.fillRect(5, 7, Wu, Hu);
   }
   c.imageSmoothingEnabled = true;
-  c.drawImage(exp ? state.offCanvas : mipFor((state.view.s * state.pixelRatio) / state.offScale), 0, 0, Wu, Hu);
+  c.drawImage(exp ? appState.terrainCanvas : terrainMipmapFor((appState.viewport.s * appState.pixelRatio) / appState.terrainScale), 0, 0, Wu, Hu);
   paperNight(c, Wu, Hu);
-  if (renderStyle.current.vignette) vignette(c, Wu, Hu);
-  if (renderStyle.current.grain && kind === 'world') paperGrain(c, Wu, Hu);
-  if (renderStyle.current.ships && kind === 'world' && !options.hide.lieux) drawShips(c, 1);
-  hatch(c, Wu, Hu);
+  if (activeMapStyle.current.vignette) vignette(c, Wu, Hu);
+  if (activeMapStyle.current.grain && kind === 'world') paperGrain(c, Wu, Hu);
+  if (activeMapStyle.current.ships && kind === 'world' && !toolOptions.hide.lieux) drawShips(c, 1);
+  fillHatching(c, Wu, Hu);
   c.save();
   c.beginPath();
   c.rect(0, 0, Wu, Hu);
   c.clip();
-  const ps = state.map.paths.filter(visPath).sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
+  const ps = appState.currentMap.paths.filter(visPath).sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
   // par couche : tous les dessous (berges, bas-côtés), puis tous les dessus, pour des raccords propres
   for (let i = 0; i < ps.length; ) {
     let j = i;
@@ -214,26 +214,26 @@ export function drawScene(c, exp, vis) {
     for (let k = i; k < j; k++) drawPath(c, ps[k], kind, 1);
     i = j;
   }
-  if (state.gesture && state.gesture.type === 'trace' && state.gesture.pts.length > 1) drawPath(c, { t: curPath(), pts: state.gesture.pts, w: options.pw }, kind);
-  if (state.gesture && (state.gesture.type === 'lasso' || state.gesture.type === 'flasso') && state.gesture.pts.length > 1) {
-    const p = state.gesture.pts;
+  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pw }, kind);
+  if (appState.pointerGesture && (appState.pointerGesture.type === 'lasso' || appState.pointerGesture.type === 'flasso') && appState.pointerGesture.pts.length > 1) {
+    const p = appState.pointerGesture.pts;
     c.beginPath();
     c.moveTo(p[0][0], p[0][1]);
     for (const q of p) c.lineTo(q[0], q[1]);
     c.closePath();
     c.fillStyle =
-      state.gesture.type === 'flasso'
+      appState.pointerGesture.type === 'flasso'
         ? 'rgba(224,150,60,.35)'
-        : options.shapeAdd
+        : toolOptions.shapeAdd
           ? 'rgba(179,204,132,.55)'
           : 'rgba(70,120,150,.55)';
     c.fill();
     c.lineJoin = 'round';
     c.strokeStyle = INK;
-    c.lineWidth = 2 / state.view.s;
+    c.lineWidth = 2 / appState.viewport.s;
     c.setLineDash([]);
     c.stroke();
-    c.setLineDash([6 / state.view.s, 5 / state.view.s]);
+    c.setLineDash([6 / appState.viewport.s, 5 / appState.viewport.s]);
     c.strokeStyle = '#fff';
     c.beginPath();
     c.moveTo(p[p.length - 1][0], p[p.length - 1][1]);
@@ -243,13 +243,13 @@ export function drawScene(c, exp, vis) {
   }
   const inV = (o, r) =>
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
-  if (!options.hide.lieux)
-    for (const o of state.map.objs) {
+  if (!toolOptions.hide.lieux)
+    for (const o of appState.currentMap.objs) {
       if (o.t === 'text') continue;
-      const d = assetDef(o.t);
+      const d = assetDefinition(o.t);
       if (!d) continue;
       const s = iconScale(o, d, exp);
-      seedFrom(o);
+      seedIconRandom(o);
       if (!inV(o, d.r * s * 1.6 + 30)) continue;
       c.save();
       c.translate(o.x, o.y);
@@ -257,41 +257,41 @@ export function drawScene(c, exp, vis) {
       c.scale(s, s);
       const town = kind === 'world' && SETTLE.includes(o.t),
         hb = town ? harborOf(o, d.r) : null;
-      if ((renderStyle.current.stars || renderStyle.current.dots) && town && state.map.icons !== 'blason') {
-        if (renderStyle.current.stars) townStar(c, o.t);
+      if ((activeMapStyle.current.stars || activeMapStyle.current.dots) && town && appState.currentMap.icons !== 'blason') {
+        if (activeMapStyle.current.stars) townStar(c, o.t);
         else townDot(c, o.t);
-        townGlyphs(c, o.t, renderStyle.current.stars, hb, o.role);
+        townGlyphs(c, o.t, activeMapStyle.current.stars, hb, o.role);
         c.restore();
         continue;
       }
-      if (state.map.icons === 'blason' && kind === 'world' && BLASON_T.has(o.t)) {
+      if (appState.currentMap.icons === 'blason' && kind === 'world' && BLASON_T.has(o.t)) {
         drawBlason(c, o, realmColAt(o), town ? { port: !!hb, role: o.role } : null);
         c.restore();
         continue;
       }
       if (town) drawSettlement(c, o, d, hb, s);
       else d.d(c, o);
-      if (renderStyle.current.flags && kind === 'world' && FLAG_T.has(o.t)) {
+      if (activeMapStyle.current.flags && kind === 'world' && FLAG_T.has(o.t)) {
         const col = realmColAt(o);
         if (col) nationFlag(c, d.r, col);
       }
       c.restore();
     }
-  if (!options.hide.lieux)
-    for (const o of state.map.objs) {
+  if (!toolOptions.hide.lieux)
+    for (const o of appState.currentMap.objs) {
       if (o.t === 'text' || !o.label) continue;
-      const d = assetDef(o.t);
+      const d = assetDefinition(o.t);
       if (d && inV(o, d.r * iconScale(o, d, exp) + 90)) drawLabel(c, o, d, kind, iconScale(o, d, exp), exp);
     }
-  if (!options.hide.textes) for (const o of state.map.objs) if (o.t === 'text') drawText(c, o);
+  if (!toolOptions.hide.textes) for (const o of appState.currentMap.objs) if (o.t === 'text') drawText(c, o);
   drawNotes(c, exp);
-  if (state.gesture && state.gesture.type === 'annot' && state.gesture.pts.length > 1) drawNote(c, { t: options.annT, pts: state.gesture.pts, col: options.annCol });
-  if (state.gesture && state.gesture.type === 'acirc' && state.gesture.r > 0)
-    drawNote(c, { t: 'circle', x: state.gesture.x, y: state.gesture.y, r: state.gesture.r, col: options.annCol });
+  if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annT, pts: appState.pointerGesture.pts, col: toolOptions.annCol });
+  if (appState.pointerGesture && appState.pointerGesture.type === 'acirc' && appState.pointerGesture.r > 0)
+    drawNote(c, { t: 'circle', x: appState.pointerGesture.x, y: appState.pointerGesture.y, r: appState.pointerGesture.r, col: toolOptions.annCol });
   if (!exp) drawZones(c);
-  if (options.grid && !exp) {
+  if (toolOptions.grid && !exp) {
     c.strokeStyle = 'rgba(40,30,20,.2)';
-    c.lineWidth = 1 / state.view.s;
+    c.lineWidth = 1 / appState.viewport.s;
     c.beginPath();
     for (let x = 0; x <= Wu; x += 16) {
       c.moveTo(x, 0);
@@ -308,135 +308,135 @@ export function drawScene(c, exp, vis) {
   drawLayout(c, Wu, Hu);
 }
 
-export function render() {
-  state.redrawPending = false;
-  syncSelBar();
-  if (state.map) {
-    useStyle(state.map.style);
-    const sf = [STYLEF[currentLayout().style] || '', renderStyle.current.mono ? 'grayscale(1)' : ''].filter(Boolean).join(' ');
-    if (state.canvas.style.filter !== sf) state.canvas.style.filter = sf;
+export function renderFrame() {
+  appState.redrawPending = false;
+  updateSelectionBar();
+  if (appState.currentMap) {
+    useStyle(appState.currentMap.style);
+    const sf = [STYLEF[currentMapLayout().style] || '', activeMapStyle.current.mono ? 'grayscale(1)' : ''].filter(Boolean).join(' ');
+    if (appState.canvas.style.filter !== sf) appState.canvas.style.filter = sf;
   }
-  const w = state.canvas.clientWidth,
-    h = state.canvas.clientHeight;
-  state.ctx.setTransform(state.pixelRatio, 0, 0, state.pixelRatio, 0, 0);
-  state.ctx.clearRect(0, 0, w, h);
-  if (!state.map) return;
-  state.ctx.save();
-  state.ctx.translate(state.view.x, state.view.y);
-  state.ctx.scale(state.view.s, state.view.s);
-  const vis = [-state.view.x / state.view.s, -state.view.y / state.view.s, (w - state.view.x) / state.view.s, (h - state.view.y) / state.view.s];
-  drawScene(state.ctx, false, vis);
-  if (state.tool === 'measure' || (state.travelSteps && state.travelSteps.length)) drawMeasure(state.ctx);
-  if (state.selection && !state.presenting) {
-    state.ctx.strokeStyle = '#e0503c';
-    state.ctx.lineWidth = 1.6 / state.view.s;
-    state.ctx.setLineDash([5 / state.view.s, 4 / state.view.s]);
-    if (state.selection.k === 'obj') {
-      const o = state.selection.o;
+  const w = appState.canvas.clientWidth,
+    h = appState.canvas.clientHeight;
+  appState.canvasCtx.setTransform(appState.pixelRatio, 0, 0, appState.pixelRatio, 0, 0);
+  appState.canvasCtx.clearRect(0, 0, w, h);
+  if (!appState.currentMap) return;
+  appState.canvasCtx.save();
+  appState.canvasCtx.translate(appState.viewport.x, appState.viewport.y);
+  appState.canvasCtx.scale(appState.viewport.s, appState.viewport.s);
+  const vis = [-appState.viewport.x / appState.viewport.s, -appState.viewport.y / appState.viewport.s, (w - appState.viewport.x) / appState.viewport.s, (h - appState.viewport.y) / appState.viewport.s];
+  drawScene(appState.canvasCtx, false, vis);
+  if (appState.activeTool === 'measure' || (appState.travelSteps && appState.travelSteps.length)) drawMeasure(appState.canvasCtx);
+  if (appState.selectedItem && !appState.presentationMode) {
+    appState.canvasCtx.strokeStyle = '#e0503c';
+    appState.canvasCtx.lineWidth = 1.6 / appState.viewport.s;
+    appState.canvasCtx.setLineDash([5 / appState.viewport.s, 4 / appState.viewport.s]);
+    if (appState.selectedItem.k === 'obj') {
+      const o = appState.selectedItem.o;
       if (o.t === 'text') {
-        const b = textBox(o);
-        state.ctx.save();
-        state.ctx.translate(o.x, o.y);
-        state.ctx.rotate(o.r || 0);
-        state.ctx.strokeRect(-b.w / 2 - 5, -b.h * 0.65 - 3, b.w + 10, b.h * 1.3 + 6);
-        state.ctx.restore();
+        const b = textBounds(o);
+        appState.canvasCtx.save();
+        appState.canvasCtx.translate(o.x, o.y);
+        appState.canvasCtx.rotate(o.r || 0);
+        appState.canvasCtx.strokeRect(-b.w / 2 - 5, -b.h * 0.65 - 3, b.w + 10, b.h * 1.3 + 6);
+        appState.canvasCtx.restore();
       } else {
-        const d = assetDef(o.t);
+        const d = assetDefinition(o.t);
         if (o.span > 1) {
           const k = iconScale(o, d, false),
-            hl = (12 * o.span + 3) * k + 5 / state.view.s,
-            hh = 6 * k + 5 / state.view.s;
-          state.ctx.save();
-          state.ctx.translate(o.x, o.y);
-          state.ctx.rotate(o.r || 0);
-          state.ctx.strokeRect(-hl, -hh, hl * 2, hh * 2);
-          state.ctx.restore();
+            hl = (12 * o.span + 3) * k + 5 / appState.viewport.s,
+            hh = 6 * k + 5 / appState.viewport.s;
+          appState.canvasCtx.save();
+          appState.canvasCtx.translate(o.x, o.y);
+          appState.canvasCtx.rotate(o.r || 0);
+          appState.canvasCtx.strokeRect(-hl, -hh, hl * 2, hh * 2);
+          appState.canvasCtx.restore();
         } else {
-          circlePath(state.ctx, o.x, o.y, d.r * iconScale(o, d, false) + 5 / state.view.s);
-          state.ctx.stroke();
+          circlePath(appState.canvasCtx, o.x, o.y, d.r * iconScale(o, d, false) + 5 / appState.viewport.s);
+          appState.canvasCtx.stroke();
         }
       }
-    } else if (state.selection.k === 'path') {
-      state.ctx.lineWidth = 2.4 / state.view.s;
-      trace(state.ctx, state.selection.p.pts);
-      state.ctx.stroke();
-    } else if (state.selection.k === 'multi') {
-      for (const o of state.selection.list) {
-        const d = assetDef(o.t),
-          r = o.t === 'text' ? Math.max(10, textBox(o).w / 2) : d.r * iconScale(o, d, false);
-        circlePath(state.ctx, o.x, o.y, r + 4 / state.view.s);
-        state.ctx.stroke();
+    } else if (appState.selectedItem.k === 'path') {
+      appState.canvasCtx.lineWidth = 2.4 / appState.viewport.s;
+      tracePolyline(appState.canvasCtx, appState.selectedItem.p.pts);
+      appState.canvasCtx.stroke();
+    } else if (appState.selectedItem.k === 'multi') {
+      for (const o of appState.selectedItem.list) {
+        const d = assetDefinition(o.t),
+          r = o.t === 'text' ? Math.max(10, textBounds(o).w / 2) : d.r * iconScale(o, d, false);
+        circlePath(appState.canvasCtx, o.x, o.y, r + 4 / appState.viewport.s);
+        appState.canvasCtx.stroke();
       }
-      const [a, b, c2, d2] = state.selection.rect;
-      state.ctx.globalAlpha = 0.6;
-      state.ctx.strokeRect(a, b, c2 - a, d2 - b);
-      state.ctx.globalAlpha = 1;
+      const [a, b, c2, d2] = appState.selectedItem.rect;
+      appState.canvasCtx.globalAlpha = 0.6;
+      appState.canvasCtx.strokeRect(a, b, c2 - a, d2 - b);
+      appState.canvasCtx.globalAlpha = 1;
     }
-    state.ctx.setLineDash([]);
+    appState.canvasCtx.setLineDash([]);
   }
-  if (state.gesture && (state.gesture.type === 'box' || state.gesture.type === 'rbox')) {
-    state.ctx.setLineDash([6 / state.view.s, 4 / state.view.s]);
-    state.ctx.strokeStyle = '#e0503c';
-    state.ctx.lineWidth = 1.6 / state.view.s;
-    state.ctx.fillStyle = 'rgba(224,80,60,.08)';
-    const x0 = Math.min(state.gesture.w0.x, state.gesture.w1.x),
-      y0 = Math.min(state.gesture.w0.y, state.gesture.w1.y),
-      ww = Math.abs(state.gesture.w1.x - state.gesture.w0.x),
-      hh2 = Math.abs(state.gesture.w1.y - state.gesture.w0.y);
-    state.ctx.fillRect(x0, y0, ww, hh2);
-    state.ctx.strokeRect(x0, y0, ww, hh2);
-    state.ctx.setLineDash([]);
+  if (appState.pointerGesture && (appState.pointerGesture.type === 'box' || appState.pointerGesture.type === 'rbox')) {
+    appState.canvasCtx.setLineDash([6 / appState.viewport.s, 4 / appState.viewport.s]);
+    appState.canvasCtx.strokeStyle = '#e0503c';
+    appState.canvasCtx.lineWidth = 1.6 / appState.viewport.s;
+    appState.canvasCtx.fillStyle = 'rgba(224,80,60,.08)';
+    const x0 = Math.min(appState.pointerGesture.w0.x, appState.pointerGesture.w1.x),
+      y0 = Math.min(appState.pointerGesture.w0.y, appState.pointerGesture.w1.y),
+      ww = Math.abs(appState.pointerGesture.w1.x - appState.pointerGesture.w0.x),
+      hh2 = Math.abs(appState.pointerGesture.w1.y - appState.pointerGesture.w0.y);
+    appState.canvasCtx.fillRect(x0, y0, ww, hh2);
+    appState.canvasCtx.strokeRect(x0, y0, ww, hh2);
+    appState.canvasCtx.setLineDash([]);
   }
   if (
-    state.hover &&
-    !state.presenting &&
-    !state.handMode &&
-    ((state.tool === 'paint' && !options.fill) ||
-      (state.tool === 'realm' && !options.fill) ||
-      state.tool === 'erase' ||
-      (state.tool === 'trace' && options.traceErase) ||
-      state.tool === 'deco' ||
-      (state.tool === 'shape' && options.shapeMode === 'brush')) &&
+    appState.hoveredItem &&
+    !appState.presentationMode &&
+    !appState.handMode &&
+    ((appState.activeTool === 'paint' && !toolOptions.fill) ||
+      (appState.activeTool === 'realm' && !toolOptions.fill) ||
+      appState.activeTool === 'erase' ||
+      (appState.activeTool === 'trace' && toolOptions.traceErase) ||
+      appState.activeTool === 'deco' ||
+      (appState.activeTool === 'shape' && toolOptions.shapeMode === 'brush')) &&
     !activePointers.size
   ) {
-    const w2 = toWorld(state.hover.x, state.hover.y);
+    const w2 = toWorld(appState.hoveredItem.x, appState.hoveredItem.y);
     const R =
-      state.tool === 'erase' || state.tool === 'trace'
+      appState.activeTool === 'erase' || appState.activeTool === 'trace'
         ? eraseRadius()
-        : state.tool === 'deco'
-          ? options.size * 16 * 0.5
-          : (brushR(options.size) + 0.6) * state.cellSize;
-    circlePath(state.ctx, w2.x, w2.y, R);
-    state.ctx.strokeStyle = 'rgba(255,255,255,.85)';
-    state.ctx.lineWidth = 1.5 / state.view.s;
-    state.ctx.stroke();
-    state.ctx.strokeStyle = 'rgba(0,0,0,.5)';
-    state.ctx.lineWidth = 0.7 / state.view.s;
-    state.ctx.stroke();
+        : appState.activeTool === 'deco'
+          ? toolOptions.size * 16 * 0.5
+          : (brushRadius(toolOptions.size) + 0.6) * appState.cellSize;
+    circlePath(appState.canvasCtx, w2.x, w2.y, R);
+    appState.canvasCtx.strokeStyle = 'rgba(255,255,255,.85)';
+    appState.canvasCtx.lineWidth = 1.5 / appState.viewport.s;
+    appState.canvasCtx.stroke();
+    appState.canvasCtx.strokeStyle = 'rgba(0,0,0,.5)';
+    appState.canvasCtx.lineWidth = 0.7 / appState.viewport.s;
+    appState.canvasCtx.stroke();
   }
   // cercle de la gomme sous le doigt pendant qu'on gomme (écran tactile : pas de survol)
-  if (state.gesture && state.gesture.type === 'erase' && state.gesture.last && !state.presenting) {
-    circlePath(state.ctx, state.gesture.last.x, state.gesture.last.y, eraseRadius());
-    state.ctx.fillStyle = 'rgba(224,80,60,.12)';
-    state.ctx.fill();
-    state.ctx.strokeStyle = 'rgba(224,80,60,.9)';
-    state.ctx.lineWidth = 1.8 / state.view.s;
-    state.ctx.stroke();
+  if (appState.pointerGesture && appState.pointerGesture.type === 'erase' && appState.pointerGesture.last && !appState.presentationMode) {
+    circlePath(appState.canvasCtx, appState.pointerGesture.last.x, appState.pointerGesture.last.y, eraseRadius());
+    appState.canvasCtx.fillStyle = 'rgba(224,80,60,.12)';
+    appState.canvasCtx.fill();
+    appState.canvasCtx.strokeStyle = 'rgba(224,80,60,.9)';
+    appState.canvasCtx.lineWidth = 1.8 / appState.viewport.s;
+    appState.canvasCtx.stroke();
   }
-  state.ctx.restore();
+  appState.canvasCtx.restore();
 }
 
-export const requestRedraw = () => {
-  if (!state.redrawPending) {
-    state.redrawPending = true;
-    requestAnimationFrame(render);
+export const requestMapRedraw = () => {
+  if (!appState.redrawPending) {
+    appState.redrawPending = true;
+    requestAnimationFrame(renderFrame);
   }
 };
 
-export function textBox(o) {
-  state.ctx.save();
-  state.ctx.font = fontOf(o);
-  const w = state.ctx.measureText(o.text || '').width * (o.font === 'titre' ? 1.12 : 1);
-  state.ctx.restore();
+export function textBounds(o) {
+  appState.canvasCtx.save();
+  appState.canvasCtx.font = fontFor(o);
+  const w = appState.canvasCtx.measureText(o.text || '').width * (o.font === 'titre' ? 1.12 : 1);
+  appState.canvasCtx.restore();
   return { w, h: o.size };
 }

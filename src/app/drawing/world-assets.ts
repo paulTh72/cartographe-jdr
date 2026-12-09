@@ -7,17 +7,17 @@ import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
-import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatter, seedFrom, wbanner, wash, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, wcRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
+import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, paintIconShape, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   hameau: {
     n: 'Hameau',
     r: 9,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 8, 12, 3.4);
-      if (wcRandom() < 0.6) {
-        const fx = wcRandom() < 0.5 ? -13 : 6;
+      if (iconRandom() < 0.6) {
+        const fx = iconRandom() < 0.5 ? -13 : 6;
         c.globalAlpha = 0.35;
         c.fillStyle = '#b8a463';
         c.fillRect(fx, 4.5, 7, 4);
@@ -28,66 +28,66 @@ export const WORLD_ASSETS = {
         ]);
       }
       const it = [];
-      const P = scatter(1 + (wcRandom() < 0.45 ? 1 : 0), 6, 1.5, 8.5, 7);
+      const P = scatterPoints(1 + (iconRandom() < 0.45 ? 1 : 0), 6, 1.5, 8.5, 7);
       for (const p of P) {
-        const w = 7 + wcRandom() * 1.5,
+        const w = 7 + iconRandom() * 1.5,
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, 6, 5, rf)]);
       }
-      const nt = 1 + ((wcRandom() * 2) | 0);
+      const nt = 1 + ((iconRandom() * 2) | 0);
       for (let k = 0; k < nt; k++) {
-        const tx = (wcRandom() < 0.5 ? -1 : 1) * (6 + wcRandom() * 5),
-          ty = 4 + wcRandom() * 5,
-          R = 2.6 + wcRandom();
-        it.push([ty, () => wtree(c, tx, ty, R, W_TREES[(wcRandom() * W_TREES.length) | 0])]);
+        const tx = (iconRandom() < 0.5 ? -1 : 1) * (6 + iconRandom() * 5),
+          ty = 4 + iconRandom() * 5,
+          R = 2.6 + iconRandom();
+        it.push([ty, () => wtree(c, tx, ty, R, W_TREES[(iconRandom() * W_TREES.length) | 0])]);
       }
-      if (wcRandom() < 0.35) {
-        const hx = (wcRandom() - 0.5) * 14;
+      if (iconRandom() < 0.35) {
+        const hx = (iconRandom() - 0.5) * 14;
         it.push([
           11,
           () => {
-            wash(c, ellipsePath(c, hx, 10, 2.2, 1.6), '#d8b860', false);
+            paintIconShape(c, ellipsePath(c, hx, 10, 2.2, 1.6), '#d8b860', false);
           },
         ]);
       }
       drawSorted(it);
-      if (wcRandom() < 0.5) wfence(c, -11, 10.5, -5, 11.5);
+      if (iconRandom() < 0.5) wfence(c, -11, 10.5, -5, 11.5);
     },
   },
   village: {
     n: 'Village',
     r: 12,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 9, 15, 4.4);
       const it = [],
-        nh = 3 + ((wcRandom() * 3) | 0),
-        chap = wcRandom() < 0.4,
-        P = scatter(nh + (chap ? 1 : 0), 11, 4, 7, 6.4);
+        nh = 3 + ((iconRandom() * 3) | 0),
+        chap = iconRandom() < 0.4,
+        P = scatterPoints(nh + (chap ? 1 : 0), 11, 4, 7, 6.4);
       P.forEach((p, i) => {
         if (chap && i === 0) {
           it.push([p[1], () => wspire(c, p[0], p[1], 3.6, 7, randomRoof())]);
           return;
         }
-        const w = 6.5 + wcRandom() * 1.8,
-          h = 5 + wcRandom(),
+        const w = 6.5 + iconRandom() * 1.8,
+          h = 5 + iconRandom(),
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, h, h * 0.8, rf)]);
       });
-      const nt = 1 + ((wcRandom() * 3) | 0);
+      const nt = 1 + ((iconRandom() * 3) | 0);
       for (let k = 0; k < nt; k++) {
-        const tx = (wcRandom() < 0.5 ? -1 : 1) * (9 + wcRandom() * 5),
-          ty = 3 + wcRandom() * 8,
-          R = 2.4 + wcRandom() * 1.1,
-          col = W_TREES[(wcRandom() * W_TREES.length) | 0];
+        const tx = (iconRandom() < 0.5 ? -1 : 1) * (9 + iconRandom() * 5),
+          ty = 3 + iconRandom() * 8,
+          R = 2.4 + iconRandom() * 1.1,
+          col = W_TREES[(iconRandom() * W_TREES.length) | 0];
         it.push([ty, () => wtree(c, tx, ty, R, col)]);
       }
-      if (wcRandom() < 0.3) {
-        const wx = (wcRandom() - 0.5) * 8;
+      if (iconRandom() < 0.3) {
+        const wx = (iconRandom() - 0.5) * 8;
         it.push([
           12.5,
           () => {
-            wash(c, ellipsePath(c, wx, 12, 1.8, 1), '#a89a82');
+            paintIconShape(c, ellipsePath(c, wx, 12, 1.8, 1), '#a89a82');
             wline(c, '#6b4e34', 0.6, 0.9, [
               [wx - 1.5, 12, wx - 1.5, 9],
               [wx + 1.5, 12, wx + 1.5, 9],
@@ -103,23 +103,23 @@ export const WORLD_ASSETS = {
     n: 'Petite ville',
     r: 14,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 10, 18, 5);
       const it = [],
-        nh = 4 + ((wcRandom() * 3) | 0),
-        P = scatter(nh + 1, 12, 4, 7, 6.2);
+        nh = 4 + ((iconRandom() * 3) | 0),
+        P = scatterPoints(nh + 1, 12, 4, 7, 6.2);
       P.forEach((p, i) => {
         if (i === 0) {
           const rf = randomRoof();
           it.push([p[1] - 2, () => wspire(c, p[0], p[1] - 2, 4.2, 9, rf)]);
           return;
         }
-        const w = 6.5 + wcRandom() * 1.5,
+        const w = 6.5 + iconRandom() * 1.5,
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
       });
-      if (wcRandom() < 0.4) {
-        const tx = (wcRandom() < 0.5 ? -1 : 1) * 13,
+      if (iconRandom() < 0.4) {
+        const tx = (iconRandom() < 0.5 ? -1 : 1) * 13,
           rf = randomRoof();
         it.push([9, () => wtower(c, tx, 9, 4.4, 11, rf)]);
       }
@@ -131,45 +131,45 @@ export const WORLD_ASSETS = {
     n: 'Ville',
     r: 16,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 12, 20, 6);
       const it = [],
-        nh = 5 + ((wcRandom() * 3) | 0),
-        P = scatter(nh + 1, 14, 4.5, 5, 6.2);
+        nh = 5 + ((iconRandom() * 3) | 0),
+        P = scatterPoints(nh + 1, 14, 4.5, 5, 6.2);
       P.forEach((p, i) => {
         if (i === 0) {
           const rf = randomRoof();
           it.push([p[1] - 3, () => wspire(c, p[0], p[1] - 3, 4.8, 11, rf)]);
           return;
         }
-        const w = 6.5 + wcRandom() * 1.8,
+        const w = 6.5 + iconRandom() * 1.8,
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
       });
-      if (wcRandom() < 0.4) {
-        const kx = (wcRandom() - 0.5) * 20;
+      if (iconRandom() < 0.4) {
+        const kx = (iconRandom() - 0.5) * 20;
         it.push([-1, () => wtower(c, kx, -1, 6, 10, null)]);
       }
       drawSorted(it);
       const tr = randomRoof(),
-        bn = W_BANNERS[(wcRandom() * W_BANNERS.length) | 0];
+        bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
       wwall(c, 17, 15, 5, 4);
       wtower(c, -17, 16, 5.5, 10, tr);
       wtower(c, 17, 16, 5.5, 10, tr);
       wgate(c, 0, 19);
-      if (wcRandom() < 0.7) wbanner(c, wcRandom() < 0.5 ? -17 : 17, -1.5, bn);
+      if (iconRandom() < 0.7) wbanner(c, iconRandom() < 0.5 ? -17 : 17, -1.5, bn);
     },
   },
   grandeville: {
     n: 'Grande ville',
     r: 19,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 14, 24, 7);
       const it = [],
-        nh = 8 + ((wcRandom() * 4) | 0),
-        twin = wcRandom() < 0.6,
-        P = scatter(nh + 2, 18, 6, 5, 6);
+        nh = 8 + ((iconRandom() * 4) | 0),
+        twin = iconRandom() < 0.6,
+        P = scatterPoints(nh + 2, 18, 6, 5, 6);
       P.forEach((p, i) => {
         if (i === 0) {
           const rf = W_SLATE;
@@ -185,7 +185,7 @@ export const WORLD_ASSETS = {
           return;
         }
         if (i === 1) {
-          const bn = W_BANNERS[(wcRandom() * W_BANNERS.length) | 0];
+          const bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
           it.push([
             p[1] - 4,
             () => {
@@ -195,7 +195,7 @@ export const WORLD_ASSETS = {
           ]);
           return;
         }
-        const w = 6.5 + wcRandom() * 1.8,
+        const w = 6.5 + iconRandom() * 1.8,
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
       });
@@ -213,12 +213,12 @@ export const WORLD_ASSETS = {
     n: 'Capitale',
     r: 22,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 15, 27, 7.5);
-      const v = (wcRandom() * 3) | 0,
-        tr = wcRandom() < 0.5 ? '#8a4a3a' : W_SLATE,
-        b1 = W_BANNERS[(wcRandom() * W_BANNERS.length) | 0],
-        b2 = W_BANNERS[(wcRandom() * W_BANNERS.length) | 0];
+      const v = (iconRandom() * 3) | 0,
+        tr = iconRandom() < 0.5 ? '#8a4a3a' : W_SLATE,
+        b1 = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0],
+        b2 = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
       if (v === 0) {
         wtower(c, -11, -3, 6, 14, tr);
         wtower(c, 11, -3, 6, 14, tr);
@@ -240,15 +240,15 @@ export const WORLD_ASSETS = {
         wbanner(c, 14, -21, b2);
       }
       const it = [],
-        nh = 7 + ((wcRandom() * 4) | 0),
-        P = scatter(nh, 20, 5, 8, 6.2);
+        nh = 7 + ((iconRandom() * 4) | 0),
+        P = scatterPoints(nh, 20, 5, 8, 6.2);
       for (const p of P) {
-        const w = 6.5 + wcRandom() * 1.6,
+        const w = 6.5 + iconRandom() * 1.6,
           rf = randomRoof();
         it.push([p[1], () => whouse(c, p[0], p[1], w, 5.2, 4.2, rf)]);
       }
-      if (wcRandom() < 0.6) {
-        const sx = (wcRandom() < 0.5 ? -1 : 1) * 15;
+      if (iconRandom() < 0.6) {
+        const sx = (iconRandom() < 0.5 ? -1 : 1) * 15;
         it.push([9, () => wspire(c, sx, 9, 4, 9, W_SLATE)]);
       }
       drawSorted(it);
@@ -264,31 +264,31 @@ export const WORLD_ASSETS = {
     n: 'Château',
     r: 14,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       const tr = randomRoof(),
-        bn = W_BANNERS[(wcRandom() * W_BANNERS.length) | 0],
-        three = wcRandom() < 0.4;
+        bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0],
+        three = iconRandom() < 0.4;
       wgnd(c, 0, 11, 16, 4.5);
       if (three) wtower(c, 7, 3, 5, 13, tr);
-      wtower(c, 0, 6, 9, 13 + wcRandom() * 4, null);
+      wtower(c, 0, 6, 9, 13 + iconRandom() * 4, null);
       wbanner(c, 0, -14, bn);
-      wash(c, rectPath(c, -9, 2, 18, 9), W_STONE);
-      for (let k = -9; k < 8.5; k += 3) wash(c, rectPath(c, k, 0.2, 1.7, 1.9), W_STONE, false);
+      paintIconShape(c, rectPath(c, -9, 2, 18, 9), W_STONE);
+      for (let k = -9; k < 8.5; k += 3) paintIconShape(c, rectPath(c, k, 0.2, 1.7, 1.9), W_STONE, false);
       wgate(c, 0, 11);
       wtower(c, -10, 12, 6, 12, tr);
       wtower(c, 10, 12, 6, 12, tr);
-      if (wcRandom() < 0.5) wtree(c, 13, 12, 2.6, W_TREES[(wcRandom() * 5) | 0]);
+      if (iconRandom() < 0.5) wtree(c, 13, 12, 2.6, W_TREES[(iconRandom() * 5) | 0]);
     },
   },
   tour: {
     n: 'Tour',
     r: 12,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 10, 8, 2.6);
-      const cr = wcRandom() < 0.3;
-      wtower(c, 0, 10, 7, 14 + wcRandom() * 4, cr ? null : randomRoof());
-      if (wcRandom() < 0.5) wtree(c, 6, 11, 2.4, W_TREES[(wcRandom() * 5) | 0]);
+      const cr = iconRandom() < 0.3;
+      wtower(c, 0, 10, 7, 14 + iconRandom() * 4, cr ? null : randomRoof());
+      if (iconRandom() < 0.5) wtree(c, 6, 11, 2.4, W_TREES[(iconRandom() * 5) | 0]);
       c.fillStyle = 'rgba(60,75,90,.8)';
       c.fillRect(-1, -1, 2, 2.4);
     },
@@ -297,9 +297,9 @@ export const WORLD_ASSETS = {
     n: 'Grotte, donjon',
     r: 13,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 9, 16, 3.6);
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(-15, 9);
@@ -319,7 +319,7 @@ export const WORLD_ASSETS = {
       c.closePath();
       c.fill();
       c.globalAlpha = 1;
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(-6, 9);
@@ -349,7 +349,7 @@ export const WORLD_ASSETS = {
     n: 'Bataille',
     r: 12,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       c.globalAlpha = 0.28;
       c.fillStyle = '#b03a2e';
       c.beginPath();
@@ -359,10 +359,10 @@ export const WORLD_ASSETS = {
       for (const s of [-1, 1]) {
         c.save();
         c.rotate(s * 0.72);
-        wash(c, polyPath(c, [-1, 6, -1, -11, 0, -13, 1, -11, 1, 6]), '#dcdde0');
-        wash(c, rectPath(c, -4.2, 6, 8.4, 1.6), W_GOLD);
-        wash(c, rectPath(c, -0.9, 7.6, 1.8, 4), '#6b4e34', false);
-        wash(c, circPath(c, 0, 12.3, 1.2), W_GOLD, false);
+        paintIconShape(c, polyPath(c, [-1, 6, -1, -11, 0, -13, 1, -11, 1, 6]), '#dcdde0');
+        paintIconShape(c, rectPath(c, -4.2, 6, 8.4, 1.6), W_GOLD);
+        paintIconShape(c, rectPath(c, -0.9, 7.6, 1.8, 4), '#6b4e34', false);
+        paintIconShape(c, circPath(c, 0, 12.3, 1.2), W_GOLD, false);
         c.restore();
       }
     },
@@ -371,8 +371,8 @@ export const WORLD_ASSETS = {
     n: 'Repère',
     r: 11,
     d(c, o) {
-      seedFrom(o);
-      wash(
+      seedIconRandom(o);
+      paintIconShape(
         c,
         () => {
           c.moveTo(0, 12);
@@ -383,33 +383,33 @@ export const WORLD_ASSETS = {
         },
         W_RED,
       );
-      wash(c, circPath(c, 0, -5, 3.3), '#f6efdf', false);
+      paintIconShape(c, circPath(c, 0, -5, 3.3), '#f6efdf', false);
     },
   },
   pic: {
     n: 'Pic, mont',
     r: 20,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 14, 25, 4.8);
-      const j = () => 0.82 + wcRandom() * 0.36;
-      if (wcRandom() < 0.8) wpeak(c, -12, 14, 10, 16 * j(), 0.38);
-      if (wcRandom() < 0.8) wpeak(c, 13, 14, 9, 13 * j(), 0.35);
-      wpeak(c, (wcRandom() - 0.5) * 4, 14, 17, 34 * j(), 0.3 + wcRandom() * 0.1);
+      const j = () => 0.82 + iconRandom() * 0.36;
+      if (iconRandom() < 0.8) wpeak(c, -12, 14, 10, 16 * j(), 0.38);
+      if (iconRandom() < 0.8) wpeak(c, 13, 14, 9, 13 * j(), 0.35);
+      wpeak(c, (iconRandom() - 0.5) * 4, 14, 17, 34 * j(), 0.3 + iconRandom() * 0.1);
     },
   },
   massif: {
     n: 'Massif, chaîne',
     r: 24,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 13, 30, 5.2);
-      const j = () => 0.8 + wcRandom() * 0.4;
+      const j = () => 0.8 + iconRandom() * 0.4;
       wpeak(c, -14, 9, 10, 20 * j(), 0.38);
       wpeak(c, 13, 10, 11, 22 * j(), 0.38);
       wpeak(c, -21, 14, 8, 12 * j(), 0.42);
       wpeak(c, 21, 14, 7, 11 * j(), 0.42);
-      wpeak(c, -4 + (wcRandom() - 0.5) * 6, 14, 13, 27 * j(), 0.36);
+      wpeak(c, -4 + (iconRandom() - 0.5) * 6, 14, 13, 27 * j(), 0.36);
       wpeak(c, 9, 14, 10, 18 * j(), 0.38);
     },
   },
@@ -417,7 +417,7 @@ export const WORLD_ASSETS = {
     n: 'Volcan',
     r: 20,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 14, 23, 4.8);
       c.globalAlpha = 0.4;
       c.fillStyle = '#8e8984';
@@ -432,8 +432,8 @@ export const WORLD_ASSETS = {
         c.fill();
       }
       c.globalAlpha = 1;
-      wash(c, polyPath(c, [-18, 14, -4, -12, 4, -12, 18, 14]), '#7a675e', false);
-      wash(c, polyPath(c, [2, -12, 4, -12, 18, 14, 4, 14]), '#4a3b36', false);
+      paintIconShape(c, polyPath(c, [-18, 14, -4, -12, 4, -12, 18, 14]), '#7a675e', false);
+      paintIconShape(c, polyPath(c, [2, -12, 4, -12, 18, 14, 4, 14]), '#4a3b36', false);
       c.globalAlpha = 0.55;
       c.fillStyle = '#f08a3c';
       c.beginPath();
@@ -450,7 +450,7 @@ export const WORLD_ASSETS = {
         [-1, -11, -2.8, -4],
         [2, -11, 3.2, -2],
       ]);
-      wash(c, ellipsePath(c, 0, -12, 4, 1.4), '#e0612f', false);
+      paintIconShape(c, ellipsePath(c, 0, -12, 4, 1.4), '#e0612f', false);
       c.strokeStyle = W_INK;
       c.lineWidth = 0.8;
       c.beginPath();
@@ -470,7 +470,7 @@ export const WORLD_ASSETS = {
      * l'écran, quel que soit l'angle du pont. o.span étire le tablier.
      */
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       const wood = (o.v || 0) < 0.4,
         hl = 12 * Math.max(1, o.span || 1),
         Wd = 3.4,
@@ -501,14 +501,14 @@ export const WORLD_ASSETS = {
       // flanc d'extrémité visible
       if (Math.abs(dx) > D * 0.15) {
         const ex = dx > 0 ? hl : -hl;
-        wash(c, polyPath(c, [ex, -Wd, ex, Wd, ...F(ex, Wd, 1), ...F(ex, -Wd, 1)]), sideDark, false);
+        paintIconShape(c, polyPath(c, [ex, -Wd, ex, Wd, ...F(ex, Wd, 1), ...F(ex, -Wd, 1)]), sideDark, false);
       }
       // flanc long visible : maçonnerie à arches ou chevalets de bois
       if (Math.abs(dy) > D * 0.15) {
         const yE = dy > 0 ? Wd : -Wd,
           nA = Math.max(1, Math.round((hl * 2) / 9)),
           aw = (hl * 2) / nA;
-        wash(c, polyPath(c, [-hl, yE, hl, yE, ...F(hl, yE, 1), ...F(-hl, yE, 1)]), side, false);
+        paintIconShape(c, polyPath(c, [-hl, yE, hl, yE, ...F(hl, yE, 1), ...F(-hl, yE, 1)]), side, false);
         c.lineJoin = 'round';
         if (wood) {
           c.strokeStyle = '#4a3420';
@@ -565,7 +565,7 @@ export const WORLD_ASSETS = {
         c.stroke();
       }
       // tablier vu d'en haut
-      wash(c, rectPath(c, -hl, -Wd, hl * 2, Wd * 2), deck);
+      paintIconShape(c, rectPath(c, -hl, -Wd, hl * 2, Wd * 2), deck);
       const s = [];
       if (wood) {
         for (let x = -hl + 2; x < hl; x += 2.4) s.push([x, -Wd, x, Wd]);
@@ -574,8 +574,8 @@ export const WORLD_ASSETS = {
       }
       wline(c, wood ? '#6b4e34' : '#9a8d78', 0.4, 0.55, s);
       // parapets : bande sur chaque bord, celui du fond un peu plus sombre
-      wash(c, rectPath(c, -hl, -Wd - 0.8, hl * 2, 1.4), rail, false);
-      wash(c, rectPath(c, -hl, Wd - 0.6, hl * 2, 1.4), rail, false);
+      paintIconShape(c, rectPath(c, -hl, -Wd - 0.8, hl * 2, 1.4), rail, false);
+      paintIconShape(c, rectPath(c, -hl, Wd - 0.6, hl * 2, 1.4), rail, false);
       c.strokeStyle = W_INK;
       c.lineWidth = 0.6;
       c.strokeRect(-hl, -Wd - 0.8, hl * 2, Wd * 2 + 1.6);
@@ -585,11 +585,11 @@ export const WORLD_ASSETS = {
     n: 'Gué',
     r: 10,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       for (let k = 0; k < 5; k++) {
         const x = -9 + k * 4.5,
-          y = (wcRandom() - 0.5) * 2.2;
-        wash(c, ellipsePath(c, x, y, 1.8 + wcRandom() * 0.6, 1.3), k % 2 ? '#b8b0a0' : '#a9a190');
+          y = (iconRandom() - 0.5) * 2.2;
+        paintIconShape(c, ellipsePath(c, x, y, 1.8 + iconRandom() * 0.6, 1.3), k % 2 ? '#b8b0a0' : '#a9a190');
         c.globalAlpha = 0.6;
         c.strokeStyle = '#eef6fa';
         c.lineWidth = 0.5;
@@ -604,14 +604,14 @@ export const WORLD_ASSETS = {
     n: 'Barrage',
     r: 15,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       c.globalAlpha = 0.5;
       c.fillStyle = '#7fb0c8';
       c.beginPath();
       c.ellipse(0, -7, 15, 6, 0, 0, TAU);
       c.fill();
       c.globalAlpha = 1;
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(-16, -2);
@@ -636,18 +636,18 @@ export const WORLD_ASSETS = {
       c.ellipse(0, 8, 5, 2, 0, 0, TAU);
       c.fill();
       c.globalAlpha = 1;
-      wash(c, rectPath(c, -2.4, -5.6, 4.8, 3), '#9b8a78');
+      paintIconShape(c, rectPath(c, -2.4, -5.6, 4.8, 3), '#9b8a78');
     },
   },
   poste: {
     n: 'Poste-frontière',
     r: 11,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wgnd(c, 0, 8, 12, 3);
       whouse(c, -4, 8, 7, 6, 4.5, randomRoof());
       wline(c, '#4a3a30', 0.9, 1, [[6, 9, 6, -6]]);
-      wash(c, polyPath(c, [6, -6, 12, -4.6, 10.4, -3.6, 12, -2.6, 6, -2.6]), W_BANNERS[(wcRandom() * W_BANNERS.length) | 0]);
+      paintIconShape(c, polyPath(c, [6, -6, 12, -4.6, 10.4, -3.6, 12, -2.6, 6, -2.6]), W_BANNERS[(iconRandom() * W_BANNERS.length) | 0]);
       c.save();
       c.translate(2, 6);
       c.rotate(-0.12);
@@ -659,23 +659,23 @@ export const WORLD_ASSETS = {
       c.lineWidth = 0.4;
       c.strokeRect(0, -0.9, 15, 1.8);
       c.restore();
-      wash(c, rectPath(c, 1, 5, 2, 4.5), '#6b4e34', false);
+      paintIconShape(c, rectPath(c, 1, 5, 2, 4.5), '#6b4e34', false);
     },
   },
   port: {
     n: 'Port',
     r: 13,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wwater(c, 0, 6, 15, 6);
-      wash(c, rectPath(c, -14, 1, 15, 3.2), W_WOOD);
+      paintIconShape(c, rectPath(c, -14, 1, 15, 3.2), W_WOOD);
       const pl = [];
       for (let x = -12; x < 1; x += 2.4) pl.push([x, 1, x, 4.2]);
       wline(c, '#5b4128', 0.4, 0.6, pl);
-      for (const x of [-12, -6, 0]) wash(c, rectPath(c, x - 0.6, 4.2, 1.2, 3.4), '#6b4e34', false);
-      wash(c, polyPath(c, [3, 6, 13, 6, 11, 9, 5, 9]), '#8a5d3b');
+      for (const x of [-12, -6, 0]) paintIconShape(c, rectPath(c, x - 0.6, 4.2, 1.2, 3.4), '#6b4e34', false);
+      paintIconShape(c, polyPath(c, [3, 6, 13, 6, 11, 9, 5, 9]), '#8a5d3b');
       wline(c, '#4a3a30', 0.8, 1, [[8, 6, 8, -8]]);
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(8.6, -7.5);
@@ -684,16 +684,16 @@ export const WORLD_ASSETS = {
         },
         '#f1e6cf',
       );
-      wash(c, polyPath(c, [8, -8, 12, -7, 8, -6]), W_RED, false);
-      wash(c, rectPath(c, -12, -4, 4, 5), '#a37b4b');
-      wash(c, circPath(c, -5, -1.5, 2.2), '#8a5e3a');
+      paintIconShape(c, polyPath(c, [8, -8, 12, -7, 8, -6]), W_RED, false);
+      paintIconShape(c, rectPath(c, -12, -4, 4, 5), '#a37b4b');
+      paintIconShape(c, circPath(c, -5, -1.5, 2.2), '#8a5e3a');
     },
   },
   phare: {
     n: 'Phare',
     r: 12,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wwater(c, 0, 10, 11, 3.4);
       c.globalAlpha = 0.28;
       c.fillStyle = '#f6d36a';
@@ -708,7 +708,7 @@ export const WORLD_ASSETS = {
       c.closePath();
       c.fill();
       c.globalAlpha = 1;
-      wash(c, polyPath(c, [-4, 10, -2.4, -7, 2.4, -7, 4, 10]), '#f3ead6');
+      paintIconShape(c, polyPath(c, [-4, 10, -2.4, -7, 2.4, -7, 4, 10]), '#f3ead6');
       c.globalAlpha = 0.85;
       c.fillStyle = W_RED;
       c.beginPath();
@@ -724,24 +724,24 @@ export const WORLD_ASSETS = {
       c.closePath();
       c.fill();
       c.globalAlpha = 1;
-      wash(c, rectPath(c, -3, -11, 6, 4), '#f6d36a');
-      wash(c, polyPath(c, [-3.6, -11, 0, -14.5, 3.6, -11]), W_RED);
-      wash(c, rectPath(c, -4.2, -7.4, 8.4, 1.2), '#4a3a30', false);
+      paintIconShape(c, rectPath(c, -3, -11, 6, 4), '#f6d36a');
+      paintIconShape(c, polyPath(c, [-3.6, -11, 0, -14.5, 3.6, -11]), W_RED);
+      paintIconShape(c, rectPath(c, -4.2, -7.4, 8.4, 1.2), '#4a3a30', false);
     },
   },
   navire: {
     n: 'Navire',
     r: 13,
     d(c, o) {
-      seedFrom(o);
+      seedIconRandom(o);
       wwater(c, 0, 9, 16, 4);
-      wash(c, polyPath(c, [-13, 4, 13, 4, 9, 9.5, -9, 9.5]), '#8a5d3b');
+      paintIconShape(c, polyPath(c, [-13, 4, 13, 4, 9, 9.5, -9, 9.5]), '#8a5d3b');
       wline(c, '#5b4128', 0.5, 0.7, [[-12, 6, 12, 6]]);
       wline(c, '#4a3a30', 1, 1, [
         [0, 4, 0, -14],
         [-6, 4, -6, -6],
       ]);
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(0.8, -13);
@@ -750,7 +750,7 @@ export const WORLD_ASSETS = {
         },
         '#f1e6cf',
       );
-      wash(
+      paintIconShape(
         c,
         () => {
           c.moveTo(-5.4, -5.5);
@@ -759,7 +759,7 @@ export const WORLD_ASSETS = {
         },
         '#f1e6cf',
       );
-      wash(c, polyPath(c, [0, -14, 5, -13, 0, -12]), W_RED, false);
+      paintIconShape(c, polyPath(c, [0, -14, 5, -13, 0, -12]), W_RED, false);
     },
   },
   rose: {

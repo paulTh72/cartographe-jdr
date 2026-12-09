@@ -3,10 +3,10 @@
  * Règle de voyage : un trajet en plusieurs étapes, sa distance à l'échelle de la carte
  * et la durée du voyage selon le moyen de transport, le terrain traversé et les routes.
  */
-import { state } from '../core/state.js';
-import { assetDef } from '../drawing/assets.js';
+import { appState } from '../core/state.js';
+import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
-import { currentLayout } from '../models/layout.model.js';
+import { currentMapLayout } from '../models/layout.model.js';
 import { isWater } from '../models/terrain.model.js';
 
 /** Coût de marche hors route, par terrain du monde (1 = sur une route). */
@@ -44,14 +44,14 @@ function unitKm(u: string) {
 
 /** Ajoute une étape ; se cale sur un lieu proche pour mesurer « de ville à ville ». */
 export function addMeasurePoint(w) {
-  if (!state.travelSteps) state.travelSteps = [];
+  if (!appState.travelSteps) appState.travelSteps = [];
   let x = w.x,
     y = w.y;
-  const lim = 16 / state.view.s;
+  const lim = 16 / appState.viewport.s;
   let best = null,
     bd = Infinity;
-  for (const o of state.map.objs) {
-    if (o.t === 'text' || !assetDef(o.t)) continue;
+  for (const o of appState.currentMap.objs) {
+    if (o.t === 'text' || !assetDefinition(o.t)) continue;
     const d = Math.hypot(o.x - x, o.y - y);
     if (d < lim && d < bd) {
       bd = d;
@@ -62,16 +62,16 @@ export function addMeasurePoint(w) {
     x = best.x;
     y = best.y;
   }
-  state.travelSteps.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, best ? best.label || '' : '']);
+  appState.travelSteps.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, best ? best.label || '' : '']);
 }
 
 /** Cases traversées par les routes (1) et les chemins (2). */
 function roadGrid() {
-  const W = state.map.w,
-    H = state.map.h,
-    CS = state.cellSize,
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    CS = appState.cellSize,
     g = new Uint8Array(W * H);
-  for (const p of state.map.paths) {
+  for (const p of appState.currentMap.paths) {
     const k = p.t === 'route' ? 1 : p.t === 'chemin' ? 2 : 0;
     if (!k || !p.pts || p.pts.length < 2) continue;
     const s = smoothPts(p.pts);
@@ -108,14 +108,14 @@ interface TravelStats {
 /** Distance et durées du trajet `pts` (coordonnées de la carte). */
 export function travelStats(pts: number[][]): TravelStats | null {
   if (!pts || pts.length < 2) return null;
-  const L = currentLayout(),
+  const L = currentMapLayout(),
     per = +L.per || 10,
     unit = L.unit || 'km',
     k = unitKm(unit),
-    CS = state.cellSize,
-    W = state.map.w,
-    H = state.map.h,
-    world = state.map.kind === 'world';
+    CS = appState.cellSize,
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    world = appState.currentMap.kind === 'world';
   // une case de la carte = CS unités ; la barre d'échelle compte « per » unités pour 16
   const toDist = (u) => (u / 16) * per;
   const roads = world ? roadGrid() : null;
@@ -138,7 +138,7 @@ export function travelStats(pts: number[][]): TravelStats | null {
       if (!world) continue;
       const cx = Math.max(0, Math.min(W - 1, Math.floor(x / CS))),
         cy = Math.max(0, Math.min(H - 1, Math.floor(y / CS))),
-        ch = state.map.cells[cy * W + cx];
+        ch = appState.currentMap.cells[cy * W + cx];
       if (isWater(ch) && ch !== 'g') {
         seaKm += piece;
         continue;
@@ -175,7 +175,7 @@ export function travelStats(pts: number[][]): TravelStats | null {
 }
 
 /** « 3 j ½ », « 5 h », « 2 sem. » : durée lisible (un jour de voyage = 8 h). */
-export function fmtDays(d: number) {
+export function formatTravelTime(d: number) {
   if (d < 1 / 8) return 'moins d’1 h';
   if (d < 1) return Math.round(d * 8) + ' h';
   if (d >= 14) return Math.round(d) + ' j (≈ ' + Math.round(d / 7) + ' sem.)';
@@ -187,7 +187,7 @@ export function fmtDays(d: number) {
 }
 
 /** Distance lisible dans l'unité de la carte. */
-export function fmtDist(v: number, unit: string) {
+export function formatDistance(v: number, unit: string) {
   const r = v >= 100 ? Math.round(v) : v >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100;
   return r.toLocaleString('fr-FR') + ' ' + unit;
 }

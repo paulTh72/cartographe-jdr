@@ -4,9 +4,9 @@
  */
 export const round1 = (v) => Math.round(v * 10) / 10;
 
-export const newId = () => Math.random().toString(36).slice(2, 10);
+export const newUniqueId = () => Math.random().toString(36).slice(2, 10);
 
-export function hash2(x, y, s = 0) {
+export function randomAt(x, y, s = 0) {
   let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 982451653)) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   n ^= n >>> 16;
@@ -20,10 +20,10 @@ function valueNoise(x, y, s) {
     yf = y - yi,
     u = xf * xf * (3 - 2 * xf),
     v = yf * yf * (3 - 2 * yf),
-    a = hash2(xi, yi, s),
-    b = hash2(xi + 1, yi, s),
-    c = hash2(xi, yi + 1, s),
-    d = hash2(xi + 1, yi + 1, s);
+    a = randomAt(xi, yi, s),
+    b = randomAt(xi + 1, yi, s),
+    c = randomAt(xi, yi + 1, s),
+    d = randomAt(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 

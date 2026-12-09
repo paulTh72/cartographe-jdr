@@ -6,35 +6,35 @@
 interface AppState {
   // --- Cartes ---
   /** Toutes les cartes enregistrées (mondes et villes). */
-  maps: any;
+  savedMaps: any;
   /** Carte ouverte (voir MapData dans models/map.model.ts). */
-  map: any;
+  currentMap: any;
   /** Taille d'une case de la carte ouverte, en unités de dessin (8 pour un monde, 16 pour une ville). */
   cellSize: any;
   /** Culture des noms générés (clé de CULTURES dans models/culture.model.ts). */
-  culture: any;
+  nameCulture: any;
 
   // --- Vue et interaction ---
   /** Déplacement et zoom de la vue : { x, y, s }. */
-  view: any;
+  viewport: any;
   /** Outil actif de la barre d'outils. */
-  tool: any;
+  activeTool: any;
   /** Élément sélectionné (lieu, tracé, texte…) ou null. */
-  selection: any;
+  selectedItem: any;
   /** Geste en cours avec la souris ou les doigts (déplacement, pincement, tracé…) ou null. */
-  gesture: any;
+  pointerGesture: any;
   /** Élément survolé par la souris. */
-  hover: any;
+  hoveredItem: any;
   /** Mode présentation : la carte en plein écran, sans édition. */
-  presenting: any;
+  presentationMode: any;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
   handMode: boolean;
   /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
   travelSteps: any[];
   /** Dernier lieu posé, pour le renommer depuis le panneau. */
-  lastPlaced: any;
+  lastPlacedItem: any;
   /** Copie en mémoire d'une zone de carte (Ctrl+C / Ctrl+V). */
-  clipboard: any;
+  mapClipboard: any;
 
   // --- Annuler / rétablir ---
   undoStack: any;
@@ -43,30 +43,30 @@ interface AppState {
   // --- Dessin à l'écran ---
   /** Canvas visible et son contexte 2D. */
   canvas: any;
-  ctx: any;
+  canvasCtx: any;
   /** Élément qui contient le canvas (sa taille donne celle de la vue). */
-  stage: any;
+  canvasContainer: any;
   /** Densité de pixels de l'écran (2 sur un écran Retina). */
   pixelRatio: any;
   /** Un redessin est déjà demandé pour la prochaine image. */
   redrawPending: any;
   /** Canvas hors écran où le terrain est peint une fois pour toutes, son contexte et son échelle. */
-  offCanvas: any;
-  offCtx: any;
-  offScale: any;
+  terrainCanvas: any;
+  terrainCtx: any;
+  terrainScale: any;
   /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
-  mipmaps: any;
-  mipmapsDirty: any;
+  terrainMipmaps: any;
+  terrainMipmapsDirty: any;
   /** Motif de hachures du fond (style gravure). */
   hatchPattern: any;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountDepth). */
   mountainDepth: Int16Array | null;
   /** Graine du hasard des icônes aquarelle (voir wcRandom dans drawing/watercolor.ts). */
-  wcSeed: any;
+  iconRandomSeed: any;
 
   // --- Interface ---
   /** Panneau d'options de l'outil. */
-  optionsPanel: any;
+  optionsPanelEl: any;
   /** Contenu affiché par la barre de sélection, pour ne pas la refaire à l'identique. */
   selectionBarKey: any;
   /** Lieu affiché dans la fiche. */
@@ -93,38 +93,38 @@ interface AppState {
   downloadsApi: any;
 }
 
-export const state: AppState = {
+export const appState: AppState = {
   cellSize: 16,
-  wcSeed: 1,
-  maps: [],
-  map: null,
-  view: { x: 0, y: 0, s: 1 },
-  tool: 'main',
-  selection: null,
+  iconRandomSeed: 1,
+  savedMaps: [],
+  currentMap: null,
+  viewport: { x: 0, y: 0, s: 1 },
+  activeTool: 'main',
+  selectedItem: null,
   undoStack: [],
   redoStack: [],
   redrawPending: false,
-  presenting: false,
-  gesture: null,
-  hover: null,
+  presentationMode: false,
+  pointerGesture: null,
+  hoveredItem: null,
   travelSteps: [],
   handMode: false,
   mountainDepth: null,
   pixelRatio: 1,
   canvas: null,
-  ctx: null,
-  stage: null,
-  offCanvas: document.createElement('canvas'),
-  offCtx: null,
-  offScale: 2,
-  mipmaps: [],
-  mipmapsDirty: true,
-  culture: 'generique',
+  canvasCtx: null,
+  canvasContainer: null,
+  terrainCanvas: document.createElement('canvas'),
+  terrainCtx: null,
+  terrainScale: 2,
+  terrainMipmaps: [],
+  terrainMipmapsDirty: true,
+  nameCulture: 'generique',
   hatchPattern: null,
-  clipboard: null,
+  mapClipboard: null,
   selectionBarKey: null,
-  lastPlaced: null,
-  optionsPanel: null,
+  lastPlacedItem: null,
+  optionsPanelEl: null,
   toastTimer: null,
   remoteDb: null,
   remoteUserId: null,
@@ -138,4 +138,4 @@ export const state: AppState = {
   newCityShape: null,
   newCityWater: null,
 };
-state.offCtx = state.offCanvas.getContext('2d');
+appState.terrainCtx = appState.terrainCanvas.getContext('2d');

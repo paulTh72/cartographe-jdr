@@ -4,11 +4,11 @@
  */
 import { ComponentDef } from '../../../core/component.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
-import { currentLayout } from '../../../models/layout.model.js';
-import { setLay } from '../../../services/layout.service.js';
+import { currentMapLayout } from '../../../models/layout.model.js';
+import { setLayoutOption } from '../../../services/layout.service.js';
 
-export function openLay() {
-  const L = currentLayout();
+export function openLayoutDialog() {
+  const L = currentMapLayout();
   const S = (id, items, cur) =>
     `<div class="seg">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   $('#layBody').innerHTML = `<div class="stack"><p class="lab">Style de la carte</p>${S(
@@ -73,16 +73,16 @@ export const LayoutDialogComponent: ComponentDef = {
     $('#layBody').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-l]');
       if (!b) return;
-      setLay(b.dataset.l, b.dataset.v);
+      setLayoutOption(b.dataset.l, b.dataset.v);
       b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     });
     $('#layBody').addEventListener('change', (e) => {
       const t = e.target,
         k2 = t.dataset.l;
       if (!k2) return;
-      if (t.type === 'checkbox') setLay(k2, t.checked);
-      else if (k2 === 'per') setLay(k2, Math.max(0.01, +t.value || 10));
-      else setLay(k2, t.value.slice(0, 80));
+      if (t.type === 'checkbox') setLayoutOption(k2, t.checked);
+      else if (k2 === 'per') setLayoutOption(k2, Math.max(0.01, +t.value || 10));
+      else setLayoutOption(k2, t.value.slice(0, 80));
     });
   },
 };

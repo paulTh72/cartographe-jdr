@@ -2,16 +2,16 @@
  * main.ts
  * Point d’entrée : monte les composants puis charge les cartes.
  */
-import { previewCache } from './app/components/panel/chips.js';
-import { panel } from './app/components/panel/panel.component.js';
+import { swatchPreviewCache } from './app/components/panel/chips.js';
+import { renderOptionsPanel } from './app/components/panel/panel.component.js';
 import { STORAGE_KEY } from './app/core/constants.js';
-import { state } from './app/core/state.js';
+import { appState } from './app/core/state.js';
 import { fromPlain } from './app/models/map.model.js';
 import { genCity } from './app/services/generators/city-generator.service.js';
 import { genWorld } from './app/services/generators/world-generator.service.js';
 import { openMap } from './app/services/maps.service.js';
-import { requestRedraw } from './app/services/scene.service.js';
-import { initRemote, syncNote } from './app/services/storage.service.js';
+import { requestMapRedraw } from './app/services/scene.service.js';
+import { initRemote, updateSyncNote } from './app/services/storage.service.js';
 import { resize } from './app/services/view.service.js';
 import { HeaderComponent } from './app/components/header/header.component.js';
 import { ToolbarComponent } from './app/components/toolbar/toolbar.component.js';
@@ -34,28 +34,28 @@ bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, 
 
 try {
   const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) state.maps = JSON.parse(raw).map(fromPlain).filter(Boolean);
+  if (raw) appState.savedMaps = JSON.parse(raw).map(fromPlain).filter(Boolean);
 } catch (_) {}
-if (!state.maps.length) {
+if (!appState.savedMaps.length) {
   const w = genWorld(192, 128, 8);
   w.name = 'Exemple : ' + w.name;
   w.sample = true;
   const c = genCity(72, 54);
   c.name = 'Exemple : ' + c.name;
   c.sample = true;
-  state.maps = [w, c];
+  appState.savedMaps = [w, c];
 }
 let last = null;
 try {
   last = localStorage.getItem(STORAGE_KEY + '.last');
 } catch (_) {}
 resize();
-openMap(state.maps.find((m) => m.id === last) || state.maps[0]);
+openMap(appState.savedMaps.find((m) => m.id === last) || appState.savedMaps[0]);
 if (document.fonts && document.fonts.ready)
   document.fonts.ready.then(() => {
-    for (const k in previewCache) if (k[0] === 'a') delete previewCache[k];
-    panel();
-    requestRedraw();
+    for (const k in swatchPreviewCache) if (k[0] === 'a') delete swatchPreviewCache[k];
+    renderOptionsPanel();
+    requestMapRedraw();
   });
-syncNote();
+updateSyncNote();
 initRemote();

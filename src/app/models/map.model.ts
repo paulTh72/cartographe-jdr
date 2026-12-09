@@ -3,8 +3,8 @@
  * Modèle de carte : création, sérialisation et validation.
  */
 import { STYLES } from './style.model.js';
-import { newId } from '../core/utils/math.util.js';
-import { assetDef } from '../drawing/assets.js';
+import { newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition } from '../drawing/assets.js';
 import { CULTURES } from './culture.model.js';
 import { DECORATIONS } from './deco.model.js';
 import { ANNOTATION_COLORS } from './editor.model.js';
@@ -53,7 +53,7 @@ export interface MapData {
 export function newMap(kind, W, H, name, cs?): MapData {
   const now = Date.now();
   return {
-    id: 'map-' + now.toString(36) + newId().slice(0, 5),
+    id: 'map-' + now.toString(36) + newUniqueId().slice(0, 5),
     name,
     kind,
     w: W,
@@ -113,10 +113,10 @@ export function fromPlain(d) {
         : Array(W * H).fill('0')
       : null;
   const objs = (Array.isArray(d.objs) ? d.objs : [])
-    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || assetDef(o.t)))
+    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || assetDefinition(o.t)))
     .map((o) => ({
       ...o,
-      id: String(o.id || newId()),
+      id: String(o.id || newUniqueId()),
       label: typeof o.label === 'string' ? o.label : '',
       note: typeof o.note === 'string' ? o.note : '',
       link: typeof o.link === 'string' ? o.link : '',
@@ -143,7 +143,7 @@ export function fromPlain(d) {
         z.rect.every((v) => typeof v === 'number'),
     )
     .map((z) => ({
-      id: String(z.id || newId()),
+      id: String(z.id || newUniqueId()),
       link: z.link,
       rect: z.rect,
       name: String(z.name || 'Région').slice(0, 80),
@@ -183,7 +183,7 @@ export function fromPlain(d) {
     shade: d.shade !== false,
     lay: d.lay && typeof d.lay === 'object' ? d.lay : null,
     parent: typeof d.parent === 'string' ? d.parent : '',
-    id: String(d.id || 'map-' + newId()),
+    id: String(d.id || 'map-' + newUniqueId()),
     name: String(d.name || 'Sans titre').slice(0, 80),
     kind: d.kind,
     w: W,
@@ -202,7 +202,7 @@ export function fromPlain(d) {
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)
-      .map((v) => ({ id: String(v.id || newId()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
+      .map((v) => ({ id: String(v.id || newUniqueId()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
   };
 }
 

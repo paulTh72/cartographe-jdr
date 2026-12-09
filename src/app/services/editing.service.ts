@@ -4,86 +4,86 @@
  */
 import { applyClimate, riverMask } from './generators/climate.js';
 import { TAU } from '../core/constants.js';
-import { state } from '../core/state.js';
-import { densify, distToPolyline, fractalNoise, hash2, pointInPolygon, round1, newId } from '../core/utils/math.util.js';
-import { assetDef, iconScale } from '../drawing/assets.js';
-import { options } from '../models/editor.model.js';
+import { appState } from '../core/state.js';
+import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, round1, newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition, iconScale } from '../drawing/assets.js';
+import { toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
-import { pushUndo, updUndo } from './history.service.js';
+import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
-import { requestRedraw, textBox } from './scene.service.js';
-import { markModified } from './storage.service.js';
+import { requestMapRedraw, textBounds } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, WATER_PATHS } from '../models/path.model.js';
 
-export function decoAt(w, first) {
-  const rad = options.size * 16 * 0.5;
-  if (!state.map.deco) state.map.deco = [];
-  if (options.decoErase) {
-    const n = state.map.deco.length;
-    state.map.deco = state.map.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
-    if (state.map.deco.length !== n) {
-      state.gesture && (state.gesture.hit = true);
-      const c0 = Math.floor((w.x - rad) / state.cellSize),
-        r0 = Math.floor((w.y - rad) / state.cellSize),
-        c1 = Math.floor((w.x + rad) / state.cellSize),
-        r1b = Math.floor((w.y + rad) / state.cellSize);
+export function decorationAt(w, first) {
+  const rad = toolOptions.size * 16 * 0.5;
+  if (!appState.currentMap.deco) appState.currentMap.deco = [];
+  if (toolOptions.decoErase) {
+    const n = appState.currentMap.deco.length;
+    appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
+    if (appState.currentMap.deco.length !== n) {
+      appState.pointerGesture && (appState.pointerGesture.hit = true);
+      const c0 = Math.floor((w.x - rad) / appState.cellSize),
+        r0 = Math.floor((w.y - rad) / appState.cellSize),
+        c1 = Math.floor((w.x + rad) / appState.cellSize),
+        r1b = Math.floor((w.y + rad) / appState.cellSize);
       renderRegion(c0 - 1, r0 - 1, c1 + 1, r1b + 1);
-      requestRedraw();
+      requestMapRedraw();
     }
     return;
   }
-  if (!first && state.gesture.lastD && Math.hypot(w.x - state.gesture.lastD.x, w.y - state.gesture.lastD.y) < rad * 0.6) return;
-  if (state.gesture) state.gesture.lastD = w;
-  if (state.map.deco.length > 6000) {
+  if (!first && appState.pointerGesture.lastD && Math.hypot(w.x - appState.pointerGesture.lastD.x, w.y - appState.pointerGesture.lastD.y) < rad * 0.6) return;
+  if (appState.pointerGesture) appState.pointerGesture.lastD = w;
+  if (appState.currentMap.deco.length > 6000) {
     toast("Beaucoup de détails déjà : effacez-en avant d'en ajouter");
     return;
   }
-  const n = Math.max(1, Math.round(options.decoDens * (0.4 + options.size * 0.35)));
+  const n = Math.max(1, Math.round(toolOptions.decoDens * (0.4 + toolOptions.size * 0.35)));
   for (let k = 0; k < n; k++) {
     const a = Math.random() * TAU,
       r = Math.sqrt(Math.random()) * rad,
       x = w.x + Math.cos(a) * r,
       y = w.y + Math.sin(a) * r;
-    if (x < 0 || y < 0 || x > state.map.w * state.cellSize || y > state.map.h * state.cellSize) continue;
-    state.map.deco.push([
-      options.decoT,
+    if (x < 0 || y < 0 || x > appState.currentMap.w * appState.cellSize || y > appState.currentMap.h * appState.cellSize) continue;
+    appState.currentMap.deco.push([
+      toolOptions.decoT,
       round1(x),
       round1(y),
-      round1(options.decoSc * (0.8 + Math.random() * 0.4)),
+      round1(toolOptions.decoSc * (0.8 + Math.random() * 0.4)),
       Math.round(Math.random() * 1000) / 1000,
     ]);
   }
-  state.gesture && (state.gesture.hit = true);
-  const c0 = Math.floor((w.x - rad) / state.cellSize),
-    r0 = Math.floor((w.y - rad) / state.cellSize),
-    c1 = Math.floor((w.x + rad) / state.cellSize),
-    r1b = Math.floor((w.y + rad) / state.cellSize);
+  appState.pointerGesture && (appState.pointerGesture.hit = true);
+  const c0 = Math.floor((w.x - rad) / appState.cellSize),
+    r0 = Math.floor((w.y - rad) / appState.cellSize),
+    c1 = Math.floor((w.x + rad) / appState.cellSize),
+    r1b = Math.floor((w.y + rad) / appState.cellSize);
   renderRegion(c0 - 1, r0 - 1, c1 + 1, r1b + 1);
-  requestRedraw();
+  requestMapRedraw();
 }
 
-export const curPath = () => (state.map.kind === 'world' ? options.pathW : options.pathC);
+export const currentPathType = () => (appState.currentMap.kind === 'world' ? toolOptions.pathW : toolOptions.pathC);
 
-export const curAsset = () => (state.map.kind === 'world' ? options.assetW : options.assetC);
+export const currentAssetType = () => (appState.currentMap.kind === 'world' ? toolOptions.assetW : toolOptions.assetC);
 
 function layerArr() {
-  return state.map.kind === 'city' && options.layer === 'quartiers' ? state.map.dist : state.map.cells;
+  return appState.currentMap.kind === 'city' && toolOptions.layer === 'quartiers' ? appState.currentMap.dist : appState.currentMap.cells;
 }
 
 function layerVal() {
-  return state.map.kind === 'world' ? options.terrW : options.layer === 'quartiers' ? options.dist : options.terrC;
+  return appState.currentMap.kind === 'world' ? toolOptions.terrW : toolOptions.layer === 'quartiers' ? toolOptions.dist : toolOptions.terrC;
 }
 
-export const brushR = (size) => Math.max(0, Math.round(((size - 1) * 16) / state.cellSize));
+export const brushRadius = (size) => Math.max(0, Math.round(((size - 1) * 16) / appState.cellSize));
 
 export function brushLine(a, b, size, arr, f, okc?) {
-  const W = state.map.w,
-    H = state.map.h,
-    r = brushR(size),
-    n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (state.cellSize * 0.5)));
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    r = brushRadius(size),
+    n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (appState.cellSize * 0.5)));
   let bx0 = 1e9,
     by0 = 1e9,
     bx1 = -1,
@@ -92,8 +92,8 @@ export function brushLine(a, b, size, arr, f, okc?) {
   for (let i = 0; i <= n; i++) {
     const px = a.x + ((b.x - a.x) * i) / n,
       py = a.y + ((b.y - a.y) * i) / n,
-      cx = Math.floor(px / state.cellSize),
-      cy = Math.floor(py / state.cellSize);
+      cx = Math.floor(px / appState.cellSize),
+      cy = Math.floor(py / appState.cellSize);
     for (let dy = -r; dy <= r; dy++)
       for (let dx = -r; dx <= r; dx++) {
         if (dx * dx + dy * dy > r * r + r * 0.8) continue;
@@ -115,27 +115,27 @@ export function brushLine(a, b, size, arr, f, okc?) {
   }
   if (ch) {
     renderRegion(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2);
-    requestRedraw();
-    state.gesture && (state.gesture.hit = true);
+    requestMapRedraw();
+    appState.pointerGesture && (appState.pointerGesture.hit = true);
   }
 }
 
 function paintF() {
   const v = layerVal();
-  return state.map.kind === 'world' && options.landOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
+  return appState.currentMap.kind === 'world' && toolOptions.landOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
 }
 
-export const shapeF = () => (options.shapeAdd ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
+export const shapeBrushEffect = () => (toolOptions.shapeAdd ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
 
 export function paintLine(a, b) {
-  brushLine(a, b, options.size, layerArr(), paintF());
+  brushLine(a, b, toolOptions.size, layerArr(), paintF());
 }
 
 export function fillLasso(pts) {
-  const f = shapeF(),
-    W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells;
+  const f = shapeBrushEffect(),
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells;
   let x0 = 1e9,
     y0 = 1e9,
     x1 = -1e9,
@@ -146,14 +146,14 @@ export function fillLasso(pts) {
     x1 = Math.max(x1, p);
     y1 = Math.max(y1, q);
   }
-  const cx0 = Math.max(0, Math.floor(x0 / state.cellSize)),
-    cy0 = Math.max(0, Math.floor(y0 / state.cellSize)),
-    cx1 = Math.min(W - 1, Math.floor(x1 / state.cellSize)),
-    cy1 = Math.min(H - 1, Math.floor(y1 / state.cellSize));
+  const cx0 = Math.max(0, Math.floor(x0 / appState.cellSize)),
+    cy0 = Math.max(0, Math.floor(y0 / appState.cellSize)),
+    cx1 = Math.min(W - 1, Math.floor(x1 / appState.cellSize)),
+    cy1 = Math.min(H - 1, Math.floor(y1 / appState.cellSize));
   let ch = false;
   for (let y = cy0; y <= cy1; y++)
     for (let x = cx0; x <= cx1; x++) {
-      if (!pointInPolygon((x + 0.5) * state.cellSize, (y + 0.5) * state.cellSize, pts)) continue;
+      if (!pointInPolygon((x + 0.5) * appState.cellSize, (y + 0.5) * appState.cellSize, pts)) continue;
       const k = y * W + x,
         nv = f(C[k]);
       if (nv !== undefined && C[k] !== nv) {
@@ -162,17 +162,17 @@ export function fillLasso(pts) {
       }
     }
   if (ch) renderRegion(cx0 - 2, cy0 - 2, cx1 + 2, cy1 + 2);
-  requestRedraw();
+  requestMapRedraw();
   return ch;
 }
 
-export function distFrom(src) {
-  const W = state.map.w,
-    H = state.map.h,
+export function distanceField(src) {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
     d = new Int16Array(W * H).fill(-1),
     q = [];
   for (let i = 0; i < W * H; i++)
-    if (src(state.map.cells[i])) {
+    if (src(appState.currentMap.cells[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -199,10 +199,10 @@ export function distFrom(src) {
   return d;
 }
 
-export function majority(strong) {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
+export function smoothTerrainByMajority(strong) {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
     N = [...C];
   let ch = false;
   for (let y = 0; y < H; y++)
@@ -224,19 +224,19 @@ export function majority(strong) {
         ch = true;
       }
     }
-  state.map.cells = N;
+  appState.currentMap.cells = N;
   return ch;
 }
 
-export function roughen() {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
-    dw = distFrom(isWater),
-    dl = distFrom((c) => !isWater(c)),
+export function roughenCoasts() {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
+    dw = distanceField(isWater),
+    dl = distanceField((c) => !isWater(c)),
     sd = (Math.random() * 1e5) | 0,
     N = [...C],
-    f = 16 / state.cellSize;
+    f = 16 / appState.cellSize;
   let ch = false;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -254,34 +254,34 @@ export function roughen() {
         ch = true;
       }
     }
-  state.map.cells = N;
-  majority(false);
+  appState.currentMap.cells = N;
+  smoothTerrainByMajority(false);
   return ch;
 }
 
-export function genShape() {
-  const W = state.map.w,
-    H = state.map.h,
+export function generateLandShape() {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
     sd = (Math.random() * 1e5) | 0,
-    f = 16 / state.cellSize;
+    f = 16 / appState.cellSize;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const dx = (x / W - 0.5) * 2,
         dy = (y / H - 0.5) * 2,
         d = Math.hypot(dx * 0.9, dy),
         e = fractalNoise(x / (15 * f), y / (15 * f), sd) + 0.13 - 0.46 * d * d;
-      state.map.cells[y * W + x] = e >= 0.5 ? 'p' : 'o';
+      appState.currentMap.cells[y * W + x] = e >= 0.5 ? 'p' : 'o';
     }
   return true;
 }
 
-export function autoTerrain() {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
-    dw = distFrom(isWater),
+export function generateTerrain() {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
+    dw = distanceField(isWater),
     sd = (Math.random() * 1e5) | 0,
-    f = 16 / state.cellSize,
+    f = 16 / appState.cellSize,
     E = new Float32Array(W * H),
     // chaque clic tire son propre caractère : poids de l'intérieur des terres,
     // nombre et orientation des chaînes de montagnes
@@ -309,39 +309,39 @@ export function autoTerrain() {
           (fractalNoise(x / (9 * f), y / (9 * f), sd) - 0.5) * rough +
           Math.max(0, ridge - 0.72) * ridgeK * Math.min(1, d / 3);
       E[i] = e;
-      C[i] = d <= 1 && hash2(x, y, sd) < 0.45 ? 'b' : 'p';
+      C[i] = d <= 1 && randomAt(x, y, sd) < 0.45 ? 'b' : 'p';
     }
-  if (any) applyClimate({ C, E, W, H, f, sd, river: riverMask(state.map.paths, W, H, state.cellSize), keepBeach: true });
+  if (any) applyClimate({ C, E, W, H, f, sd, river: riverMask(appState.currentMap.paths, W, H, appState.cellSize), keepBeach: true });
   if (!any) toast("Dessinez d'abord des terres (étape 1)");
   return any;
 }
 
-export function applyEdit(fn, msg) {
+export function editMapWithUndo(fn, msg) {
   pushUndo();
   const ch = fn();
   if (ch === false) {
-    state.undoStack.pop();
-    updUndo();
-    requestRedraw();
+    appState.undoStack.pop();
+    updateUndoButtons();
+    requestMapRedraw();
     return;
   }
-  renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
-  markModified();
-  requestRedraw();
+  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  markMapModified();
+  requestMapRedraw();
   if (msg) toast(msg);
 }
 
 export function fillAt(w) {
   const arr = layerArr(),
     v = layerVal(),
-    W = state.map.w,
-    H = state.map.h,
-    x = Math.floor(w.x / state.cellSize),
-    y = Math.floor(w.y / state.cellSize);
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    x = Math.floor(w.x / appState.cellSize),
+    y = Math.floor(w.y / appState.cellSize);
   if (x < 0 || y < 0 || x >= W || y >= H) return false;
   const from = arr[y * W + x];
   if (from === v) return false;
-  if (state.map.kind === 'world' && options.landOnly && isWater(from) && !isWater(v)) {
+  if (appState.currentMap.kind === 'world' && toolOptions.landOnly && isWater(from) && !isWater(v)) {
     toast("C'est la mer : dessinez la forme à l'étape 1");
     return false;
   }
@@ -368,7 +368,7 @@ export function fillAt(w) {
     }
   }
   renderRegion(0, 0, W - 1, H - 1);
-  requestRedraw();
+  requestMapRedraw();
   return true;
 }
 
@@ -381,8 +381,8 @@ const TERRAIN_PATHS = ['riviere', 'canal', 'courant'];
  * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
  */
 function eraseModeNow() {
-  if (state.map.kind === 'world') return options.step === 'terrain' ? 'terrain' : 'details';
-  return options.eraseMode || (options.eraseAll ? 'all' : 'objs');
+  if (appState.currentMap.kind === 'world') return toolOptions.step === 'terrain' ? 'terrain' : 'details';
+  return toolOptions.eraseMode || (toolOptions.eraseAll ? 'all' : 'objs');
 }
 
 /**
@@ -391,7 +391,7 @@ function eraseModeNow() {
  * Un tracé n'est effacé que sous le doigt : le reste est gardé.
  */
 /** Rayon de la gomme en unités de carte : jamais plus petit qu'un doigt à l'écran (~18 px). */
-export const eraseRadius = () => Math.max(options.size * 16 * 0.55, 18 / state.view.s);
+export const eraseRadius = () => Math.max(toolOptions.size * 16 * 0.55, 18 / appState.viewport.s);
 
 /** Gomme le long du trait last → w, sans trou même si le doigt va vite. */
 export function eraseLine(last, w, mode?: string) {
@@ -414,15 +414,15 @@ export function eraseAt(w, mode?: string) {
           : true;
   let ch = false;
   // étape Terrain : les détails de terrain (rochers, roseaux…) s'effacent aussi
-  if (md === 'terrain' && state.map.deco && state.map.deco.length) {
-    const n = state.map.deco.length;
-    state.map.deco = state.map.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
-    if (state.map.deco.length !== n) {
+  if (md === 'terrain' && appState.currentMap.deco && appState.currentMap.deco.length) {
+    const n = appState.currentMap.deco.length;
+    appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
+    if (appState.currentMap.deco.length !== n) {
       ch = true;
-      renderRegion(Math.floor((w.x - rad) / state.cellSize) - 1, Math.floor((w.y - rad) / state.cellSize) - 1, Math.floor((w.x + rad) / state.cellSize) + 1, Math.floor((w.y + rad) / state.cellSize) + 1);
+      renderRegion(Math.floor((w.x - rad) / appState.cellSize) - 1, Math.floor((w.y - rad) / appState.cellSize) - 1, Math.floor((w.x + rad) / appState.cellSize) + 1, Math.floor((w.y + rad) / appState.cellSize) + 1);
     }
   }
-  const keep = state.map.objs.filter((o) => {
+  const keep = appState.currentMap.objs.filter((o) => {
     // en gommant des tracés, les ponts posés automatiquement sur ces tracés partent avec
     if (!objs) {
       if (o.auto === true && (o.t === 'pont' || o.t === 'gue') && Math.hypot(w.x - o.x, w.y - o.y) < rad + 6) {
@@ -432,14 +432,14 @@ export function eraseAt(w, mode?: string) {
       return true;
     }
     if (o.t === 'text') {
-      const b = textBox(o);
+      const b = textBounds(o);
       if (Math.abs(w.x - o.x) < b.w / 2 + rad * 0.5 && Math.abs(w.y - o.y) < b.h / 2 + rad * 0.5) {
         ch = true;
         return false;
       }
       return true;
     }
-    const d = assetDef(o.t);
+    const d = assetDefinition(o.t);
     if (Math.hypot(w.x - o.x, w.y - o.y) < rad + d.r * (o.s || 1) * 0.45) {
       ch = true;
       return false;
@@ -447,7 +447,7 @@ export function eraseAt(w, mode?: string) {
     return true;
   });
   const np = [];
-  for (const p of state.map.paths) {
+  for (const p of appState.currentMap.paths) {
     if (!paths || !pathOk(p)) {
       np.push(p);
       continue;
@@ -462,7 +462,7 @@ export function eraseAt(w, mode?: string) {
     const flush = () => {
       if (run.length > 2) {
         const th = run.filter((q, i) => i % 2 === 0 || i === run.length - 1);
-        np.push({ ...p, id: newId(), pts: th });
+        np.push({ ...p, id: newUniqueId(), pts: th });
       }
       run = [];
     };
@@ -474,32 +474,32 @@ export function eraseAt(w, mode?: string) {
   }
   if (objs && eraseNotes(w, rad)) ch = true;
   // à l'étape Détails, on prévient si le doigt passe sur une rivière (elle se gomme à l'étape Terrain)
-  if (!ch && state.gesture && !state.gesture.hinted && (md === 'details' || md === 'detailPaths')) {
-    const riv = state.map.paths.some((p) => TERRAIN_PATHS.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
+  if (!ch && appState.pointerGesture && !appState.pointerGesture.hinted && (md === 'details' || md === 'detailPaths')) {
+    const riv = appState.currentMap.paths.some((p) => TERRAIN_PATHS.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
     if (riv) {
-      state.gesture.hinted = true;
+      appState.pointerGesture.hinted = true;
       toast('Les rivières se gomment à l’étape 2 · Terrain');
     }
   }
   if (ch) {
-    state.map.objs = keep;
-    state.map.paths = np;
-    if (state.selection && ((state.selection.k === 'obj' && !keep.includes(state.selection.o)) || (state.selection.k === 'path' && !np.includes(state.selection.p))))
-      state.selection = null;
-    state.gesture && (state.gesture.hit = true);
-    requestRedraw();
+    appState.currentMap.objs = keep;
+    appState.currentMap.paths = np;
+    if (appState.selectedItem && ((appState.selectedItem.k === 'obj' && !keep.includes(appState.selectedItem.o)) || (appState.selectedItem.k === 'path' && !np.includes(appState.selectedItem.p))))
+      appState.selectedItem = null;
+    appState.pointerGesture && (appState.pointerGesture.hit = true);
+    requestMapRedraw();
   }
 }
 
-export const visObj = (o) => (o.t === 'text' ? !options.hide.textes : !options.hide.lieux),
-  visPath = (p) => (WATER_PATHS.includes(p.t) || SEA_PATHS.includes(p.t) ? !options.hide.rivieres : !options.hide.routes);
+export const isItemVisible = (o) => (o.t === 'text' ? !toolOptions.hide.textes : !toolOptions.hide.lieux),
+  visPath = (p) => (WATER_PATHS.includes(p.t) || SEA_PATHS.includes(p.t) ? !toolOptions.hide.rivieres : !toolOptions.hide.routes);
 
-export function hitObj(w) {
-  const objs = state.map.objs;
+export function itemAt(w) {
+  const objs = appState.currentMap.objs;
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i];
-    if (o.t !== 'text' || !visObj(o)) continue;
-    const b = textBox(o),
+    if (o.t !== 'text' || !isItemVisible(o)) continue;
+    const b = textBounds(o),
       dx = w.x - o.x,
       dy = w.y - o.y,
       a = -(o.r || 0),
@@ -509,8 +509,8 @@ export function hitObj(w) {
   }
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i];
-    if (o.t === 'text' || !visObj(o)) continue;
-    const d = assetDef(o.t);
+    if (o.t === 'text' || !isItemVisible(o)) continue;
+    const d = assetDefinition(o.t);
     if (o.span > 1) {
       // pont étiré : test dans son rectangle, dans l'axe du pont
       const k = iconScale(o, d, false),
@@ -519,20 +519,20 @@ export function hitObj(w) {
         a = -(o.r || 0),
         lx = dx * Math.cos(a) - dy * Math.sin(a),
         ly = dx * Math.sin(a) + dy * Math.cos(a);
-      if (Math.abs(lx) < (12 * o.span + 3) * k + 4 / state.view.s && Math.abs(ly) < 7 * k + 6 / state.view.s) return o;
+      if (Math.abs(lx) < (12 * o.span + 3) * k + 4 / appState.viewport.s && Math.abs(ly) < 7 * k + 6 / appState.viewport.s) return o;
       continue;
     }
-    if (d && Math.hypot(w.x - o.x, w.y - o.y) < Math.max(d.r * iconScale(o, d, false) + 6 / state.view.s, 16 / state.view.s)) return o;
+    if (d && Math.hypot(w.x - o.x, w.y - o.y) < Math.max(d.r * iconScale(o, d, false) + 6 / appState.viewport.s, 16 / appState.viewport.s)) return o;
   }
   return null;
 }
 
-export function hitPath(w) {
-  const T = state.map.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
-  for (let i = state.map.paths.length - 1; i >= 0; i--) {
-    const p = state.map.paths[i];
+export function pathAt(w) {
+  const T = appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
+  for (let i = appState.currentMap.paths.length - 1; i >= 0; i--) {
+    const p = appState.currentMap.paths[i];
     if (!visPath(p)) continue;
-    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), 9 / state.view.s)) return p;
+    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), 9 / appState.viewport.s)) return p;
   }
   return null;
 }

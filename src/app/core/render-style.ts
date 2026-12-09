@@ -5,21 +5,21 @@
  */
 import { MapStyle, STYLES } from '../models/style.model.js';
 
-export const renderStyle: { current: MapStyle } = { current: STYLES.aquarelle };
+export const activeMapStyle: { current: MapStyle } = { current: STYLES.aquarelle };
 
 /** Active le style d'identifiant `id` (aquarelle si inconnu). */
 export function useStyle(id?: string) {
-  renderStyle.current = STYLES[id || 'aquarelle'] || STYLES.aquarelle;
+  activeMapStyle.current = STYLES[id || 'aquarelle'] || STYLES.aquarelle;
 }
 
 /** Couleur d'un terrain du monde dans le style courant. */
-export function worldCol(ch: string, base: string) {
-  return renderStyle.current.world[ch] || base;
+export function worldTerrainColor(ch: string, base: string) {
+  return activeMapStyle.current.world[ch] || base;
 }
 
 /** Couleur d'une case de ville dans le style courant. */
-export function cityCol(ch: string, base: string) {
-  return renderStyle.current.city[ch] || base;
+export function cityTerrainColor(ch: string, base: string) {
+  return activeMapStyle.current.city[ch] || base;
 }
 
 /* ---- conversions de couleur pour les modes d'icônes ---------------- */
@@ -42,7 +42,7 @@ function memo(key: string, f: () => string) {
 }
 
 /** Encre : la couleur devient un ton de parchemin, d'autant plus foncé qu'elle était sombre. */
-export function inkTone(col: string) {
+export function inkColor(col: string) {
   return memo('i' + col, () => {
     const [r, g, b] = toRGB(col),
       L = (0.3 * r + 0.59 * g + 0.11 * b) / 255,
@@ -54,7 +54,7 @@ export function inkTone(col: string) {
 }
 
 /** Jeu de stratégie : couleur plus saturée et un peu plus claire. */
-export function celTone(col: string) {
+export function celColor(col: string) {
   return memo('c' + col, () => {
     const [r, g, b] = toRGB(col),
       m = (r + g + b) / 3;
@@ -63,7 +63,7 @@ export function celTone(col: string) {
 }
 
 /** Atlas : couleur un peu désaturée, plus naturelle. */
-export function paintTone(col: string) {
+export function paintColor(col: string) {
   return memo('p' + col, () => {
     const [r, g, b] = toRGB(col),
       m = (r + g + b) / 3;
@@ -72,8 +72,8 @@ export function paintTone(col: string) {
 }
 
 /** Couleur d'un trait de détail (wline) selon le mode. */
-export function lineTone(col: string) {
-  switch (renderStyle.current.icon) {
+export function detailLineColor(col: string) {
+  switch (activeMapStyle.current.icon) {
     case 'ink':
       return memo('l' + col, () => {
         const [r, g, b] = toRGB(col),
@@ -81,9 +81,9 @@ export function lineTone(col: string) {
         return L > 0.72 ? '#f4ead2' : '#2a1f16';
       });
     case 'cel':
-      return celTone(col);
+      return celColor(col);
     case 'paint':
-      return paintTone(col);
+      return paintColor(col);
     default:
       return col;
   }
@@ -91,9 +91,9 @@ export function lineTone(col: string) {
 
 
 /** Couleur d'un tracé (route, rivière, rempart…) dans le style courant ; l'opacité est gardée. */
-export function pathTone(col: string) {
-  const mode = renderStyle.current.icon;
-  if (renderStyle.current.mono)
+export function pathColor(col: string) {
+  const mode = activeMapStyle.current.icon;
+  if (activeMapStyle.current.mono)
     return memo('m' + col, () => {
       // noir et blanc : l'eau (rivières, canaux) devient blanche, le reste en gris
       const a = col.startsWith('rgba') ? Number(col.match(/[\d.]+/g)![3]) : 1;
@@ -110,8 +110,8 @@ export function pathTone(col: string) {
     let out: string;
     if (mode === 'ink') {
       const water = b > r + 25;
-      out = L < 0.5 ? '#241a12' : water ? '#d3d6c8' : inkTone(col);
-    } else out = mode === 'cel' ? celTone(col) : paintTone(col);
+      out = L < 0.5 ? '#241a12' : water ? '#d3d6c8' : inkColor(col);
+    } else out = mode === 'cel' ? celColor(col) : paintColor(col);
     if (a >= 1) return out;
     const [R, G, B] = toRGB(out);
     return `rgba(${R},${G},${B},${a})`;

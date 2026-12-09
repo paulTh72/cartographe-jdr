@@ -3,18 +3,18 @@
  * Remplissage de zones de ville.
  */
 import { TAU } from '../core/constants.js';
-import { state } from '../core/state.js';
-import { distToPolyline, distToSegment, hash2, pointInPolygon, round1, newId } from '../core/utils/math.util.js';
-import { assetDef } from '../drawing/assets.js';
-import { options } from '../models/editor.model.js';
-import { pushUndo, updUndo } from './history.service.js';
-import { requestRedraw } from './scene.service.js';
-import { markModified } from './storage.service.js';
+import { appState } from '../core/state.js';
+import { distToPolyline, distToSegment, randomAt, pointInPolygon, round1, newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition } from '../drawing/assets.js';
+import { toolOptions } from '../models/editor.model.js';
+import { pushUndo, updateUndoButtons } from './history.service.js';
+import { requestMapRedraw } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function fillZone(poly) {
-  const kind = options.fillKind,
+  const kind = toolOptions.fillKind,
     hwC = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, riviere: 15, quai: 7, ponton: 4.5 };
   pushUndo();
   let n = 0,
@@ -30,19 +30,19 @@ export function fillZone(poly) {
     y1 = Math.max(y1, b);
   }
   const okP = (x, y, r) => {
-    if (!pointInPolygon(x, y, poly) || x < r || y < r || x > state.map.w * state.cellSize - r || y > state.map.h * state.cellSize - r) return false;
-    for (const p of state.map.paths)
+    if (!pointInPolygon(x, y, poly) || x < r || y < r || x > appState.currentMap.w * appState.cellSize - r || y > appState.currentMap.h * appState.cellSize - r) return false;
+    for (const p of appState.currentMap.paths)
       if (distToPolyline(x, y, p.pts) < (hwC[p.t] || 4) * (p.w || 1) + r * 0.72) return false;
-    for (const o of state.map.objs) {
+    for (const o of appState.currentMap.objs) {
       if (o.t === 'text') continue;
-      const d = assetDef(o.t);
+      const d = assetDefinition(o.t);
       if (d && Math.hypot(x - o.x, y - o.y) < (d.r * (o.s || 1) + r) * 0.8) return false;
     }
     return true;
   };
   const add = (t, x, y, ang, sc) => {
-    state.map.objs.push({
-      id: newId(),
+    appState.currentMap.objs.push({
+      id: newUniqueId(),
       t,
       x: round1(x),
       y: round1(y),
@@ -57,7 +57,7 @@ export function fillZone(poly) {
   const nearAng = (x, y) => {
     let best = 1e9,
       a = Math.random() * TAU;
-    for (const p of state.map.paths) {
+    for (const p of appState.currentMap.paths) {
       if (p.t === 'riviere' || p.t === 'rempart' || p.t === 'palissade') continue;
       for (let i = 1; i < p.pts.length; i++) {
         const d = distToSegment(x, y, p.pts[i - 1][0], p.pts[i - 1][1], p.pts[i][0], p.pts[i][1]);
@@ -85,12 +85,12 @@ export function fillZone(poly) {
       if (okP(x, y, 7 * sc)) add(Math.random() < 0.85 ? 'arbre' : 'buisson', x, y, Math.random() * TAU, sc);
     }
   } else if (kind === 'ferme') {
-    const W = state.map.w;
-    for (let y = Math.floor(y0 / state.cellSize); y <= Math.floor(y1 / state.cellSize); y++)
-      for (let x = Math.floor(x0 / state.cellSize); x <= Math.floor(x1 / state.cellSize); x++) {
-        if (x < 0 || y < 0 || x >= W || y >= state.map.h) continue;
-        if (pointInPolygon((x + 0.5) * state.cellSize, (y + 0.5) * state.cellSize, poly) && state.map.cells[y * W + x] !== 'e') {
-          state.map.cells[y * W + x] = hash2(x >> 2, y >> 2, 5) < 0.15 ? 'k' : 'f';
+    const W = appState.currentMap.w;
+    for (let y = Math.floor(y0 / appState.cellSize); y <= Math.floor(y1 / appState.cellSize); y++)
+      for (let x = Math.floor(x0 / appState.cellSize); x <= Math.floor(x1 / appState.cellSize); x++) {
+        if (x < 0 || y < 0 || x >= W || y >= appState.currentMap.h) continue;
+        if (pointInPolygon((x + 0.5) * appState.cellSize, (y + 0.5) * appState.cellSize, poly) && appState.currentMap.cells[y * W + x] !== 'e') {
+          appState.currentMap.cells[y * W + x] = randomAt(x >> 2, y >> 2, 5) < 0.15 ? 'k' : 'f';
           cellsCh = true;
         }
       }
@@ -120,7 +120,7 @@ export function fillZone(poly) {
             ['taverne', 15, 0.03],
             ['forge', 13, 0.07],
           ];
-    for (const p of state.map.paths) {
+    for (const p of appState.currentMap.paths) {
       if (p.t !== 'rue' && p.t !== 'ruelle') continue;
       for (let i = 1; i < p.pts.length; i++) {
         const a = p.pts[i - 1],
@@ -153,16 +153,16 @@ export function fillZone(poly) {
         if (okP(x, y, 7)) add('arbre', x, y, Math.random() * TAU, 0.7);
       }
   }
-  if (cellsCh) renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
+  if (cellsCh) renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
   if (!n && !cellsCh) {
-    state.undoStack.pop();
-    updUndo();
+    appState.undoStack.pop();
+    updateUndoButtons();
     toast('Pas de place libre dans cette zone');
-    requestRedraw();
+    requestMapRedraw();
     return;
   }
-  markModified();
-  requestRedraw();
+  markMapModified();
+  requestMapRedraw();
   toast(
     n +
       ' élément' +

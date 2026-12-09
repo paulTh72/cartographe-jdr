@@ -4,8 +4,8 @@
  * bordé d'or, chargé de la silhouette du lieu, sommé d'une couronne pour les grandes villes.
  * En style encre, les couleurs deviennent les hachures héraldiques classiques.
  */
-import { renderStyle } from '../core/render-style.js';
-import { shade } from '../core/utils/color.util.js';
+import { activeMapStyle } from '../core/render-style.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { roleGlyph } from './city-roles.js';
 
@@ -86,7 +86,7 @@ function hatchFor(col: string) {
 }
 
 function fieldFill(c, w, h, col) {
-  if (renderStyle.current.icon === 'ink') {
+  if (activeMapStyle.current.icon === 'ink') {
     c.fillStyle = '#f3e8cc';
     c.fill();
     c.save();
@@ -133,7 +133,7 @@ function fieldFill(c, w, h, col) {
   c.closePath();
   c.fill();
   c.globalAlpha = 0.25;
-  c.fillStyle = shade(col, -0.5);
+  c.fillStyle = lightenOrDarken(col, -0.5);
   c.fillRect(w * 0.45, -h, w, h * 2);
   c.restore();
 }
@@ -349,12 +349,12 @@ function crown(c, w, top, royal) {
     c.lineTo(w * 0.75, y);
   }
   c.closePath();
-  c.fillStyle = renderStyle.current.icon === 'ink' ? '#f3e8cc' : GOLD;
+  c.fillStyle = activeMapStyle.current.icon === 'ink' ? '#f3e8cc' : GOLD;
   c.fill();
-  c.strokeStyle = renderStyle.current.icon === 'ink' ? '#241a12' : GOLD_D;
+  c.strokeStyle = activeMapStyle.current.icon === 'ink' ? '#241a12' : GOLD_D;
   c.lineWidth = 0.7;
   c.stroke();
-  if (royal && renderStyle.current.icon !== 'ink') {
+  if (royal && activeMapStyle.current.icon !== 'ink') {
     c.fillStyle = '#c0392b';
     for (const [x, yy] of [
       [0, y - 8],
@@ -390,7 +390,7 @@ export function drawBlason(c, o, realmCol: string | null, town?: { port: boolean
     w = 9.5 * k,
     h = 24 * k,
     col = realmCol || FIELD[o.t] || '#2e64b0',
-    ink = renderStyle.current.icon === 'ink';
+    ink = activeMapStyle.current.icon === 'ink';
   c.save();
   // ombre portée au sol
   c.globalAlpha = 0.25;
@@ -417,7 +417,7 @@ export function drawBlason(c, o, realmCol: string | null, town?: { port: boolean
     c.save();
     shieldPath(c, w, h);
     c.clip();
-    c.fillStyle = ink ? 'rgba(36,26,18,.18)' : shade(col, -0.35);
+    c.fillStyle = ink ? 'rgba(36,26,18,.18)' : lightenOrDarken(col, -0.35);
     c.fillRect(-w, -h * 0.52, w * 2, h * 0.22);
     c.fillStyle = ink ? '#241a12' : GOLD;
     for (let i = 0; i < 3; i++) {

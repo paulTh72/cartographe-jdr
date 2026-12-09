@@ -6,7 +6,7 @@
  * Utilisé par la génération de monde et par « Colorier automatiquement ».
  */
 import { fractalNoise } from '../../core/utils/math.util.js';
-import { options } from '../../models/editor.model.js';
+import { toolOptions } from '../../models/editor.model.js';
 import { isWater } from '../../models/terrain.model.js';
 
 interface ClimateInput {
@@ -152,7 +152,7 @@ export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
     dw = distWater(C, W, H),
     M = moisture(I, dw),
-    hs = hillShift(I.hills ?? options.hills);
+    hs = hillShift(I.hills ?? toolOptions.hills);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;

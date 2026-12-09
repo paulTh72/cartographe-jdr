@@ -2,31 +2,31 @@
  * placement.service
  * Pose d’éléments, noms automatiques et calage sur rivières/frontières.
  */
-import { panel } from '../components/panel/panel.component.js';
+import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { addMeasurePoint } from './travel.service.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { TOWN_RANK } from '../models/asset.model.js';
-import { state } from '../core/state.js';
-import { round1, segmentIntersection, newId } from '../core/utils/math.util.js';
-import { assetDef } from '../drawing/assets.js';
+import { appState } from '../core/state.js';
+import { round1, segmentIntersection, newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
-import { options } from '../models/editor.model.js';
+import { toolOptions } from '../models/editor.model.js';
 import { pasteAt } from './clipboard.service.js';
-import { curAsset } from './editing.service.js';
+import { currentAssetType } from './editing.service.js';
 import { pushUndo } from './history.service.js';
-import { withDe, randomName } from './names.service.js';
-import { cultureAt } from './realm.service.js';
-import { requestRedraw } from './scene.service.js';
-import { markModified } from './storage.service.js';
+import { nameWithDe, randomName } from './names.service.js';
+import { cultureAtPoint } from './realm.service.js';
+import { requestMapRedraw } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SETTLE } from '../models/asset.model.js';
 import { harborOf } from './harbor.service.js';
 
 export const SNAP_TO_PATHS = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
-export function nearestOn(x, y, types) {
+export function nearestPointOnPaths(x, y, types) {
   let best = null;
-  for (const p of state.map.paths) {
+  for (const p of appState.currentMap.paths) {
     if (!types.includes(p.t)) continue;
     const P = p.pts;
     for (let i = 1; i < P.length; i++) {
@@ -50,9 +50,9 @@ export function nearestOn(x, y, types) {
 
 function crossings(aT, bT) {
   const out = [];
-  for (const A of state.map.paths) {
+  for (const A of appState.currentMap.paths) {
     if (!aT.includes(A.t)) continue;
-    for (const B of state.map.paths) {
+    for (const B of appState.currentMap.paths) {
       if (!bT.includes(B.t) || A === B) continue;
       for (let i = 1; i < A.pts.length; i++)
         for (let j = 1; j < B.pts.length; j++) {
@@ -76,17 +76,17 @@ const BRIDGE_LEN = 24;
  * Un tracé qui finit dans l'eau ne compte pas.
  */
 function waterRuns(maxLen = Infinity, minLen = 0) {
-  const CS = state.cellSize,
-    W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells;
+  const CS = appState.cellSize,
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells;
   const wet = (x, y) => {
     const i = Math.floor(x / CS),
       j = Math.floor(y / CS);
     return i >= 0 && j >= 0 && i < W && j < H && BRIDGEABLE.includes(C[j * W + i]);
   };
   const out = [];
-  for (const p of state.map.paths) {
+  for (const p of appState.currentMap.paths) {
     if (!['route', 'chemin'].includes(p.t) || !p.pts || p.pts.length < 2) continue;
     // échantillonnage régulier du tracé lissé
     const sm = smoothPts(p.pts),
@@ -131,13 +131,13 @@ function bridgeOver(o, run) {
   o.x = round1(run.x);
   o.y = round1(run.y);
   o.r = run.aA;
-  o.span = Math.round(Math.max(1, (run.len + state.cellSize * 0.9) / (BRIDGE_LEN * (o.s || 1))) * 100) / 100;
+  o.span = Math.round(Math.max(1, (run.len + appState.cellSize * 0.9) / (BRIDGE_LEN * (o.s || 1))) * 100) / 100;
 }
 
-export function snapObj(o, quiet?) {
+export function snapItemToPath(o, quiet?) {
   const T = SNAP_TO_PATHS[o.t];
-  if (!T || state.map.kind !== 'world') return false;
-  const lim = Math.max(40, 36 / state.view.s);
+  if (!T || appState.currentMap.kind !== 'world') return false;
+  const lim = Math.max(40, 36 / appState.viewport.s);
   if (o.t === 'poste') {
     const X = crossings(['route', 'chemin'], ['frontiere'])
       .filter((q) => Math.hypot(q.x - o.x, q.y - o.y) < lim)
@@ -175,7 +175,7 @@ export function snapObj(o, quiet?) {
       return true;
     }
   }
-  const n = nearestOn(o.x, o.y, T);
+  const n = nearestPointOnPaths(o.x, o.y, T);
   if (n && n.d < lim) {
     o.x = round1(n.x);
     o.y = round1(n.y);
@@ -193,15 +193,15 @@ export function snapObj(o, quiet?) {
   return false;
 }
 
-export function autoInfra(kind, quiet?) {
+export function generateInfrastructure(kind, quiet?) {
   let n = 0;
-  const near = (t, x, y) => state.map.objs.some((o) => o.t === t && Math.hypot(o.x - x, o.y - y) < 24);
+  const near = (t, x, y) => appState.currentMap.objs.some((o) => o.t === t && Math.hypot(o.x - x, o.y - y) < 24);
   if (kind === 'pont') {
-    state.map.objs = state.map.objs.filter((o) => !(o.auto && o.t === 'pont'));
+    appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto && o.t === 'pont'));
     // un lieu habité cache déjà la traversée : pas de pont dessiné sur son icône
     const onTown = (x, y) =>
-      state.map.kind === 'world' &&
-      state.map.objs.some((o) => (TOWN_RANK[o.t] ?? -1) >= 1 && Math.hypot(o.x - x, o.y - y) < 13 + 2 * TOWN_RANK[o.t]);
+      appState.currentMap.kind === 'world' &&
+      appState.currentMap.objs.some((o) => (TOWN_RANK[o.t] ?? -1) >= 1 && Math.hypot(o.x - x, o.y - y) < 13 + 2 * TOWN_RANK[o.t]);
     const made: { x: number; y: number; pair: string }[] = [];
     for (const X of crossings(['route', 'chemin'], WATER_PATHS)) {
       if (near('pont', X.x, X.y)) continue;
@@ -210,8 +210,8 @@ export function autoInfra(kind, quiet?) {
       if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_LEN * 1.6)) continue;
       if (onTown(X.x, X.y)) continue;
       made.push({ x: X.x, y: X.y, pair: X.pair });
-      state.map.objs.push({
-        id: newId(),
+      appState.currentMap.objs.push({
+        id: newUniqueId(),
         t: 'pont',
         x: round1(X.x),
         y: round1(X.y),
@@ -225,18 +225,18 @@ export function autoInfra(kind, quiet?) {
       n++;
     }
     // détroits et lacs traversés par une route (jusqu'à 12 cases de large)
-    for (const R of waterRuns(state.cellSize * 12, state.cellSize * 1.5)) {
+    for (const R of waterRuns(appState.cellSize * 12, appState.cellSize * 1.5)) {
       if (near('pont', R.x, R.y) || onTown(R.x, R.y)) continue;
-      const o = { id: newId(), t: 'pont', x: 0, y: 0, r: 0, s: 1, v: Math.random(), label: '', note: '', auto: true };
+      const o = { id: newUniqueId(), t: 'pont', x: 0, y: 0, r: 0, s: 1, v: Math.random(), label: '', note: '', auto: true };
       bridgeOver(o, R);
-      state.map.objs.push(o);
+      appState.currentMap.objs.push(o);
       n++;
     }
   } else {
     for (const X of crossings(['route', 'chemin'], ['frontiere'])) {
       if (near('poste', X.x, X.y)) continue;
-      state.map.objs.push({
-        id: newId(),
+      appState.currentMap.objs.push({
+        id: newUniqueId(),
         t: 'poste',
         x: round1(X.x),
         y: round1(X.y),
@@ -270,110 +270,110 @@ export const NAME_BY_TYPE = {
   ville: () => randomName(2),
   grandeville: () => randomName(2),
   capitale: () => randomName(2),
-  ruine: () => 'Ruines ' + withDe(randomName(2)),
-  grotte: () => 'Antre ' + withDe(randomName(2)),
+  ruine: () => 'Ruines ' + nameWithDe(randomName(2)),
+  grotte: () => 'Antre ' + nameWithDe(randomName(2)),
   chateau: () => 'Fort ' + randomName(2),
-  tour: () => 'Tour ' + withDe(randomName(2)),
-  temple: () => 'Temple ' + withDe(randomName(2)),
-  mine: () => 'Mine ' + withDe(randomName(2)),
+  tour: () => 'Tour ' + nameWithDe(randomName(2)),
+  temple: () => 'Temple ' + nameWithDe(randomName(2)),
+  mine: () => 'Mine ' + nameWithDe(randomName(2)),
   port: () => 'Port-' + randomName(2),
-  barrage: () => 'Barrage ' + withDe(randomName(2)),
-  poste: () => 'Poste ' + withDe(randomName(2)),
+  barrage: () => 'Barrage ' + nameWithDe(randomName(2)),
+  poste: () => 'Poste ' + nameWithDe(randomName(2)),
   pic: () => 'Mont ' + randomName(2),
-  massif: () => 'Massif ' + withDe(randomName(2)),
+  massif: () => 'Massif ' + nameWithDe(randomName(2)),
   volcan: () => 'Mont ' + randomName(2),
-  phare: () => 'Phare ' + withDe(randomName(2)),
-  ecueil: () => 'Écueils ' + withDe(randomName(2)),
-  corail: () => 'Récif ' + withDe(randomName(2)),
-  epave: () => 'Épave ' + withDe(randomName(2)),
-  tourbillon: () => 'Gouffre ' + withDe(randomName(2)),
-  arche: () => 'Arche ' + withDe(randomName(2)),
-  ilot: () => 'Îlot ' + withDe(randomName(2)),
+  phare: () => 'Phare ' + nameWithDe(randomName(2)),
+  ecueil: () => 'Écueils ' + nameWithDe(randomName(2)),
+  corail: () => 'Récif ' + nameWithDe(randomName(2)),
+  epave: () => 'Épave ' + nameWithDe(randomName(2)),
+  tourbillon: () => 'Gouffre ' + nameWithDe(randomName(2)),
+  arche: () => 'Arche ' + nameWithDe(randomName(2)),
+  ilot: () => 'Îlot ' + nameWithDe(randomName(2)),
 };
 
-export function tapAction(w) {
-  if (w.x < 0 || w.y < 0 || w.x > state.map.w * state.cellSize || w.y > state.map.h * state.cellSize) return;
-  if (options.pasting) {
+export function handleMapTap(w) {
+  if (w.x < 0 || w.y < 0 || w.x > appState.currentMap.w * appState.cellSize || w.y > appState.currentMap.h * appState.cellSize) return;
+  if (toolOptions.pasting) {
     pasteAt(w);
     return;
   }
-  if (state.tool === 'measure') {
+  if (appState.activeTool === 'measure') {
     addMeasurePoint(w);
-    panel();
-    requestRedraw();
+    renderOptionsPanel();
+    requestMapRedraw();
     return;
   }
-  if (state.tool === 'annot' && options.annT === 'note') {
-    const t = options.annText.trim();
+  if (appState.activeTool === 'annot' && toolOptions.annT === 'note') {
+    const t = toolOptions.annText.trim();
     if (!t) {
       toast("Écrivez d'abord le texte de la note dans le panneau");
       return;
     }
     pushUndo();
-    if (!state.map.notes) state.map.notes = [];
-    state.map.notes.push({ id: newId(), t: 'note', x: round1(w.x), y: round1(w.y), text: t.slice(0, 140), col: options.annCol });
-    markModified();
-    requestRedraw();
+    if (!appState.currentMap.notes) appState.currentMap.notes = [];
+    appState.currentMap.notes.push({ id: newUniqueId(), t: 'note', x: round1(w.x), y: round1(w.y), text: t.slice(0, 140), col: toolOptions.annCol });
+    markMapModified();
+    requestMapRedraw();
     return;
   }
-  if (state.tool === 'place') {
+  if (appState.activeTool === 'place') {
     pushUndo();
-    const city = state.map.kind === 'city';
-    const t = curAsset();
-    let label = options.label.trim();
-    state.culture = options.cul === 'auto' ? cultureAt(w) : options.cul;
+    const city = appState.currentMap.kind === 'city';
+    const t = currentAssetType();
+    let label = toolOptions.label.trim();
+    appState.nameCulture = toolOptions.cul === 'auto' ? cultureAtPoint(w) : toolOptions.cul;
     if (!label && !city && NAME_BY_TYPE[t]) label = NAME_BY_TYPE[t]();
-    state.culture = 'generique';
+    appState.nameCulture = 'generique';
     const o = {
-      id: newId(),
+      id: newUniqueId(),
       t,
       x: round1(w.x),
       y: round1(w.y),
-      r: (options.rot * Math.PI) / 180 + (city && options.jit ? (Math.random() - 0.5) * 0.3 : 0),
-      s: options.sc,
+      r: (toolOptions.rot * Math.PI) / 180 + (city && toolOptions.jit ? (Math.random() - 0.5) * 0.3 : 0),
+      s: toolOptions.sc,
       v: Math.random(),
       label,
       note: '',
     };
-    if (SNAP_TO_PATHS[t]) snapObj(o);
-    state.map.objs.push(o);
-    state.lastPlaced = o;
-    if (options.label) {
-      options.label = '';
-      const li = state.optionsPanel.querySelector('[data-act=label]');
+    if (SNAP_TO_PATHS[t]) snapItemToPath(o);
+    appState.currentMap.objs.push(o);
+    appState.lastPlacedItem = o;
+    if (toolOptions.label) {
+      toolOptions.label = '';
+      const li = appState.optionsPanelEl.querySelector('[data-act=label]');
       if (li) li.value = '';
     }
-    markModified();
-    requestRedraw();
-    const hb = !city && SETTLE.includes(t) ? harborOf(o, assetDef(t).r) : null;
+    markMapModified();
+    requestMapRedraw();
+    const hb = !city && SETTLE.includes(t) ? harborOf(o, assetDefinition(t).r) : null;
     toast(
-      assetDef(t).n +
+      assetDefinition(t).n +
         (label ? ' « ' + label + ' »' : '') +
         ' ajouté' +
         (hb ? (hb.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
     );
-  } else if (state.tool === 'text') {
-    const t = options.txt.trim();
+  } else if (appState.activeTool === 'text') {
+    const t = toolOptions.txt.trim();
     if (!t) {
       toast("Écrivez d'abord le texte dans le panneau");
       return;
     }
     pushUndo();
     const o = {
-      id: newId(),
+      id: newUniqueId(),
       t: 'text',
       x: round1(w.x),
       y: round1(w.y),
       r: 0,
       text: t.slice(0, 80),
-      size: options.tsize,
-      font: options.tfont,
-      col: options.tcol,
-      curve: options.tcurve || 0,
+      size: toolOptions.tsize,
+      font: toolOptions.tfont,
+      col: toolOptions.tcol,
+      curve: toolOptions.tcurve || 0,
     };
-    state.map.objs.push(o);
-    markModified();
-    requestRedraw();
+    appState.currentMap.objs.push(o);
+    markMapModified();
+    requestMapRedraw();
     toast("Texte posé. « Déplacer » permet de l'ajuster.");
   }
 }

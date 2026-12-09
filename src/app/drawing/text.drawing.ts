@@ -3,12 +3,12 @@
  * Textes (courbés) et étiquettes des lieux.
  */
 import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
-import { renderStyle } from '../core/render-style.js';
+import { activeMapStyle } from '../core/render-style.js';
 import { INK } from '../core/constants.js';
-import { state } from '../core/state.js';
+import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 
-export const fontOf = (o) =>
+export const fontFor = (o) =>
   o.font === 'titre' ? `600 ${o.size}px Cinzel, serif` : `italic ${o.size}px "IM Fell English", serif`;
 
 const isLight = (h) => {
@@ -18,18 +18,18 @@ const isLight = (h) => {
 
 export function drawLabel(c, o, def, kind, s, exp) {
   let fz = kind === 'world' ? (o.t === 'capitale' ? 13 : 12) : 10.5;
-  if (kind === 'world' && !exp && fz * state.view.s < 9) {
-    if (!['capitale', 'grandeville', 'ville'].includes(o.t) && fz * state.view.s < 6) return;
-    fz = Math.max(fz, 9 / state.view.s);
+  if (kind === 'world' && !exp && fz * appState.viewport.s < 9) {
+    if (!['capitale', 'grandeville', 'ville'].includes(o.t) && fz * appState.viewport.s < 6) return;
+    fz = Math.max(fz, 9 / appState.viewport.s);
   }
-  const L = renderStyle.current.label;
+  const L = activeMapStyle.current.label;
   c.save();
   c.font = (o.t === 'capitale' ? L.cap : L.place).replace('{s}', String(fz));
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
-  const star = (renderStyle.current.stars || renderStyle.current.dots) && kind === 'world' && SETTLE.includes(o.t) && state.map.icons !== 'blason';
-  const y = star ? o.y + ((renderStyle.current.dots ? 5 : 9) + (TOWN_RANK[o.t] ?? 2)) * s + fz * 0.35 : o.y + def.r * s * 0.95 + fz * 0.7;
+  const star = (activeMapStyle.current.stars || activeMapStyle.current.dots) && kind === 'world' && SETTLE.includes(o.t) && appState.currentMap.icons !== 'blason';
+  const y = star ? o.y + ((activeMapStyle.current.dots ? 5 : 9) + (TOWN_RANK[o.t] ?? 2)) * s + fz * 0.35 : o.y + def.r * s * 0.95 + fz * 0.7;
   if (L.plate) {
     // plaque de nom (style jeu de stratégie)
     const w = c.measureText(o.label).width + fz * 0.9,
@@ -59,12 +59,12 @@ export function drawText(c, o) {
   c.save();
   c.translate(o.x, o.y);
   c.rotate(o.r || 0);
-  c.font = fontOf(o);
+  c.font = fontFor(o);
   if ('letterSpacing' in c) c.letterSpacing = '0px';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
-  const sp = o.font === 'titre' ? o.size * (renderStyle.current.textLight ? 0.38 : 0.12) : 0,
+  const sp = o.font === 'titre' ? o.size * (activeMapStyle.current.textLight ? 0.38 : 0.12) : 0,
     chars = [...o.text],
     ws = chars.map((ch) => c.measureText(ch).width + sp),
     tot = ws.reduce((a, b) => a + b, 0) - sp,
@@ -91,8 +91,8 @@ export function drawText(c, o) {
     }
   }
   // noir et blanc : titres (royaumes) en blanc cerné de noir, écritures à la plume (mers…) en noir
-  const light = renderStyle.current.textLight && o.font === 'titre',
-    dark = renderStyle.current.textLight && o.font !== 'titre';
+  const light = activeMapStyle.current.textLight && o.font === 'titre',
+    dark = activeMapStyle.current.textLight && o.font !== 'titre';
   const col = light ? '#ffffff' : dark ? '#1e1e1e' : o.col || INK;
   c.strokeStyle = light ? 'rgba(24,24,24,.9)' : dark ? 'rgba(255,255,255,.9)' : isLight(col) ? 'rgba(30,25,20,.6)' : 'rgba(250,244,230,.85)';
   c.lineWidth = Math.max(2, o.size * 0.22);

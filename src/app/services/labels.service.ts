@@ -4,13 +4,13 @@
  * chaînes de montagnes. Le nom suit l'axe principal de la zone, avec une
  * légère courbure quand la zone est allongée.
  */
-import { state } from '../core/state.js';
-import { round1, newId } from '../core/utils/math.util.js';
+import { appState } from '../core/state.js';
+import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { randomName } from './names.service.js';
 
 /** Axe principal d'un ensemble de cases : centre, angle (lisible) et allongement. */
-export function zoneAxis(cells: number[]) {
-  const W = state.map.w;
+export function zoneMainAxis(cells: number[]) {
+  const W = appState.currentMap.w;
   let sx = 0,
     sy = 0;
   for (const i of cells) {
@@ -42,17 +42,17 @@ export function zoneAxis(cells: number[]) {
   if (a > Math.PI / 2) a -= Math.PI;
   if (a < -Math.PI / 2) a += Math.PI;
   a = Math.max(-0.75, Math.min(0.75, a));
-  return { x: (mx + 0.5) * state.cellSize, y: (my + 0.5) * state.cellSize, angle: a, elong: Math.sqrt(l1 / l2), len: Math.sqrt(l1) * 4 * state.cellSize };
+  return { x: (mx + 0.5) * appState.cellSize, y: (my + 0.5) * appState.cellSize, angle: a, elong: Math.sqrt(l1 / l2), len: Math.sqrt(l1) * 4 * appState.cellSize };
 }
 
 /** Courbure (‑100…100) à donner à un nom selon l'allongement de sa zone. */
-export const curveFor = (elong: number) => (elong > 2.2 ? 12 : elong > 1.5 ? 7 : 0);
+export const labelCurveFor = (elong: number) => (elong > 2.2 ? 12 : elong > 1.5 ? 7 : 0);
 
 /** Chaînes de montagnes : ensembles connexes de cases de montagne. */
 function mountainRanges(minCells: number) {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
     seen = new Uint8Array(W * H),
     out: number[][] = [];
   const isM = (i) => C[i] === 'm' || C[i] === 'a' || C[i] === 'v';
@@ -86,12 +86,12 @@ function mountainRanges(minCells: number) {
  * montagnes sous le nom ont été repeintes ou effacées. Renvoie le nombre de noms retirés.
  */
 export function pruneRangeLabels() {
-  const M = state.map;
+  const M = appState.currentMap;
   if (!M || !M.objs || !M.cells) return 0;
   const W = M.w,
     H = M.h,
     C = M.cells,
-    CS = state.cellSize,
+    CS = appState.cellSize,
     f = Math.max(1, Math.round(16 / CS)),
     need = 6 * f * f;
   const isM = (v) => v === 'm' || v === 'a' || v === 'v';
@@ -115,26 +115,26 @@ export function pruneRangeLabels() {
   const before = M.objs.length;
   M.objs = M.objs.filter((o) => o.t !== 'text' || o.auto !== 'range' || alive(o));
   const gone = before - M.objs.length;
-  if (gone && state.selection && state.selection.k === 'obj' && !M.objs.includes(state.selection.o)) state.selection = null;
+  if (gone && appState.selectedItem && appState.selectedItem.k === 'obj' && !M.objs.includes(appState.selectedItem.o)) appState.selectedItem = null;
   return gone;
 }
 
 /** Pose (ou repose) le nom de chaque grande chaîne de montagnes, le long de son axe. */
 export function nameRanges() {
-  const f = Math.max(1, Math.round(16 / state.cellSize)),
+  const f = Math.max(1, Math.round(16 / appState.cellSize)),
     ranges = mountainRanges(14 * f * f).slice(0, 12);
   // garde les noms déjà donnés à la main : on ne remplace que les noms automatiques
-  const old = state.map.objs.filter((o) => o.auto === 'range');
-  state.map.objs = state.map.objs.filter((o) => o.auto !== 'range');
+  const old = appState.currentMap.objs.filter((o) => o.auto === 'range');
+  appState.currentMap.objs = appState.currentMap.objs.filter((o) => o.auto !== 'range');
   let n = 0;
   for (const cells of ranges) {
-    const A = zoneAxis(cells),
+    const A = zoneMainAxis(cells),
       // seuls les noms retouchés à la main sont gardés ; les autres sont retirés à chaque clic
       prev = old.find((o) => o.hand && Math.hypot(o.x - A.x, o.y - A.y) < A.len * 0.6),
       name = prev ? prev.text : (A.elong > 1.8 ? 'Chaîne des ' : 'Monts ') + randomName(2) + (A.elong > 1.8 ? 's' : '');
-    const size = Math.max(11, Math.min(30, Math.sqrt(cells.length) * state.cellSize * 0.06));
-    state.map.objs.push({
-      id: newId(),
+    const size = Math.max(11, Math.min(30, Math.sqrt(cells.length) * appState.cellSize * 0.06));
+    appState.currentMap.objs.push({
+      id: newUniqueId(),
       t: 'text',
       x: round1(A.x),
       y: round1(A.y),
@@ -143,7 +143,7 @@ export function nameRanges() {
       size: Math.round(size),
       font: 'titre',
       col: '#4a3c30',
-      curve: curveFor(A.elong),
+      curve: labelCurveFor(A.elong),
       auto: 'range',
       ...(prev ? { hand: true } : {}),
     });

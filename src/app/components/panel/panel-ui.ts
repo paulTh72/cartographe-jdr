@@ -6,7 +6,7 @@ import { escapeHtml } from '../../core/utils/dom.util.js';
 import { CULTURES } from '../../models/culture.model.js';
 import { TEXT_COLORS } from '../../models/editor.model.js';
 
-export const culOpts = (cur) =>
+export const cultureOptionsHtml = (cur) =>
   Object.keys(CULTURES)
     .map((k2) => `<option value="${k2}" ${k2 === cur ? 'selected' : ''}>${CULTURES[k2].n}</option>`)
     .join('');

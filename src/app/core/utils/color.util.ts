@@ -4,7 +4,7 @@
  */
 const shadeCache: Record<string, any> = {};
 
-export function shade(hex, a) {
+export function lightenOrDarken(hex, a) {
   a = Math.round(a * 100) / 100;
   const k = hex + a;
   if (shadeCache[k]) return shadeCache[k];

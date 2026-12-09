@@ -4,47 +4,47 @@
  */
 import { ComponentDef } from '../../core/component.js';
 import { setPresent } from '../header/header.component.js';
-import { chipAsset } from '../panel/chips.js';
-import { panel } from '../panel/panel.component.js';
+import { assetChipHtml } from '../panel/chips.js';
+import { renderOptionsPanel } from '../panel/panel.component.js';
 import { setTool } from '../toolbar/toolbar.component.js';
-import { state } from '../../core/state.js';
+import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { assetDef } from '../../drawing/assets.js';
+import { assetDefinition } from '../../drawing/assets.js';
 import { openMap } from '../../services/maps.service.js';
-import { requestRedraw } from '../../services/scene.service.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView } from '../../services/view.service.js';
 
 export function showFiche(o) {
-  const d = assetDef(o.t);
-  state.ficheTarget = o;
-  $('#fImg').src = chipAsset(o.t);
+  const d = assetDefinition(o.t);
+  appState.ficheTarget = o;
+  $('#fImg').src = assetChipHtml(o.t);
   $('#fName').textContent = o.label || d.n;
   $('#fType').textContent = d.n;
   const n = $('#fNote');
   n.textContent = o.note || 'Pas encore de notes sur ce lieu.';
   n.classList.toggle('empty', !o.note);
-  const lk = o.link && state.maps.find((x) => x.id === o.link);
+  const lk = o.link && appState.savedMaps.find((x) => x.id === o.link);
   $('#fCity').hidden = !lk;
   $('#fiche').hidden = false;
 }
 
 export function hideFiche() {
   $('#fiche').hidden = true;
-  state.ficheTarget = null;
+  appState.ficheTarget = null;
 }
 
-export function focusObj(o) {
-  state.view.s = clampZoom(Math.max(state.view.s, state.map.kind === 'world' ? 1.5 : 1.1));
-  state.view.x = state.canvas.clientWidth / 2 - o.x * state.view.s;
-  state.view.y = state.canvas.clientHeight / 2 - o.y * state.view.s;
-  if (state.presenting) {
+export function focusOnItem(o) {
+  appState.viewport.s = clampZoom(Math.max(appState.viewport.s, appState.currentMap.kind === 'world' ? 1.5 : 1.1));
+  appState.viewport.x = appState.canvas.clientWidth / 2 - o.x * appState.viewport.s;
+  appState.viewport.y = appState.canvas.clientHeight / 2 - o.y * appState.viewport.s;
+  if (appState.presentationMode) {
     if (o.t !== 'text') showFiche(o);
   } else {
     setTool('main');
-    state.selection = { k: 'obj', o };
-    panel();
+    appState.selectedItem = { k: 'obj', o };
+    renderOptionsPanel();
   }
-  requestRedraw();
+  requestMapRedraw();
 }
 
 /** Composant FicheComponent : initialisation des interactions. */
@@ -55,21 +55,21 @@ export const FicheComponent: ComponentDef = {
   init(): void {
     $('#fClose').onclick = hideFiche;
     $('#fCity').onclick = () => {
-      const c = state.ficheTarget && state.maps.find((x) => x.id === state.ficheTarget.link);
+      const c = appState.ficheTarget && appState.savedMaps.find((x) => x.id === appState.ficheTarget.link);
       if (c) {
         openMap(c);
         setTimeout(fitView, 40);
       }
     };
     $('#fEdit').onclick = () => {
-      const o = state.ficheTarget;
+      const o = appState.ficheTarget;
       hideFiche();
-      if (state.presenting) setPresent(false);
+      if (appState.presentationMode) setPresent(false);
       setTimeout(() => {
         setTool('main');
-        state.selection = { k: 'obj', o };
-        panel();
-        requestRedraw();
+        appState.selectedItem = { k: 'obj', o };
+        renderOptionsPanel();
+        requestMapRedraw();
       }, 40);
     };
   },

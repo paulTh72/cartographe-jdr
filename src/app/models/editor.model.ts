@@ -9,7 +9,7 @@ interface EditorOptions {
   [key: string]: any;
 }
 
-export const options: EditorOptions = {
+export const toolOptions: EditorOptions = {
   terrW: 'p',
   terrC: 'c',
   dist: '1',

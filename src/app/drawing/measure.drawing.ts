@@ -2,13 +2,13 @@
  * measure.drawing
  * Dessin du trajet de la règle de voyage (à l'écran seulement, jamais exporté).
  */
-import { state } from '../core/state.js';
-import { fmtDist, travelStats } from '../services/travel.service.js';
+import { appState } from '../core/state.js';
+import { formatDistance, travelStats } from '../services/travel.service.js';
 
 export function drawMeasure(c) {
-  const P = state.travelSteps;
-  if (!P || !P.length || state.presenting) return;
-  const k = 1 / state.view.s;
+  const P = appState.travelSteps;
+  if (!P || !P.length || appState.presentationMode) return;
+  const k = 1 / appState.viewport.s;
   c.save();
   c.lineCap = 'round';
   c.lineJoin = 'round';
@@ -36,7 +36,7 @@ export function drawMeasure(c) {
     c.stroke();
     if (i > 0 && S) {
       // distance cumulée à chaque étape
-      const t = fmtDist(S.legs[i], S.unit);
+      const t = formatDistance(S.legs[i], S.unit);
       c.font = `600 ${12 * k}px "Alegreya Sans", sans-serif`;
       const w = c.measureText(t).width + 10 * k,
         h = 18 * k,

@@ -3,9 +3,9 @@
  * Bâtiments vus du dessus pour les plans de ville.
  */
 import { INK, TAU } from '../core/constants.js';
-import { shade } from '../core/utils/color.util.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
-import { W_INK, W_GOLD, circPath, polyPath, rectPath, wash, wline, wcRandom } from './watercolor.js';
+import { W_INK, W_GOLD, circPath, polyPath, rectPath, paintIconShape, wline, iconRandom } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
 
 function shadowRect(c, w, h) {
@@ -17,13 +17,13 @@ function shadowRect(c, w, h) {
 
 function gable(c, w, h, col) {
   shadowRect(c, w, h);
-  wash(c, rectPath(c, -w / 2, -h / 2, w, h / 2), shade(col, 0.12), false);
-  wash(c, rectPath(c, -w / 2, 0, w, h / 2), shade(col, -0.16), false);
+  paintIconShape(c, rectPath(c, -w / 2, -h / 2, w, h / 2), lightenOrDarken(col, 0.12), false);
+  paintIconShape(c, rectPath(c, -w / 2, 0, w, h / 2), lightenOrDarken(col, -0.16), false);
   const tl = [];
   for (let y = 2.5; y < h / 2 - 0.5; y += 2.5) {
     tl.push([-w / 2, -y, w / 2, -y], [-w / 2, y, w / 2, y]);
   }
-  wline(c, shade(col, -0.45), 0.4, 0.35, tl);
+  wline(c, lightenOrDarken(col, -0.45), 0.4, 0.35, tl);
   c.strokeStyle = W_INK;
   c.lineWidth = 0.7;
   c.strokeRect(-w / 2, -h / 2, w, h);
@@ -38,10 +38,10 @@ function hip(c, w, h, col) {
   const r = Math.max(0, (w - h) / 2),
     W = w / 2,
     H = h / 2;
-  wash(c, polyPath(c, [-W, -H, W, -H, r, 0, -r, 0]), shade(col, 0.14), false);
-  wash(c, polyPath(c, [-W, H, W, H, r, 0, -r, 0]), shade(col, -0.19), false);
-  wash(c, polyPath(c, [-W, -H, -r, 0, -W, H]), shade(col, -0.02), false);
-  wash(c, polyPath(c, [W, -H, r, 0, W, H]), shade(col, -0.09), false);
+  paintIconShape(c, polyPath(c, [-W, -H, W, -H, r, 0, -r, 0]), lightenOrDarken(col, 0.14), false);
+  paintIconShape(c, polyPath(c, [-W, H, W, H, r, 0, -r, 0]), lightenOrDarken(col, -0.19), false);
+  paintIconShape(c, polyPath(c, [-W, -H, -r, 0, -W, H]), lightenOrDarken(col, -0.02), false);
+  paintIconShape(c, polyPath(c, [W, -H, r, 0, W, H]), lightenOrDarken(col, -0.09), false);
   c.strokeStyle = W_INK;
   c.lineWidth = 0.7;
   c.strokeRect(-W, -H, w, h);
@@ -65,7 +65,7 @@ function cone(c, x, y, R, col) {
   c.arc(x + 2.5, y + 2.5, R, 0, TAU);
   c.fill();
   c.globalAlpha = 1;
-  wash(c, circPath(c, x, y, R), col);
+  paintIconShape(c, circPath(c, x, y, R), col);
   c.globalAlpha = 0.25;
   c.fillStyle = '#1d140e';
   c.beginPath();
@@ -80,11 +80,11 @@ function cone(c, x, y, R, col) {
     s.push([x, y, x + Math.cos(a) * R, y + Math.sin(a) * R]);
   }
   wline(c, '#2b231e', 0.45, 0.35, s);
-  wash(c, circPath(c, x, y, 1), W_GOLD, false);
+  paintIconShape(c, circPath(c, x, y, 1), W_GOLD, false);
 }
 
 function chimney(c, x, y) {
-  wash(c, rectPath(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
+  paintIconShape(c, rectPath(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
   c.fillStyle = '#2b231e';
   c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
 }
@@ -106,9 +106,9 @@ export const CITY_ASSETS = {
         c.restore();
         gable(c, 22, 14, col);
       }
-      if (wcRandom() < 0.6) chimney(c, 4 + wcRandom() * 4, -4);
-      if (wcRandom() < 0.25) {
-        wash(c, rectPath(c, -3, 4.5, 4, 3), shade(col, -0.1), false);
+      if (iconRandom() < 0.6) chimney(c, 4 + iconRandom() * 4, -4);
+      if (iconRandom() < 0.25) {
+        paintIconShape(c, rectPath(c, -3, 4.5, 4, 3), lightenOrDarken(col, -0.1), false);
       }
     },
   },
@@ -118,10 +118,10 @@ export const CITY_ASSETS = {
     d(c, o) {
       const col = roofOf(o);
       gable(c, 34, 14, col);
-      if (wcRandom() < 0.7) chimney(c, -10 + wcRandom() * 20, -3.5);
-      if (wcRandom() < 0.5) {
-        wash(c, rectPath(c, -2, 3, 5, 3.5), shade(col, -0.08), false);
-        wash(c, rectPath(c, 8, 3, 5, 3.5), shade(col, -0.08), false);
+      if (iconRandom() < 0.7) chimney(c, -10 + iconRandom() * 20, -3.5);
+      if (iconRandom() < 0.5) {
+        paintIconShape(c, rectPath(c, -2, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
+        paintIconShape(c, rectPath(c, 8, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
       }
     },
   },
@@ -180,7 +180,7 @@ export const CITY_ASSETS = {
     d(c) {
       const col = '#5d6871';
       circlePath(c, 27, 0, 9);
-      fillStroke(c, shade(col, -0.05), INK, 0.9);
+      fillStroke(c, lightenOrDarken(col, -0.05), INK, 0.9);
       c.save();
       c.translate(4, 0);
       gable(c, 46, 18, col);
@@ -418,9 +418,9 @@ export const CITY_ASSETS = {
       c.globalAlpha = 1;
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3 + v * 6;
-        wash(c, circPath(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.52), shade(g, ((k % 3) - 1) * 0.06));
+        paintIconShape(c, circPath(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.52), lightenOrDarken(g, ((k % 3) - 1) * 0.06));
       }
-      wash(c, circPath(c, 0, 0, R * 0.55), g, false);
+      paintIconShape(c, circPath(c, 0, 0, R * 0.55), g, false);
       c.globalAlpha = 0.3;
       c.fillStyle = '#eef6cf';
       c.beginPath();
@@ -438,7 +438,7 @@ export const CITY_ASSETS = {
         [2.5, -1],
         [0, 2.5],
       ])
-        wash(c, circPath(c, x, y, 3.4), '#6f9a5a');
+        paintIconShape(c, circPath(c, x, y, 3.4), '#6f9a5a');
     },
   },
   masure: {

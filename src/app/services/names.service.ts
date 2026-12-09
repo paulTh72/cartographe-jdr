@@ -2,12 +2,12 @@
  * names.service
  * Générateur de noms.
  */
-import { state } from '../core/state.js';
+import { appState } from '../core/state.js';
 import { pickRandom } from '../core/utils/math.util.js';
 import { CULTURES, DEFAULT_SYLLABLES } from '../models/culture.model.js';
 
 export function cultureName(n?) {
-  const C = CULTURES[state.culture] || CULTURES.generique;
+  const C = CULTURES[appState.nameCulture] || CULTURES.generique;
   if (!C.x.length) {
     let s = '';
     for (let i = 0; i < (n || 2); i++) s += pickRandom(C.s || DEFAULT_SYLLABLES);
@@ -22,4 +22,4 @@ export function cultureName(n?) {
 
 export const randomName = (n = 2) => cultureName(n);
 
-export const withDe = (n) => (/^[aeiouyh]/i.test(n) ? "d'" + n : 'de ' + n);
+export const nameWithDe = (n) => (/^[aeiouyh]/i.test(n) ? "d'" + n : 'de ' + n);

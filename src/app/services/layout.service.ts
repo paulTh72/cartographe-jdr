@@ -2,15 +2,15 @@
  * layout.service
  * Modification de la mise en page.
  */
-import { state } from '../core/state.js';
+import { appState } from '../core/state.js';
 import { pushUndo } from './history.service.js';
-import { requestRedraw } from './scene.service.js';
-import { markModified } from './storage.service.js';
+import { requestMapRedraw } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 
-export function setLay(k2, v) {
-  if (!state.map.lay) state.map.lay = {};
+export function setLayoutOption(k2, v) {
+  if (!appState.currentMap.lay) appState.currentMap.lay = {};
   pushUndo();
-  state.map.lay[k2] = v;
-  markModified();
-  requestRedraw();
+  appState.currentMap.lay[k2] = v;
+  markMapModified();
+  requestMapRedraw();
 }

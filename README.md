@@ -46,7 +46,7 @@ src/
     app.component.ts     composant racine, assemble la mise en page
     core/
       component.ts       ComponentDef + bootstrap() (le « mini-Angular »)
-      state.ts           store global `state` (carte courante, vue, sélection…)
+      state.ts           store global `appState` (carte courante, vue, sélection…)
       constants.ts
       utils/             dom, math, couleurs
     models/              données et référentiels (terrains, lieux, chemins,
@@ -77,9 +77,9 @@ export const HeaderComponent: ComponentDef = {
 
 `bootstrap([...])` dans `main.ts` insère les templates à la place des balises `<app-…>`, injecte les styles, puis appelle chaque `init()`. Pour ajouter un composant : créez son dossier, déclarez sa balise dans le template parent et ajoutez-le à la liste de `bootstrap`.
 
-### Le state
+### L'état de l'application
 
-Tout l'état partagé passe par `state` (`core/state.ts`, chaque champ y est expliqué) : `state.map` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `state.view` la vue (zoom, déplacement), `state.selection` la sélection. Les options de l'outil en cours sont dans `options` (`models/editor.model.ts`). Après une modification, appelez `requestRedraw()` (scene.service) pour redessiner.
+Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est expliqué) : `appState.currentMap` est la carte ouverte (`MapData`, voir `models/map.model.ts`), `appState.viewport` la vue (zoom, déplacement), `appState.selectedItem` la sélection. Les options de l'outil en cours sont dans `toolOptions` (`models/editor.model.ts`). Après une modification, appelez `requestMapRedraw()` (scene.service) pour redessiner.
 
 ### Où chercher quoi
 
@@ -112,7 +112,7 @@ Il tourne aussi sur GitHub à chaque pull request (workflow `.github/workflows/v
 ### Conventions de nommage
 
 - `MAJUSCULES` : catalogues et constantes (`WORLD_TERRAINS`, `CITY_ASSETS`, `PATH_LAYER`…).
-- Préfixe `w` dans `drawing/` : pièces d'icône peintes dans le style courant (`wTree`, `wwall`, `wpeak`…), toutes construites avec `wash()`. Leur hasard vient de `wcRandom()`, réglé par `seedFrom(objet)` pour qu'une icône soit toujours dessinée pareil.
+- Préfixe `w` dans `drawing/` : pièces d'icône peintes dans le style courant (`wTree`, `wwall`, `wpeak`…), toutes construites avec `paintIconShape()`. Leur hasard vient de `iconRandom()`, réglé par `seedIconRandom(objet)` pour qu'une icône soit toujours dessinée pareil.
 - Suffixe `Path` : fonctions qui tracent une forme sans la peindre (`circlePath`, `polyPath`…).
 - Suffixe `Html` dans `components/panel/` : petits morceaux d'interface (`rangeHtml`, `swatchHtml`…).
 - Les terrains sont enregistrés dans les cartes sous forme d'une lettre par case. Ces lettres font partie du format de sauvegarde et ne changent pas. Leur nom est dans `WORLD_TERRAINS` et `CITY_TERRAINS` (`models/terrain.model.ts`) :

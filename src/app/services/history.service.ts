@@ -2,18 +2,18 @@
  * history.service
  * Annuler / rétablir.
  */
-import { panel } from '../components/panel/panel.component.js';
-import { state } from '../core/state.js';
+import { renderOptionsPanel } from '../components/panel/panel.component.js';
+import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, serializeForHistory } from '../models/map.model.js';
-import { requestRedraw } from './scene.service.js';
-import { markModified } from './storage.service.js';
+import { requestMapRedraw } from './scene.service.js';
+import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export function updUndo() {
-  const u = !state.undoStack.length,
-    r = !state.redoStack.length;
+export function updateUndoButtons() {
+  const u = !appState.undoStack.length,
+    r = !appState.redoStack.length;
   $('#undo').disabled = u;
   $('#redo').disabled = r;
   $('#fUndo').disabled = u;
@@ -21,46 +21,46 @@ export function updUndo() {
 }
 
 export function pushUndo() {
-  state.undoStack.push(serializeForHistory(state.map));
-  if (state.undoStack.length > 100) state.undoStack.shift();
-  state.redoStack = [];
-  updUndo();
+  appState.undoStack.push(serializeForHistory(appState.currentMap));
+  if (appState.undoStack.length > 100) appState.undoStack.shift();
+  appState.redoStack = [];
+  updateUndoButtons();
 }
 
-export function restore(str) {
+export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
   if (!d) return;
-  Object.assign(state.map, { cells: d.cells, dist: d.dist, objs: d.objs, paths: d.paths, name: d.name, style: d.style, icons: d.icons, relief: d.relief });
-  state.selection = null;
-  renderRegion(0, 0, state.map.w - 1, state.map.h - 1);
-  markModified();
-  panel();
-  requestRedraw();
+  Object.assign(appState.currentMap, { cells: d.cells, dist: d.dist, objs: d.objs, paths: d.paths, name: d.name, style: d.style, icons: d.icons, relief: d.relief });
+  appState.selectedItem = null;
+  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
 export function undo() {
-  if (!state.undoStack.length) {
+  if (!appState.undoStack.length) {
     toast('Rien à annuler');
     return;
   }
-  state.redoStack.push(serializeForHistory(state.map));
-  restore(state.undoStack.pop());
-  updUndo();
+  appState.redoStack.push(serializeForHistory(appState.currentMap));
+  restoreFromHistory(appState.undoStack.pop());
+  updateUndoButtons();
   toast(
     'Annulé' +
-      (state.undoStack.length ? ' · encore ' + state.undoStack.length + ' possible' + (state.undoStack.length > 1 ? 's' : '') : ''),
+      (appState.undoStack.length ? ' · encore ' + appState.undoStack.length + ' possible' + (appState.undoStack.length > 1 ? 's' : '') : ''),
   );
 }
 
 export function redo() {
-  if (!state.redoStack.length) {
+  if (!appState.redoStack.length) {
     toast('Rien à rétablir');
     return;
   }
-  state.undoStack.push(serializeForHistory(state.map));
-  restore(state.redoStack.pop());
-  updUndo();
+  appState.undoStack.push(serializeForHistory(appState.currentMap));
+  restoreFromHistory(appState.redoStack.pop());
+  updateUndoButtons();
   toast('Rétabli');
 }
 
-export const historyByMap: Record<string, any> = {};
+export const undoHistoryByMap: Record<string, any> = {};

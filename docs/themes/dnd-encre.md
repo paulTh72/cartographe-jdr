@@ -23,7 +23,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 
 ## Éléments
 
-- **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `wash()`).
+- **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `paintIconShape()`).
 - **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
 - **Montagnes :** triangles parchemin, versant droit hachuré.
 - **Forêts :** houppiers festonnés, hachurés à droite (`inkTree`).

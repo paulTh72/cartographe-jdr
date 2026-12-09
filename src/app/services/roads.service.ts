@@ -2,11 +2,11 @@
  * roads.service
  * Réseau de routes automatique (A*).
  */
-import { state } from '../core/state.js';
-import { hash2, round1, newId } from '../core/utils/math.util.js';
+import { appState } from '../core/state.js';
+import { randomAt, round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { NEIGHBORS_8, isWater } from '../models/terrain.model.js';
-import { autoInfra } from './placement.service.js';
+import { generateInfrastructure } from './placement.service.js';
 import { riverMask } from './generators/climate.js';
 import { toast } from '../shared/toast.service.js';
 
@@ -48,9 +48,9 @@ const WATER_STEP = 400;
 const RIVER_STEP = 6;
 
 function astar(a, b, mask, riv?: Uint8Array) {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
     N = W * H,
     g = new Float32Array(N).fill(Infinity),
     from = new Int32Array(N).fill(-1),
@@ -128,10 +128,10 @@ function astar(a, b, mask, riv?: Uint8Array) {
  * sont toutes à terre ? (sinon la traversée est voulue et le pont légitime)
  */
 function cutsWater(p, q, run, i, k) {
-  const W = state.map.w,
-    H = state.map.h,
-    C = state.map.cells,
-    CS = state.cellSize;
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
+    CS = appState.cellSize;
   for (let m = i; m <= k; m++) if (isWater(C[run[m]])) return false;
   const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / (CS / 4)));
   for (let s = 1; s < n; s++) {
@@ -143,17 +143,17 @@ function cutsWater(p, q, run, i, k) {
 }
 
 export function autoRoads(quiet) {
-  const S = state.map.objs.filter((o) => TOWN_RANK[o.t] !== undefined);
+  const S = appState.currentMap.objs.filter((o) => TOWN_RANK[o.t] !== undefined);
   if (S.length < 2) {
     if (!quiet) toast("Posez d'abord au moins deux lieux habités");
     return false;
   }
-  state.map.paths = state.map.paths.filter((p) => p.auto !== true);
-  const W = state.map.w,
-    H = state.map.h,
+  appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== true);
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
     cell = (o) =>
-      Math.min(H - 1, Math.max(0, Math.floor(o.y / state.cellSize))) * W +
-      Math.min(W - 1, Math.max(0, Math.floor(o.x / state.cellSize))),
+      Math.min(H - 1, Math.max(0, Math.floor(o.y / appState.cellSize))) * W +
+      Math.min(W - 1, Math.max(0, Math.floor(o.x / appState.cellSize))),
     d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const edges = [],
     keys = new Set(),
@@ -206,8 +206,8 @@ export function autoRoads(quiet) {
     (a, b) => (a[2] === 'route' ? 0 : 1) - (b[2] === 'route' ? 0 : 1) || d(a[0], a[1]) - d(b[0], b[1]),
   );
   const mask = new Uint8Array(W * H),
-    riv = riverMask(state.map.paths, W, H, state.cellSize),
-    f = Math.max(1, Math.round(16 / state.cellSize));
+    riv = riverMask(appState.currentMap.paths, W, H, appState.cellSize),
+    f = Math.max(1, Math.round(16 / appState.cellSize));
   let made = 0,
     skip = 0;
   for (const [a, b, t] of edges) {
@@ -217,7 +217,7 @@ export function autoRoads(quiet) {
       continue;
     }
     let wn = 0;
-    for (const i of path) if (isWater(state.map.cells[i])) wn++;
+    for (const i of path) if (isWater(appState.currentMap.cells[i])) wn++;
     if (wn > 3 * f) {
       skip++;
       continue;
@@ -240,15 +240,15 @@ export function autoRoads(quiet) {
     }
     if (cur.length) runs.push(cur);
     const cpt = (i) => [
-        round1(((i % W) + 0.5) * state.cellSize + (hash2(i, 0, 3) - 0.5) * state.cellSize * 0.6),
-        round1((((i / W) | 0) + 0.5) * state.cellSize + (hash2(i, 0, 4) - 0.5) * state.cellSize * 0.6),
+        round1(((i % W) + 0.5) * appState.cellSize + (randomAt(i, 0, 3) - 0.5) * appState.cellSize * 0.6),
+        round1((((i / W) | 0) + 0.5) * appState.cellSize + (randomAt(i, 0, 4) - 0.5) * appState.cellSize * 0.6),
       ],
       step = 3 * f;
     let any = false;
     const snap = (q) => {
       let best = null,
-        bd = state.cellSize * f * 4;
-      for (const P of state.map.paths) {
+        bd = appState.cellSize * f * 4;
+      for (const P of appState.currentMap.paths) {
         if (P.auto !== true) continue;
         const S2 = P.pts;
         for (let k = 1; k < S2.length; k++) {
@@ -289,7 +289,7 @@ export function autoRoads(quiet) {
       }
       const last = run[run.length - 1];
       pts.push(last === path[path.length - 1] ? [b.x, b.y] : snap(cpt(last)));
-      state.map.paths.push({ id: newId(), t, pts, w: t === 'route' ? 1.1 : 1, auto: true });
+      appState.currentMap.paths.push({ id: newUniqueId(), t, pts, w: t === 'route' ? 1.1 : 1, auto: true });
       any = true;
     }
     for (const i of path) {
@@ -304,7 +304,7 @@ export function autoRoads(quiet) {
     }
     if (any) made++;
   }
-  autoInfra('pont', true);
+  generateInfrastructure('pont', true);
   if (!quiet)
     toast(
       made +

@@ -2,7 +2,7 @@
  * layout.model
  * Réglages de mise en page (cadre, papier, style…).
  */
-import { state } from '../core/state.js';
+import { appState } from '../core/state.js';
 
 const DEFAULT_LAYOUT = {
   style: 'aquarelle',
@@ -17,7 +17,7 @@ const DEFAULT_LAYOUT = {
   paper: 'clair',
 };
 
-export const currentLayout = () => Object.assign({}, DEFAULT_LAYOUT, state.map.lay || {});
+export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
 
 export const STYLEF = {
   aquarelle: '',

@@ -3,7 +3,7 @@
  * Primitives de dessin historiques (formes de base).
  */
 import { INK, TAU } from '../core/constants.js';
-import { shade } from '../core/utils/color.util.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
 
 export function polygonPath(c, p) {
   c.beginPath();
@@ -47,7 +47,7 @@ export function flag(c, x, y) {
 export function pine(c, x, y, h, col) {
   col = col || '#335e46';
   polygonPath(c, [x, y - h * 1.6, x - h * 0.75, y, x + h * 0.75, y]);
-  fillStroke(c, col, shade(col, -0.4), 0.6);
+  fillStroke(c, col, lightenOrDarken(col, -0.4), 0.6);
   polygonPath(c, [x, y - h * 1.6, x + h * 0.75, y, x + h * 0.1, y]);
   fillStroke(c, 'rgba(0,0,0,.14)');
 }

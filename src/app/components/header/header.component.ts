@@ -4,23 +4,23 @@
  */
 import { openStyles } from '../dialogs/style-dialog/style-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
-import { focusObj } from '../fiche/fiche.component.js';
-import { state } from '../../core/state.js';
+import { focusOnItem } from '../fiche/fiche.component.js';
+import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { options } from '../../models/editor.model.js';
+import { toolOptions } from '../../models/editor.model.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
-import { requestRedraw } from '../../services/scene.service.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView, resize } from '../../services/view.service.js';
 
 export function setPresent(on) {
-  state.presenting = on;
+  appState.presentationMode = on;
   document.body.classList.toggle('present', on);
   $('#exitPres').hidden = !on;
-  state.selection = null;
+  appState.selectedItem = null;
   setTimeout(() => {
     resize();
-    state.map && fitView();
+    appState.currentMap && fitView();
   }, 30);
 }
 
@@ -58,31 +58,31 @@ export const HeaderComponent: ComponentDef = {
     $('#undo').onclick = undo;
     $('#redo').onclick = redo;
     $('#gridBtn').onclick = (e) => {
-      options.grid = !options.grid;
-      e.currentTarget.setAttribute('aria-pressed', options.grid);
-      requestRedraw();
+      toolOptions.grid = !toolOptions.grid;
+      e.currentTarget.setAttribute('aria-pressed', toolOptions.grid);
+      requestMapRedraw();
     };
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openStyles();
     $('#backBtn').onclick = () => {
-      const cur = state.map,
-        p = state.maps.find((x) => x.id === cur.parent);
+      const cur = appState.currentMap,
+        p = appState.savedMaps.find((x) => x.id === cur.parent);
       if (!p) return;
       openMap(p);
       const o = p.objs.find((x) => x.link === cur.id);
       if (o) {
-        focusObj(o);
+        focusOnItem(o);
         return;
       }
       const z = (p.zones || []).find((x) => x.link === cur.id);
       if (z) {
         const [a, b, c2, d2] = z.rect,
-          w = state.canvas.clientWidth,
-          h = state.canvas.clientHeight;
-        state.view.s = clampZoom(Math.min((w - 60) / (c2 - a), (h - 120) / (d2 - b)));
-        state.view.x = w / 2 - ((a + c2) / 2) * state.view.s;
-        state.view.y = h / 2 + 20 - ((b + d2) / 2) * state.view.s;
-        requestRedraw();
+          w = appState.canvas.clientWidth,
+          h = appState.canvas.clientHeight;
+        appState.viewport.s = clampZoom(Math.min((w - 60) / (c2 - a), (h - 120) / (d2 - b)));
+        appState.viewport.x = w / 2 - ((a + c2) / 2) * appState.viewport.s;
+        appState.viewport.y = h / 2 + 20 - ((b + d2) / 2) * appState.viewport.s;
+        requestMapRedraw();
       }
     };
   },

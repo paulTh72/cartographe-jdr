@@ -3,24 +3,24 @@
  * Cartes de région et plans de ville liés.
  */
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
-import { state } from '../core/state.js';
-import { distToPolyline, fractalNoise, round1, newId } from '../core/utils/math.util.js';
+import { appState } from '../core/state.js';
+import { distToPolyline, fractalNoise, round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
-import { options } from '../models/editor.model.js';
+import { toolOptions } from '../models/editor.model.js';
 import { newMap } from '../models/map.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { genCity } from './generators/city-generator.service.js';
 import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
-import { withDe, randomName } from './names.service.js';
-import { saveLocal, saveRemote, markModified } from './storage.service.js';
+import { nameWithDe, randomName } from './names.service.js';
+import { saveLocal, saveRemote, markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function createRegion(x0, y0, x1, y1) {
-  const src = state.map,
+  const src = appState.currentMap,
     W = src.w,
     H = src.h,
-    cs = state.cellSize;
+    cs = appState.cellSize;
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(W * cs, x1);
@@ -39,7 +39,7 @@ export function createRegion(x0, y0, x1, y1) {
     big = src.objs
       .filter((o) => TOWN_RANK[o.t] !== undefined && inR(o.x, o.y))
       .sort((a, b) => TOWN_RANK[b.t] - TOWN_RANK[a.t])[0];
-  const name = 'Région ' + (big && big.label ? withDe(big.label) : withDe(randomName(2)));
+  const name = 'Région ' + (big && big.label ? nameWithDe(big.label) : nameWithDe(randomName(2)));
   pushUndo();
   const m = newMap('world', Nw, Nh, name, 8),
     sd = (Math.random() * 1e5) | 0,
@@ -72,14 +72,14 @@ export function createRegion(x0, y0, x1, y1) {
     const [x, y] = T(o.x, o.y);
     m.objs.push(
       o.t === 'text'
-        ? { ...o, id: newId(), x, y, size: Math.min(64, Math.round(o.size * Math.min(1.6, kz))) }
-        : { ...o, id: newId(), x, y, s: Math.round((o.s || 1) * Math.min(1.6, kz) * 100) / 100 },
+        ? { ...o, id: newUniqueId(), x, y, size: Math.min(64, Math.round(o.size * Math.min(1.6, kz))) }
+        : { ...o, id: newUniqueId(), x, y, s: Math.round((o.s || 1) * Math.min(1.6, kz) * 100) / 100 },
     );
   }
   for (const p of src.paths) {
     let run = [];
     const flush = () => {
-      if (run.length > 1) m.paths.push({ ...p, id: newId(), pts: run, w: round1((p.w || 1) * kz) });
+      if (run.length > 1) m.paths.push({ ...p, id: newUniqueId(), pts: run, w: round1((p.w || 1) * kz) });
       run = [];
     };
     const mg = 24;
@@ -95,7 +95,7 @@ export function createRegion(x0, y0, x1, y1) {
       m.deco.push([d[0], x, y, round1(d[3] * Math.min(1.8, kz)), d[4]]);
     }
   m.objs.push({
-    id: newId(),
+    id: newUniqueId(),
     t: 'text',
     x: (Nw * 8) / 2,
     y: 36,
@@ -110,17 +110,17 @@ export function createRegion(x0, y0, x1, y1) {
   m.shade = src.shade;
   m.dscale = Math.max(1, Math.min(2.5, Math.round(kz * 2) / 2));
   src.zones = (src.zones || []).concat({
-    id: newId(),
+    id: newUniqueId(),
     link: m.id,
     rect: [round1(x0), round1(y0), round1(x1), round1(y1)],
     name,
   });
-  markModified();
-  state.maps.push(m);
+  markMapModified();
+  appState.savedMaps.push(m);
   saveLocal();
   saveRemote(m);
   openMap(m);
-  options.step = 'terrain';
+  toolOptions.step = 'terrain';
   applyStep();
   setTool('paint');
   toast(
@@ -132,17 +132,17 @@ export function createRegion(x0, y0, x1, y1) {
 }
 
 export function zoneLabelHit(w) {
-  if (!state.map.zones) return null;
-  for (const z of state.map.zones) {
+  if (!appState.currentMap.zones) return null;
+  for (const z of appState.currentMap.zones) {
     const [x0, y0] = z.rect,
-      lw = ((z.name || '').length * 7.5 + 40) / state.view.s,
-      lh = 24 / state.view.s;
+      lw = ((z.name || '').length * 7.5 + 40) / appState.viewport.s,
+      lh = 24 / appState.viewport.s;
     if (
       w.x >= x0 &&
       w.x <= x0 + lw &&
       w.y >= y0 - lh &&
-      w.y <= y0 + 2 / state.view.s &&
-      state.maps.some((m) => m.id === z.link)
+      w.y <= y0 + 2 / appState.viewport.s &&
+      appState.savedMaps.some((m) => m.id === z.link)
     )
       return z;
   }
@@ -150,11 +150,11 @@ export function zoneLabelHit(w) {
 }
 
 export function drawZones(c) {
-  if (!state.map.zones || !state.map.zones.length) return;
-  for (const z of state.map.zones) {
-    if (!state.maps.some((m) => m.id === z.link)) continue;
+  if (!appState.currentMap.zones || !appState.currentMap.zones.length) return;
+  for (const z of appState.currentMap.zones) {
+    if (!appState.savedMaps.some((m) => m.id === z.link)) continue;
     const [x0, y0, x1, y1] = z.rect,
-      k = 1 / state.view.s;
+      k = 1 / appState.viewport.s;
     c.save();
     c.strokeStyle = 'rgba(43,35,30,.8)';
     c.lineWidth = 1.4 * k;
@@ -175,8 +175,8 @@ export function drawZones(c) {
 
 /** Eau autour d'un lieu de la carte du monde : mer, lac, rivière ou aucune (pour son plan de ville). */
 function waterAround(o) {
-  const M = state.map,
-    cs = state.cellSize,
+  const M = appState.currentMap,
+    cs = appState.cellSize,
     gx = Math.floor(o.x / cs),
     gy = Math.floor(o.y / cs);
   let sea = 0,
@@ -194,17 +194,17 @@ function waterAround(o) {
   return 'aucune';
 }
 
-export function cityFor(o) {
+export function cityMapOf(o) {
   const big = ['grandeville', 'capitale'].includes(o.t),
     small = ['hameau', 'village'].includes(o.t),
     [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
   if (!o.label) o.label = randomName(2);
   pushUndo();
-  const c = genCity(W, H, o.label, { shape: state.newCityShape ? state.newCityShape() : 'organique', water: waterAround(o) });
-  c.parent = state.map.id;
+  const c = genCity(W, H, o.label, { shape: appState.newCityShape ? appState.newCityShape() : 'organique', water: waterAround(o) });
+  c.parent = appState.currentMap.id;
   o.link = c.id;
-  markModified();
-  state.maps.push(c);
+  markMapModified();
+  appState.savedMaps.push(c);
   saveLocal();
   saveRemote(c);
   openMap(c);
