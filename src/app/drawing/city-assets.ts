@@ -477,6 +477,72 @@ export const AC = {
       fs(c, INK);
     },
   },
+  voilier: {
+    n: 'Navire',
+    r: 26,
+    d(c) {
+      c.globalAlpha = 0.22;
+      c.fillStyle = '#1d2a33';
+      c.beginPath();
+      c.ellipse(3, 3, 26, 9, 0, 0, TAU);
+      c.fill();
+      c.globalAlpha = 1;
+      c.beginPath();
+      c.moveTo(-25, 0);
+      c.quadraticCurveTo(-20, -9.5, 8, -9.5);
+      c.quadraticCurveTo(22, -7, 28, 0);
+      c.quadraticCurveTo(22, 7, 8, 9.5);
+      c.quadraticCurveTo(-20, 9.5, -25, 0);
+      c.closePath();
+      fs(c, '#6e4b30', INK, 0.9);
+      c.beginPath();
+      c.moveTo(-21, 0);
+      c.quadraticCurveTo(-17, -6.5, 7, -6.5);
+      c.quadraticCurveTo(18, -5, 23, 0);
+      c.quadraticCurveTo(18, 5, 7, 6.5);
+      c.quadraticCurveTo(-17, 6.5, -21, 0);
+      c.closePath();
+      fs(c, '#b48d5e');
+      c.strokeStyle = 'rgba(70,45,22,.45)';
+      c.lineWidth = 0.5;
+      c.beginPath();
+      for (let y = -4; y <= 4; y += 2) {
+        c.moveTo(-18, y);
+        c.lineTo(20, y);
+      }
+      c.stroke();
+      // voiles carguées en travers et mâts
+      for (const [x, h] of [
+        [-9, 12],
+        [6, 14],
+      ]) {
+        c.beginPath();
+        c.moveTo(x - 2.2, -h);
+        c.quadraticCurveTo(x + 3.2, 0, x - 2.2, h);
+        c.lineTo(x + 1.6, h);
+        c.quadraticCurveTo(x + 6.5, 0, x + 1.6, -h);
+        c.closePath();
+        fs(c, '#efe6cf', INK, 0.7);
+        circ(c, x, 0, 1.6);
+        fs(c, '#4a3220');
+      }
+      c.beginPath();
+      c.moveTo(23, 0);
+      c.lineTo(33, 0);
+      c.strokeStyle = INK;
+      c.lineWidth = 1;
+      c.stroke();
+    },
+  },
+  entrepot: {
+    n: 'Entrepôt',
+    r: 22,
+    d(c) {
+      gable(c, 46, 24, '#9c8a72');
+      c.fillStyle = '#4a3a2a';
+      c.fillRect(-5, 11, 10, 2.4);
+    },
+  },
   tombes: {
     n: 'Tombes',
     r: 12,

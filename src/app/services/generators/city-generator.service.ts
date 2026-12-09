@@ -158,7 +158,8 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
       const x = cx + Math.cos(a) * d,
         y = cy + Math.sin(a) * d;
       // Berge de la rivière, ou bord de la carte (marge en haut pour le nom de la ville).
-      if (shoreD(x, y) < 8 || x < 30 || x > Wu - 30 || y < 96 || y > Hu - 30) return Math.max(R * 0.45, d);
+      if (shoreD(x, y) < (water === 'aucune' ? 8 : 34) || x < 30 || x > Wu - 30 || y < 96 || y > Hu - 30)
+        return Math.max(R * 0.45, d);
     }
     return rmax;
   };
@@ -183,8 +184,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
   }
   wall.push(wall[0].slice());
   P.push({ id: uid(), t: 'rempart', pts: wall, w: 1 });
-  const streets = [],
-    jetties = [];
+  const streets = [];
   for (const a0 of A) {
     const pts = [];
     let o = 0,
@@ -211,16 +211,20 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
         pts.push([r1(cx + Math.cos(a) * d + nx * o), r1(cy + Math.sin(a) * d + ny * o)]);
       }
     if (water === 'mer' || water === 'lac') {
-      const k = pts.findIndex((q) => shoreD(q[0], q[1]) < 6);
+      const k = pts.findIndex((q) => shoreD(q[0], q[1]) < 14);
       if (k >= 0) {
-        if (k >= 2) {
-          const q = pts[k - 1],
-            ja = Math.atan2(q[1] - pts[k - 2][1], q[0] - pts[k - 2][0]),
-            jx = q[0] + Math.cos(ja) * 26,
-            jy = q[1] + Math.sin(ja) * 26;
-          if (shoreD(jx, jy) < 0) jetties.push([jx, jy, ja]);
+        // La rue s'arrête sur le quai.
+        const q = pts[Math.max(0, k - 1)],
+          r2 = pts[k],
+          l = Math.hypot(r2[0] - q[0], r2[1] - q[1]) || 1;
+        let ex = q[0],
+          ey = q[1];
+        for (let d = 0; d < l && shoreD(ex, ey) > 11; d += 2) {
+          ex = q[0] + ((r2[0] - q[0]) * d) / l;
+          ey = q[1] + ((r2[1] - q[1]) * d) / l;
         }
-        pts.length = Math.max(2, k);
+        pts.length = Math.max(1, k);
+        pts.push([r1(ex), r1(ey)]);
       }
     }
     streets.push({ t: 'rue', pts, w: 1 });
@@ -261,7 +265,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
     if (pts.length > 1) streets.push({ t: 'ruelle', pts, w: 1 });
   }
   for (const s of streets) P.push({ id: uid(), ...s });
-  const hw = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2 };
+  const hw = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, quai: 7, ponton: 4.5 };
   const ok = (x, y, r) => {
     if (x < r || y < r || x > Wu - r || y > Hu - r) return false;
     if (x > pl.x0 - r * 0.7 && x < pl.x1 + r * 0.7 && y > pl.y0 - r * 0.7 && y < pl.y1 + r * 0.7)
@@ -369,14 +373,83 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
       add('bateau', rvx(yy), yy, Math.PI / 2 + 0.08, 0.9, 14);
     }
   // Mer ou lac : jetées au bout des rues qui descendent à l'eau, barques au mouillage.
-  for (const j of jetties) {
-    add('pont', j[0], j[1], j[2], 1.4, 18);
-    for (const side of [-1, 1])
-      if (R0() < 0.75) {
-        const bx = j[0] + Math.cos(j[2]) * 10 - Math.sin(j[2]) * side * 20,
-          by = j[1] + Math.sin(j[2]) * 10 + Math.cos(j[2]) * side * 20;
-        if (shoreD(bx, by) < -10) add('bateau', bx, by, j[2] + (R0() - 0.5) * 0.4, 0.9, 12);
+  // Port : quai de pierre le long de la rive, pontons, navires et entrepôts.
+  // Sa taille dépend de l'eau : petit port fluvial, port lacustre moyen, grand port de mer.
+  if (water !== 'aucune') {
+    const big = water === 'mer',
+      mid = water === 'lac',
+      grad = (x, y) => {
+        const gx = shoreD(x + 2, y) - shoreD(x - 2, y),
+          gy = shoreD(x, y + 2) - shoreD(x, y - 2),
+          l = Math.hypot(gx, gy) || 1;
+        return [gx / l, gy / l];
+      };
+    // Point de rive à une distance donnée de l'eau, sur la ligne qui part du centre.
+    const shoreAt = (u, off) => {
+      let x, y;
+      if (water === 'lac') {
+        const t0 = Math.atan2(cy - lake.y, cx - lake.x),
+          t = t0 + u / lake.r;
+        x = lake.x + Math.cos(t) * (lakeR(t) + off);
+        y = lake.y + Math.sin(t) * (lakeR(t) + off);
+      } else {
+        y = cy + u;
+        x = (water === 'mer' ? coastX(y) : rvx(y) - 16) - off;
       }
+      return [x, y];
+    };
+    const Lq = R * (big ? 1.4 : mid ? 0.9 : 0.75),
+      quai = [];
+    for (let u = -Lq / 2; u <= Lq / 2; u += 18) {
+      const q = shoreAt(u, 9);
+      if (q[0] > 20 && q[1] > 60 && q[0] < Wu - 20 && q[1] < Hu - 20) quai.push([r1(q[0]), r1(q[1])]);
+    }
+    if (quai.length > 2) {
+      P.push({ id: uid(), t: 'quai', pts: quai, w: 1 });
+      const nP = big ? 4 + ((R0() * 3) | 0) : mid ? 3 : 2,
+        ships = big ? 2 + ((R0() * 3) | 0) : mid ? (R0() < 0.6 ? 1 : 0) : 0;
+      let shipN = 0;
+      for (let k = 0; k < nP; k++) {
+        const q = quai[Math.round(((k + 0.5) * (quai.length - 1)) / nP)],
+          [gx, gy] = grad(q[0], q[1]),
+          dx = -gx,
+          dy = -gy,
+          len = big ? 70 + R0() * 50 : mid ? 40 + R0() * 25 : 22,
+          pts = [];
+        for (let d = 0; d <= len; d += Math.min(20, len)) pts.push([r1(q[0] + dx * d), r1(q[1] + dy * d)]);
+        const e = pts[pts.length - 1];
+        if (e[0] < 10 || e[1] < 10 || e[0] > Wu - 10 || e[1] > Hu - 10 || shoreD(e[0], e[1]) > -4) continue;
+        P.push({ id: uid(), t: 'ponton', pts, w: big ? 1.2 : 1 });
+        const ang = Math.atan2(dy, dx);
+        // Navires à quai le long des grands pontons, barques ailleurs.
+        for (const side of [-1, 1]) {
+          const along = len * (0.45 + R0() * 0.3),
+            ship = shipN < ships && len > 50 && R0() < 0.7,
+            sd = ship ? 22 : 14,
+            bx = q[0] + dx * along - dy * side * sd,
+            by = q[1] + dy * along + dx * side * sd;
+          if (shoreD(bx, by) > (ship ? -18 : water === 'riviere' ? -1 : -8)) continue;
+          if (ship) {
+            add('voilier', bx, by, ang, 1, 24);
+            shipN++;
+          } else if (R0() < (water === 'riviere' ? 0.9 : 0.6))
+            add('bateau', bx, by, ang + (R0() - 0.5) * 0.3, 0.85, 10);
+        }
+      }
+      // Entrepôts et marchandises derrière le quai.
+      const nE = big ? 3 : mid ? 2 : 1;
+      for (let t = 0, n = 0; t < 80 && n < nE; t++) {
+        const u = (R0() - 0.5) * Lq * 0.9,
+          [x, y] = shoreAt(u, 24 + R0() * 16),
+          [gx, gy] = grad(x, y);
+        if (ok(x, y, 18)) {
+          add('entrepot', x, y, Math.atan2(gy, gx) + Math.PI / 2, 1, 22);
+          n++;
+          const [x2, y2] = shoreAt(u + 26, 20);
+          if (ok(x2, y2, 9)) add('caisses', x2, y2, R0() * TAU, 1, 9);
+        }
+      }
+    }
   }
   if (water === 'mer' || water === 'lac')
     for (let t = 0, n = 0; t < 300 && n < (water === 'mer' ? 7 : 5); t++) {
