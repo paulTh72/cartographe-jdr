@@ -14,7 +14,7 @@ export const CATW: [string, string[]][] = [
 ];
 
 export const CATC: [string, string[]][] = [
-  ['Habitations', ['maison', 'maisonL', 'demeure', 'grange', 'tente']],
+  ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],
   ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
   ['Fortifications', ['tour', 'porte']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
