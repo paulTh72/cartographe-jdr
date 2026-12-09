@@ -2,6 +2,8 @@
  * asset.model
  * Catégories d’éléments et rangs des lieux habités.
  */
+import { SHOP_KEYS } from '../drawing/shop-assets.js';
+
 export const CATW: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
@@ -16,6 +18,7 @@ export const CATW: [string, string[]][] = [
 export const CATC: [string, string[]][] = [
   ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],
   ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
+  ['Commerces et artisans', SHOP_KEYS],
   ['Fortifications', ['tour', 'porte']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
   ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'voilier']],
