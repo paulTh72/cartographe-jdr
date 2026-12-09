@@ -5,12 +5,14 @@
 import { setTool } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
-import { newUniqueId } from '../../../core/utils/math.util.js';
+import { distToPolyline, newUniqueId } from '../../../core/utils/math.util.js';
 import { copyZone } from '../../../services/clipboard.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { SNAP_TO_PATHS } from '../../../services/placement.service.js';
+import { CITY_PATH_TYPES, SEA_PATHS, WATER_PATHS, WORLD_PATH_TYPES } from '../../../models/path.model.js';
+import { isWater } from '../../../models/terrain.model.js';
 import {
   applySinuosity,
   restrictSinuosityToBox,
@@ -21,6 +23,9 @@ import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
+
+/** Écart gardé entre une route rendue sinueuse et le bord d'une rivière, en unités de dessin. */
+const RIVER_BANK_MARGIN = 1.5;
 
 /** Modifie l’élément ou le tracé sélectionné (une seule étape d’annulation par sélection), puis redessine. */
 export function editSelectedItem(fn) {
@@ -43,13 +48,47 @@ function anchorsOnPath(path: MapPath): number[][] {
   return anchors;
 }
 
+/**
+ * Pour un tracé terrestre, dit si un point est dans l'eau : case de mer, de lac ou d'eau, ou lit d'une rivière
+ * ou d'un canal. Null pour un tracé d'eau, qui peut aller partout.
+ */
+function waterTestFor(path: MapPath): ((x: number, y: number) => boolean) | null {
+  if (WATER_PATHS.includes(path.t) || SEA_PATHS.includes(path.t)) return null;
+  const map = appState.currentMap,
+    cellSize = appState.cellSize,
+    pathTypes = map.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
+    rivers = map.paths
+      .filter((other) => other !== path && WATER_PATHS.includes(other.t) && other.pts.length > 1)
+      .map((river) => ({ points: river.pts, halfWidth: riverHalfWidth(river, pathTypes) }));
+  return (x, y) => {
+    const cellX = Math.floor(x / cellSize),
+      cellY = Math.floor(y / cellSize);
+    if (cellX >= 0 && cellY >= 0 && cellX < map.w && cellY < map.h && isWater(map.cells[cellY * map.w + cellX]))
+      return true;
+    return rivers.some((river) => distToPolyline(x, y, river.points) < river.halfWidth);
+  };
+}
+
+/** Demi-largeur du lit d'une rivière ou d'un canal, avec une petite marge pour que la route ne le frôle pas. */
+function riverHalfWidth(river: MapPath, pathTypes: Record<string, { hw: number }>): number {
+  const scale = river.w || 1,
+    widest = Array.isArray(river.wd) && river.wd.length ? Math.max(...river.wd) : 0,
+    typeWidth = (pathTypes[river.t] ? pathTypes[river.t].hw : 1) * scale;
+  return Math.max(widest / 2, typeWidth) + RIVER_BANK_MARGIN;
+}
+
 /** Rend le tracé sélectionné plus droit (amount < 0) ou plus sinueux (amount > 0) que lorsqu'on l'a sélectionné. */
 export function setSelectedPathSinuosity(amount: number) {
   const selection = appState.selectedItem;
   if (!selection || selection.kind !== 'path') return;
   // premier mouvement du curseur depuis la sélection : on part de la forme actuelle du tracé
   if (!selection.sinuosity || selection.sinuosity.path !== selection.path)
-    selection.sinuosity = startSinuosityEdit(selection.path, appState.cellSize, anchorsOnPath(selection.path));
+    selection.sinuosity = startSinuosityEdit(
+      selection.path,
+      appState.cellSize,
+      anchorsOnPath(selection.path),
+      waterTestFor(selection.path),
+    );
   editSelectedItem(() => applySinuosity(selection.sinuosity, amount));
 }
 
@@ -60,7 +99,12 @@ export function setSelectedPathSinuosity(amount: number) {
 export function selectPathPortion(box: number[]): boolean {
   const selection = appState.selectedItem;
   if (!selection || selection.kind !== 'path') return false;
-  const edit = startSinuosityEdit(selection.path, appState.cellSize, anchorsOnPath(selection.path));
+  const edit = startSinuosityEdit(
+    selection.path,
+    appState.cellSize,
+    anchorsOnPath(selection.path),
+    waterTestFor(selection.path),
+  );
   if (!restrictSinuosityToBox(edit, box)) return false;
   selection.sinuosity = edit;
   requestMapRedraw();
