@@ -7,11 +7,13 @@ import { appState } from '../core/state.js';
 import { distToPolyline, fractalNoise, round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { toolOptions } from '../models/editor.model.js';
-import { newMap } from '../models/map.model.js';
+import { newMap, type MapItem } from '../models/map.model.js';
 import { isWater } from '../models/terrain.model.js';
-import { genCity } from './generators/city-generator.service.js';
+import { genCity, type CityWater } from './generators/city-generator.service.js';
+import { SETTLEMENT_PROFILES, type SettlementType } from './generators/city/city-profiles.js';
 import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
+import { nearestPointOnPaths } from './placement.service.js';
 import { nameWithDe, randomName } from './names.service.js';
 import { saveLocal, saveRemote, markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
@@ -173,8 +175,11 @@ export function drawZones(c) {
   }
 }
 
+/** Distance, en cases du monde, jusqu'où une rivière qui passe près d'un lieu borde encore son plan. */
+const RIVER_SEARCH_CELLS = 6;
+
 /** Eau autour d'un lieu de la carte du monde : mer, lac, rivière ou aucune (pour son plan de ville). */
-function waterAround(o) {
+function waterAround(o): CityWater {
   const M = appState.currentMap,
     cs = appState.cellSize,
     gx = Math.floor(o.x / cs),
@@ -190,17 +195,65 @@ function waterAround(o) {
     }
   if (sea) return sea >= lake ? 'mer' : 'lac';
   if (lake) return 'lac';
-  if ((M.paths || []).some((p) => p.t === 'riviere' && distToPolyline(o.x, o.y, p.pts) < cs * 3)) return 'riviere';
+  // Une rivière compte de plus loin que la mer : l'icône d'une ville déborde de sa case.
+  if ((M.paths || []).some((p) => p.t === 'riviere' && distToPolyline(o.x, o.y, p.pts) < cs * RIVER_SEARCH_CELLS))
+    return 'riviere';
   return 'aucune';
 }
 
+/** Distance, en cases du monde, jusqu'où l'on cherche la mer ou le lac pour savoir de quel côté du lieu il se trouve. */
+const WATER_SEARCH_CELLS = 5;
+
+/**
+ * Direction de l'eau vue d'un lieu de la carte du monde (radians, 0 = est, π/2 = sud), pour tourner son plan,
+ * ou undefined si on ne la trouve pas. Mer ou lac : moyenne des cases d'eau proches, les plus proches comptant plus.
+ * Rivière : perpendiculaire au cours d'eau, du côté où il passe, pour qu'elle coule dans le même sens sur le plan.
+ */
+function waterDirection(o: MapItem, water: CityWater): number | undefined {
+  if (water === 'riviere') return riverDirection(o);
+  if (water === 'aucune') return undefined;
+  const M = appState.currentMap,
+    cellSize = appState.cellSize,
+    column = Math.floor(o.x / cellSize),
+    row = Math.floor(o.y / cellSize);
+  let towardX = 0,
+    towardY = 0;
+  for (let y = row - WATER_SEARCH_CELLS; y <= row + WATER_SEARCH_CELLS; y++)
+    for (let x = column - WATER_SEARCH_CELLS; x <= column + WATER_SEARCH_CELLS; x++) {
+      if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
+      const terrain = M.cells[y * M.w + x];
+      if (water === 'lac' ? terrain !== 'l' : terrain === 'l' || !isWater(terrain)) continue;
+      const dx = (x + 0.5) * cellSize - o.x,
+        dy = (y + 0.5) * cellSize - o.y,
+        weight = 1 / Math.max(cellSize / 2, Math.hypot(dx, dy)) ** 2;
+      towardX += dx * weight;
+      towardY += dy * weight;
+    }
+  return towardX || towardY ? Math.atan2(towardY, towardX) : undefined;
+}
+
+/** Direction de la rivière la plus proche, perpendiculaire à son cours (le plan la fait couler de haut en bas, à l'est). */
+function riverDirection(o: MapItem): number | undefined {
+  const nearest = nearestPointOnPaths(o.x, o.y, ['riviere']);
+  if (!nearest) return undefined;
+  const toward = Math.atan2(nearest.y - o.y, nearest.x - o.x),
+    side = Math.cos(nearest.ang + Math.PI / 2 - toward) >= 0 ? 1 : -1;
+  return nearest.ang + (side * Math.PI) / 2;
+}
+
+/** Génère le plan d'un lieu habité de la carte du monde, à sa taille (hameau… capitale) et avec son eau, puis l'ouvre. */
 export function cityMapOf(o) {
-  const big = ['grandeville', 'capitale'].includes(o.t),
-    small = ['hameau', 'village'].includes(o.t),
-    [W, H] = big ? [96, 72] : small ? [48, 36] : [72, 54];
+  const settlement: SettlementType = o.t in SETTLEMENT_PROFILES ? o.t : 'ville',
+    { mapWidth, mapHeight } = SETTLEMENT_PROFILES[settlement];
   if (!o.label) o.label = randomName(2);
   pushUndo();
-  const c = genCity(W, H, o.label, { shape: appState.newCityShape ? appState.newCityShape() : 'organique', water: waterAround(o) });
+  const water = waterAround(o);
+  const c = genCity(mapWidth, mapHeight, o.label, {
+    shape: appState.newCityShape ? appState.newCityShape() : 'organique',
+    water,
+    settlement,
+    waterAngle: waterDirection(o, water),
+  });
   c.parent = appState.currentMap.id;
   o.link = c.id;
   markMapModified();

@@ -49,7 +49,8 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 
 | # | Étape | Fichier | Ce qu'elle fait |
 |---|---|---|---|
-| 1 | `chooseCityBasics` | `city-context.ts` | Forme (organique ou ronde) et eau (rivière, mer, lac ou aucune), choisies ou tirées. |
+| 1 | `chooseCityBasics` | `city-context.ts` | Réglages du type de lieu (voir plus bas), forme (organique ou ronde) et eau (rivière, mer, lac ou aucune), choisies ou tirées. |
+| 1 bis | `prepareTurn` | `city-orientation.ts` | Plan créé depuis la carte du monde : agrandit la carte de travail pour pouvoir tourner le plan vers l'eau à la fin. |
 | 2 | `startCityMap` | `city-context.ts` | La carte vide, le nom de la ville et la grande place au centre. |
 | 3 | `layOutWater` | `city-water.ts` | Le tracé de la rivière, du bord de mer ou du lac, et la distance au rivage. |
 | 4 | `chooseMainAxes` | `city-streets.ts` | Les directions des grandes rues qui partent du centre (l'une descend toujours vers la mer ou le lac). |
@@ -70,6 +71,23 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
+| 21 bis | `turnTowardWater` | `city-orientation.ts` | À la place de l'étape 21 pour un plan créé depuis la carte du monde : le plan tourne pour que la mer, le lac ou la rivière soient dans la même direction que sur le monde, puis il est découpé à la taille de la carte. |
+
+**Plan d'un lieu de la carte du monde** (bouton « Générer le plan de cette ville », `cityMapOf` dans
+`services/region.service.ts`) : le type du lieu choisit un profil dans `city/city-profiles.ts`.
+
+| Type | Carte | Enceinte | Monuments | Quartiers |
+|---|---|---|---|---|
+| Hameau | 40 × 30 | aucune | un puits | aucun |
+| Village | 48 × 36 | aucune | puits, marché, église | populaires, marchand au centre |
+| Bourg | 60 × 45 | palissade | fontaine, marché, église | populaires, artisans, marchand, port |
+| Ville | 72 × 54 | rempart | tous (château, temple…) | noble, marchand, artisans, populaire, port |
+| Grande ville | 96 × 72 | rempart | tous | un quartier des temples à la place du populaire |
+| Capitale | 112 × 84 | rempart | palais et cathédrale plus grands | deux quartiers nobles |
+
+L'eau du plan vient de la carte du monde : rivière qui passe à moins de 6 cases, mer ou lac à moins de 3 cases,
+sinon « sans eau ». Sa direction (moyenne des cases d'eau proches, ou côté et sens de la rivière) donne l'angle
+dont le plan est tourné. Le plan d'une ville créée depuis « Nouvelle carte » ne change pas (profil « ville »).
 
 ## Les rivières automatiques
 

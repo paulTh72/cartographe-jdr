@@ -7,15 +7,21 @@ import { pickRandom, round1, newUniqueId } from '../../../core/utils/math.util.j
 import { newMap } from '../../../models/map.model.js';
 import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
+import type { CityTurn } from './city-orientation.js';
+import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
 export type CityShape = 'organique' | 'ronde';
 /** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
 export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
-/** Choix de la fenêtre « Nouvelle carte » pour une ville. */
+/** Choix de la fenêtre « Nouvelle carte » pour une ville, ou ce que la carte du monde dit du lieu. */
 export interface CityOptions {
   shape?: CityShape;
   water?: CityWater | 'hasard';
+  /** Type du lieu sur la carte du monde (hameau… capitale) : une ville ordinaire si on ne le sait pas. */
+  settlement?: SettlementType;
+  /** Direction de l'eau vue du lieu sur la carte du monde (radians, 0 = est, π/2 = sud) : sinon à l'est ou à l'ouest, au hasard. */
+  waterAngle?: number;
 }
 
 /**
@@ -30,10 +36,14 @@ export interface CityGen {
   name: string | undefined;
   /** Choix de la fenêtre « Nouvelle carte » : forme et eau. */
   opts: CityOptions;
+  /** Réglages selon le type du lieu : taille, enceinte, monuments, quartiers… */
+  profile: SettlementProfile;
   /** Ville organique (vrai) ou ronde (faux). */
   organic: boolean;
   /** Eau qui borde la ville. */
   water: CityWater;
+  /** Plan tourné vers l'eau du monde (W et H sont alors ceux de la carte de travail, plus grande), ou null. */
+  turn: CityTurn | null;
   /** La carte en construction. */
   cityMap: MapData;
   /** Tirage au hasard (Math.random au moment de la génération). */
@@ -94,9 +104,10 @@ export interface CityGen {
   faubourgs: { x: number; y: number; r: number; a: number; ph: number }[];
 }
 
-/** Forme (organique ou ronde) et eau de la ville : tirée au hasard si on ne l'a pas choisie. */
+/** Réglages du type de lieu, forme (organique ou ronde) et eau de la ville : tirée au hasard si on ne l'a pas choisie. */
 export function chooseCityBasics(c: CityGen) {
   const { opts } = c;
+  const profile = SETTLEMENT_PROFILES[opts.settlement || 'ville'];
   const organic = opts.shape !== 'ronde';
   const water: CityWater =
     opts.water && opts.water !== 'hasard'
@@ -105,19 +116,22 @@ export function chooseCityBasics(c: CityGen) {
           const r = Math.random();
           return r < 0.45 ? 'riviere' : r < 0.65 ? 'mer' : r < 0.82 ? 'lac' : 'aucune';
         })();
-  Object.assign(c, { organic, water });
+  Object.assign(c, { profile, organic, water });
 }
 
 /** Carte vide, nom de la ville, outil de pose des éléments et grande place au centre. */
 export function startCityMap(c: CityGen) {
-  const { H, W, name, water } = c;
+  const { H, W, name, profile, water } = c;
   const cityMap = newMap('city', W, H, ''),
     rand = Math.random,
     widthPx = W * appState.cellSize,
     heightPx = H * appState.cellSize,
     centerX = (Math.floor((widthPx * 0.45) / appState.cellSize) + 0.5) * appState.cellSize,
     centerY = (Math.floor((heightPx * 0.53) / appState.cellSize) + 0.5) * appState.cellSize,
-    radius = Math.min(widthPx, heightPx) * 0.36,
+    // Plan tourné : la ville garde la taille qu'elle aurait sur la carte finale.
+    radius =
+      (c.turn ? Math.min(c.turn.width, c.turn.height) * appState.cellSize : Math.min(widthPx, heightPx)) *
+      profile.radiusRatio,
     items = cityMap.objs,
     paths = cityMap.paths,
     footprints = [];
@@ -131,15 +145,16 @@ export function startCityMap(c: CityGen) {
     footprints.push([x, y, rr]);
     return o;
   };
-  const plazaCellX = Math.round(centerX / appState.cellSize - 3.5),
-    plazaCellY = Math.round(centerY / appState.cellSize - 2.5);
-  for (let y = plazaCellY; y < plazaCellY + 5; y++)
-    for (let x = plazaCellX; x < plazaCellX + 7; x++) cityMap.cells[y * W + x] = 'q';
+  const { plazaWidth, plazaHeight } = profile,
+    plazaCellX = Math.round(centerX / appState.cellSize - plazaWidth / 2),
+    plazaCellY = Math.round(centerY / appState.cellSize - plazaHeight / 2);
+  for (let y = plazaCellY; y < plazaCellY + plazaHeight; y++)
+    for (let x = plazaCellX; x < plazaCellX + plazaWidth; x++) cityMap.cells[y * W + x] = 'q';
   const plaza = {
     x0: plazaCellX * appState.cellSize,
     y0: plazaCellY * appState.cellSize,
-    x1: (plazaCellX + 7) * appState.cellSize,
-    y1: (plazaCellY + 5) * appState.cellSize,
+    x1: (plazaCellX + plazaWidth) * appState.cellSize,
+    y1: (plazaCellY + plazaHeight) * appState.cellSize,
   };
   Object.assign(c, {
     cityMap,

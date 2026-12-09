@@ -10,8 +10,7 @@ import type { CityGen } from './city-context.js';
 
 /** Règles de pose : une place libre pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
-  const { W, centerX, centerY, cityMap, footprints, heightPx, paths, plaza, pond, shoreDistance, wallRadius, widthPx } =
-    c;
+  const { W, cityMap, footprints, heightPx, paths, plaza, pond, shoreDistance, widthPx } = c;
   const STREET_HALF_WIDTH = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, quai: 7, ponton: 4.5 };
   const isFree = (x, y, r) => {
     if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
@@ -29,45 +28,86 @@ export function definePlacementRules(c: CityGen) {
     for (const c of footprints) if (Math.hypot(x - c[0], y - c[1]) < (c[2] + r) * 0.8) return false;
     return true;
   };
-  const districtAt = (x, y) => {
-    const d = Math.hypot(x - centerX, y - centerY);
-    const a = Math.atan2(y - centerY, x - centerX);
-    if (d < wallRadius(a) * 0.3) return '2';
-    if (Math.abs(a) < Math.PI / 4) return '6';
-    if (a >= Math.PI / 4 && a <= (3 * Math.PI) / 4) return '3';
-    if (Math.abs(a) > (3 * Math.PI) / 4) return '4';
-    return '1';
-  };
+  const districtAt = (x: number, y: number) => findDistrict(c, x, y);
   Object.assign(c, { STREET_HALF_WIDTH, isFree, districtAt });
 }
 
-/** Monuments : fontaine, marché, statue et puits sur la place, église, château et temple. */
+/** Quartier d'un point : celui du centre près de la place, sinon celui du quart (est, sud, ouest, nord) où il se trouve. */
+function findDistrict(c: CityGen, x: number, y: number): string {
+  const { centerX, centerY, profile, wallRadius, water } = c;
+  const layout = profile.districts;
+  if (!layout) return '';
+  const d = Math.hypot(x - centerX, y - centerY);
+  const a = Math.atan2(y - centerY, x - centerX);
+  if (d < wallRadius(a) * layout.centerShare) return layout.center;
+  if (Math.abs(a) < Math.PI / 4) return water === 'aucune' ? layout.eastWithoutWater : layout.east;
+  if (a >= Math.PI / 4 && a <= (3 * Math.PI) / 4) return layout.south;
+  if (Math.abs(a) > (3 * Math.PI) / 4) return layout.west;
+  return layout.north;
+}
+
+/** Monuments : fontaine, marché, statue et puits sur la place, église, château et temple, selon le type de lieu. */
 export function placeLandmarks(c: CityGen) {
-  const { addItem, centerX, centerY, isFree, plaza, rand, wallRadius } = c;
-  addItem('fontaine', centerX, centerY, 0, 1.3, 14);
-  addItem('marche', centerX - 30, centerY + 22, 0, 1, 20);
-  addItem('statue', centerX + 34, centerY + 24, 0, 1, 7);
-  addItem('puits', centerX + 30, centerY - 22, 0, 1, 7);
+  placePlazaFeatures(c);
+  if (c.profile.hasChurch) placeChurch(c);
+  if (c.profile.hasCastle) placeCastle(c);
+  if (c.profile.hasTemple) placeTemple(c);
+}
+
+/** Fontaine, marché, statue et puits sur la grande place. Sans fontaine, le puits prend le centre de la place. */
+function placePlazaFeatures(c: CityGen) {
+  const { addItem, centerX, centerY, profile } = c;
+  if (profile.hasFountain) addItem('fontaine', centerX, centerY, 0, 1.3, 14);
+  if (profile.hasMarket) addItem('marche', centerX - 30, centerY + 22, 0, 1, 20);
+  if (profile.hasStatue) addItem('statue', centerX + 34, centerY + 24, 0, 1, 7);
+  if (profile.hasFountain) addItem('puits', centerX + 30, centerY - 22, 0, 1, 7);
+  else addItem('puits', centerX, centerY, 0, 1, 7);
+}
+
+/** L'église (une cathédrale, plus grande, dans une capitale) et son cimetière, à un coin de la place. */
+function placeChurch(c: CityGen) {
+  const { addItem, isFree, plaza, profile } = c;
+  const scale = profile.landmarkScale;
   for (const [x, y] of [
-    [plaza.x1 + 40, plaza.y0 - 32],
-    [plaza.x0 - 40, plaza.y0 - 32],
-    [plaza.x1 + 40, plaza.y1 + 32],
+    [plaza.x1 + 40 * scale, plaza.y0 - 32 * scale],
+    [plaza.x0 - 40 * scale, plaza.y0 - 32 * scale],
+    [plaza.x1 + 40 * scale, plaza.y1 + 32 * scale],
   ])
-    if (isFree(x, y, 28)) {
-      addItem('eglise', x, y, 0, 1, 30, 'Église Saint-' + randomName(2));
-      if (isFree(x + 60, y, 12)) addItem('tombes', x + 60, y, 0, 1, 12);
+    if (isFree(x, y, 28 * scale)) {
+      addItem(
+        'eglise',
+        x,
+        y,
+        0,
+        scale,
+        30 * scale,
+        (scale > 1 ? 'Cathédrale Saint-' : 'Église Saint-') + randomName(2),
+      );
+      if (isFree(x + 60 * scale, y, 12)) addItem('tombes', x + 60 * scale, y, 0, 1, 12);
       break;
     }
+}
+
+/** Le château (un palais, plus grand, dans une capitale), au nord-ouest près de l'enceinte. */
+function placeCastle(c: CityGen) {
+  const { addItem, centerX, centerY, isFree, profile, rand, wallRadius } = c;
+  const scale = profile.landmarkScale;
   for (let t = 0; t < 12; t++) {
     const a = -2.3 + (rand() - 0.5) * 0.5,
       d = wallRadius(a) * (0.72 + rand() * 0.06),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
-    if (isFree(x, y, 28)) {
-      addItem('chateau', x, y, a + Math.PI / 2, 1, 30, 'Château ' + nameWithDe(randomName(2)));
+    if (isFree(x, y, 28 * scale)) {
+      const name = scale > 1 ? 'Palais ' + nameWithDe(randomName(2)) : 'Château ' + nameWithDe(randomName(2));
+      addItem('chateau', x, y, a + Math.PI / 2, scale, 30 * scale, name);
       break;
     }
   }
+}
+
+/** Le temple, au sud-ouest, entre la place et l'enceinte. */
+function placeTemple(c: CityGen) {
+  const { addItem, centerX, centerY, isFree, rand, wallRadius } = c;
   for (let t = 0; t < 12; t++) {
     const a = 2.3 + (rand() - 0.5) * 0.6,
       d = wallRadius(a) * (0.32 + rand() * 0.1),
@@ -82,7 +122,8 @@ export function placeLandmarks(c: CityGen) {
 
 /** Portes là où les grandes rues franchissent le rempart, et tours le long du rempart. */
 export function placeGatesAndTowers(c: CityGen) {
-  const { addItem, axes, shoreDistance, streets, wallPointCount, wallPts } = c;
+  const { addItem, axes, profile, shoreDistance, streets, wallPointCount, wallPts } = c;
+  if (profile.walls !== 'rampart') return;
   const gates = [];
   for (const s of streets.slice(0, axes.length)) {
     const dp = densify(s.pts, 4);
@@ -189,7 +230,7 @@ export function placeHouses(c: CityGen) {
       }
     }
   }
-  for (let t = 0; t < 900; t++) {
+  for (let t = 0; t < c.profile.houseFillAttempts; t++) {
     const a = rand() * TAU,
       d = Math.sqrt(rand()) * (wallRadius(a) - 18),
       x = centerX + Math.cos(a) * d,

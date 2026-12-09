@@ -36,6 +36,7 @@ export function buildFaubourgs(c: CityGen) {
     insideWalls,
     isFree,
     paths,
+    profile,
     radius,
     rand,
     shoreDistance,
@@ -43,6 +44,10 @@ export function buildFaubourgs(c: CityGen) {
     wallRadius,
     widthPx,
   } = c;
+  if (!profile.hasFaubourgs) {
+    Object.assign(c, { faubourgs: [] });
+    return;
+  }
   // Faubourgs pauvres hors les murs : masures sur terre battue, devant les portes, le long des routes.
   const faubourgs = [],
     // Ordre des routes mélangé au hasard (mélange de Fisher-Yates : un tri avec un comparateur
@@ -174,7 +179,7 @@ export function addFieldsAndTrees(c: CityGen) {
       !(pond && cityMap.cells[y * W + x] === pond.code)
     );
   };
-  for (let f = 0; f < 14; f++) {
+  for (let f = 0; f < c.profile.fieldCount; f++) {
     const a = rand() * TAU,
       d = wallRadius(a) + radius * (0.2 + rand() * 0.6),
       fx = Math.floor((centerX + Math.cos(a) * d) / appState.cellSize),
