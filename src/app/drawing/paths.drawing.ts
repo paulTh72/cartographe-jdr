@@ -239,7 +239,7 @@ function arrowsAlong(c, pts, w) {
  * en deux passes, tous les dessous passent d'abord, puis tous les dessus : aux
  * confluences et aux carrefours, l'eau et les chaussées se rejoignent sans couture.
  */
-const UNDER: Record<string, number> = { riviere: 1, canal: 2, route: 1, rue: 1, ruelle: 1, rempart: 1, palissade: 1 };
+const UNDER: Record<string, number> = { riviere: 1, canal: 2, route: 1, rue: 1, ruelle: 1, rempart: 1, palissade: 1, quai: 1, ponton: 1 };
 
 /** Dessine un tracé ; `pass` 0 ou 1 pour ne dessiner que ses dessous ou ses dessus. */
 export function drawPath(c, p, kind, pass?: number) {
@@ -360,6 +360,23 @@ export function drawPath(c, p, kind, pass?: number) {
       case 'palissade':
         L('#4e3a29', 3.2 * w);
         L('#8a6845', 2.4 * w, [2, 2]);
+        break;
+      case 'quai':
+        // Blocs de pierre : joints en traits plats (bouts carrés) en travers du quai.
+        L('#3f3a33', 18 * w);
+        L('#b3a993', 15 * w);
+        c.lineCap = 'butt';
+        L('rgba(80,70,58,.55)', 15 * w, [1, 9]);
+        L('rgba(80,70,58,.35)', 1 * w);
+        c.lineCap = 'round';
+        break;
+      case 'ponton':
+        // Planches de bois en travers.
+        L('#4b3522', 10 * w);
+        c.lineCap = 'butt';
+        L('#a9825a', 8 * w);
+        L('rgba(70,45,22,.6)', 8 * w, [0.7, 2.6]);
+        c.lineCap = 'round';
         break;
     }
   c.setLineDash([]);

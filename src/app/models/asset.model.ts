@@ -15,10 +15,10 @@ export const CATW: [string, string[]][] = [
 
 export const CATC: [string, string[]][] = [
   ['Habitations', ['maison', 'maisonL', 'demeure', 'grange', 'tente']],
-  ['Bâtiments publics', ['taverne', 'forge', 'marche', 'eglise', 'temple', 'chateau']],
+  ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
   ['Fortifications', ['tour', 'porte']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
-  ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau']],
+  ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'voilier']],
 ];
 
 export const SETTLE = CATW[0][1];

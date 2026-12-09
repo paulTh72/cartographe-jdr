@@ -24,6 +24,8 @@ export const PC = {
   ruelle: { n: 'Ruelle', hw: 4.5 },
   rempart: { n: 'Rempart', hw: 5.5 },
   palissade: { n: 'Palissade', hw: 2 },
+  quai: { n: 'Quai de pierre', hw: 7 },
+  ponton: { n: 'Ponton, jetée', hw: 4.5 },
 };
 
-export const LAYER = { riviere: 0, canal: 0, courant: 0, routemer: 1, route: 1, chemin: 1, rue: 1, ruelle: 1, frontiere: 2, rempart: 2, palissade: 2 };
+export const LAYER = { riviere: 0, canal: 0, courant: 0, routemer: 1, route: 1, chemin: 1, rue: 1, ruelle: 1, frontiere: 2, rempart: 2, palissade: 2, quai: 1, ponton: 1 };

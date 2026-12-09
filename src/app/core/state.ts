@@ -48,6 +48,10 @@ export interface AppState {
   gKind: any;
   gSize: any;
   gGen: any;
+  /** Forme des villes générées : 'organique' (par défaut) ou 'ronde'. */
+  gShape: any;
+  /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
+  gWater: any;
 }
 
 export const st: AppState = {
@@ -92,5 +96,7 @@ export const st: AppState = {
   gKind: null,
   gSize: null,
   gGen: null,
+  gShape: null,
+  gWater: null,
 };
 st.oc = st.off.getContext('2d');
