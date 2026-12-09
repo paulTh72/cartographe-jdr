@@ -13,7 +13,7 @@ export function hh(x, y, s = 0) {
   return (n >>> 0) / 4294967296;
 }
 
-export function vn(x, y, s) {
+function vn(x, y, s) {
   const xi = Math.floor(x),
     yi = Math.floor(y),
     xf = x - xi,

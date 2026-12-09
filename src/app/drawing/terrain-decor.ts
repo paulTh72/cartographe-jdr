@@ -96,7 +96,7 @@ export function wPine(c, x, y, h, col) {
  * à gauche, face à l'ombre à droite, trait d'encre sur la crête seulement),
  * crête dentelée, ombre portée au pied, ravines. Déterministe (graine = position).
  */
-export function aquaPeak(c, cx, b, hw, h, snowy) {
+function aquaPeak(c, cx, b, hw, h, snowy) {
   const sd = (cx * 13.1 + b * 7.7) | 0,
     j = (k) => hh(sd, k, 77) - 0.5,
     P: [number, number][] = [
@@ -273,7 +273,7 @@ const FIELD_COLS = ['#d7c67c', '#c9b462', '#b9c27a', '#dcb866', '#cfc98a', '#a9b
  * ses voisines (pas d'interstice), arrondi en bordure de zone cultivée,
  * avec sillons dans une direction propre, haie et quelques arbres.
  */
-export function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
+function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
   const P = [fieldV(bx, by), fieldV(bx + 1, by), fieldV(bx + 1, by + 1), fieldV(bx, by + 1)];
   // un sommet est « intérieur » si les quatre parcelles qui le touchent sont des champs
   // nombre de parcelles cultivées qui touchent le sommet (i, j) : 4 = intérieur, 1 = coin saillant

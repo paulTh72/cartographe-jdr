@@ -3,11 +3,9 @@
  * Royaumes : peinture, frontières, noms, cultures.
  */
 import { curveFor, zoneAxis } from './labels.service.js';
-import { prev } from '../components/panel/chips.js';
 import { st } from '../core/state.js';
 import { lit } from '../core/utils/color.util.js';
 import { r1, uid } from '../core/utils/math.util.js';
-import { pc } from '../drawing/watercolor.js';
 import { opt } from '../models/editor.model.js';
 import { RCODES, RCOL } from '../models/realm.model.js';
 import { isW } from '../models/terrain.model.js';
@@ -32,7 +30,7 @@ export function cultureAt(w) {
   return st.M.culture || 'generique';
 }
 
-export function ensureRealm() {
+function ensureRealm() {
   if (!st.M.realm) st.M.realm = Array(st.M.w * st.M.h).fill('0');
   if (!st.M.realms) st.M.realms = [];
 }

@@ -9,7 +9,7 @@ import { fbm } from '../../core/utils/math.util.js';
 import { opt } from '../../models/editor.model.js';
 import { isW } from '../../models/terrain.model.js';
 
-export interface ClimateInput {
+interface ClimateInput {
   /** Cases de la carte (modifiées sur place pour les terres). */
   C: string[];
   /** Altitude de chaque case (eau < 0,5 environ, sommets vers 0,8). */
@@ -33,7 +33,7 @@ export interface ClimateInput {
  * (les piémonts redeviennent prairies ou forêts), au-dessus elle s'élargit.
  */
 const HILL_SHIFT = [0.045, 0.02, 0, -0.015, -0.03];
-export function hillShift(level?: number) {
+function hillShift(level?: number) {
   return HILL_SHIFT[Math.min(5, Math.max(1, Math.round(level ?? 2))) - 1];
 }
 
@@ -126,7 +126,7 @@ function moisture(I: ClimateInput, dw: Int16Array) {
  * Biome d'une case de terre.
  * T : 0 glacial … 1 torride ; Mo : 0 aride … 1 détrempé ; rid : crêtes (0…1).
  */
-export function biomeOf(e: number, rid: number, T: number, Mo: number, n: number, hs = 0) {
+function biomeOf(e: number, rid: number, T: number, Mo: number, n: number, hs = 0) {
   if (e > 0.78 && rid > 0.75) return T < 0.55 ? 'a' : 'm';
   if (e > 0.82 && n > 0.86) return 'v';
   if (e > 0.73 || (rid > 0.9 && e > 0.58)) return T < 0.08 ? 'a' : 'm';

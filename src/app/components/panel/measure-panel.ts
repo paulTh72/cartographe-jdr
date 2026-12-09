@@ -17,7 +17,7 @@ const UNITS = [
 ];
 
 /** Résultat du trajet (distance, durées). */
-export function measureResult() {
+function measureResult() {
   const S = travelStats(st.meas || []);
   let res = '';
   if (!S)

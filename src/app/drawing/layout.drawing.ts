@@ -4,7 +4,6 @@
  */
 import { RS } from '../core/render-style.js';
 import { ribbonTitle } from './brigandine-extras.drawing.js';
-import { seg } from '../components/panel/panel-ui.js';
 import { INK, TAU } from '../core/constants.js';
 import { st } from '../core/state.js';
 import { hh } from '../core/utils/math.util.js';

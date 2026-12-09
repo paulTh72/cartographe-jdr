@@ -2,13 +2,12 @@
  * world-assets
  * Icônes de la carte du monde.
  */
-import { pt } from '../components/map-canvas/map-canvas.component.js';
 import { INK, TAU } from '../core/constants.js';
 import { circ, fs, poly } from './primitives.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { SEA } from './sea-assets.js';
-import { BANW, TREEW, WINK, W_DARK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_STONES, W_WOOD, drawSorted, pc, pe, pp, pr, rroof, scat, seedOf, wbanner, wc, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, wsr, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
+import { BANW, TREEW, WINK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, pc, pe, pp, pr, rroof, scat, seedOf, wbanner, wc, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, wsr, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
 export const AW = {
   hameau: {

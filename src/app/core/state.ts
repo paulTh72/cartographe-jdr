@@ -3,7 +3,7 @@
  * Store central de l’application (équivalent d’un service d’état Angular) :
  * carte ouverte, vue, outil, sélection, historique, canvases…
  */
-export interface AppState {
+interface AppState {
   CS: any;
   WS: any;
   maps: any;

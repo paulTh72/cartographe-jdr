@@ -17,7 +17,7 @@ const DPI = 150,
   MARGIN = Math.round(8 * MM),
   OVERLAP = Math.round(6 * MM);
 
-export interface PrintOptions {
+interface PrintOptions {
   /** Nombre de pages dans la largeur du poster. */
   cols: number;
   index: boolean;

@@ -10,7 +10,7 @@ import { fromPlain, toPlain } from '../models/map.model.js';
 import { openMap } from './maps.service.js';
 import { toast } from '../shared/toast.service.js';
 
-export const writing = {},
+const writing = {},
   pendingW = {};
 
 export function touch() {

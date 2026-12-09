@@ -9,7 +9,7 @@ import { TAU } from '../core/constants.js';
 import { lit } from '../core/utils/color.util.js';
 import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, pc, pe, pp, pr, wbanner, wc, wline, wsr, wtower, wwall } from './watercolor.js';
 
-export type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
+type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
 
 /** Vocations choisies à la main (champ `role` du lieu). */
 export const ROLES: [string, string][] = [
@@ -88,21 +88,6 @@ function squareSail(c, x, top, w, h, col, stripe?) {
     [x - w / 2 - 0.6, top, x + w / 2 + 0.6, top],
     [x - w / 2 + 0.4, top + h, x + w / 2 - 0.4, top + h],
   ]);
-}
-
-/** Voile latine (triangle sur une antenne oblique). */
-function lateen(c, x, foot, h, w, col) {
-  wc(
-    c,
-    () => {
-      c.moveTo(x - w * 0.55, foot);
-      c.lineTo(x + w * 0.35, foot - h);
-      c.quadraticCurveTo(x + w * 0.55, foot - h * 0.35, x + w * 0.42, foot);
-      c.closePath();
-    },
-    col,
-  );
-  wline(c, ROPE, 0.6, 1, [[x - w * 0.62, foot + 0.6, x + w * 0.4, foot - h - 0.8]]);
 }
 
 function mast(c, x, base, top) {
@@ -240,7 +225,7 @@ const MAST_H = [4, 18, 25, 35];
  * Navire de taille `tier` posé sur l'eau, ligne de flottaison en (x, y),
  * proue vers `dir` (1 droite, -1 gauche), à l'échelle k.
  */
-export function wship(c, x, y, tier, dir, k, flag) {
+function wship(c, x, y, tier, dir, k, flag) {
   c.save();
   c.translate(x, y);
   // reflet et sillage
@@ -297,7 +282,7 @@ function lighthouse(c, x, y, k) {
 }
 
 /** Port d'une ville, en repère local de l'icône. */
-export interface PortSpot {
+interface PortSpot {
   /** Côté de l'eau : -1 gauche, 1 droite, 0 devant, 2 derrière (au nord). */
   side: -1 | 0 | 1 | 2;
   /** Mer (sinon lac ou rivière). */

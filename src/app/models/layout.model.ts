@@ -4,7 +4,7 @@
  */
 import { st } from '../core/state.js';
 
-export const LAYDEF = {
+const LAYDEF = {
   style: 'aquarelle',
   border: 'simple',
   cart: false,

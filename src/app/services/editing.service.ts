@@ -69,11 +69,11 @@ export const curPath = () => (st.M.kind === 'world' ? opt.pathW : opt.pathC);
 
 export const curAsset = () => (st.M.kind === 'world' ? opt.assetW : opt.assetC);
 
-export function layerArr() {
+function layerArr() {
   return st.M.kind === 'city' && opt.layer === 'quartiers' ? st.M.dist : st.M.cells;
 }
 
-export function layerVal() {
+function layerVal() {
   return st.M.kind === 'world' ? opt.terrW : opt.layer === 'quartiers' ? opt.dist : opt.terrC;
 }
 
@@ -120,7 +120,7 @@ export function brushLine(a, b, size, arr, f, okc?) {
   }
 }
 
-export function paintF() {
+function paintF() {
   const v = layerVal();
   return st.M.kind === 'world' && opt.landOnly && !isW(v) ? (o) => (isW(o) ? undefined : v) : () => v;
 }
@@ -373,14 +373,14 @@ export function fillAt(w) {
 }
 
 /** Tracés qui appartiennent au terrain (étape 2) ; les autres sont des détails (étape 3). */
-export const TERRAIN_PATHS = ['riviere', 'canal', 'courant'];
+const TERRAIN_PATHS = ['riviere', 'canal', 'courant'];
 
 /**
  * Ce que gomme la gomme : sur une carte du monde, cela dépend de l'étape
  * (Terrain : rivières, canaux, courants et détails de terrain ; Détails : lieux,
  * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
  */
-export function eraseModeNow() {
+function eraseModeNow() {
   if (st.M.kind === 'world') return opt.step === 'terrain' ? 'terrain' : 'details';
   return opt.eraseMode || (opt.eraseAll ? 'all' : 'objs');
 }

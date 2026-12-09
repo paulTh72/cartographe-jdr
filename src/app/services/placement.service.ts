@@ -48,7 +48,7 @@ export function nearestOn(x, y, types) {
   return best;
 }
 
-export function crossings(aT, bT) {
+function crossings(aT, bT) {
   const out = [];
   for (const A of st.M.paths) {
     if (!aT.includes(A.t)) continue;
@@ -68,14 +68,14 @@ export function crossings(aT, bT) {
 const BRIDGEABLE = 'oelr';
 
 /** Longueur du tablier d'un pont à l'échelle 1 (voir l'icône « pont »). */
-export const BRIDGE_LEN = 24;
+const BRIDGE_LEN = 24;
 
 /**
  * Traversées d'eau par les routes et chemins : chaque passage d'une rive à l'autre
  * donne son milieu, son angle, sa longueur et ses deux extrémités.
  * Un tracé qui finit dans l'eau ne compte pas.
  */
-export function waterRuns(maxLen = Infinity, minLen = 0) {
+function waterRuns(maxLen = Infinity, minLen = 0) {
   const CS = st.CS,
     W = st.M.w,
     H = st.M.h,

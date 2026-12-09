@@ -16,16 +16,16 @@ import { req } from '../../../services/scene.service.js';
 import { touch } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
-export const norm = (s) =>
+const norm = (s) =>
   String(s || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 
-export const DELB = (id) =>
+const DELB = (id) =>
   `<button class="ib" data-del="${esc(id)}" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`;
 
-export function renderPlaces() {
+function renderPlaces() {
   st.GRP = [];
   const q = norm($('#pSearch').value.trim()),
     world = st.M.kind === 'world',

@@ -67,9 +67,6 @@ const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'g', 'i']);
 
 export const isW = (ch) => WATER.has(ch);
 
-/** Profondeur de la mer, des côtes vers le large (voir services/sea.service.ts). */
-export const DEPTHS = ['e', 'o', 'x', 'z'];
-
 export const N8 = [
   [-1, -1],
   [0, -1],

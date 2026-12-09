@@ -6,7 +6,6 @@ import { TAU } from '../core/constants.js';
 import { st } from '../core/state.js';
 import { distPoly, distSeg, hh, pip, r1, uid } from '../core/utils/math.util.js';
 import { defOf } from '../drawing/assets.js';
-import { poly } from '../drawing/primitives.js';
 import { opt } from '../models/editor.model.js';
 import { pushUndo, updUndo } from './history.service.js';
 import { req } from './scene.service.js';

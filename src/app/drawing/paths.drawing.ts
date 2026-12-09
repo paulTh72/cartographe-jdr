@@ -40,7 +40,7 @@ export function smoothPts(p) {
 }
 
 /** Couleur de l'eau des rivières : celle des lacs du style courant (même bleu partout). */
-export const riverCol = () => worldCol('l', TW.l.c);
+const riverCol = () => worldCol('l', TW.l.c);
 
 /** Contour des rivières : un trait noir fin, comme le trait de côte. */
 const RIVER_INK = '#2a2522',
@@ -68,7 +68,7 @@ function strokeRiver(c, s: number[][], ws: number[], i0: number, i1: number, ext
  * pass 0 : contours seuls (dessinés sous toutes les rivières, pour des confluents propres) ;
  * pass 1 : l'eau ; sans pass : les deux.
  */
-export function taperRiver(c, p, w, pass?: number) {
+function taperRiver(c, p, w, pass?: number) {
   if (pass === undefined) {
     taperRiver(c, p, w, 0);
     pass = 1;
