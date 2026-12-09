@@ -55,7 +55,7 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 
 - En **français**, en mots simples.
 - **Chaque fichier commence par un en-tête** qui dit à quoi il sert (et, pour un générateur, l'ordre des étapes).
-- **Chaque fonction exportée a un commentaire `/** … */`** d'une ligne au moins qui dit ce qu'elle fait.
+- **Chaque fonction exportée a un commentaire de documentation** (`/** … */`) d'une ligne au moins qui dit ce qu'elle fait.
 - **Dans le code, un commentaire explique pourquoi**, pas ce que le code dit déjà.
 - Pas de code commenté laissé « au cas où » : git le garde.
 
