@@ -4,25 +4,25 @@
  */
 import { dndDecor } from './dnd-decor.js';
 import { brigandineDecor } from './brigandine-decor.js';
-import { RS, cityCol } from '../core/render-style.js';
+import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
-import { lit } from '../core/utils/color.util.js';
-import { hh } from '../core/utils/math.util.js';
+import { appState } from '../core/state.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
+import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
-import { WINK, pc, pe, pp, pr, wc, wline } from './watercolor.js';
-import { TC } from '../models/terrain.model.js';
+import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { CITY_TERRAINS } from '../models/terrain.model.js';
 
-export function wTr(c, x, y, R, col) {
-  if (RS.s.icon === 'ink') return inkTree(c, x, y, R);
-  if (RS.s.mono) return inkTree(c, x, y, R, '#8f8f8c', '#202020');
+export function wTree(c, x, y, R, col) {
+  if (activeMapStyle.current.icon === 'ink') return inkTree(c, x, y, R);
+  if (activeMapStyle.current.mono) return inkTree(c, x, y, R, '#8f8f8c', '#202020');
   c.globalAlpha = 0.22;
   c.fillStyle = '#2e3b22';
   c.beginPath();
   c.ellipse(x + 1.2, y + R * 0.7, R * 0.9, R * 0.45, 0, 0, TAU);
   c.fill();
   c.globalAlpha = 1;
-  wc(c, pc(c, x, y, R), col);
+  fillShapeInMapStyle(c, circPath(c, x, y, R), col);
   c.globalAlpha = 0.3;
   c.fillStyle = '#eef6cf';
   c.beginPath();
@@ -77,8 +77,8 @@ function inkTree(c, x, y, R, fill = '#efe4c6', ink = '#241a12') {
 }
 
 export function wPine(c, x, y, h, col) {
-  wc(c, pp(c, [x, y - h * 1.15, x - h * 0.62, y - h * 0.2, x + h * 0.62, y - h * 0.2]), col);
-  wc(c, pp(c, [x, y - h * 1.7, x - h * 0.45, y - h * 0.75, x + h * 0.45, y - h * 0.75]), lit(col, 0.08));
+  fillShapeInMapStyle(c, polyPath(c, [x, y - h * 1.15, x - h * 0.62, y - h * 0.2, x + h * 0.62, y - h * 0.2]), col);
+  fillShapeInMapStyle(c, polyPath(c, [x, y - h * 1.7, x - h * 0.45, y - h * 0.75, x + h * 0.45, y - h * 0.75]), lightenOrDarken(col, 0.08));
   c.globalAlpha = 0.18;
   c.fillStyle = '#10201a';
   c.beginPath();
@@ -98,7 +98,7 @@ export function wPine(c, x, y, h, col) {
  */
 function aquaPeak(c, cx, b, hw, h, snowy) {
   const sd = (cx * 13.1 + b * 7.7) | 0,
-    j = (k) => hh(sd, k, 77) - 0.5,
+    j = (k) => randomAt(sd, k, 77) - 0.5,
     P: [number, number][] = [
       [cx - hw, b],
       [cx - hw * (0.62 + j(1) * 0.1), b - h * (0.38 + j(2) * 0.1)],
@@ -179,7 +179,7 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   }
   c.stroke();
   // encre : la crête seulement (le pied se fond dans le lavis)
-  c.strokeStyle = WINK;
+  c.strokeStyle = W_INK;
   c.lineWidth = 0.8;
   c.lineJoin = 'round';
   c.beginPath();
@@ -193,19 +193,19 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   c.stroke();
 }
 
-export function wMount(c, cx, b, hw, h, snowy) {
-  if (RS.s.icon === 'wash' && !RS.s.mono) return aquaPeak(c, cx, b, hw * 1.12, h * 1.08, snowy);
+export function wMountain(c, cx, b, hw, h, snowy) {
+  if (activeMapStyle.current.icon === 'wash' && !activeMapStyle.current.mono) return aquaPeak(c, cx, b, hw * 1.12, h * 1.08, snowy);
   const px = cx - hw * 0.1,
     py = b - h,
-    mono = RS.s.mono;
+    mono = activeMapStyle.current.mono;
   // noir et blanc : roche plus sombre, comme les chaînes gravées des cartes de campagne
-  wc(c, pp(c, [cx - hw, b, px, py, cx + hw, b]), snowy ? '#eef2f5' : mono ? '#a9a9a5' : '#d7cbb4', false);
-  wc(c, pp(c, [px, py, cx + hw, b, cx + hw * 0.15, b]), snowy ? '#aebccb' : mono ? '#4f4f4c' : '#9a8b76', false);
+  fillShapeInMapStyle(c, polyPath(c, [cx - hw, b, px, py, cx + hw, b]), snowy ? '#eef2f5' : mono ? '#a9a9a5' : '#d7cbb4', false);
+  fillShapeInMapStyle(c, polyPath(c, [px, py, cx + hw, b, cx + hw * 0.15, b]), snowy ? '#aebccb' : mono ? '#4f4f4c' : '#9a8b76', false);
   if (!snowy && h > 11) {
     const t = 0.3;
-    wc(
+    fillShapeInMapStyle(
       c,
-      pp(c, [
+      polyPath(c, [
         px,
         py,
         px + (cx - hw - px) * t,
@@ -225,7 +225,7 @@ export function wMount(c, cx, b, hw, h, snowy) {
     [px, py, cx + hw * 0.15, b],
     [px + (cx - hw - px) * 0.4, py + h * 0.4, px + (cx - hw - px) * 0.55, py + h * 0.75],
   ]);
-  if ((RS.s.icon === 'ink' || RS.s.mono) && !snowy) {
+  if ((activeMapStyle.current.icon === 'ink' || activeMapStyle.current.mono) && !snowy) {
     // hachures sur le versant à l'ombre, à la manière des cartes gravées
     c.globalAlpha = 0.75;
     c.strokeStyle = '#241a12';
@@ -244,8 +244,8 @@ export function wMount(c, cx, b, hw, h, snowy) {
     c.stroke();
     c.globalAlpha = 1;
   }
-  c.strokeStyle = WINK;
-  c.lineWidth = RS.s.icon === 'cel' ? 1 : 0.75;
+  c.strokeStyle = W_INK;
+  c.lineWidth = activeMapStyle.current.icon === 'cel' ? 1 : 0.75;
   c.lineJoin = 'round';
   c.beginPath();
   c.moveTo(cx - hw, b);
@@ -263,7 +263,7 @@ const FJ = 5.5;
 
 /** Sommet (i, j) du maillage des parcelles, décalé au hasard mais partagé entre voisins. */
 function fieldV(i, j): [number, number] {
-  return [i * 16 + (hh(i, j, 61) - 0.5) * 2 * FJ, j * 16 + (hh(i, j, 62) - 0.5) * 2 * FJ];
+  return [i * 16 + (randomAt(i, j, 61) - 0.5) * 2 * FJ, j * 16 + (randomAt(i, j, 62) - 0.5) * 2 * FJ];
 }
 
 const FIELD_COLS = ['#d7c67c', '#c9b462', '#b9c27a', '#dcb866', '#cfc98a', '#a9bf78', '#c7a86a', '#e0cf8a'];
@@ -298,9 +298,9 @@ function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
     }
     c.closePath();
   };
-  const r = hh(bx, by, 63),
+  const r = randomAt(bx, by, 63),
     col = FIELD_COLS[(r * FIELD_COLS.length) | 0],
-    pasture = hh(bx, by, 64) < 0.18;
+    pasture = randomAt(bx, by, 64) < 0.18;
   c.globalAlpha = 0.78;
   c.fillStyle = pasture ? '#a9c27e' : col;
   path();
@@ -311,13 +311,13 @@ function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
   path();
   c.clip();
   if (!pasture) {
-    const e = hh(bx, by, 65) < 0.5 ? 0 : 1,
+    const e = randomAt(bx, by, 65) < 0.5 ? 0 : 1,
       a = Math.atan2(P[e + 1][1] - P[e][1], P[e + 1][0] - P[e][0]),
       ux = Math.cos(a),
       uy = Math.sin(a),
-      gap = 2.4 + hh(bx, by, 66) * 1.2;
+      gap = 2.4 + randomAt(bx, by, 66) * 1.2;
     c.globalAlpha = 0.5;
-    c.strokeStyle = lit(col, -0.32);
+    c.strokeStyle = lightenOrDarken(col, -0.32);
     c.lineWidth = 0.55;
     c.beginPath();
     for (let o = -15; o <= 15; o += gap) {
@@ -329,7 +329,7 @@ function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
     c.stroke();
   } else {
     c.fillStyle = 'rgba(90,120,60,.45)';
-    for (let k = 0; k < 4; k++) c.fillRect(cx + (hh(bx, by, 70 + k) - 0.5) * 12, cy + (hh(bx, by, 80 + k) - 0.5) * 12, 1, 1);
+    for (let k = 0; k < 4; k++) c.fillRect(cx + (randomAt(bx, by, 70 + k) - 0.5) * 12, cy + (randomAt(bx, by, 80 + k) - 0.5) * 12, 1, 1);
   }
   c.restore();
   // haie
@@ -340,7 +340,7 @@ function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
   c.stroke();
   c.globalAlpha = 1;
   // arbres de haie, posés sur les sommets (chacun dessiné une seule fois)
-  if (TN[0] === 4 && hh(bx, by, 67) < 0.16) wTr(c, P[0][0], P[0][1], 2.2 + hh(bx, by, 68), ['#5f8f4c', '#6e9c55', '#4f7f45'][(hh(bx, by, 69) * 3) | 0]);
+  if (TN[0] === 4 && randomAt(bx, by, 67) < 0.16) wTree(c, P[0][0], P[0][1], 2.2 + randomAt(bx, by, 68), ['#5f8f4c', '#6e9c55', '#4f7f45'][(randomAt(bx, by, 69) * 3) | 0]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -354,9 +354,9 @@ const MOUNT = 'mav';
  * de la chaîne, en cases). Recalculée à chaque rendu : c'est rapide.
  */
 export function updateMountDepth() {
-  const W = st.M.w,
-    H = st.M.h,
-    C = st.M.cells,
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    C = appState.currentMap.cells,
     d = new Int16Array(W * H),
     q: number[] = [];
   for (let i = 0; i < W * H; i++) {
@@ -399,7 +399,7 @@ export function updateMountDepth() {
       }
     }
   }
-  st.mDepth = d;
+  appState.mountainDepth = d;
 }
 
 /**
@@ -408,15 +408,15 @@ export function updateMountDepth() {
  * 1 partout si la carte est réglée en hauteur uniforme.
  */
 export function mountScale(bx, by) {
-  if (st.M.relief === 'plat' || !st.mDepth) return 1;
+  if (appState.currentMap.relief === 'plat' || !appState.mountainDepth) return 1;
   const d = depthAt(bx, by);
   if (!d) return 1;
   const base = d <= 1 ? 0.5 : d <= 2 ? 0.75 : d <= 3 ? 1 : 1.28 + Math.min(0.4, (d - 4) * 0.1);
   // la ligne de crête (maximum local de profondeur) porte les plus hauts sommets
   let ridge = d >= 2;
   for (const [dx, dy] of N8D) if (depthAt(bx + dx, by + dy) > d) ridge = false;
-  const peak = d > 2.5 && hh(bx, by, 97) < 0.2 ? 0.45 : 0;
-  return base + (ridge ? 0.3 : 0) + peak + (hh(bx, by, 98) - 0.5) * 0.14;
+  const peak = d > 2.5 && randomAt(bx, by, 97) < 0.2 ? 0.45 : 0;
+  return base + (ridge ? 0.3 : 0) + peak + (randomAt(bx, by, 98) - 0.5) * 0.14;
 }
 
 const N8D = [
@@ -432,13 +432,13 @@ const N8D = [
 
 /** Profondeur (en blocs de décor) du bloc (bx, by) dans sa chaîne ; 0 hors montagne. */
 function depthAt(bx, by) {
-  const f = decorF(),
-    W = st.M.w,
-    H = st.M.h;
-  if (bx < 0 || by < 0 || bx * f >= W || by * f >= H || !st.mDepth) return 0;
+  const f = decorBlockSize(),
+    W = appState.currentMap.w,
+    H = appState.currentMap.h;
+  if (bx < 0 || by < 0 || bx * f >= W || by * f >= H || !appState.mountainDepth) return 0;
   const x = Math.min(W - 1, bx * f + f - 1),
     y = Math.min(H - 1, by * f + f - 1);
-  return st.mDepth[y * W + x] / f;
+  return appState.mountainDepth[y * W + x] / f;
 }
 
 /**
@@ -447,46 +447,46 @@ function depthAt(bx, by) {
  * Renvoie aussi vrai pour un contrefort à laisser vide de temps en temps.
  */
 export function mountShift(bx, by): [number, number, boolean] {
-  if (st.M.relief === 'plat' || !st.mDepth) return [0, 0, false];
+  if (appState.currentMap.relief === 'plat' || !appState.mountainDepth) return [0, 0, false];
   const d = depthAt(bx, by),
     gx = depthAt(bx + 1, by) - depthAt(bx - 1, by),
     gy = depthAt(bx, by + 1) - depthAt(bx, by - 1),
     g = Math.hypot(gx, gy);
-  const skip = d <= 1 && hh(bx, by, 99) < 0.3;
+  const skip = d <= 1 && randomAt(bx, by, 99) < 0.3;
   if (!g) return [0, 0, skip];
   const k = d <= 1 ? 3.2 : 2.2;
   return [(gx / g) * k, (gy / g) * k, skip];
 }
 
 /** Taille (en cases) d'un bloc de décor du monde, comme dans renderRegion. */
-export function decorF() {
-  return st.CS >= 16 ? 1 : Math.max(1, Math.round((16 * (st.M.dscale || 1)) / st.CS));
+export function decorBlockSize() {
+  return appState.cellSize >= 16 ? 1 : Math.max(1, Math.round((16 * (appState.currentMap.dscale || 1)) / appState.cellSize));
 }
 
 /** Le bloc de décor (bx, by) du monde est-il cultivé ? */
 function worldFieldBlock(bx, by) {
-  const f = decorF(),
-    W = st.M.w,
-    H = st.M.h;
+  const f = decorBlockSize(),
+    W = appState.currentMap.w,
+    H = appState.currentMap.h;
   if (bx < 0 || by < 0 || bx * f >= W || by * f >= H) return false;
   const x = Math.min(W - 1, bx * f + f - 1),
     y = Math.min(H - 1, by * f + f - 1);
-  return st.M.cells[y * W + x] === 'c';
+  return appState.currentMap.cells[y * W + x] === 'c';
 }
 
 /** Une case de ville est-elle un champ ? */
 function cityFieldCell(i, j) {
-  const W = st.M.w;
-  return i >= 0 && j >= 0 && i < W && j < st.M.h && st.M.cells[j * W + i] === 'f';
+  const W = appState.currentMap.w;
+  return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
-export function wDecor(c, ch, x, y) {
+export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
-    r = hh(x, y, 1),
-    q = hh(x, y, 2);
-  st.WS = 1 + ((hh(x, y, 77) * 1e6) | 0);
-  if (RS.s.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : RS.s.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
+    r = randomAt(x, y, 1),
+    q = randomAt(x, y, 2);
+  appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
+  if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
     case 'f':
     case 'j': {
@@ -498,13 +498,13 @@ export function wDecor(c, ch, x, y) {
         T = [];
       for (let k = 0; k < n; k++)
         T.push([
-          X + 2.5 + hh(x, y, 10 + k) * 11,
-          Y + 3.5 + hh(x, y, 20 + k) * 10,
-          (ch === 'j' ? 3.3 : 2.7) + hh(x, y, 30 + k) * 1.8,
-          G[(hh(x, y, 40 + k) * G.length) | 0],
+          X + 2.5 + randomAt(x, y, 10 + k) * 11,
+          Y + 3.5 + randomAt(x, y, 20 + k) * 10,
+          (ch === 'j' ? 3.3 : 2.7) + randomAt(x, y, 30 + k) * 1.8,
+          G[(randomAt(x, y, 40 + k) * G.length) | 0],
         ]);
       T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) wTr(c, t[0], t[1], t[2], t[3]);
+      for (const t of T) wTree(c, t[0], t[1], t[2], t[3]);
       if (ch === 'j' && q < 0.45) {
         const px = X + 4 + r * 8,
           py = Y + 5,
@@ -521,10 +521,10 @@ export function wDecor(c, ch, x, y) {
         T = [];
       for (let k = 0; k < n; k++)
         T.push([
-          X + 3 + hh(x, y, 10 + k) * 10,
-          Y + 8 + hh(x, y, 20 + k) * 7,
-          3.4 + hh(x, y, 30 + k) * 1.7,
-          P[(hh(x, y, 40 + k) * P.length) | 0],
+          X + 3 + randomAt(x, y, 10 + k) * 10,
+          Y + 8 + randomAt(x, y, 20 + k) * 7,
+          3.4 + randomAt(x, y, 30 + k) * 1.7,
+          P[(randomAt(x, y, 40 + k) * P.length) | 0],
         ]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) wPine(c, t[0], t[1], t[2], t[3]);
@@ -533,18 +533,18 @@ export function wDecor(c, ch, x, y) {
     case 'm': {
       const k = mountScale(x, y),
         [sx, sy, skip] = mountShift(x, y);
-      if (r < 0.92 && !skip) wMount(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (9 + r * 2) * (0.75 + k * 0.25), (13 + q * 3) * k, false);
+      if (r < 0.92 && !skip) wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (9 + r * 2) * (0.75 + k * 0.25), (13 + q * 3) * k, false);
       break;
     }
     case 'a': {
       const k = mountScale(x, y),
         [sx, sy] = mountShift(x, y);
-      wMount(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true);
+      wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true);
       break;
     }
     case 'h':
       if (r < 0.75) {
-        wc(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(X + 1, Y + 13);
@@ -554,7 +554,7 @@ export function wDecor(c, ch, x, y) {
           '#b9b277',
           false,
         );
-        c.strokeStyle = WINK;
+        c.strokeStyle = W_INK;
         c.lineWidth = 0.7;
         c.beginPath();
         c.moveTo(X + 1, Y + 13);
@@ -565,7 +565,7 @@ export function wDecor(c, ch, x, y) {
       break;
     case 'v':
       if (r < 0.4) {
-        wMount(c, X + 8, Y + 13, 9, 12, false);
+        wMountain(c, X + 8, Y + 13, 9, 12, false);
         c.globalAlpha = 0.6;
         c.fillStyle = '#f08a3c';
         c.beginPath();
@@ -592,7 +592,7 @@ export function wDecor(c, ch, x, y) {
       break;
     case 'd':
       if (r < 0.55) {
-        wc(
+        fillShapeInMapStyle(
           c,
           () => {
             c.moveTo(X + 1, Y + 11);
@@ -613,12 +613,12 @@ export function wDecor(c, ch, x, y) {
           [X + 8, Y + 13, X + 8, Y + 8],
           [X + 8, Y + 10, X + 6, Y + 8],
         ]);
-        wc(c, pe(c, X + 7.5, Y + 7.6, 5.2, 1.9), ['#7c9446', '#869a44', '#6b8a40'][(q * 3) | 0]);
+        fillShapeInMapStyle(c, ellipsePath(c, X + 7.5, Y + 7.6, 5.2, 1.9), ['#7c9446', '#869a44', '#6b8a40'][(q * 3) | 0]);
       } else if (r < 0.6) tuft(c, X + 3 + q * 10, Y + 5 + r * 12, '#a5953f');
       break;
     case 'u':
       if (r < 0.45) tuft(c, X + 3 + q * 10, Y + 5 + r * 14, '#7f8f74');
-      if (q < 0.25) wc(c, pe(c, X + 8, Y + 9, 2.2, 1.2), '#a9a99c', false);
+      if (q < 0.25) fillShapeInMapStyle(c, ellipsePath(c, X + 8, Y + 9, 2.2, 1.2), '#a9a99c', false);
       break;
     case 'k':
       wline(c, '#a6653f', 0.7, 0.75, [
@@ -626,8 +626,8 @@ export function wDecor(c, ch, x, y) {
         [X, Y + 11 + q * 2, X + 16, Y + 11 + q * 1.5],
       ]);
       if (r < 0.25) {
-        wc(c, pp(c, [X + 3, Y + 13, X + 5, Y + 7.5, X + 11, Y + 7.5, X + 13, Y + 13]), '#d39a68');
-        wc(c, pr(c, X + 5, Y + 7.5, 6, 1.4), '#ecc293', false);
+        fillShapeInMapStyle(c, polyPath(c, [X + 3, Y + 13, X + 5, Y + 7.5, X + 11, Y + 7.5, X + 13, Y + 13]), '#d39a68');
+        fillShapeInMapStyle(c, rectPath(c, X + 5, Y + 7.5, 6, 1.4), '#ecc293', false);
       }
       break;
     case 'c':
@@ -675,9 +675,9 @@ export function wDecor(c, ch, x, y) {
       break;
     case 'r':
       for (let k = 0; k < 3; k++) {
-        const ax = X + 2 + hh(x, y, 50 + k) * 12,
-          ay = Y + 2 + hh(x, y, 60 + k) * 12;
-        wc(c, pe(c, ax, ay, 1.8, 1.1), k % 2 ? '#d79a86' : '#c8bfa6', false);
+        const ax = X + 2 + randomAt(x, y, 50 + k) * 12,
+          ay = Y + 2 + randomAt(x, y, 60 + k) * 12;
+        fillShapeInMapStyle(c, ellipsePath(c, ax, ay, 1.8, 1.1), k % 2 ? '#d79a86' : '#c8bfa6', false);
         c.globalAlpha = 0.6;
         c.strokeStyle = '#f4fbfd';
         c.lineWidth = 0.6;
@@ -713,12 +713,12 @@ export function wDecor(c, ch, x, y) {
 /** `n` plaques de glace dans la case (X, Y), de taille s0…s0+ds. */
 function floes(c, x, y, X, Y, n, s0, ds) {
   for (let k = 0; k < n; k++) {
-    const ax = X + 3 + hh(x, y, 50 + k) * 10,
-      ay = Y + 3 + hh(x, y, 60 + k) * 10,
-      s = s0 + hh(x, y, 70 + k) * ds;
-    wc(
+    const ax = X + 3 + randomAt(x, y, 50 + k) * 10,
+      ay = Y + 3 + randomAt(x, y, 60 + k) * 10,
+      s = s0 + randomAt(x, y, 70 + k) * ds;
+    fillShapeInMapStyle(
       c,
-      pp(c, [
+      polyPath(c, [
         ax - s,
         ay,
         ax - s * 0.4,
@@ -742,15 +742,15 @@ function floes(c, x, y, X, Y, n, s0, ds) {
   }
 }
 
-export function cCell(c, ch, x, y) {
+export function drawCityCell(c, ch, x, y) {
   const CS = 16,
     X = x * CS,
     Y = y * CS,
-    r = hh(x, y, 1),
-    q = hh(x, y, 2),
+    r = randomAt(x, y, 1),
+    q = randomAt(x, y, 2),
     // sous les champs : de l'herbe, les parcelles apportent leurs propres couleurs
-    T = ch === 'f' ? TC.g : TC[ch] || TC.g;
-  c.fillStyle = lit(cityCol(ch === 'f' ? 'g' : ch in TC ? ch : 'g', T.c), (hh(x, y, 3) - 0.5) * 0.07);
+    T = ch === 'f' ? CITY_TERRAINS.g : CITY_TERRAINS[ch] || CITY_TERRAINS.g;
+  c.fillStyle = lightenOrDarken(cityTerrainColor(ch === 'f' ? 'g' : ch in CITY_TERRAINS ? ch : 'g', T.c), (randomAt(x, y, 3) - 0.5) * 0.07);
   c.fillRect(X, Y, CS + 0.4, CS + 0.4);
   c.lineWidth = 0.6;
   switch (ch) {
@@ -806,14 +806,14 @@ export function cCell(c, ch, x, y) {
       for (let k = 0; k < 3; k++) {
         c.fillStyle = ['#e8d36a', '#e07a8a', '#f2efe6'][k];
         c.beginPath();
-        c.arc(X + 2 + hh(x, y, 10 + k) * 12, Y + 2 + hh(x, y, 20 + k) * 12, 1, 0, TAU);
+        c.arc(X + 2 + randomAt(x, y, 10 + k) * 12, Y + 2 + randomAt(x, y, 20 + k) * 12, 1, 0, TAU);
         c.fill();
       }
       break;
     case 'd':
     case 's':
       c.fillStyle = ch === 'd' ? 'rgba(110,85,50,.35)' : 'rgba(170,140,80,.35)';
-      for (let k = 0; k < 3; k++) c.fillRect(X + hh(x, y, 30 + k) * 14, Y + hh(x, y, 40 + k) * 14, 1, 1);
+      for (let k = 0; k < 3; k++) c.fillRect(X + randomAt(x, y, 30 + k) * 14, Y + randomAt(x, y, 40 + k) * 14, 1, 1);
       break;
     case 'r':
       if (r < 0.5) {

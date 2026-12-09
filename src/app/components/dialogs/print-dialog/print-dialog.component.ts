@@ -3,7 +3,7 @@
  * Version imprimable : poster en pages A4 et index des lieux, en un PDF.
  */
 import { ComponentDef } from '../../../core/component.js';
-import { st } from '../../../core/state.js';
+import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { exportPrint, posterPlan } from '../../../services/print.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -13,7 +13,7 @@ const cfg = { cols: 2, index: true, notes: true };
 function summary() {
   const P = posterPlan(cfg.cols),
     n = P.cols * P.rows,
-    named = st.M.objs.filter((o) => o.t !== 'text' && (o.label || '').trim()).length;
+    named = appState.currentMap.objs.filter((o) => o.t !== 'text' && (o.label || '').trim()).length;
   $('#prSum').innerHTML =
     `Poster de <b>${P.cols} × ${P.rows} = ${n} page${n > 1 ? 's' : ''} A4</b> en ${P.land ? 'paysage' : 'portrait'}, soit environ <b>${P.cmW} × ${P.cmH} cm</b> une fois assemblé.` +
     (cfg.index ? ` Plus l’index de <b>${named} lieu${named > 1 ? 'x' : ''}</b> nommé${named > 1 ? 's' : ''}, avec la page du poster où trouver chacun.` : '');

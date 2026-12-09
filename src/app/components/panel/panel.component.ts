@@ -5,34 +5,34 @@
 import { nameRanges } from '../../services/labels.service.js';
 import { measureAction, measureInput, measurePanel } from './measure-panel.js';
 import { ComponentDef } from '../../core/component.js';
-import { chipAsset, chipDeco, chipPath, chipTerrain } from './chips.js';
-import { blk, cols, culOpts, rng, seg, sw } from './panel-ui.js';
-import { setStep, setTool } from '../toolbar/toolbar.component.js';
-import { st } from '../../core/state.js';
-import { $, esc } from '../../core/utils/dom.util.js';
-import { fbm, uid } from '../../core/utils/math.util.js';
-import { defOf } from '../../drawing/assets.js';
-import { AC } from '../../drawing/city-assets.js';
-import { AW } from '../../drawing/world-assets.js';
-import { CATC, CATW, SETTLE } from '../../models/asset.model.js';
-import { DECO } from '../../models/deco.model.js';
-import { ACOL, opt } from '../../models/editor.model.js';
-import { PC, PW } from '../../models/path.model.js';
-import { DIST, TC, TW, TWG, isW } from '../../models/terrain.model.js';
+import { assetChipHtml, chipDeco, chipPath, chipTerrain } from './chips.js';
+import { blockHtml, colorsHtml, cultureOptionsHtml, rangeHtml, segmentedHtml, swatchHtml } from './panel-ui.js';
+import { setEditStep, setTool } from '../toolbar/toolbar.component.js';
+import { appState } from '../../core/state.js';
+import { $, escapeHtml } from '../../core/utils/dom.util.js';
+import { fractalNoise, newUniqueId } from '../../core/utils/math.util.js';
+import { assetDefinition } from '../../drawing/assets.js';
+import { CITY_ASSETS } from '../../drawing/city-assets.js';
+import { WORLD_ASSETS } from '../../drawing/world-assets.js';
+import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES, SETTLE } from '../../models/asset.model.js';
+import { DECORATIONS } from '../../models/deco.model.js';
+import { ANNOTATION_COLORS, toolOptions } from '../../models/editor.model.js';
+import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
+import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS, isWater } from '../../models/terrain.model.js';
 import { PORT_MODES, ROLES } from '../../drawing/city-roles.js';
 import { harborOf } from '../../services/harbor.service.js';
 import { copyZone } from '../../services/clipboard.service.js';
-import { autoTerrain, curAsset, curPath, distFrom, genShape, majority, op, roughen } from '../../services/editing.service.js';
-import { pushUndo, updUndo } from '../../services/history.service.js';
+import { generateTerrain, currentAssetType, currentPathType, distanceField, generateLandShape, smoothTerrainByMajority, editMapWithUndo, roughenCoasts } from '../../services/editing.service.js';
+import { pushUndo, updateUndoButtons } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
-import { autoInfra } from '../../services/placement.service.js';
-import { addRealm, realmBorders, realmNames, realmOf, realmRename } from '../../services/realm.service.js';
-import { cityFor } from '../../services/region.service.js';
+import { generateInfrastructure } from '../../services/placement.service.js';
+import { addRealm, realmBorders, realmNames, realmByColor, realmRename } from '../../services/realm.service.js';
+import { cityMapOf } from '../../services/region.service.js';
 import { autoRivers, clearAutoRivers } from '../../services/rivers.service.js';
 import { autoRoads } from '../../services/roads.service.js';
-import { req } from '../../services/scene.service.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
 import { autoDepths } from '../../services/sea.service.js';
-import { touch } from '../../services/storage.service.js';
+import { markMapModified } from '../../services/storage.service.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
 import { toast } from '../../shared/toast.service.js';
 
@@ -50,42 +50,42 @@ function portHelp(o, d) {
     : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
 }
 
-export function panel() {
-  if (!st.M) return;
-  const k = st.M.kind,
+export function renderOptionsPanel() {
+  if (!appState.currentMap) return;
+  const k = appState.currentMap.kind,
     world = k === 'world';
   let h = '',
     title = '';
-  switch (st.tool) {
+  switch (appState.activeTool) {
     case 'main':
       title = 'Déplacer et modifier';
       if (world)
-        h += `<div class="btns blk"><button class="btn${opt.regionMode ? ' pri' : ''}" data-act="region">${opt.regionMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`;
+        h += `<div class="btns blk"><button class="btn${toolOptions.regionMode ? ' pri' : ''}" data-act="region">${toolOptions.regionMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`;
       h +=
-        blk(
+        blockHtml(
           'Sélection',
-          seg(
+          segmentedHtml(
             'multi',
             [
               ['0', 'Un élément'],
               ['1', 'Plusieurs (cadre)'],
             ],
-            opt.multi ? 1 : 0,
+            toolOptions.multi ? 1 : 0,
           ),
         ) +
-        (st.CLIP
-          ? `<div class="btns blk"><button class="btn${opt.pasting ? ' pri' : ''}" data-act="paste">${opt.pasting ? 'Touchez la carte pour coller…' : 'Coller la zone copiée'}</button></div>`
+        (appState.mapClipboard
+          ? `<div class="btns blk"><button class="btn${toolOptions.pasting ? ' pri' : ''}" data-act="paste">${toolOptions.pasting ? 'Touchez la carte pour coller…' : 'Coller la zone copiée'}</button></div>`
           : '');
-      if (st.sel && st.sel.k === 'multi') {
-        h += `<p class="help"><b>${st.sel.list.length} élément${st.sel.list.length > 1 ? 's' : ''}</b> sélectionné${st.sel.list.length > 1 ? 's' : ''}. Glissez l'un d'eux pour tout déplacer${opt.multi ? ' ; avec ce mode, deux doigts (ou clic droit) déplacent la carte' : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
-      } else if (!opt.multi && st.sel && st.sel.k === 'obj') {
-        const o = st.sel.o;
+      if (appState.selectedItem && appState.selectedItem.k === 'multi') {
+        h += `<p class="help"><b>${appState.selectedItem.list.length} élément${appState.selectedItem.list.length > 1 ? 's' : ''}</b> sélectionné${appState.selectedItem.list.length > 1 ? 's' : ''}. Glissez l'un d'eux pour tout déplacer${toolOptions.multi ? ' ; avec ce mode, deux doigts (ou clic droit) déplacent la carte' : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
+      } else if (!toolOptions.multi && appState.selectedItem && appState.selectedItem.k === 'obj') {
+        const o = appState.selectedItem.o;
         if (o.t === 'text') {
           h +=
-            blk('Texte', `<input class="txt" data-act="o-text" value="${esc(o.text)}" maxlength="80">`) +
-            blk(
+            blockHtml('Texte', `<input class="txt" data-act="o-text" value="${escapeHtml(o.text)}" maxlength="80">`) +
+            blockHtml(
               'Style',
-              seg(
+              segmentedHtml(
                 'o-font',
                 [
                   ['titre', 'Titre'],
@@ -94,96 +94,96 @@ export function panel() {
                 o.font,
               ),
             ) +
-            rng('o-size', 'Taille', 8, 90, 1, o.size, '') +
-            rng('o-curve', 'Courbure', -100, 100, 5, o.curve || 0, '') +
-            rng('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
-            blk('Couleur', cols('o-col', o.col));
+            rangeHtml('o-size', 'Taille', 8, 90, 1, o.size, '') +
+            rangeHtml('o-curve', 'Courbure', -100, 100, 5, o.curve || 0, '') +
+            rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
+            blockHtml('Couleur', colorsHtml('o-col', o.col));
         } else {
-          const d = defOf(o.t),
-            lk = o.link && st.maps.find((x) => x.id === o.link);
+          const d = assetDefinition(o.t),
+            lk = o.link && appState.savedMaps.find((x) => x.id === o.link);
           h +=
-            `<p class="help"><b>${esc(d.n)}</b> sélectionné. <b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
+            `<p class="help"><b>${escapeHtml(d.n)}</b> sélectionné. <b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
             (world && SETTLE.includes(o.t)
               ? `<div class="btns blk">` +
                 (lk
-                  ? `<button class="btn pri" data-act="o-open">Ouvrir le plan de ${esc(lk.name)}</button>`
+                  ? `<button class="btn pri" data-act="o-open">Ouvrir le plan de ${escapeHtml(lk.name)}</button>`
                   : `<button class="btn pri" data-act="o-mk">Générer le plan de cette ville</button>`) +
                 `</div>`
               : '') +
-            blk(
+            blockHtml(
               'Nom affiché',
-              `<input class="txt" data-act="o-label" value="${esc(o.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
+              `<input class="txt" data-act="o-label" value="${escapeHtml(o.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
             ) +
             (world && SETTLE.includes(o.t)
-              ? blk(
+              ? blockHtml(
                   'Taille du lieu',
-                  seg(
+                  segmentedHtml(
                     'o-type',
-                    SETTLE.map((t) => [t, AW[t].n]),
+                    SETTLE.map((t) => [t, WORLD_ASSETS[t].n]),
                     o.t,
                   ).replace('class="seg"', 'class="seg wrap"'),
                 ) +
-                blk('Port', seg('o-port', PORT_MODES, o.port || '')) +
+                blockHtml('Port', segmentedHtml('o-port', PORT_MODES, o.port || '')) +
                 `<p class="help">${portHelp(o, d)}</p>` +
-                blk('Vocation', seg('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'))
+                blockHtml('Vocation', segmentedHtml('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'))
               : '') +
-            blk(
+            blockHtml(
               'Notes',
-              `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${esc(o.note || '')}</textarea>`,
+              `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(o.note || '')}</textarea>`,
             ) +
-            rng('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
-            rng('o-sc', 'Taille', 30, 300, 5, Math.round((o.s || 1) * 100), '%') +
-            (o.t === 'pont' ? rng('o-span', 'Longueur', 100, 800, 10, Math.round((o.span || 1) * 100), '%') : '');
+            rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
+            rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((o.s || 1) * 100), '%') +
+            (o.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((o.span || 1) * 100), '%') : '');
         }
         h += `<div class="btns">${o.t !== 'text' ? '<button class="btn" data-act="o-reroll">Changer d\'aspect</button>' : ''}<button class="btn" data-act="o-dup">Dupliquer</button><button class="btn" data-act="o-front">Devant</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
-      } else if (st.sel && st.sel.k === 'path') {
-        const T = world ? PW : PC;
+      } else if (appState.selectedItem && appState.selectedItem.k === 'path') {
+        const T = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
         h +=
-          `<p class="help"><b>${esc(T[st.sel.p.t] ? T[st.sel.p.t].n : 'Tracé')}</b> sélectionné.</p>` +
-          rng('p-w', 'Épaisseur', 30, 300, 10, Math.round((st.sel.p.w || 1) * 100), '%') +
-          `<div class="btns">${st.sel.p.t === 'riviere' && world ? '<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">' + (st.sel.p.taper === false ? "Largeur qui s'évase" : 'Largeur constante') + '</button>' : ''}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`;
+          `<p class="help"><b>${escapeHtml(T[appState.selectedItem.p.t] ? T[appState.selectedItem.p.t].n : 'Tracé')}</b> sélectionné.</p>` +
+          rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((appState.selectedItem.p.w || 1) * 100), '%') +
+          `<div class="btns">${appState.selectedItem.p.t === 'riviere' && world ? '<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">' + (appState.selectedItem.p.taper === false ? "Largeur qui s'évase" : 'Largeur constante') + '</button>' : ''}<button class="btn dng" data-act="p-del">Supprimer le tracé</button></div>`;
       } else
         h +=
-          (opt.multi
+          (toolOptions.multi
             ? `<p class="help"><b>Tracez un cadre</b> du doigt autour des éléments à sélectionner. Deux doigts (ou clic droit) pour déplacer la carte. Sur ordinateur, Maj + glisser marche aussi en mode « Un élément ».</p>`
             : '') +
           (world
-            ? `<p class="help"><b>Étape ${{ forme: '1 · Forme', terrain: '2 · Terrain', details: '3 · Détails' }[opt.step]}.</b> Changez d'étape avec la barre en haut de la carte.</p>`
+            ? `<p class="help"><b>Étape ${{ forme: '1 · Forme', terrain: '2 · Terrain', details: '3 · Détails' }[toolOptions.step]}.</b> Changez d'étape avec la barre en haut de la carte.</p>`
             : '') +
           `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">Le bouton <b>Lieux</b> (en haut) liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : 1 à 6 pour les outils, Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>`;
       break;
     case 'shape':
       title = 'Étape 1 · La forme';
       h +=
-        `<p class="help">${opt.shapeMode === 'lasso' ? "Dessinez le contour d'une terre <b>d'un seul trait</b> : elle se remplit quand vous levez le doigt. Faites autant d'îles et de continents que vous voulez." : 'Peignez librement les terres ou la mer, comme au feutre.'}</p>` +
-        blk(
+        `<p class="help">${toolOptions.shapeMode === 'lasso' ? "Dessinez le contour d'une terre <b>d'un seul trait</b> : elle se remplit quand vous levez le doigt. Faites autant d'îles et de continents que vous voulez." : 'Peignez librement les terres ou la mer, comme au feutre.'}</p>` +
+        blockHtml(
           'Outil',
-          seg(
+          segmentedHtml(
             'smode',
             [
               ['lasso', 'Contour (lasso)'],
               ['brush', 'Pinceau'],
             ],
-            opt.shapeMode,
+            toolOptions.shapeMode,
           ),
         ) +
-        blk(
+        blockHtml(
           'Action',
-          seg(
+          segmentedHtml(
             'sadd',
             [
               ['1', 'Ajouter des terres'],
               ['0', 'Creuser la mer'],
             ],
-            opt.shapeAdd ? 1 : 0,
+            toolOptions.shapeAdd ? 1 : 0,
           ),
         ) +
-        (opt.shapeMode === 'brush' ? rng('size', 'Pinceau', 1, 8, 1, opt.size, '') : '') +
-        blk(
+        (toolOptions.shapeMode === 'brush' ? rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.size, '') : '') +
+        blockHtml(
           'Retouches',
           `<div class="btns"><button class="btn" data-act="rough">Côtes plus découpées</button><button class="btn" data-act="smooth">Adoucir les côtes</button></div>`,
         ) +
-        blk(
+        blockHtml(
           'Autres',
           `<div class="btns"><button class="btn" data-act="gshape">Forme au hasard</button><button class="btn dng" data-act="clear">Tout remettre en mer</button></div>`,
         ) +
@@ -194,120 +194,120 @@ export function panel() {
       if (world)
         h +=
           `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
-          blk(
+          blockHtml(
             '',
             `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>` +
-              rng('hills', 'Collines', 1, 5, 1, opt.hills, '') +
+              rangeHtml('hills', 'Collines', 1, 5, 1, toolOptions.hills, '') +
               `<p class="help">Peu de collines à gauche, beaucoup à droite. Vaut pour « Remplir automatiquement le relief » et les prochaines cartes générées.</p>`,
           ) +
-          blk(
+          blockHtml(
             'Rivières',
-            rng('rivdens', 'Quantité', 1, 5, 1, opt.rivDens, '') +
-              rng('rivlen', 'Longueur', 1, 5, 1, opt.rivLen, '') +
-              rng('rivsin', 'Sinuosité', 0, 5, 1, opt.rivSin, '') +
-              `<label class="chk"><input type="checkbox" data-act="rivmerge" ${opt.rivMerge !== false ? 'checked' : ''}>Fusionner les rivières trop proches en une plus grosse</label>` +
+            rangeHtml('rivdens', 'Quantité', 1, 5, 1, toolOptions.rivDens, '') +
+              rangeHtml('rivlen', 'Longueur', 1, 5, 1, toolOptions.rivLen, '') +
+              rangeHtml('rivsin', 'Sinuosité', 0, 5, 1, toolOptions.rivSin, '') +
+              `<label class="chk"><input type="checkbox" data-act="rivmerge" ${toolOptions.rivMerge !== false ? 'checked' : ''}>Fusionner les rivières trop proches en une plus grosse</label>` +
               `<div class="btns"><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button></div><p class="help">Plus de quantité : davantage de fleuves et d'affluents qui se rejoignent. Changer un réglage retrace le même réseau ; le bouton en tire un nouveau.</p>`,
           ) +
-          `<label class="chk"><input type="checkbox" data-act="shade" ${st.M.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
-          blk(
+          `<label class="chk"><input type="checkbox" data-act="shade" ${appState.currentMap.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
+          blockHtml(
             'Hauteur des montagnes',
-            seg(
+            segmentedHtml(
               'relief',
               [
                 ['', 'Selon la chaîne'],
                 ['plat', 'Uniforme'],
               ],
-              st.M.relief || '',
+              appState.currentMap.relief || '',
             ) +
               `<p class="help">Selon la chaîne : petits contreforts au bord, grands sommets au cœur des massifs. Peignez une chaîne large pour avoir de hauts sommets.</p>`,
           );
       if (!world)
-        h += blk(
+        h += blockHtml(
           '',
-          seg(
+          segmentedHtml(
             'layer',
             [
               ['sol', 'Sol'],
               ['quartiers', 'Quartiers'],
             ],
-            opt.layer,
+            toolOptions.layer,
           ),
         );
-      h += blk(
+      h += blockHtml(
         '',
-        seg(
+        segmentedHtml(
           'fill',
           [
             ['0', 'Pinceau'],
             ['1', 'Remplir une zone'],
           ],
-          opt.fill ? 1 : 0,
+          toolOptions.fill ? 1 : 0,
         ),
       );
       if (world)
-        h += TWG.map(([lab, ks]) =>
-          blk(
+        h += WORLD_TERRAIN_GROUPS.map(([lab, ks]) =>
+          blockHtml(
             lab,
-            `<div class="grid">${ks.map((c) => sw('terr', c, opt.terrW === c, `<img src="${chipTerrain('world', c)}" alt="">`, TW[c].n)).join('')}</div>`,
+            `<div class="grid">${ks.map((c) => swatchHtml('terr', c, toolOptions.terrW === c, `<img src="${chipTerrain('world', c)}" alt="">`, WORLD_TERRAINS[c].n)).join('')}</div>`,
           ),
         ).join('');
-      else if (opt.layer === 'sol')
-        h += blk(
+      else if (toolOptions.layer === 'sol')
+        h += blockHtml(
           'Sol',
-          `<div class="grid">${Object.keys(TC)
+          `<div class="grid">${Object.keys(CITY_TERRAINS)
             .map((c) =>
-              sw('terr', c, opt.terrC === c, `<img src="${chipTerrain('city', c)}" alt="">`, TC[c].n),
+              swatchHtml('terr', c, toolOptions.terrC === c, `<img src="${chipTerrain('city', c)}" alt="">`, CITY_TERRAINS[c].n),
             )
             .join('')}</div>`,
         );
       else
-        h += blk(
+        h += blockHtml(
           'Quartier',
-          `<div class="grid">${Object.keys(DIST)
+          `<div class="grid">${Object.keys(DISTRICTS)
             .map((c) =>
-              sw(
+              swatchHtml(
                 'dist',
                 c,
-                opt.dist === c,
-                `<span class="dot" style="background:${c === '0' ? 'repeating-linear-gradient(45deg,#3a4a4d 0 6px,#2a383a 6px 12px)' : DIST[c].c}"></span>`,
-                DIST[c].n,
+                toolOptions.dist === c,
+                `<span class="dot" style="background:${c === '0' ? 'repeating-linear-gradient(45deg,#3a4a4d 0 6px,#2a383a 6px 12px)' : DISTRICTS[c].c}"></span>`,
+                DISTRICTS[c].n,
               ),
             )
             .join(
               '',
             )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte.</p>`,
         );
-      if (!opt.fill) h += rng('size', 'Pinceau', 1, 8, 1, opt.size, '');
+      if (!toolOptions.fill) h += rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.size, '');
       if (world)
-        h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${opt.landOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Tracer.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Terrain terminé : étape 3</button></div>`;
+        h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.landOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Tracer.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Terrain terminé : étape 3</button></div>`;
       break;
     case 'realm': {
       title = 'Royaumes';
-      const RS = st.M.realms || [];
+      const RS = appState.currentMap.realms || [];
       h +=
         `<p class="help">Peignez les territoires de chaque royaume sur les terres. Chaque royaume a sa culture, qui donne le style des noms de ses lieux.</p>` +
-        blk(
+        blockHtml(
           'Royaumes',
           RS.map(
             (r) =>
-              `<div class="rrow${opt.realmC === r.c && !opt.realmErase ? ' on' : ''}"><button class="rpick" data-act="rpick" data-v="${r.c}" style="background:${r.col}" aria-label="Peindre ce royaume"></button><input class="txt" data-act="rname" data-c="${r.c}" value="${esc(r.name)}" maxlength="50"><select class="txt rsel" data-act="rcul" data-c="${r.c}">${culOpts(r.cul)}</select><button class="ib" data-act="rdel" data-v="${r.c}" title="Supprimer ce royaume"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
+              `<div class="rrow${toolOptions.realmC === r.c && !toolOptions.realmErase ? ' on' : ''}"><button class="rpick" data-act="rpick" data-v="${r.c}" style="background:${r.col}" aria-label="Peindre ce royaume"></button><input class="txt" data-act="rname" data-c="${r.c}" value="${escapeHtml(r.name)}" maxlength="50"><select class="txt rsel" data-act="rcul" data-c="${r.c}">${cultureOptionsHtml(r.cul)}</select><button class="ib" data-act="rdel" data-v="${r.c}" title="Supprimer ce royaume"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
           ).join('') +
-            `<div class="btns"><button class="btn${RS.length ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${RS.length ? `<button class="btn${opt.realmErase ? ' pri' : ''}" data-act="rerase">Gomme à royaume</button>` : ''}</div>`,
+            `<div class="btns"><button class="btn${RS.length ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${RS.length ? `<button class="btn${toolOptions.realmErase ? ' pri' : ''}" data-act="rerase">Gomme à royaume</button>` : ''}</div>`,
         ) +
         (RS.length
-          ? blk(
+          ? blockHtml(
               '',
-              seg(
+              segmentedHtml(
                 'fill',
                 [
                   ['0', 'Pinceau'],
                   ['1', 'Remplir une zone'],
                 ],
-                opt.fill ? 1 : 0,
+                toolOptions.fill ? 1 : 0,
               ),
             ) +
-            (!opt.fill ? rng('size', 'Pinceau', 1, 8, 1, opt.size, '') : '') +
-            blk(
+            (!toolOptions.fill ? rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.size, '') : '') +
+            blockHtml(
               'Finitions',
               `<div class="btns"><button class="btn" data-act="rborders">Tracer les frontières et les postes</button><button class="btn" data-act="rnames">Écrire les noms des royaumes</button><button class="btn" data-act="rrename">Renommer les lieux selon leur culture</button></div>`,
             )
@@ -324,9 +324,9 @@ export function panel() {
       title = 'Annotations MJ';
       h +=
         `<p class="help">Vos notes de préparation, sur un calque à part : invisibles en mode Présenter, masquables dans les calques.</p>` +
-        blk(
+        blockHtml(
           'Type',
-          seg(
+          segmentedHtml(
             'annt',
             [
               ['arrow', 'Flèche'],
@@ -334,122 +334,122 @@ export function panel() {
               ['circle', 'Cercle'],
               ['note', 'Note'],
             ],
-            opt.annT,
+            toolOptions.annT,
           ),
         ) +
-        blk(
+        blockHtml(
           'Couleur',
-          `<div class="cols">${ACOL.map((c2) => `<button data-act="ancol" data-v="${c2}" class="${c2 === opt.annCol ? 'on' : ''}" style="background:${c2}" aria-label="Couleur"></button>`).join('')}</div>`,
+          `<div class="cols">${ANNOTATION_COLORS.map((c2) => `<button data-act="ancol" data-v="${c2}" class="${c2 === toolOptions.annCol ? 'on' : ''}" style="background:${c2}" aria-label="Couleur"></button>`).join('')}</div>`,
         ) +
-        (opt.annT === 'note'
-          ? blk(
+        (toolOptions.annT === 'note'
+          ? blockHtml(
               'Texte de la note',
-              `<input class="txt" data-act="anntext" value="${esc(opt.annText)}" maxlength="140" placeholder="Embuscade de gobelins ici">`,
+              `<input class="txt" data-act="anntext" value="${escapeHtml(toolOptions.annText)}" maxlength="140" placeholder="Embuscade de gobelins ici">`,
             )
           : '') +
-        `<p class="help">${{ arrow: 'Tracez la flèche du doigt.', zone: 'Entourez la zone du doigt : elle sera hachurée.', circle: 'Glissez depuis le centre pour tracer le cercle.', note: 'Touchez la carte pour coller la note.' }[opt.annT]} La gomme efface aussi les annotations.</p><div class="btns"><button class="btn dng" data-act="annclear">Effacer toutes les annotations</button></div>`;
+        `<p class="help">${{ arrow: 'Tracez la flèche du doigt.', zone: 'Entourez la zone du doigt : elle sera hachurée.', circle: 'Glissez depuis le centre pour tracer le cercle.', note: 'Touchez la carte pour coller la note.' }[toolOptions.annT]} La gomme efface aussi les annotations.</p><div class="btns"><button class="btn dng" data-act="annclear">Effacer toutes les annotations</button></div>`;
       break;
     case 'deco':
       title = 'Détails peints';
       h +=
         `<p class="help">Passez le doigt pour semer de petits détails, sans changer le terrain.</p>` +
-        blk(
+        blockHtml(
           '',
-          seg(
+          segmentedHtml(
             'derase',
             [
               ['0', 'Ajouter'],
               ['1', 'Effacer'],
             ],
-            opt.decoErase ? 1 : 0,
+            toolOptions.decoErase ? 1 : 0,
           ),
         ) +
-        (opt.decoErase
+        (toolOptions.decoErase
           ? ''
-          : blk(
+          : blockHtml(
               'Détail',
-              `<div class="grid">${Object.keys(DECO)
-                .map((t) => sw('decot', t, opt.decoT === t, `<img src="${chipDeco(t)}" alt="">`, DECO[t].n))
+              `<div class="grid">${Object.keys(DECORATIONS)
+                .map((t) => swatchHtml('decot', t, toolOptions.decoT === t, `<img src="${chipDeco(t)}" alt="">`, DECORATIONS[t].n))
                 .join('')}</div>`,
             ) +
-            rng('ddens', 'Densité', 1, 8, 1, opt.decoDens, '') +
-            rng('dsc', 'Taille', 50, 250, 10, Math.round(opt.decoSc * 100), '%')) +
-        rng('size', 'Pinceau', 1, 8, 1, opt.size, '');
+            rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decoDens, '') +
+            rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decoSc * 100), '%')) +
+        rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.size, '');
       break;
     case 'trace': {
       title = 'Tracer';
-      const T = world ? PW : PC,
-        cur = curPath();
+      const T = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
+        cur = currentPathType();
       h +=
-        blk(
+        blockHtml(
           '',
-          seg(
+          segmentedHtml(
             'tmode',
             [
               ['draw', 'Tracer'],
               ['erase', 'Gommer des tracés'],
             ],
-            opt.traceErase ? 'erase' : 'draw',
+            toolOptions.traceErase ? 'erase' : 'draw',
           ),
         ) +
-        (opt.traceErase
-          ? `<p class="help"><b>Passez le doigt sur ${world ? (opt.step === 'terrain' ? 'une rivière, un canal ou un courant' : 'une route, un chemin ou une frontière') : 'un tracé'}</b> pour l'effacer à cet endroit (le reste du tracé est gardé). Pour supprimer un tracé entier d'un coup : outil Déplacer, touchez-le, puis Supprimer.</p>` +
-            rng('size', 'Taille de la gomme', 1, 8, 1, opt.size, '')
+        (toolOptions.traceErase
+          ? `<p class="help"><b>Passez le doigt sur ${world ? (toolOptions.step === 'terrain' ? 'une rivière, un canal ou un courant' : 'une route, un chemin ou une frontière') : 'un tracé'}</b> pour l'effacer à cet endroit (le reste du tracé est gardé). Pour supprimer un tracé entier d'un coup : outil Déplacer, touchez-le, puis Supprimer.</p>` +
+            rangeHtml('size', 'Taille de la gomme', 1, 8, 1, toolOptions.size, '')
           : `<p class="help">Glissez le doigt sur la carte pour tracer. Pour effacer, choisissez « Gommer des tracés » ci-dessus.</p>`) +
-        `<label class="chk"><input type="checkbox" data-act="smartTrace" ${opt.smartTrace !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
+        `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.smartTrace !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
         (world
-          ? blk(
+          ? blockHtml(
               'Routes automatiques',
               `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
             )
           : '') +
         (world
-          ? blk(
+          ? blockHtml(
               'Ouvrages automatiques',
               `<div class="btns"><button class="btn" data-act="autopont">Ponts où une route traverse l'eau</button><button class="btn" data-act="autoposte">Postes aux croisements route / frontière</button></div>`,
             )
           : '') +
-        blk(
+        blockHtml(
           'Type',
           `<div class="grid">${Object.keys(T)
-            .map((t) => sw('path', t, cur === t, `<img src="${chipPath(k, t)}" alt="">`, T[t].n))
+            .map((t) => swatchHtml('path', t, cur === t, `<img src="${chipPath(k, t)}" alt="">`, T[t].n))
             .join('')}</div>`,
         ) +
-        rng('pw', 'Épaisseur', 30, 300, 10, Math.round(opt.pw * 100), '%');
+        rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pw * 100), '%');
       break;
     }
     case 'place': {
       title = 'Placer des éléments';
-      const A = world ? AW : AC,
-        cur = curAsset();
+      const A = world ? WORLD_ASSETS : CITY_ASSETS,
+        cur = currentAssetType();
       h +=
         `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer.' : ''} <b>Pour déplacer une icône, faites-la glisser.</b></p><div class="btns blk"><button class="btn" data-act="edit-last">Modifier le dernier posé (nom, notes…)</button></div>` +
-        (world ? CATW : CATC)
+        (world ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES)
           .map(([lab, ks]) =>
-            blk(
+            blockHtml(
               lab,
-              `<div class="grid">${ks.map((t) => sw('asset', t, cur === t, `<img src="${chipAsset(t)}" alt="">`, A[t].n)).join('')}</div>`,
+              `<div class="grid">${ks.map((t) => swatchHtml('asset', t, cur === t, `<img src="${assetChipHtml(t)}" alt="">`, A[t].n)).join('')}</div>`,
             ),
           )
           .join('') +
         (world
-          ? blk(
+          ? blockHtml(
               'Style des noms',
-              `<select class="txt" data-act="cul"><option value="auto" ${opt.cul === 'auto' ? 'selected' : ''}>Selon le royaume du lieu</option>${culOpts(opt.cul)}</select>`,
+              `<select class="txt" data-act="cul"><option value="auto" ${toolOptions.cul === 'auto' ? 'selected' : ''}>Selon le royaume du lieu</option>${cultureOptionsHtml(toolOptions.cul)}</select>`,
             )
           : '') +
-        blk(
+        blockHtml(
           world ? 'Nom (sinon au hasard)' : 'Nom (facultatif)',
-          `<input class="txt" data-act="label" value="${esc(opt.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Forge Durand'}" maxlength="60">`,
+          `<input class="txt" data-act="label" value="${escapeHtml(toolOptions.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Forge Durand'}" maxlength="60">`,
         ) +
-        rng('rot', 'Rotation', -180, 180, 5, opt.rot, '°') +
-        rng('sc', 'Taille', 30, 300, 5, Math.round(opt.sc * 100), '%') +
+        rangeHtml('rot', 'Rotation', -180, 180, 5, toolOptions.rot, '°') +
+        rangeHtml('sc', 'Taille', 30, 300, 5, Math.round(toolOptions.sc * 100), '%') +
         (world
           ? ''
-          : `<label class="chk"><input type="checkbox" data-act="jit" ${opt.jit ? 'checked' : ''}>Légère variation d'angle (aspect naturel)</label>` +
-            blk(
+          : `<label class="chk"><input type="checkbox" data-act="jit" ${toolOptions.jit ? 'checked' : ''}>Légère variation d'angle (aspect naturel)</label>` +
+            blockHtml(
               'Remplir une zone',
-              seg(
+              segmentedHtml(
                 'fillk',
                 [
                   ['maisons', 'Maisons'],
@@ -457,18 +457,18 @@ export function panel() {
                   ['ferme', 'Fermes'],
                   ['bois', 'Bois'],
                 ],
-                opt.fillKind,
+                toolOptions.fillKind,
               ) +
-                `<div class="btns" style="margin-top:8px"><button class="btn${opt.fillMode ? ' pri' : ''}" data-act="fillz">${opt.fillMode ? 'Entourez la zone du doigt…' : 'Entourer une zone à remplir'}</button></div><p class="help" style="margin-top:6px">Les bâtiments s'alignent sur les rues et évitent ce qui existe déjà.</p>`,
+                `<div class="btns" style="margin-top:8px"><button class="btn${toolOptions.fillMode ? ' pri' : ''}" data-act="fillz">${toolOptions.fillMode ? 'Entourez la zone du doigt…' : 'Entourer une zone à remplir'}</button></div><p class="help" style="margin-top:6px">Les bâtiments s'alignent sur les rues et évitent ce qui existe déjà.</p>`,
             )) +
         (world
-          ? blk(
+          ? blockHtml(
               'Routes automatiques',
               `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
             )
           : '') +
         (world
-          ? blk(
+          ? blockHtml(
               'Ouvrages automatiques',
               `<div class="btns"><button class="btn" data-act="autopont">Ponts où une route traverse l'eau</button><button class="btn" data-act="autoposte">Postes aux croisements route / frontière</button></div>`,
             )
@@ -478,45 +478,45 @@ export function panel() {
     case 'text':
       title = 'Texte';
       h +=
-        blk('Texte à poser', `<input class="txt" data-act="txt" value="${esc(opt.txt)}" maxlength="80">`) +
-        blk(
+        blockHtml('Texte à poser', `<input class="txt" data-act="txt" value="${escapeHtml(toolOptions.txt)}" maxlength="80">`) +
+        blockHtml(
           'Style',
-          seg(
+          segmentedHtml(
             'tfont',
             [
               ['titre', 'Titre'],
               ['plume', 'Plume'],
             ],
-            opt.tfont,
+            toolOptions.tfont,
           ),
         ) +
-        rng('tsize', 'Taille', 8, 90, 1, opt.tsize, '') +
-        rng('tcurve', 'Courbure', -100, 100, 5, opt.tcurve || 0, '') +
-        blk('Couleur', cols('tcol', opt.tcol)) +
+        rangeHtml('tsize', 'Taille', 8, 90, 1, toolOptions.tsize, '') +
+        rangeHtml('tcurve', 'Courbure', -100, 100, 5, toolOptions.tcurve || 0, '') +
+        blockHtml('Couleur', colorsHtml('tcol', toolOptions.tcol)) +
         `<p class="help">Touchez la carte pour poser le texte : noms de royaumes, de mers, de quartiers…</p>`;
       break;
     case 'erase':
       title = 'Gomme';
       h +=
         (world
-          ? opt.step === 'terrain'
+          ? toolOptions.step === 'terrain'
             ? `<p class="help"><b>Étape Terrain : la gomme efface les rivières, canaux, courants marins et détails de terrain</b> (rochers, roseaux…). Les lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`
             : `<p class="help"><b>Étape Détails : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Terrain pour les gommer.</p>`
           : `<p class="help">Passez le doigt sur ce que vous voulez effacer.</p>` +
-            blk(
+            blockHtml(
               'La gomme efface',
-              seg(
+              segmentedHtml(
                 'emode',
                 [
                   ['objs', 'Bâtiments et textes'],
                   ['paths', 'Rues, rivières, remparts'],
                   ['all', 'Tout'],
                 ],
-                opt.eraseMode || 'objs',
+                toolOptions.eraseMode || 'objs',
               ).replace('class="seg"', 'class="seg wrap"'),
             )) +
         `<p class="help">Un tracé n'est effacé que sous le doigt : le reste est gardé.</p>` +
-        rng('size', 'Taille', 1, 8, 1, opt.size, '') +
+        rangeHtml('size', 'Taille', 1, 8, 1, toolOptions.size, '') +
         `<p class="help">Astuce : le bouton Lieux (en haut) permet aussi de supprimer un lieu ou toute une catégorie d'un coup.</p>`;
       break;
   }
@@ -525,51 +525,51 @@ export function panel() {
 }
 
 function editSel(fn) {
-  if (!st.sel) return;
-  if (!st.sel.pushed) {
+  if (!appState.selectedItem) return;
+  if (!appState.selectedItem.pushed) {
     pushUndo();
-    st.sel.pushed = true;
+    appState.selectedItem.pushed = true;
   }
-  fn(st.sel.k === 'obj' ? st.sel.o : st.sel.p);
-  touch();
-  req();
+  fn(appState.selectedItem.k === 'obj' ? appState.selectedItem.o : appState.selectedItem.p);
+  markMapModified();
+  requestMapRedraw();
 }
 
-export function dupSel() {
-  if (st.sel && st.sel.k === 'multi') {
+export function duplicateSelection() {
+  if (appState.selectedItem && appState.selectedItem.k === 'multi') {
     pushUndo();
-    const nl = st.sel.list.map((o) => ({ ...o, id: uid(), x: o.x + 20, y: o.y + 20, link: '' }));
-    st.M.objs.push(...nl);
-    const [a, b, c2, d2] = st.sel.rect;
-    st.sel = { k: 'multi', list: nl, rect: [a + 20, b + 20, c2 + 20, d2 + 20] };
-    st.sbShown = null;
-    touch();
-    panel();
-    req();
+    const nl = appState.selectedItem.list.map((o) => ({ ...o, id: newUniqueId(), x: o.x + 20, y: o.y + 20, link: '' }));
+    appState.currentMap.objs.push(...nl);
+    const [a, b, c2, d2] = appState.selectedItem.rect;
+    appState.selectedItem = { k: 'multi', list: nl, rect: [a + 20, b + 20, c2 + 20, d2 + 20] };
+    appState.selectionBarKey = null;
+    markMapModified();
+    renderOptionsPanel();
+    requestMapRedraw();
     return;
   }
-  if (!st.sel || st.sel.k !== 'obj') return;
+  if (!appState.selectedItem || appState.selectedItem.k !== 'obj') return;
   pushUndo();
-  const o = { ...st.sel.o, id: uid(), x: st.sel.o.x + 14, y: st.sel.o.y + 14, link: '' };
-  st.M.objs.push(o);
-  st.sel = { k: 'obj', o };
-  touch();
-  panel();
-  req();
+  const o = { ...appState.selectedItem.o, id: newUniqueId(), x: appState.selectedItem.o.x + 14, y: appState.selectedItem.o.y + 14, link: '' };
+  appState.currentMap.objs.push(o);
+  appState.selectedItem = { k: 'obj', o };
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
-export function delSel() {
-  if (!st.sel) return;
+export function deleteSelection() {
+  if (!appState.selectedItem) return;
   pushUndo();
-  if (st.sel.k === 'multi') {
-    const L = st.sel.list;
-    st.M.objs = st.M.objs.filter((o) => !L.includes(o));
-  } else if (st.sel.k === 'obj') st.M.objs = st.M.objs.filter((o) => o !== st.sel.o);
-  else st.M.paths = st.M.paths.filter((p) => p !== st.sel.p);
-  st.sel = null;
-  touch();
-  panel();
-  req();
+  if (appState.selectedItem.k === 'multi') {
+    const L = appState.selectedItem.list;
+    appState.currentMap.objs = appState.currentMap.objs.filter((o) => !L.includes(o));
+  } else if (appState.selectedItem.k === 'obj') appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.o);
+  else appState.currentMap.paths = appState.currentMap.paths.filter((p) => p !== appState.selectedItem.p);
+  appState.selectedItem = null;
+  markMapModified();
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
 /** Composant PanelComponent : template + styles + initialisation des interactions. */
@@ -622,59 +622,59 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 }
 `,
   init(): void {
-    st.opts = $('#opts');
-    st.opts.addEventListener('click', (e) => {
+    appState.optionsPanelEl = $('#opts');
+    appState.optionsPanelEl.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const a = b.dataset.act,
         v = b.dataset.v;
       if (a.startsWith('ms-') && measureAction(a, v)) {
-        panel();
-        req();
+        renderOptionsPanel();
+        requestMapRedraw();
         return;
       }
       switch (a) {
         case 'layer':
-          opt.layer = v;
+          toolOptions.layer = v;
           break;
         case 'nameranges': {
           pushUndo();
           const n = nameRanges();
           if (n) {
-            touch();
+            markMapModified();
             toast(n + ' chaîne' + (n > 1 ? 's' : '') + ' de montagnes nommée' + (n > 1 ? 's' : '') + ' (renommez-les d’un toucher)');
           } else {
-            st.undoS.pop();
+            appState.undoStack.pop();
             toast('Aucune chaîne assez grande : peignez des montagnes plus larges');
           }
           break;
         }
         case 'relief':
           pushUndo();
-          st.M.relief = v === 'plat' ? 'plat' : '';
-          renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-          touch();
+          appState.currentMap.relief = v === 'plat' ? 'plat' : '';
+          renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+          markMapModified();
           break;
         case 'fill':
-          opt.fill = v === '1';
+          toolOptions.fill = v === '1';
           break;
         case 'terr':
-          st.M.kind === 'world' ? (opt.terrW = v) : (opt.terrC = v);
+          appState.currentMap.kind === 'world' ? (toolOptions.terrW = v) : (toolOptions.terrC = v);
           break;
         case 'dist':
-          opt.dist = v;
+          toolOptions.dist = v;
           break;
         case 'path':
-          st.M.kind === 'world' ? (opt.pathW = v) : (opt.pathC = v);
+          appState.currentMap.kind === 'world' ? (toolOptions.pathW = v) : (toolOptions.pathC = v);
           break;
         case 'asset':
-          st.M.kind === 'world' ? (opt.assetW = v) : (opt.assetC = v);
+          appState.currentMap.kind === 'world' ? (toolOptions.assetW = v) : (toolOptions.assetC = v);
           break;
         case 'tfont':
-          opt.tfont = v;
+          toolOptions.tfont = v;
           break;
         case 'tcol':
-          opt.tcol = v;
+          toolOptions.tcol = v;
           break;
         case 'o-font':
           editSel((o) => (o.font = v));
@@ -683,115 +683,115 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           editSel((o) => (o.col = v));
           break;
         case 'o-dup':
-          dupSel();
+          duplicateSelection();
           return;
         case 'o-front': {
           pushUndo();
-          st.M.objs = st.M.objs.filter((o) => o !== st.sel.o);
-          st.M.objs.push(st.sel.o);
-          touch();
-          req();
+          appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.o);
+          appState.currentMap.objs.push(appState.selectedItem.o);
+          markMapModified();
+          requestMapRedraw();
           break;
         }
         case 'o-del':
         case 'p-del':
-          delSel();
+          deleteSelection();
           return;
         case 'fillk':
-          opt.fillKind = v;
+          toolOptions.fillKind = v;
           break;
         case 'fillz':
-          opt.fillMode = !opt.fillMode;
-          if (opt.fillMode) toast('Entourez la zone à remplir');
+          toolOptions.fillMode = !toolOptions.fillMode;
+          if (toolOptions.fillMode) toast('Entourez la zone à remplir');
           break;
         case 'region':
-          opt.regionMode = !opt.regionMode;
-          if (opt.regionMode) {
-            st.sel = null;
+          toolOptions.regionMode = !toolOptions.regionMode;
+          if (toolOptions.regionMode) {
+            appState.selectedItem = null;
             toast('Tracez un cadre autour de la région à détailler');
           }
           break;
         case 'autopont':
-          st.sel = null;
-          op(() => autoInfra('pont'), null);
+          appState.selectedItem = null;
+          editMapWithUndo(() => generateInfrastructure('pont'), null);
           break;
         case 'autoposte':
-          st.sel = null;
-          op(() => autoInfra('poste'), null);
+          appState.selectedItem = null;
+          editMapWithUndo(() => generateInfrastructure('poste'), null);
           break;
         case 'rpick':
-          opt.realmC = v;
-          opt.realmErase = false;
+          toolOptions.realmC = v;
+          toolOptions.realmErase = false;
           break;
         case 'radd':
           pushUndo();
           if (addRealm()) {
-            touch();
+            markMapModified();
           } else {
-            st.undoS.pop();
-            updUndo();
+            appState.undoStack.pop();
+            updateUndoButtons();
           }
           break;
         case 'rerase':
-          opt.realmErase = !opt.realmErase;
+          toolOptions.realmErase = !toolOptions.realmErase;
           break;
         case 'rdel': {
           pushUndo();
-          st.M.realms = st.M.realms.filter((r) => r.c !== v);
-          if (st.M.realm) for (let i = 0; i < st.M.realm.length; i++) if (st.M.realm[i] === v) st.M.realm[i] = '0';
-          st.M.objs = st.M.objs.filter((o) => !(o.auto === 'realm' && o.text && 0));
-          if (opt.realmC === v) opt.realmC = st.M.realms[0] ? st.M.realms[0].c : '';
-          renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-          touch();
+          appState.currentMap.realms = appState.currentMap.realms.filter((r) => r.c !== v);
+          if (appState.currentMap.realm) for (let i = 0; i < appState.currentMap.realm.length; i++) if (appState.currentMap.realm[i] === v) appState.currentMap.realm[i] = '0';
+          appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto === 'realm' && o.text && 0));
+          if (toolOptions.realmC === v) toolOptions.realmC = appState.currentMap.realms[0] ? appState.currentMap.realms[0].c : '';
+          renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+          markMapModified();
           break;
         }
         case 'rborders':
-          st.sel = null;
-          op(realmBorders, null);
+          appState.selectedItem = null;
+          editMapWithUndo(realmBorders, null);
           break;
         case 'rnames':
-          op(realmNames, null);
+          editMapWithUndo(realmNames, null);
           break;
         case 'rrename':
-          op(realmRename, null);
+          editMapWithUndo(realmRename, null);
           break;
         case 'annt':
-          opt.annT = v;
+          toolOptions.annT = v;
           break;
         case 'ancol':
-          opt.annCol = v;
+          toolOptions.annCol = v;
           break;
         case 'annclear':
-          if (st.M.notes && st.M.notes.length) {
+          if (appState.currentMap.notes && appState.currentMap.notes.length) {
             pushUndo();
-            st.M.notes = [];
-            touch();
-            req();
+            appState.currentMap.notes = [];
+            markMapModified();
+            requestMapRedraw();
             toast('Annotations effacées (Annuler pour revenir)');
           }
           break;
         case 'multi':
-          opt.multi = v === '1';
-          st.sel = null;
+          toolOptions.multi = v === '1';
+          appState.selectedItem = null;
           break;
         case 'paste':
-          opt.pasting = !opt.pasting;
-          if (opt.pasting) toast("Touchez la carte à l'endroit où coller");
+          toolOptions.pasting = !toolOptions.pasting;
+          if (toolOptions.pasting) toast("Touchez la carte à l'endroit où coller");
           break;
         case 'm-copy':
           copyZone();
           return;
         case 'm-big':
         case 'm-small':
-          if (st.sel && st.sel.k === 'multi') {
+          if (appState.selectedItem && appState.selectedItem.k === 'multi') {
             pushUndo();
             const f2 = a === 'm-big' ? 1.15 : 1 / 1.15;
-            for (const o of st.sel.list) {
+            for (const o of appState.selectedItem.list) {
               if (o.t === 'text') o.size = Math.round(o.size * f2);
               else o.s = Math.round((o.s || 1) * f2 * 100) / 100;
             }
-            touch();
-            req();
+            markMapModified();
+            requestMapRedraw();
           }
           return;
         case 'm-var':
@@ -816,86 +816,86 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           editSel((o) => (o.v = Math.random()));
           return;
         case 'autoroads':
-          st.sel = null;
-          op(autoRoads, null);
+          appState.selectedItem = null;
+          editMapWithUndo(autoRoads, null);
           break;
         case 'clearauto':
-          st.sel = null;
-          op(() => {
-            const n = st.M.paths.length;
-            st.M.paths = st.M.paths.filter((p) => p.auto !== true);
-            return st.M.paths.length < n;
+          appState.selectedItem = null;
+          editMapWithUndo(() => {
+            const n = appState.currentMap.paths.length;
+            appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== true);
+            return appState.currentMap.paths.length < n;
           }, 'Routes automatiques effacées');
           break;
         case 'o-mk':
-          cityFor(st.sel.o);
+          cityMapOf(appState.selectedItem.o);
           return;
         case 'o-open': {
-          const c = st.maps.find((x) => x.id === st.sel.o.link);
+          const c = appState.savedMaps.find((x) => x.id === appState.selectedItem.o.link);
           if (c) openMap(c);
           return;
         }
         case 'edit-last':
-          if (st.lastPlaced && st.M.objs.includes(st.lastPlaced)) {
-            const o = st.lastPlaced;
+          if (appState.lastPlacedItem && appState.currentMap.objs.includes(appState.lastPlacedItem)) {
+            const o = appState.lastPlacedItem;
             setTool('main');
-            st.sel = { k: 'obj', o };
-            panel();
-            req();
-            const li = st.opts.querySelector('[data-act=o-label]');
+            appState.selectedItem = { k: 'obj', o };
+            renderOptionsPanel();
+            requestMapRedraw();
+            const li = appState.optionsPanelEl.querySelector('[data-act=o-label]');
             if (li) li.focus();
           } else toast("Posez d'abord un élément sur la carte");
           return;
         case 'emode':
-          opt.eraseMode = v;
+          toolOptions.eraseMode = v;
           break;
         case 'tmode':
-          opt.traceErase = v === 'erase';
+          toolOptions.traceErase = v === 'erase';
           break;
         case 'eall':
-          opt.eraseAll = v === '1';
+          toolOptions.eraseAll = v === '1';
           break;
         case 'smode':
-          opt.shapeMode = v;
+          toolOptions.shapeMode = v;
           break;
         case 'sadd':
-          opt.shapeAdd = v === '1';
+          toolOptions.shapeAdd = v === '1';
           break;
         case 'rough':
-          op(roughen, 'Côtes redécoupées');
+          editMapWithUndo(roughenCoasts, 'Côtes redécoupées');
           break;
         case 'smooth':
-          op(() => majority(true), 'Côtes adoucies');
+          editMapWithUndo(() => smoothTerrainByMajority(true), 'Côtes adoucies');
           break;
         case 'gshape':
-          op(genShape, 'Nouvelle forme : retouchez-la');
+          editMapWithUndo(generateLandShape, 'Nouvelle forme : retouchez-la');
           break;
         case 'clear':
-          op(() => {
-            st.M.cells.fill('o');
+          editMapWithUndo(() => {
+            appState.currentMap.cells.fill('o');
             return true;
           }, 'Tout est en mer. Annuler pour revenir.');
           break;
         case 'derase':
-          opt.decoErase = v === '1';
+          toolOptions.decoErase = v === '1';
           break;
         case 'decot':
-          opt.decoT = v;
+          toolOptions.decoT = v;
           break;
         case 'rivers':
-          st.sel = null;
-          op(() => autoRivers(false), null);
+          appState.selectedItem = null;
+          editMapWithUndo(() => autoRivers(false), null);
           break;
         case 'clearriv':
-          st.sel = null;
-          op(() => clearAutoRivers(), "Rivières automatiques effacées");
+          appState.selectedItem = null;
+          editMapWithUndo(() => clearAutoRivers(), "Rivières automatiques effacées");
           break;
         case 'shallow':
-          op(() => {
-            const dl = distFrom((c2) => !isW(c2)),
-              f = 16 / st.CS,
-              W = st.M.w,
-              C = st.M.cells,
+          editMapWithUndo(() => {
+            const dl = distanceField((c2) => !isWater(c2)),
+              f = 16 / appState.cellSize,
+              W = appState.currentMap.w,
+              C = appState.currentMap.cells,
               sd = (Math.random() * 1e5) | 0,
               base = 0.8 + Math.random() * 0.8,
               shoals = 0.66 + Math.random() * 0.08;
@@ -907,9 +907,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
               const x = i % W,
                 y = (i / W) | 0,
                 // largeur de la bande qui varie le long de la côte
-                w = (base + fbm(x / (6 * f), y / (6 * f), sd) * 3) * f,
+                w = (base + fractalNoise(x / (6 * f), y / (6 * f), sd) * 3) * f,
                 // bancs de sable isolés un peu plus au large
-                bank = dl[i] <= 7 * f && fbm(x / (3 * f), y / (3 * f), sd + 41) > shoals;
+                bank = dl[i] <= 7 * f && fractalNoise(x / (3 * f), y / (3 * f), sd + 41) > shoals;
               if (dl[i] <= w || bank) {
                 C[i] = 'e';
                 ch = true;
@@ -919,116 +919,116 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           }, 'Hauts-fonds tirés au hasard le long des côtes');
           break;
         case 'depths':
-          op(() => autoDepths(st.M.cells, st.M.w, st.M.h, st.CS), 'Profondeurs tirées : océan, haute mer, abysses');
+          editMapWithUndo(() => autoDepths(appState.currentMap.cells, appState.currentMap.w, appState.currentMap.h, appState.cellSize), 'Profondeurs tirées : océan, haute mer, abysses');
           break;
         case 'auto':
-          op(autoTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas');
+          editMapWithUndo(generateTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas');
           break;
         case 'next':
-          setStep(v);
+          setEditStep(v);
           return;
       }
-      panel();
-      req();
+      renderOptionsPanel();
+      requestMapRedraw();
     });
-    st.opts.addEventListener('change', (e) => {
+    appState.optionsPanelEl.addEventListener('change', (e) => {
       if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    st.opts.addEventListener('input', (e) => {
+    appState.optionsPanelEl.addEventListener('input', (e) => {
       const t = e.target,
         a = t.dataset.act;
       if (!a) return;
       const v = t.type === 'checkbox' ? t.checked : t.value,
         n = +v;
       if (measureInput(a, v)) {
-        req();
+        requestMapRedraw();
         return;
       }
       const out = t.parentElement.querySelector('output');
       switch (a) {
         case 'size':
-          opt.size = n;
+          toolOptions.size = n;
           break;
         case 'pw':
-          opt.pw = n / 100;
+          toolOptions.pw = n / 100;
           break;
         case 'rot':
-          opt.rot = n;
+          toolOptions.rot = n;
           break;
         case 'sc':
-          opt.sc = n / 100;
+          toolOptions.sc = n / 100;
           break;
         case 'jit':
-          opt.jit = v;
+          toolOptions.jit = v;
           break;
         case 'cul':
-          opt.cul = v;
+          toolOptions.cul = v;
           break;
         case 'anntext':
-          opt.annText = v;
+          toolOptions.annText = v;
           break;
         case 'rname': {
-          const r = realmOf(t.dataset.c);
+          const r = realmByColor(t.dataset.c);
           if (r) {
             r.name = String(v).slice(0, 50);
-            touch();
+            markMapModified();
           }
           break;
         }
         case 'rcul': {
-          const r = realmOf(t.dataset.c);
+          const r = realmByColor(t.dataset.c);
           if (r) {
             r.cul = v;
-            touch();
+            markMapModified();
           }
           break;
         }
         case 'hills':
-          opt.hills = n;
+          toolOptions.hills = n;
           break;
         case 'ddens':
-          opt.decoDens = n;
+          toolOptions.decoDens = n;
           break;
         case 'rivdens':
         case 'rivlen':
         case 'rivsin':
         case 'rivmerge':
-          if (a === 'rivdens') opt.rivDens = n;
-          else if (a === 'rivlen') opt.rivLen = n;
-          else if (a === 'rivmerge') opt.rivMerge = !!v;
-          else opt.rivSin = n;
+          if (a === 'rivdens') toolOptions.rivDens = n;
+          else if (a === 'rivlen') toolOptions.rivLen = n;
+          else if (a === 'rivmerge') toolOptions.rivMerge = !!v;
+          else toolOptions.rivSin = n;
           // retrace le même réseau (même graine) si des rivières automatiques existent déjà
-          if (st.M.paths.some((p) => p.auto === 'river')) {
+          if (appState.currentMap.paths.some((p) => p.auto === 'river')) {
             clearTimeout(rivTimer);
-            rivTimer = setTimeout(() => op(() => autoRivers(true, true), null), 180);
+            rivTimer = setTimeout(() => editMapWithUndo(() => autoRivers(true, true), null), 180);
           }
           break;
         case 'dsc':
-          opt.decoSc = n / 100;
+          toolOptions.decoSc = n / 100;
           break;
         case 'shade':
           pushUndo();
-          st.M.shade = !!v;
-          renderRegion(0, 0, st.M.w - 1, st.M.h - 1);
-          touch();
+          appState.currentMap.shade = !!v;
+          renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+          markMapModified();
           break;
         case 'smartTrace':
-          opt.smartTrace = !!v;
+          toolOptions.smartTrace = !!v;
           break;
         case 'landOnly':
-          opt.landOnly = v;
+          toolOptions.landOnly = v;
           break;
         case 'label':
-          opt.label = v;
+          toolOptions.label = v;
           break;
         case 'txt':
-          opt.txt = v;
+          toolOptions.txt = v;
           break;
         case 'tsize':
-          opt.tsize = n;
+          toolOptions.tsize = n;
           break;
         case 'tcurve':
-          opt.tcurve = n;
+          toolOptions.tcurve = n;
           break;
         case 'o-curve':
           editSel((o) => (o.curve = n));
@@ -1072,7 +1072,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       if (out)
         out.textContent =
           v + (['rot', 'o-rot'].includes(a) ? '°' : ['pw', 'sc', 'o-sc', 'o-span', 'p-w', 'dsc'].includes(a) ? '%' : '');
-      req();
+      requestMapRedraw();
     });
     $('#pCol').onclick = () => $('#panel').classList.toggle('min');
   },

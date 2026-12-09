@@ -3,9 +3,9 @@
  * Bâtiments vus du dessus pour les plans de ville.
  */
 import { INK, TAU } from '../core/constants.js';
-import { lit } from '../core/utils/color.util.js';
-import { circ, fs, poly, roofOf } from './primitives.js';
-import { WINK, W_GOLD, pc, pp, pr, wc, wline, wsr } from './watercolor.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
+import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
+import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
 
 function shadowRect(c, w, h) {
@@ -17,14 +17,14 @@ function shadowRect(c, w, h) {
 
 function gable(c, w, h, col) {
   shadowRect(c, w, h);
-  wc(c, pr(c, -w / 2, -h / 2, w, h / 2), lit(col, 0.12), false);
-  wc(c, pr(c, -w / 2, 0, w, h / 2), lit(col, -0.16), false);
+  fillShapeInMapStyle(c, rectPath(c, -w / 2, -h / 2, w, h / 2), lightenOrDarken(col, 0.12), false);
+  fillShapeInMapStyle(c, rectPath(c, -w / 2, 0, w, h / 2), lightenOrDarken(col, -0.16), false);
   const tl = [];
   for (let y = 2.5; y < h / 2 - 0.5; y += 2.5) {
     tl.push([-w / 2, -y, w / 2, -y], [-w / 2, y, w / 2, y]);
   }
-  wline(c, lit(col, -0.45), 0.4, 0.35, tl);
-  c.strokeStyle = WINK;
+  wline(c, lightenOrDarken(col, -0.45), 0.4, 0.35, tl);
+  c.strokeStyle = W_INK;
   c.lineWidth = 0.7;
   c.strokeRect(-w / 2, -h / 2, w, h);
   c.beginPath();
@@ -38,11 +38,11 @@ function hip(c, w, h, col) {
   const r = Math.max(0, (w - h) / 2),
     W = w / 2,
     H = h / 2;
-  wc(c, pp(c, [-W, -H, W, -H, r, 0, -r, 0]), lit(col, 0.14), false);
-  wc(c, pp(c, [-W, H, W, H, r, 0, -r, 0]), lit(col, -0.19), false);
-  wc(c, pp(c, [-W, -H, -r, 0, -W, H]), lit(col, -0.02), false);
-  wc(c, pp(c, [W, -H, r, 0, W, H]), lit(col, -0.09), false);
-  c.strokeStyle = WINK;
+  fillShapeInMapStyle(c, polyPath(c, [-W, -H, W, -H, r, 0, -r, 0]), lightenOrDarken(col, 0.14), false);
+  fillShapeInMapStyle(c, polyPath(c, [-W, H, W, H, r, 0, -r, 0]), lightenOrDarken(col, -0.19), false);
+  fillShapeInMapStyle(c, polyPath(c, [-W, -H, -r, 0, -W, H]), lightenOrDarken(col, -0.02), false);
+  fillShapeInMapStyle(c, polyPath(c, [W, -H, r, 0, W, H]), lightenOrDarken(col, -0.09), false);
+  c.strokeStyle = W_INK;
   c.lineWidth = 0.7;
   c.strokeRect(-W, -H, w, h);
   c.beginPath();
@@ -65,7 +65,7 @@ function cone(c, x, y, R, col) {
   c.arc(x + 2.5, y + 2.5, R, 0, TAU);
   c.fill();
   c.globalAlpha = 1;
-  wc(c, pc(c, x, y, R), col);
+  fillShapeInMapStyle(c, circPath(c, x, y, R), col);
   c.globalAlpha = 0.25;
   c.fillStyle = '#1d140e';
   c.beginPath();
@@ -80,16 +80,16 @@ function cone(c, x, y, R, col) {
     s.push([x, y, x + Math.cos(a) * R, y + Math.sin(a) * R]);
   }
   wline(c, '#2b231e', 0.45, 0.35, s);
-  wc(c, pc(c, x, y, 1), W_GOLD, false);
+  fillShapeInMapStyle(c, circPath(c, x, y, 1), W_GOLD, false);
 }
 
 function chimney(c, x, y) {
-  wc(c, pr(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
+  fillShapeInMapStyle(c, rectPath(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
   c.fillStyle = '#2b231e';
   c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
 }
 
-export const AC = {
+export const CITY_ASSETS = {
   maison: {
     n: 'Maison',
     r: 12,
@@ -106,9 +106,9 @@ export const AC = {
         c.restore();
         gable(c, 22, 14, col);
       }
-      if (wsr() < 0.6) chimney(c, 4 + wsr() * 4, -4);
-      if (wsr() < 0.25) {
-        wc(c, pr(c, -3, 4.5, 4, 3), lit(col, -0.1), false);
+      if (iconRandom() < 0.6) chimney(c, 4 + iconRandom() * 4, -4);
+      if (iconRandom() < 0.25) {
+        fillShapeInMapStyle(c, rectPath(c, -3, 4.5, 4, 3), lightenOrDarken(col, -0.1), false);
       }
     },
   },
@@ -118,10 +118,10 @@ export const AC = {
     d(c, o) {
       const col = roofOf(o);
       gable(c, 34, 14, col);
-      if (wsr() < 0.7) chimney(c, -10 + wsr() * 20, -3.5);
-      if (wsr() < 0.5) {
-        wc(c, pr(c, -2, 3, 5, 3.5), lit(col, -0.08), false);
-        wc(c, pr(c, 8, 3, 5, 3.5), lit(col, -0.08), false);
+      if (iconRandom() < 0.7) chimney(c, -10 + iconRandom() * 20, -3.5);
+      if (iconRandom() < 0.5) {
+        fillShapeInMapStyle(c, rectPath(c, -2, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
+        fillShapeInMapStyle(c, rectPath(c, 8, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
       }
     },
   },
@@ -153,8 +153,8 @@ export const AC = {
     r: 15,
     d(c, o) {
       gable(c, 30, 20, roofOf(o));
-      circ(c, 0, 13, 3.2);
-      fs(c, '#d9a441', INK, 0.8);
+      circlePath(c, 0, 13, 3.2);
+      fillStroke(c, '#d9a441', INK, 0.8);
     },
   },
   forge: {
@@ -168,9 +168,9 @@ export const AC = {
       c.lineWidth = 0.6;
       c.strokeRect(4, -7, 5, 5);
       c.fillStyle = 'rgba(215,215,215,.55)';
-      circ(c, 9, -10, 3);
+      circlePath(c, 9, -10, 3);
       c.fill();
-      circ(c, 12, -13.5, 4);
+      circlePath(c, 12, -13.5, 4);
       c.fill();
     },
   },
@@ -179,8 +179,8 @@ export const AC = {
     r: 28,
     d(c) {
       const col = '#5d6871';
-      circ(c, 27, 0, 9);
-      fs(c, lit(col, -0.05), INK, 0.9);
+      circlePath(c, 27, 0, 9);
+      fillStroke(c, lightenOrDarken(col, -0.05), INK, 0.9);
       c.save();
       c.translate(4, 0);
       gable(c, 46, 18, col);
@@ -231,7 +231,7 @@ export const AC = {
         c.moveTo(21.5, y);
         c.arc(20, y, 1.5, 0, TAU);
       }
-      fs(c, '#f4eee2', INK, 0.6);
+      fillStroke(c, '#f4eee2', INK, 0.6);
     },
   },
   marche: {
@@ -257,8 +257,8 @@ export const AC = {
     n: 'Tour',
     r: 11,
     d(c) {
-      circ(c, 0, 0, 11);
-      fs(c, '#a39a8c', INK, 0.9);
+      circlePath(c, 0, 0, 11);
+      fillStroke(c, '#a39a8c', INK, 0.9);
       cone(c, 0, 0, 8.5, '#5b656d');
     },
   },
@@ -336,12 +336,12 @@ export const AC = {
     r: 7,
     d(c) {
       c.fillStyle = 'rgba(25,18,12,.28)';
-      circ(c, 2, 2, 5.5);
+      circlePath(c, 2, 2, 5.5);
       c.fill();
-      circ(c, 0, 0, 5.5);
-      fs(c, '#aaa293', INK, 0.9);
-      circ(c, 0, 0, 3.2);
-      fs(c, '#36576a');
+      circlePath(c, 0, 0, 5.5);
+      fillStroke(c, '#aaa293', INK, 0.9);
+      circlePath(c, 0, 0, 3.2);
+      fillStroke(c, '#36576a');
       c.strokeStyle = '#5b4128';
       c.lineWidth = 1.2;
       c.beginPath();
@@ -359,14 +359,14 @@ export const AC = {
         const a = (i * Math.PI) / 4 + Math.PI / 8;
         p.push(Math.cos(a) * 10, Math.sin(a) * 10);
       }
-      poly(c, p);
-      fs(c, '#d0c8b6', INK, 0.9);
-      circ(c, 0, 0, 7.5);
-      fs(c, '#79b0c4', INK, 0.6);
-      circ(c, 0, 0, 4.8);
-      fs(c, null, 'rgba(255,255,255,.65)', 0.7);
-      circ(c, 0, 0, 2.2);
-      fs(c, '#d0c8b6', INK, 0.7);
+      polygonPath(c, p);
+      fillStroke(c, '#d0c8b6', INK, 0.9);
+      circlePath(c, 0, 0, 7.5);
+      fillStroke(c, '#79b0c4', INK, 0.6);
+      circlePath(c, 0, 0, 4.8);
+      fillStroke(c, null, 'rgba(255,255,255,.65)', 0.7);
+      circlePath(c, 0, 0, 2.2);
+      fillStroke(c, '#d0c8b6', INK, 0.7);
     },
   },
   statue: {
@@ -379,8 +379,8 @@ export const AC = {
       c.strokeStyle = INK;
       c.lineWidth = 0.8;
       c.strokeRect(-4.5, -4.5, 9, 9);
-      circ(c, 0, 0, 2.8);
-      fs(c, '#837b70', INK, 0.6);
+      circlePath(c, 0, 0, 2.8);
+      fillStroke(c, '#837b70', INK, 0.6);
     },
   },
   moulin: {
@@ -399,8 +399,8 @@ export const AC = {
         c.rotate(Math.PI / 2);
       }
       c.restore();
-      circ(c, 0, 0, 2);
-      fs(c, INK);
+      circlePath(c, 0, 0, 2);
+      fillStroke(c, INK);
     },
   },
   arbre: {
@@ -418,9 +418,9 @@ export const AC = {
       c.globalAlpha = 1;
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3 + v * 6;
-        wc(c, pc(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.52), lit(g, ((k % 3) - 1) * 0.06));
+        fillShapeInMapStyle(c, circPath(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.52), lightenOrDarken(g, ((k % 3) - 1) * 0.06));
       }
-      wc(c, pc(c, 0, 0, R * 0.55), g, false);
+      fillShapeInMapStyle(c, circPath(c, 0, 0, R * 0.55), g, false);
       c.globalAlpha = 0.3;
       c.fillStyle = '#eef6cf';
       c.beginPath();
@@ -438,7 +438,7 @@ export const AC = {
         [2.5, -1],
         [0, 2.5],
       ])
-        wc(c, pc(c, x, y, 3.4), '#6f9a5a');
+        fillShapeInMapStyle(c, circPath(c, x, y, 3.4), '#6f9a5a');
     },
   },
   masure: {
@@ -462,8 +462,8 @@ export const AC = {
       for (let k = 0; k < 4; k++) {
         c.save();
         c.rotate((k * Math.PI) / 2);
-        poly(c, [0, 0, -7, -7, 7, -7]);
-        fs(c, k % 2 ? '#b9a576' : '#dccb9e', INK, 0.6);
+        polygonPath(c, [0, 0, -7, -7, 7, -7]);
+        fillStroke(c, k % 2 ? '#b9a576' : '#dccb9e', INK, 0.6);
         c.restore();
       }
     },
@@ -479,16 +479,16 @@ export const AC = {
       c.lineTo(4, 6);
       c.quadraticCurveTo(-12, 6, -16, 0);
       c.closePath();
-      fs(c, '#7a5538', INK, 0.9);
+      fillStroke(c, '#7a5538', INK, 0.9);
       c.beginPath();
       c.moveTo(-12, 0);
       c.quadraticCurveTo(-9, -4, 3, -4);
       c.lineTo(12, 0);
       c.lineTo(3, 4);
       c.quadraticCurveTo(-9, 4, -12, 0);
-      fs(c, '#a37d55');
-      circ(c, 1, 0, 1.6);
-      fs(c, INK);
+      fillStroke(c, '#a37d55');
+      circlePath(c, 1, 0, 1.6);
+      fillStroke(c, INK);
     },
   },
   voilier: {
@@ -508,7 +508,7 @@ export const AC = {
       c.quadraticCurveTo(22, 7, 8, 9.5);
       c.quadraticCurveTo(-20, 9.5, -25, 0);
       c.closePath();
-      fs(c, '#6e4b30', INK, 0.9);
+      fillStroke(c, '#6e4b30', INK, 0.9);
       c.beginPath();
       c.moveTo(-21, 0);
       c.quadraticCurveTo(-17, -6.5, 7, -6.5);
@@ -516,7 +516,7 @@ export const AC = {
       c.quadraticCurveTo(18, 5, 7, 6.5);
       c.quadraticCurveTo(-17, 6.5, -21, 0);
       c.closePath();
-      fs(c, '#b48d5e');
+      fillStroke(c, '#b48d5e');
       c.strokeStyle = 'rgba(70,45,22,.45)';
       c.lineWidth = 0.5;
       c.beginPath();
@@ -536,9 +536,9 @@ export const AC = {
         c.lineTo(x + 1.6, h);
         c.quadraticCurveTo(x + 6.5, 0, x + 1.6, -h);
         c.closePath();
-        fs(c, '#efe6cf', INK, 0.7);
-        circ(c, x, 0, 1.6);
-        fs(c, '#4a3220');
+        fillStroke(c, '#efe6cf', INK, 0.7);
+        circlePath(c, x, 0, 1.6);
+        fillStroke(c, '#4a3220');
       }
       c.beginPath();
       c.moveTo(23, 0);
@@ -596,10 +596,10 @@ export const AC = {
         [4, 4],
         [-2, 5],
       ]) {
-        circ(c, x, y, 3.1);
-        fs(c, '#8a5e3a', INK, 0.6);
-        circ(c, x, y, 1.8);
-        fs(c, null, 'rgba(0,0,0,.4)', 0.5);
+        circlePath(c, x, y, 3.1);
+        fillStroke(c, '#8a5e3a', INK, 0.6);
+        circlePath(c, x, y, 1.8);
+        fillStroke(c, null, 'rgba(0,0,0,.4)', 0.5);
       }
     },
   },

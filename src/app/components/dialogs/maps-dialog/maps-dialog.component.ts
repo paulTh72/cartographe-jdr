@@ -3,22 +3,22 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../../core/component.js';
-import { st } from '../../../core/state.js';
-import { $, esc } from '../../../core/utils/dom.util.js';
-import { uid } from '../../../core/utils/math.util.js';
-import { blank, fromPlain } from '../../../models/map.model.js';
+import { appState } from '../../../core/state.js';
+import { $, escapeHtml } from '../../../core/utils/dom.util.js';
+import { newUniqueId } from '../../../core/utils/math.util.js';
+import { newMap, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
-export function renderList() {
-  if (!st.M) return;
-  const L = [...st.maps].sort((a, b) => b.updated - a.updated);
+export function renderMapList() {
+  if (!appState.currentMap) return;
+  const L = [...appState.savedMaps].sort((a, b) => b.updated - a.updated);
   $('#mapList').innerHTML = L.map(
     (m) =>
-      `<div class="mi${m === st.M ? ' cur' : ''}" data-id="${esc(m.id)}"><button class="mo" data-act="open"><b>${esc(m.name)}</b><small>${m.kind === 'world' ? 'Carte du monde' : 'Plan de ville'} · ${m.w}×${m.h}${m.sample ? ' · exemple généré' : ''} · ${new Date(m.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></button><button class="ib" data-act="ren" title="Renommer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="ib" data-act="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><button class="ib" data-act="del" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
+      `<div class="mi${m === appState.currentMap ? ' cur' : ''}" data-id="${escapeHtml(m.id)}"><button class="mo" data-act="open"><b>${escapeHtml(m.name)}</b><small>${m.kind === 'world' ? 'Carte du monde' : 'Plan de ville'} · ${m.w}×${m.h}${m.sample ? ' · exemple généré' : ''} · ${new Date(m.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></button><button class="ib" data-act="ren" title="Renommer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="ib" data-act="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><button class="ib" data-act="del" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
   ).join('');
 }
 
@@ -82,17 +82,17 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
 #jsonOut{width:100%;height:180px;font:13px ui-monospace,monospace;background:#0a1719;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px}
 `,
   init(): void {
-    st.gKind = segPick('#nKind');
-    st.gSize = segPick('#nSize');
-    st.gGen = segPick('#nGen');
-    st.gShape = segPick('#nShape');
-    st.gWater = segPick('#nWater');
+    appState.newMapKind = segPick('#nKind');
+    appState.newMapSize = segPick('#nSize');
+    appState.newMapGenerate = segPick('#nGen');
+    appState.newCityShape = segPick('#nShape');
+    appState.newCityWater = segPick('#nWater');
     const shapeVis = () =>
-      ($('#nShape').hidden = $('#nWater').hidden = st.gKind() !== 'city' || st.gGen() !== '1');
+      ($('#nShape').hidden = $('#nWater').hidden = appState.newMapKind() !== 'city' || appState.newMapGenerate() !== '1');
     $('#nKind').addEventListener('click', shapeVis);
     $('#nGen').addEventListener('click', shapeVis);
     $('#mapBtn').onclick = () => {
-      renderList();
+      renderMapList();
       $('#dMaps').hidden = false;
     };
     document.querySelectorAll('.ov').forEach((o) =>
@@ -101,9 +101,9 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       }),
     );
     $('#nCreate').onclick = () => {
-      const kind = st.gKind(),
-        sz = +st.gSize(),
-        gen = st.gGen() === '1';
+      const kind = appState.newMapKind(),
+        sz = +appState.newMapSize(),
+        gen = appState.newMapGenerate() === '1';
       const D =
         kind === 'world'
           ? [
@@ -120,11 +120,11 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       const m = gen
         ? kind === 'world'
           ? genWorld(W, H, 8)
-          : genCity(W, H, undefined, { shape: st.gShape(), water: st.gWater() })
-        : blank(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
+          : genCity(W, H, undefined, { shape: appState.newCityShape(), water: appState.newCityWater() })
+        : newMap(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
       const nm = $('#nName').value.trim();
       if (nm) m.name = nm.slice(0, 80);
-      st.maps.push(m);
+      appState.savedMaps.push(m);
       openMap(m);
       saveLocal();
       saveRemote(m);
@@ -143,11 +143,11 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
         if (!d) throw 0;
         const kids = (Array.isArray(raw.linked) ? raw.linked : []).map(fromPlain).filter(Boolean),
           idm = {},
-          nid = () => 'map-' + Date.now().toString(36) + uid().slice(0, 6);
+          nid = () => 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 6);
         idm[d.id] = nid();
         for (const k of kids) idm[k.id] = nid();
         d.id = idm[d.id];
-        d.parent = st.maps.some((x) => x.id === d.parent) ? d.parent : '';
+        d.parent = appState.savedMaps.some((x) => x.id === d.parent) ? d.parent : '';
         for (const k of kids) {
           k.id = idm[k.id];
           k.parent = d.id;
@@ -157,7 +157,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
         for (const o of d.objs) o.link = o.link && idm[o.link] ? idm[o.link] : '';
         d.sample = false;
         d.updated = Date.now();
-        st.maps.push(d, ...kids);
+        appState.savedMaps.push(d, ...kids);
         for (const m of [d, ...kids]) saveRemote(m);
         saveLocal();
         openMap(d);

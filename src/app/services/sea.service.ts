@@ -3,8 +3,8 @@
  * Profondeurs de la mer : étage automatiquement océan → haute mer → abysses
  * en s'éloignant des côtes, avec des contours irréguliers (bruit).
  */
-import { fbm } from '../core/utils/math.util.js';
-import { isW } from '../models/terrain.model.js';
+import { fractalNoise } from '../core/utils/math.util.js';
+import { isWater } from '../models/terrain.model.js';
 
 /** Cases de mer que l'étagement a le droit de modifier (ni côtes, ni lacs, ni récifs, ni glaces). */
 const OPEN = 'oxz';
@@ -17,7 +17,7 @@ function landDist(C: string[], W: number, H: number) {
   const d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (!isW(C[i])) {
+    if (!isWater(C[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -61,7 +61,7 @@ export function autoDepths(C: string[], W: number, H: number, cs: number, seed =
     const x = i % W,
       y = (i / W) | 0,
       // contours ondulés à grande échelle, petites indentations en plus
-      n = (fbm(x / (9 * f), y / (9 * f), seed) - 0.5) * 1.6 + (fbm(x / (3 * f), y / (3 * f), seed + 17) - 0.5) * 0.5,
+      n = (fractalNoise(x / (9 * f), y / (9 * f), seed) - 0.5) * 1.6 + (fractalNoise(x / (3 * f), y / (3 * f), seed + 17) - 0.5) * 0.5,
       v = (d[i] < 0 ? 1e4 : d[i]) * (1 + n * 0.55);
     const nv = v >= tZ ? 'z' : v >= tX ? 'x' : 'o';
     if (nv !== C[i]) {

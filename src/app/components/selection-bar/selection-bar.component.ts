@@ -3,53 +3,53 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../core/component.js';
-import { delSel, dupSel } from '../panel/panel.component.js';
-import { st } from '../../core/state.js';
+import { deleteSelection, duplicateSelection } from '../panel/panel.component.js';
+import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { defOf } from '../../drawing/assets.js';
-import { PC, PW } from '../../models/path.model.js';
+import { assetDefinition } from '../../drawing/assets.js';
+import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { pushUndo } from '../../services/history.service.js';
-import { req } from '../../services/scene.service.js';
-import { touch } from '../../services/storage.service.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
+import { markMapModified } from '../../services/storage.service.js';
 import { SETTLE } from '../../models/asset.model.js';
-import { cityFor } from '../../services/region.service.js';
+import { cityMapOf } from '../../services/region.service.js';
 import { openMap } from '../../services/maps.service.js';
 
-export function syncSelBar() {
-  const on = !!(st.sel && !st.present && st.M);
+export function updateSelectionBar() {
+  const on = !!(appState.selectedItem && !appState.presentationMode && appState.currentMap);
   const key = on
-    ? st.sel.k === 'obj'
-      ? st.sel.o.id
-      : st.sel.k === 'multi'
-        ? 'm' + st.sel.list.length + (st.sel.list[0] ? st.sel.list[0].id : '')
-        : st.sel.p.id
+    ? appState.selectedItem.k === 'obj'
+      ? appState.selectedItem.o.id
+      : appState.selectedItem.k === 'multi'
+        ? 'm' + appState.selectedItem.list.length + (appState.selectedItem.list[0] ? appState.selectedItem.list[0].id : '')
+        : appState.selectedItem.p.id
     : '';
-  if (key === st.sbShown) return;
-  st.sbShown = key;
+  if (key === appState.selectionBarKey) return;
+  appState.selectionBarKey = key;
   $('#selBar').hidden = !on;
-  if (on && st.sel.k === 'multi') {
+  if (on && appState.selectedItem.k === 'multi') {
     $('#sbRotL').hidden = $('#sbRotR').hidden = true;
     $('#sbCity').hidden = true;
-    $('#sbName').textContent = st.sel.list.length + ' élément' + (st.sel.list.length > 1 ? 's' : '');
-    $('#sbDup').hidden = !st.sel.list.length;
-    $('#sbVar').hidden = !st.sel.list.length;
+    $('#sbName').textContent = appState.selectedItem.list.length + ' élément' + (appState.selectedItem.list.length > 1 ? 's' : '');
+    $('#sbDup').hidden = !appState.selectedItem.list.length;
+    $('#sbVar').hidden = !appState.selectedItem.list.length;
     return;
   }
   if (on) {
     const nm2 =
-      st.sel.k === 'obj'
-        ? st.sel.o.t === 'text'
-          ? st.sel.o.text
-          : st.sel.o.label || defOf(st.sel.o.t).n
-        : ((st.M.kind === 'world' ? PW : PC)[st.sel.p.t] || { n: 'Tracé' }).n;
+      appState.selectedItem.k === 'obj'
+        ? appState.selectedItem.o.t === 'text'
+          ? appState.selectedItem.o.text
+          : appState.selectedItem.o.label || assetDefinition(appState.selectedItem.o.t).n
+        : ((appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES)[appState.selectedItem.p.t] || { n: 'Tracé' }).n;
     $('#sbName').textContent = nm2;
-    $('#sbDup').hidden = st.sel.k !== 'obj';
-    $('#sbVar').hidden = st.sel.k !== 'obj' || st.sel.o.t === 'text';
+    $('#sbDup').hidden = appState.selectedItem.k !== 'obj';
+    $('#sbVar').hidden = appState.selectedItem.k !== 'obj' || appState.selectedItem.o.t === 'text';
   }
-  const rot = on && st.sel.k === 'obj';
-  const city = rot && st.M.kind === 'world' && SETTLE.includes(st.sel.o.t);
+  const rot = on && appState.selectedItem.k === 'obj';
+  const city = rot && appState.currentMap.kind === 'world' && SETTLE.includes(appState.selectedItem.o.t);
   $('#sbCity').hidden = !city;
-  if (city) $('#sbCity').querySelector('b').textContent = st.sel.o.link && st.maps.find((x) => x.id === st.sel.o.link) ? 'Ouvrir le plan' : 'Plan de ville';
+  if (city) $('#sbCity').querySelector('b').textContent = appState.selectedItem.o.link && appState.savedMaps.find((x) => x.id === appState.selectedItem.o.link) ? 'Ouvrir le plan' : 'Plan de ville';
   $('#sbRotL').hidden = !rot;
   $('#sbRotR').hidden = !rot;
 }
@@ -60,42 +60,42 @@ export const SelectionBarComponent: ComponentDef = {
   template: null,
   styles: null,
   init(): void {
-    $('#sbDel').onclick = () => delSel();
+    $('#sbDel').onclick = () => deleteSelection();
     $('#sbVar').onclick = () => {
-      if (st.sel && st.sel.k === 'obj' && st.sel.o.t !== 'text') {
+      if (appState.selectedItem && appState.selectedItem.k === 'obj' && appState.selectedItem.o.t !== 'text') {
         pushUndo();
-        st.sel.o.v = Math.random();
-        touch();
-        req();
-      } else if (st.sel && st.sel.k === 'multi') {
+        appState.selectedItem.o.v = Math.random();
+        markMapModified();
+        requestMapRedraw();
+      } else if (appState.selectedItem && appState.selectedItem.k === 'multi') {
         pushUndo();
-        for (const o of st.sel.list) if (o.t !== 'text') o.v = Math.random();
-        touch();
-        req();
+        for (const o of appState.selectedItem.list) if (o.t !== 'text') o.v = Math.random();
+        markMapModified();
+        requestMapRedraw();
       }
     };
-    $('#sbDup').onclick = () => dupSel();
+    $('#sbDup').onclick = () => duplicateSelection();
     /** Plan de ville : ouvre le plan relié, ou le génère. */
     $('#sbCity').onclick = () => {
-      if (!st.sel || st.sel.k !== 'obj') return;
-      const o = st.sel.o,
-        c = o.link && st.maps.find((x) => x.id === o.link);
+      if (!appState.selectedItem || appState.selectedItem.k !== 'obj') return;
+      const o = appState.selectedItem.o,
+        c = o.link && appState.savedMaps.find((x) => x.id === o.link);
       if (c) openMap(c);
-      else cityFor(o);
+      else cityMapOf(o);
     };
     /** Tourne l'élément sélectionné par pas de 15°. */
     const turn = (deg) => {
-      if (!st.sel || st.sel.k !== 'obj') return;
+      if (!appState.selectedItem || appState.selectedItem.k !== 'obj') return;
       pushUndo();
       const step = (15 * Math.PI) / 180,
-        r = (st.sel.o.r || 0) + (deg > 0 ? step : -step);
-      st.sel.o.r = Math.round(r / step) * step;
-      touch();
-      req();
+        r = (appState.selectedItem.o.r || 0) + (deg > 0 ? step : -step);
+      appState.selectedItem.o.r = Math.round(r / step) * step;
+      markMapModified();
+      requestMapRedraw();
       // le curseur « Rotation » du panneau suit
       const inp = document.querySelector('[data-act="o-rot"]') as HTMLInputElement | null;
       if (inp) {
-        let d = Math.round((st.sel.o.r * 180) / Math.PI);
+        let d = Math.round((appState.selectedItem.o.r * 180) / Math.PI);
         d = ((((d + 180) % 360) + 360) % 360) - 180;
         inp.value = String(d);
         const out = inp.parentElement && inp.parentElement.querySelector('output');

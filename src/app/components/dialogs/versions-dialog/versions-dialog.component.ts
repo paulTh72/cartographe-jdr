@@ -3,7 +3,7 @@
  * Liste des versions de la carte : enregistrer l'état actuel, passer d'une version à l'autre.
  */
 import { ComponentDef } from '../../../core/component.js';
-import { $, esc } from '../../../core/utils/dom.util.js';
+import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import {
   MAX_VERSIONS,
   applyVersion,
@@ -23,7 +23,7 @@ function list() {
   $('#verList').innerHTML = V.length
     ? V.map(
         (v) => `<div class="ver${v.id === cur ? ' on' : ''}" data-id="${v.id}">
-        <div class="vt"><input class="txt" data-ren value="${esc(v.name)}" maxlength="60" aria-label="Nom de la version"><small>${when(v.at)}${v.id === cur ? ' · affichée' : ''}</small></div>
+        <div class="vt"><input class="txt" data-ren value="${escapeHtml(v.name)}" maxlength="60" aria-label="Nom de la version"><small>${when(v.at)}${v.id === cur ? ' · affichée' : ''}</small></div>
         <div class="btns"><button class="btn${v.id === cur ? '' : ' pri'}" data-go${v.id === cur ? ' disabled' : ''}>Afficher</button><button class="btn dng" data-del title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
       </div>`,
       ).join('')

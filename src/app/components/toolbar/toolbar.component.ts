@@ -3,11 +3,11 @@
  * Composant d’interface.
  */
 import { ComponentDef } from '../../core/component.js';
-import { panel } from '../panel/panel.component.js';
-import { st } from '../../core/state.js';
-import { $, esc } from '../../core/utils/dom.util.js';
-import { opt } from '../../models/editor.model.js';
-import { req } from '../../services/scene.service.js';
+import { renderOptionsPanel } from '../panel/panel.component.js';
+import { appState } from '../../core/state.js';
+import { $, escapeHtml } from '../../core/utils/dom.util.js';
+import { toolOptions } from '../../models/editor.model.js';
+import { requestMapRedraw } from '../../services/scene.service.js';
 
 const STEPS = {
     forme: ['main', 'shape'],
@@ -16,63 +16,63 @@ const STEPS = {
   },
   PRIMARY = { forme: 'shape', terrain: 'paint', details: 'place' };
 
-export function allowed() {
-  return st.M && st.M.kind === 'world'
-    ? STEPS[opt.step]
+export function allowedTools() {
+  return appState.currentMap && appState.currentMap.kind === 'world'
+    ? STEPS[toolOptions.step]
     : ['main', 'place', 'paint', 'trace', 'deco', 'text', 'erase', 'annot', 'measure'];
 }
 
 const mobileQ = window.matchMedia('(max-width:760px)');
 
 function toolOverflow() {
-  const al = allowed();
+  const al = allowedTools();
   return mobileQ.matches && al.length > 5 ? al.slice(4) : [];
 }
 
 function layoutTools() {
-  if (!st.M) return;
-  const al = allowed(),
+  if (!appState.currentMap) return;
+  const al = allowedTools(),
     ov = toolOverflow();
   document
     .querySelectorAll('.tb[data-tool]')
     .forEach((b) => ((b as any).hidden = !al.includes((b as any).dataset.tool) || ov.includes((b as any).dataset.tool)));
   const more = $('#tbMore');
   more.hidden = !ov.length;
-  const act = ov.includes(st.tool);
+  const act = ov.includes(appState.activeTool);
   more.classList.toggle('on', act);
-  const ab = act && document.querySelector(`.tb[data-tool="${st.tool}"]`);
+  const ab = act && document.querySelector(`.tb[data-tool="${appState.activeTool}"]`);
   $('#tbMoreL').textContent = act && ab ? ab.textContent.trim() : 'Plus';
   $('#toolPop').hidden = true;
 }
 
 export function applyStep() {
-  if (!st.M) return;
-  const al = allowed(),
-    wd = st.M.kind === 'world';
+  if (!appState.currentMap) return;
+  const al = allowedTools(),
+    wd = appState.currentMap.kind === 'world';
   layoutTools();
   $('#steps').hidden = !wd;
   document
     .querySelectorAll('#steps [data-step]')
-    .forEach((b) => b.classList.toggle('on', (b as any).dataset.step === opt.step));
-  if (!al.includes(st.tool)) setTool(wd ? PRIMARY[opt.step] : 'main');
+    .forEach((b) => b.classList.toggle('on', (b as any).dataset.step === toolOptions.step));
+  if (!al.includes(appState.activeTool)) setTool(wd ? PRIMARY[toolOptions.step] : 'main');
 }
 
-export function setStep(s) {
-  opt.step = s;
-  opt.pathW = s === 'terrain' ? 'riviere' : 'route';
+export function setEditStep(s) {
+  toolOptions.step = s;
+  toolOptions.pathW = s === 'terrain' ? 'riviere' : 'route';
   applyStep();
   setTool(PRIMARY[s]);
 }
 
 export function setTool(t) {
-  st.tool = t;
-  st.sel = null;
+  appState.activeTool = t;
+  appState.selectedItem = null;
   document.querySelectorAll('.tb[data-tool]').forEach((b) => b.classList.toggle('on', (b as any).dataset.tool === t));
   layoutTools();
-  st.cv.classList.toggle('cross', t !== 'main');
+  appState.canvas.classList.toggle('cross', t !== 'main');
   $('#panel').classList.remove('min');
-  panel();
-  req();
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
 /** Composant ToolbarComponent : template + styles + initialisation des interactions. */
@@ -112,7 +112,7 @@ export const ToolbarComponent: ComponentDef = {
       pop.innerHTML = toolOverflow()
         .map((t) => {
           const b = document.querySelector(`.tb[data-tool="${t}"]`);
-          return `<button data-t="${t}" class="${t === st.tool ? 'on' : ''}">${b.querySelector('svg').outerHTML}${esc(b.textContent.trim())}</button>`;
+          return `<button data-t="${t}" class="${t === appState.activeTool ? 'on' : ''}">${b.querySelector('svg').outerHTML}${escapeHtml(b.textContent.trim())}</button>`;
         })
         .join('');
       pop.hidden = false;
@@ -121,7 +121,7 @@ export const ToolbarComponent: ComponentDef = {
       const b = e.target.closest('[data-t]');
       if (b) setTool(b.dataset.t);
     });
-    document.querySelectorAll('#steps [data-step]').forEach((b) => ((b as any).onclick = () => setStep((b as any).dataset.step)));
+    document.querySelectorAll('#steps [data-step]').forEach((b) => ((b as any).onclick = () => setEditStep((b as any).dataset.step)));
     document.querySelectorAll('.tb[data-tool]').forEach((b) => ((b as any).onclick = () => setTool((b as any).dataset.tool)));
   },
 };

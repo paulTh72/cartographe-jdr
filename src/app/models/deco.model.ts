@@ -2,7 +2,7 @@
  * deco.model
  * Types de détails peints.
  */
-export const DECO = {
+export const DECORATIONS = {
   arbre: { n: 'Arbres isolés' },
   sapin: { n: 'Sapins isolés' },
   buisson: { n: 'Buissons' },

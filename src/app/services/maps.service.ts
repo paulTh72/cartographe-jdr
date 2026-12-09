@@ -3,40 +3,40 @@
  * Ouverture d’une carte.
  */
 import { hideFiche } from '../components/fiche/fiche.component.js';
-import { panel } from '../components/panel/panel.component.js';
+import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
-import { KEY } from '../core/constants.js';
-import { st } from '../core/state.js';
+import { STORAGE_KEY } from '../core/constants.js';
+import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
-import { opt } from '../models/editor.model.js';
-import { isW } from '../models/terrain.model.js';
-import { HIST, updUndo } from './history.service.js';
-import { req } from './scene.service.js';
-import { setupOff } from './terrain-render.service.js';
-import { fit } from './view.service.js';
+import { toolOptions } from '../models/editor.model.js';
+import { isWater } from '../models/terrain.model.js';
+import { undoHistoryByMap, updateUndoButtons } from './history.service.js';
+import { requestMapRedraw } from './scene.service.js';
+import { setupTerrainCanvas } from './terrain-render.service.js';
+import { fitView } from './view.service.js';
 
 export function openMap(m) {
   if (!m) return;
-  if (st.M) HIST[st.M.id] = [st.undoS, st.redoS];
-  st.M = m;
-  st.CS = m.cs || 16;
+  if (appState.currentMap) undoHistoryByMap[appState.currentMap.id] = [appState.undoStack, appState.redoStack];
+  appState.currentMap = m;
+  appState.cellSize = m.cs || 16;
   hideFiche();
-  $('#backBtn').hidden = !(m.parent && st.maps.some((x) => x.id === m.parent));
-  st.sel = null;
-  [st.undoS, st.redoS] = HIST[m.id] || [[], []];
-  updUndo();
-  setupOff();
-  fit();
-  if (m.kind === 'world' && m.cells.every(isW)) {
-    opt.step = 'forme';
+  $('#backBtn').hidden = !(m.parent && appState.savedMaps.some((x) => x.id === m.parent));
+  appState.selectedItem = null;
+  [appState.undoStack, appState.redoStack] = undoHistoryByMap[m.id] || [[], []];
+  updateUndoButtons();
+  setupTerrainCanvas();
+  fitView();
+  if (m.kind === 'world' && m.cells.every(isWater)) {
+    toolOptions.step = 'forme';
     applyStep();
     setTool('shape');
   } else applyStep();
   $('#mapKind').textContent = m.kind === 'world' ? 'Monde' : 'Ville';
   $('#mapName').textContent = m.name;
-  panel();
-  req();
+  renderOptionsPanel();
+  requestMapRedraw();
   try {
-    localStorage.setItem(KEY + '.last', m.id);
+    localStorage.setItem(STORAGE_KEY + '.last', m.id);
   } catch (_) {}
 }

@@ -2,18 +2,18 @@
  * watercolor
  * Rendu aquarelle : lavis, bâtiments, tours, pics…
  */
-import { RS, celTone, inkTone, lineTone, paintTone } from '../core/render-style.js';
+import { activeMapStyle, celColor, inkColor, detailLineColor, paintColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
-import { st } from '../core/state.js';
-import { lit } from '../core/utils/color.util.js';
+import { appState } from '../core/state.js';
+import { lightenOrDarken } from '../core/utils/color.util.js';
 import { tuft } from './primitives.js';
 
-export const wsr = () => {
-  st.WS = (st.WS * 16807) % 2147483647;
-  return st.WS / 2147483647;
+export const iconRandom = () => {
+  appState.iconRandomSeed = (appState.iconRandomSeed * 16807) % 2147483647;
+  return appState.iconRandomSeed / 2147483647;
 };
 
-export const WINK = 'rgba(72,48,32,.62)',
+export const W_INK = 'rgba(72,48,32,.62)',
   W_WALL = '#efe0c4',
   W_SIDE = '#cdb895',
   W_STONE = '#d9cdb6',
@@ -30,8 +30,8 @@ export const WINK = 'rgba(72,48,32,.62)',
   W_THATCH = '#cfa75e',
   W_GREEN = '#7fa66a';
 
-export const seedOf = (o) => {
-  st.WS = 1 + ((((o && o.v) || 0.37) * 1e6) | 0);
+export const seedIconRandom = (o) => {
+  appState.iconRandomSeed = 1 + ((((o && o.v) || 0.37) * 1e6) | 0);
 };
 
 /** Encre des contours selon le mode d'icône. */
@@ -42,13 +42,13 @@ const OUTLINE = { ink: '#241a12', cel: '#1c1a2a' };
  * Consomme toujours deux tirages aléatoires, pour que les variations
  * (positions, nombre d'éléments) restent identiques d'un style à l'autre.
  */
-export function wc(c, path, col, ink?) {
-  const mode = RS.s.icon;
+export function fillShapeInMapStyle(c, path, col, ink?) {
+  const mode = activeMapStyle.current.icon;
   if (mode !== 'wash') {
-    wsr();
-    wsr();
+    iconRandom();
+    iconRandom();
     if (mode === 'ink') wcInk(c, path, col, ink);
-    else shaded(c, path, mode === 'cel' ? celTone(col) : paintTone(col), mode, ink);
+    else shaded(c, path, mode === 'cel' ? celColor(col) : paintColor(col), mode, ink);
     return;
   }
   c.beginPath();
@@ -58,14 +58,14 @@ export function wc(c, path, col, ink?) {
   c.fill();
   c.save();
   c.globalAlpha = 0.34;
-  c.translate((wsr() - 0.5) * 1.2, (wsr() - 0.5) * 1.2);
+  c.translate((iconRandom() - 0.5) * 1.2, (iconRandom() - 0.5) * 1.2);
   c.beginPath();
   path();
-  c.fillStyle = lit(col, 0.3);
+  c.fillStyle = lightenOrDarken(col, 0.3);
   c.fill();
   c.restore();
   c.globalAlpha = 0.42;
-  c.strokeStyle = lit(col, -0.34);
+  c.strokeStyle = lightenOrDarken(col, -0.34);
   c.lineWidth = 1.1;
   c.lineJoin = 'round';
   c.beginPath();
@@ -73,7 +73,7 @@ export function wc(c, path, col, ink?) {
   c.stroke();
   c.globalAlpha = 1;
   if (ink !== false) {
-    c.strokeStyle = WINK;
+    c.strokeStyle = W_INK;
     c.lineWidth = 0.5;
     c.stroke();
   }
@@ -84,7 +84,7 @@ function wcInk(c, path, col, ink) {
   c.beginPath();
   path();
   c.globalAlpha = 1;
-  c.fillStyle = inkTone(col);
+  c.fillStyle = inkColor(col);
   c.fill();
   c.strokeStyle = OUTLINE.ink;
   c.lineWidth = ink !== false ? 0.7 : 0.4;
@@ -109,13 +109,13 @@ function shaded(c, path, col, mode, ink) {
   c.beginPath();
   path();
   c.globalAlpha = 1;
-  c.fillStyle = lit(col, cel ? 0.22 : 0.18);
+  c.fillStyle = lightenOrDarken(col, cel ? 0.22 : 0.18);
   c.fill();
   c.clip();
   // ombre : tout ce qui n'est pas recouvert par la forme décalée vers le haut-gauche
   shift(0.6, 0.7);
   c.clip();
-  c.fillStyle = lit(col, cel ? -0.3 : -0.24);
+  c.fillStyle = lightenOrDarken(col, cel ? -0.3 : -0.24);
   c.fillRect(-1e4, -1e4, 2e4, 2e4);
   shift(cel ? -0.9 : -1.1, cel ? -1 : -1.2);
   c.clip();
@@ -130,34 +130,34 @@ function shaded(c, path, col, mode, ink) {
     c.lineWidth = ink !== false ? 0.95 : 0.5;
   } else {
     c.globalAlpha = 0.85;
-    c.strokeStyle = lit(col, -0.5);
+    c.strokeStyle = lightenOrDarken(col, -0.5);
     c.lineWidth = ink !== false ? 0.55 : 0.35;
   }
   c.stroke();
   c.globalAlpha = 1;
 }
 
-export const pr = (c, x, y, w, h) => () => c.rect(x, y, w, h);
+export const rectPath = (c, x, y, w, h) => () => c.rect(x, y, w, h);
 
-export const pp = (c, a) => () => {
+export const polyPath = (c, a) => () => {
   c.moveTo(a[0], a[1]);
   for (let i = 2; i < a.length; i += 2) c.lineTo(a[i], a[i + 1]);
   c.closePath();
 };
 
-export const pc = (c, x, y, r) => () => {
+export const circPath = (c, x, y, r) => () => {
   c.moveTo(x + r, y);
   c.arc(x, y, r, 0, TAU);
 };
 
-export const pe = (c, x, y, rx, ry) => () => {
+export const ellipsePath = (c, x, y, rx, ry) => () => {
   c.moveTo(x + rx, y);
   c.ellipse(x, y, rx, ry, 0, 0, TAU);
 };
 
 export function wline(c, col, lw, a, segs) {
-  c.globalAlpha = RS.s.icon === 'ink' ? Math.min(1, a * 1.3) : a;
-  c.strokeStyle = lineTone(col);
+  c.globalAlpha = activeMapStyle.current.icon === 'ink' ? Math.min(1, a * 1.3) : a;
+  c.strokeStyle = detailLineColor(col);
   c.lineWidth = lw;
   c.beginPath();
   for (const s of segs) {
@@ -181,8 +181,8 @@ export function wgnd(c, x, y, rx, ry) {
   c.fill();
   c.globalAlpha = 1;
   for (let i = 0; i < 3; i++) {
-    const tx = x + (wsr() - 0.5) * rx * 1.6,
-      ty = y + (wsr() - 0.3) * ry;
+    const tx = x + (iconRandom() - 0.5) * rx * 1.6,
+      ty = y + (iconRandom() - 0.3) * ry;
     tuft(c, tx, ty, 'rgba(80,110,55,.7)');
   }
 }
@@ -190,35 +190,35 @@ export function wgnd(c, x, y, rx, ry) {
 export function whouse(c, x, y, w, h, rh, roof) {
   const d = w * 0.45,
     k = 0.5,
-    v = wsr();
-  wc(
+    v = iconRandom();
+  fillShapeInMapStyle(
     c,
-    pp(c, [x + w / 2, y, x + w / 2 + d, y - d * k, x + w / 2 + d, y - d * k - h, x + w / 2, y - h]),
+    polyPath(c, [x + w / 2, y, x + w / 2 + d, y - d * k, x + w / 2 + d, y - d * k - h, x + w / 2, y - h]),
     W_SIDE,
   );
-  wc(c, pr(c, x - w / 2, y - h, w, h), W_WALL);
+  fillShapeInMapStyle(c, rectPath(c, x - w / 2, y - h, w, h), W_WALL);
   if (v > 0.55)
     wline(c, '#7a5a40', 0.55, 0.75, [
       [x - w / 2, y - h * 0.5, x + w / 2, y - h * 0.5],
       [x - w / 2, y - h, x - w / 2 + w * 0.3, y - h * 0.5],
       [x + w / 2, y - h, x + w / 2 - w * 0.3, y - h * 0.5],
     ]);
-  wc(
+  fillShapeInMapStyle(
     c,
-    pp(c, [x, y - h - rh, x + d, y - h - rh - d * k, x + w / 2 + d, y - h - d * k, x + w / 2, y - h]),
-    lit(roof, -0.1),
+    polyPath(c, [x, y - h - rh, x + d, y - h - rh - d * k, x + w / 2 + d, y - h - d * k, x + w / 2, y - h]),
+    lightenOrDarken(roof, -0.1),
   );
   const tl = [];
   for (let t = 0.25; t < 1; t += 0.25)
     tl.push([x + (w / 2) * t, y - h - rh + rh * t, x + (w / 2) * t + d, y - h - rh + rh * t - d * k]);
-  wline(c, lit(roof, -0.4), 0.4, 0.5, tl);
-  wc(c, pp(c, [x - w / 2 - 0.7, y - h, x, y - h - rh, x + w / 2 + 0.7, y - h]), roof);
+  wline(c, lightenOrDarken(roof, -0.4), 0.4, 0.5, tl);
+  fillShapeInMapStyle(c, polyPath(c, [x - w / 2 - 0.7, y - h, x, y - h - rh, x + w / 2 + 0.7, y - h]), roof);
   if (v < 0.6) {
     const cx = x + w * 0.28 + d * 0.45,
       cy = y - h - rh * 0.45 - d * 0.22;
-    wc(c, pr(c, cx - 1, cy - 3.6, 2.1, 3.8), '#9b8a78');
+    fillShapeInMapStyle(c, rectPath(c, cx - 1, cy - 3.6, 2.1, 3.8), '#9b8a78');
   }
-  wc(c, pr(c, x - w * 0.1, y - h * 0.52, w * 0.2, h * 0.52), '#6a4a34', false);
+  fillShapeInMapStyle(c, rectPath(c, x - w * 0.1, y - h * 0.52, w * 0.2, h * 0.52), '#6a4a34', false);
   c.fillStyle = 'rgba(60,75,90,.8)';
   c.fillRect(x - w * 0.36, y - h * 0.78, w * 0.15, w * 0.15);
   if (w > 7) c.fillRect(x + w * 0.22, y - h * 0.78, w * 0.15, w * 0.15);
@@ -227,7 +227,7 @@ export function whouse(c, x, y, w, h, rh, roof) {
 
 export function wtower(c, x, y, w, h, roof) {
   const r = w / 2;
-  wc(c, pr(c, x - r, y - h, w, h), W_STONE);
+  fillShapeInMapStyle(c, rectPath(c, x - r, y - h, w, h), W_STONE);
   c.globalAlpha = 0.22;
   c.fillStyle = '#5a4632';
   c.fillRect(x + r * 0.15, y - h, r * 0.85, h);
@@ -238,7 +238,7 @@ export function wtower(c, x, y, w, h, roof) {
   c.fillStyle = W_DARK;
   c.fillRect(x - 0.55, y - h * 0.66, 1.1, h * 0.2);
   if (roof) {
-    wc(c, pp(c, [x - r - 1.2, y - h, x, y - h - w * 1.35, x + r + 1.2, y - h]), roof);
+    fillShapeInMapStyle(c, polyPath(c, [x - r - 1.2, y - h, x, y - h - w * 1.35, x + r + 1.2, y - h]), roof);
     c.globalAlpha = 0.25;
     c.fillStyle = '#2a1f18';
     c.beginPath();
@@ -251,7 +251,7 @@ export function wtower(c, x, y, w, h, roof) {
   } else {
     for (let k = 0; k < 4; k++) {
       const mx = x - r + k * (w / 3.5);
-      wc(c, pr(c, mx, y - h - 2.6, w / 6.2, 2.6), W_STONE);
+      fillShapeInMapStyle(c, rectPath(c, mx, y - h - 2.6, w / 6.2, 2.6), W_STONE);
     }
   }
 }
@@ -260,7 +260,7 @@ export function wspire(c, x, y, w, h, roof) {
   wtower(c, x, y, w, h, null);
   const r = w / 2,
     t = y - h - w * 2.5;
-  wc(c, pp(c, [x - r - 0.6, y - h, x, t, x + r + 0.6, y - h]), roof);
+  fillShapeInMapStyle(c, polyPath(c, [x - r - 0.6, y - h, x, t, x + r + 0.6, y - h]), roof);
   c.globalAlpha = 0.25;
   c.fillStyle = '#2a1f18';
   c.beginPath();
@@ -281,7 +281,7 @@ export function wspire(c, x, y, w, h, roof) {
 }
 
 export function wwall(c, hw, y, h, sag) {
-  wc(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(-hw, y - h);
@@ -304,12 +304,12 @@ export function wwall(c, hw, y, h, sag) {
     const u = 1 - t,
       px = u * u * -hw + t * t * hw,
       py = u * u * (y - h) + 2 * u * t * (y - h + sag * 2) + t * t * (y - h);
-    wc(c, pr(c, px - 0.9, py - 2.2, 1.8, 2.2), W_STONE, false);
+    fillShapeInMapStyle(c, rectPath(c, px - 0.9, py - 2.2, 1.8, 2.2), W_STONE, false);
   }
 }
 
 export function wgate(c, x, y) {
-  wc(
+  fillShapeInMapStyle(
     c,
     () => {
       c.moveTo(x - 2.6, y);
@@ -334,9 +334,9 @@ export function wtree(c, x, y, R, col) {
   c.moveTo(x, y);
   c.lineTo(x, y - R);
   c.stroke();
-  wc(c, pc(c, x - R * 0.45, y - R * 1.4, R * 0.7), lit(col, -0.08));
-  wc(c, pc(c, x + R * 0.45, y - R * 1.45, R * 0.72), lit(col, -0.15));
-  wc(c, pc(c, x, y - R * 1.9, R * 0.8), col);
+  fillShapeInMapStyle(c, circPath(c, x - R * 0.45, y - R * 1.4, R * 0.7), lightenOrDarken(col, -0.08));
+  fillShapeInMapStyle(c, circPath(c, x + R * 0.45, y - R * 1.45, R * 0.72), lightenOrDarken(col, -0.15));
+  fillShapeInMapStyle(c, circPath(c, x, y - R * 1.9, R * 0.8), col);
   c.globalAlpha = 0.35;
   c.fillStyle = '#eaf3c8';
   c.beginPath();
@@ -347,15 +347,15 @@ export function wtree(c, x, y, R, col) {
 
 export function wbanner(c, x, y, col) {
   wline(c, '#4a3a30', 0.8, 1, [[x, y + 4, x, y - 5]]);
-  wc(c, pp(c, [x, y - 5, x + 7.5, y - 3.6, x + 5.8, y - 2.4, x + 7.5, y - 1.2, x, y - 1.2]), col);
+  fillShapeInMapStyle(c, polyPath(c, [x, y - 5, x + 7.5, y - 3.6, x + 5.8, y - 2.4, x + 7.5, y - 1.2, x, y - 1.2]), col);
 }
 
 export function wstakes(c, hw, y, h) {
   for (let i = -hw; i <= hw; i += 2.2) {
     const yy = y + (1 - (i / hw) ** 2) * 2.2;
-    wc(
+    fillShapeInMapStyle(
       c,
-      pp(c, [i - 0.85, yy, i - 0.85, yy - h + 1, i, yy - h, i + 0.85, yy - h + 1, i + 0.85, yy]),
+      polyPath(c, [i - 0.85, yy, i - 0.85, yy - h + 1, i, yy - h, i + 0.85, yy - h + 1, i + 0.85, yy]),
       W_WOOD,
       false,
     );
@@ -377,8 +377,8 @@ export function wpeak(c, x, b, hw, h, snow) {
   const px = x - hw * 0.08,
     py = b - h,
     rx = x + hw * 0.12;
-  wc(c, pp(c, [x - hw, b, px, py, x + hw, b]), W_ROCK, false);
-  wc(c, pp(c, [px, py, x + hw, b, rx, b]), W_ROCKS, false);
+  fillShapeInMapStyle(c, polyPath(c, [x - hw, b, px, py, x + hw, b]), W_ROCK, false);
+  fillShapeInMapStyle(c, polyPath(c, [px, py, x + hw, b, rx, b]), W_ROCKS, false);
   const rl = [];
   for (const t of [0.35, 0.6, 0.82])
     rl.push([px + (x - hw - px) * t * 0.55, py + h * t * 0.55, px + (x - hw - px) * t, py + h * t]);
@@ -400,9 +400,9 @@ export function wpeak(c, x, b, hw, h, snow) {
     if (i > 0 && xx < xm) L.push(xx, yy);
   }
   L.push(xm, ys + h * 0.04);
-  wc(c, pp(c, cap), '#c3d3e2', false);
-  wc(c, pp(c, L), '#ffffff', false);
-  c.strokeStyle = WINK;
+  fillShapeInMapStyle(c, polyPath(c, cap), '#c3d3e2', false);
+  fillShapeInMapStyle(c, polyPath(c, L), '#ffffff', false);
+  c.strokeStyle = W_INK;
   c.lineWidth = 0.8;
   c.lineJoin = 'round';
   c.beginPath();
@@ -429,19 +429,19 @@ export function wwater(c, x, y, rx, ry) {
   c.globalAlpha = 1;
 }
 
-const ROOFW = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'];
-export const TREEW = ['#7fa66a', '#6f9a5a', '#8db06a', '#5f8c52', '#9ab46e'],
-  BANW = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
+const W_ROOFS = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'];
+export const W_TREES = ['#7fa66a', '#6f9a5a', '#8db06a', '#5f8c52', '#9ab46e'],
+  W_BANNERS = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
 
-export const rroof = () => ROOFW[(wsr() * ROOFW.length) | 0];
+export const randomRoof = () => W_ROOFS[(iconRandom() * W_ROOFS.length) | 0];
 
-export function scat(n, rx, ry, cy, minD) {
+export function scatterPoints(n, rx, ry, cy, minD) {
   const out = [];
   let t = 0;
   while (out.length < n && t < 240) {
     t++;
-    const a = wsr() * TAU,
-      r = Math.sqrt(wsr()),
+    const a = iconRandom() * TAU,
+      r = Math.sqrt(iconRandom()),
       x = Math.cos(a) * rx * r,
       y = cy + Math.sin(a) * ry * r;
     if (out.every((q) => Math.abs(q[0] - x) > minD || Math.abs(q[1] - y) > minD * 0.55)) out.push([x, y]);

@@ -4,99 +4,138 @@
  * carte ouverte, vue, outil, sélection, historique, canvases…
  */
 interface AppState {
-  CS: any;
-  WS: any;
-  maps: any;
-  M: any;
-  view: any;
-  tool: any;
-  sel: any;
-  undoS: any;
-  redoS: any;
-  need: any;
-  present: any;
-  g: any;
-  hover: any;
-  /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
-  meas: any[];
+  // --- Cartes ---
+  /** Toutes les cartes enregistrées (mondes et villes). */
+  savedMaps: any;
+  /** Carte ouverte (voir MapData dans models/map.model.ts). */
+  currentMap: any;
+  /** Taille d'une case de la carte ouverte, en unités de dessin (8 pour un monde, 16 pour une ville). */
+  cellSize: any;
+  /** Culture des noms générés (clé de CULTURES dans models/culture.model.ts). */
+  nameCulture: any;
+
+  // --- Vue et interaction ---
+  /** Déplacement et zoom de la vue : { x, y, s }. */
+  viewport: any;
+  /** Outil actif de la barre d'outils. */
+  activeTool: any;
+  /** Élément sélectionné (lieu, tracé, texte…) ou null. */
+  selectedItem: any;
+  /** Geste en cours avec la souris ou les doigts (déplacement, pincement, tracé…) ou null. */
+  pointerGesture: any;
+  /** Élément survolé par la souris. */
+  hoveredItem: any;
+  /** Mode présentation : la carte en plein écran, sans édition. */
+  presentationMode: any;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
-  hand: boolean;
+  handMode: boolean;
+  /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
+  travelSteps: any[];
+  /** Dernier lieu posé, pour le renommer depuis le panneau. */
+  lastPlacedItem: any;
+  /** Copie en mémoire d'une zone de carte (Ctrl+C / Ctrl+V). */
+  mapClipboard: any;
+
+  // --- Annuler / rétablir ---
+  undoStack: any;
+  redoStack: any;
+
+  // --- Dessin à l'écran ---
+  /** Canvas visible et son contexte 2D. */
+  canvas: any;
+  canvasCtx: any;
+  /** Élément qui contient le canvas (sa taille donne celle de la vue). */
+  canvasContainer: any;
+  /** Densité de pixels de l'écran (2 sur un écran Retina). */
+  pixelRatio: any;
+  /** Un redessin est déjà demandé pour la prochaine image. */
+  redrawPending: any;
+  /** Canvas hors écran où le terrain est peint une fois pour toutes, son contexte et son échelle. */
+  terrainCanvas: any;
+  terrainCtx: any;
+  terrainScale: any;
+  /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
+  terrainMipmaps: any;
+  terrainMipmapsDirty: any;
+  /** Motif de hachures du fond (style gravure). */
+  hatchPattern: any;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountDepth). */
-  mDepth: Int16Array | null;
-  dpr: any;
-  cv: any;
-  ctx: any;
-  stage: any;
-  off: any;
-  oc: any;
-  K: any;
-  mips: any;
-  mipDirty: any;
-  CUL: any;
-  hatchPat: any;
-  CLIP: any;
-  sbShown: any;
-  lastPlaced: any;
-  opts: any;
-  tT: any;
-  db: any;
-  dbUid: any;
-  saveT: any;
-  dlP: any;
-  ficheObj: any;
-  GRP: any;
-  gKind: any;
-  gSize: any;
-  gGen: any;
+  mountainDepth: Int16Array | null;
+  /** Graine du hasard des icônes aquarelle (voir wcRandom dans drawing/watercolor.ts). */
+  iconRandomSeed: any;
+
+  // --- Interface ---
+  /** Panneau d'options de l'outil. */
+  optionsPanelEl: any;
+  /** Contenu affiché par la barre de sélection, pour ne pas la refaire à l'identique. */
+  selectionBarKey: any;
+  /** Lieu affiché dans la fiche. */
+  ficheTarget: any;
+  /** Groupes de lieux de la liste « Lieux » (identifiants par groupe). */
+  placeGroups: any;
+  /** Choix de la fenêtre « Nouvelle carte » : type, taille, génération automatique. */
+  newMapKind: any;
+  newMapSize: any;
+  newMapGenerate: any;
   /** Forme des villes générées : 'organique' (par défaut) ou 'ronde'. */
-  gShape: any;
+  newCityShape: any;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
-  gWater: any;
+  newCityWater: any;
+  /** Minuteries de la bulle d'information et de l'enregistrement automatique. */
+  toastTimer: any;
+  saveTimer: any;
+
+  // --- Hôte Claude (facultatif) ---
+  /** Stockage de l'hôte et identifiant de l'utilisateur, pour synchroniser les cartes. */
+  remoteDb: any;
+  remoteUserId: any;
+  /** API de téléchargement de l'hôte (promesse, null hors de Claude). */
+  downloadsApi: any;
 }
 
-export const st: AppState = {
-  CS: 16,
-  WS: 1,
-  maps: [],
-  M: null,
-  view: { x: 0, y: 0, s: 1 },
-  tool: 'main',
-  sel: null,
-  undoS: [],
-  redoS: [],
-  need: false,
-  present: false,
-  g: null,
-  hover: null,
-  meas: [],
-  hand: false,
-  mDepth: null,
-  dpr: 1,
-  cv: null,
-  ctx: null,
-  stage: null,
-  off: document.createElement('canvas'),
-  oc: null,
-  K: 2,
-  mips: [],
-  mipDirty: true,
-  CUL: 'generique',
-  hatchPat: null,
-  CLIP: null,
-  sbShown: null,
-  lastPlaced: null,
-  opts: null,
-  tT: null,
-  db: null,
-  dbUid: null,
-  saveT: null,
-  dlP: null,
-  ficheObj: null,
-  GRP: [],
-  gKind: null,
-  gSize: null,
-  gGen: null,
-  gShape: null,
-  gWater: null,
+export const appState: AppState = {
+  cellSize: 16,
+  iconRandomSeed: 1,
+  savedMaps: [],
+  currentMap: null,
+  viewport: { x: 0, y: 0, s: 1 },
+  activeTool: 'main',
+  selectedItem: null,
+  undoStack: [],
+  redoStack: [],
+  redrawPending: false,
+  presentationMode: false,
+  pointerGesture: null,
+  hoveredItem: null,
+  travelSteps: [],
+  handMode: false,
+  mountainDepth: null,
+  pixelRatio: 1,
+  canvas: null,
+  canvasCtx: null,
+  canvasContainer: null,
+  terrainCanvas: document.createElement('canvas'),
+  terrainCtx: null,
+  terrainScale: 2,
+  terrainMipmaps: [],
+  terrainMipmapsDirty: true,
+  nameCulture: 'generique',
+  hatchPattern: null,
+  mapClipboard: null,
+  selectionBarKey: null,
+  lastPlacedItem: null,
+  optionsPanelEl: null,
+  toastTimer: null,
+  remoteDb: null,
+  remoteUserId: null,
+  saveTimer: null,
+  downloadsApi: null,
+  ficheTarget: null,
+  placeGroups: [],
+  newMapKind: null,
+  newMapSize: null,
+  newMapGenerate: null,
+  newCityShape: null,
+  newCityWater: null,
 };
-st.oc = st.off.getContext('2d');
+appState.terrainCtx = appState.terrainCanvas.getContext('2d');

@@ -2,12 +2,12 @@
  * paths.drawing
  * Dessin des tracés (rivières évasées, routes…).
  */
-import { RS, pathTone, worldCol } from '../core/render-style.js';
-import { TW, isW } from '../models/terrain.model.js';
-import { st } from '../core/state.js';
+import { activeMapStyle, pathColor, worldTerrainColor } from '../core/render-style.js';
+import { WORLD_TERRAINS, isWater } from '../models/terrain.model.js';
+import { appState } from '../core/state.js';
 import { coastKey, coastLines, tracePath } from '../services/contour.service.js';
 
-export function trace(c, p) {
+export function tracePolyline(c, p) {
   c.beginPath();
   c.moveTo(p[0][0], p[0][1]);
   if (p.length === 2) {
@@ -40,7 +40,7 @@ export function smoothPts(p) {
 }
 
 /** Couleur de l'eau des rivières : celle des lacs du style courant (même bleu partout). */
-const riverCol = () => worldCol('l', TW.l.c);
+const riverCol = () => worldTerrainColor('l', WORLD_TERRAINS.l.c);
 
 /** Contour des rivières : un trait noir fin, comme le trait de côte. */
 const RIVER_INK = '#2a2522',
@@ -143,12 +143,12 @@ function taperRiver(c, p, w, pass?: number) {
       tracePath(c, coastLines());
       c.clip('evenodd');
     }
-    c.strokeStyle = pathTone(RIVER_INK);
+    c.strokeStyle = pathColor(RIVER_INK);
     strokeRiver(c, s, ws, 0, end, 2 * RIVER_OW);
     if (open) c.restore();
     return;
   }
-  c.strokeStyle = pathTone(riverCol());
+  c.strokeStyle = pathColor(riverCol());
   if (!open) return strokeRiver(c, s, ws, 0, end, 0);
   // l'embouchure : l'eau est posée sur la terre et sur l'épaisseur du trait de côte (qu'elle
   // efface pour ouvrir la rivière), jamais plus loin en mer
@@ -166,7 +166,7 @@ function mouthWater(c, s: number[][], ws: number[], i0: number, i1: number) {
     y0 = 1e9,
     x1 = -1e9,
     y1 = -1e9;
-  const band = Math.max(RS.s.coast.line[1] + 2.5, RS.s.coast.halo[1] + 1);
+  const band = Math.max(activeMapStyle.current.coast.line[1] + 2.5, activeMapStyle.current.coast.halo[1] + 1);
   for (let i = i0; i <= i1; i++) {
     const r = ws[i] / 2 + band;
     x0 = Math.min(x0, s[i][0] - r);
@@ -238,15 +238,15 @@ function landTester(): (x: number, y: number) => boolean {
 
 /** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
 function coastIndex(s: number[][], lake = false): number {
-  const M = st.M,
-    CS = st.CS;
+  const M = appState.currentMap,
+    CS = appState.cellSize;
   if (!M || !M.cells || !CS) return -1;
   const wet = (x: number, y: number) => {
     const cx = Math.floor(x / CS),
       cy = Math.floor(y / CS);
     if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return true;
     const ch = M.cells[cy * M.w + cx];
-    return lake ? ch === 'l' : ch !== 'l' && isW(ch);
+    return lake ? ch === 'l' : ch !== 'l' && isWater(ch);
   };
   // premier point en mer depuis la source (un marais posé après coup peut recouvrir le bout du tracé)
   const e = s[s.length - 1];
@@ -285,7 +285,7 @@ function sampleAlong(pts, step) {
 /** Courant marin : ligne ondulée en pointillés le long du tracé. */
 function wavy(c, pts, w) {
   const S = sampleAlong(pts, 1.5 * w);
-  c.strokeStyle = pathTone('rgba(241,249,252,.95)');
+  c.strokeStyle = pathColor('rgba(241,249,252,.95)');
   c.lineWidth = 1 * w;
   c.setLineDash([5 * w, 3.5 * w]);
   c.beginPath();
@@ -312,7 +312,7 @@ function arrowsAlong(c, pts, w) {
     c.lineTo(x - Math.cos(a + sp) * L, y - Math.sin(a + sp) * L);
     c.stroke();
   };
-  c.strokeStyle = pathTone('rgba(241,249,252,.95)');
+  c.strokeStyle = pathColor('rgba(241,249,252,.95)');
   c.lineWidth = 1.1 * w;
   c.lineJoin = 'round';
   const every = Math.max(60, 90 * w);
@@ -344,20 +344,20 @@ export function drawPath(c, p, kind, pass?: number) {
   c.lineJoin = 'round';
   const L = (col, lw, dash?) => {
     if (skip()) return;
-    c.strokeStyle = pathTone(col);
+    c.strokeStyle = pathColor(col);
     c.lineWidth = lw;
     c.setLineDash(dash || []);
-    trace(c, pts);
+    tracePolyline(c, pts);
     c.stroke();
   };
   /** Trait de route : couleur d'accent du style s'il en a une (ex. rouge des cartes de pirate). */
   const accentL = (col, lw, dash?) => {
-    if (!RS.s.accent) return L(col, lw, dash);
+    if (!activeMapStyle.current.accent) return L(col, lw, dash);
     if (skip()) return;
-    c.strokeStyle = RS.s.accent;
+    c.strokeStyle = activeMapStyle.current.accent;
     c.lineWidth = lw * 1.1;
     c.setLineDash(dash || []);
-    trace(c, pts);
+    tracePolyline(c, pts);
     c.stroke();
   };
   if (kind === 'world')
@@ -366,15 +366,15 @@ export function drawPath(c, p, kind, pass?: number) {
         if (p.taper === false) {
           c.setLineDash([]);
           if (pass !== 1) {
-            c.strokeStyle = pathTone(RIVER_INK);
+            c.strokeStyle = pathColor(RIVER_INK);
             c.lineWidth = 2.2 * w + 2 * RIVER_OW;
-            trace(c, pts);
+            tracePolyline(c, pts);
             c.stroke();
           }
           if (pass !== 0) {
-            c.strokeStyle = pathTone(riverCol());
+            c.strokeStyle = pathColor(riverCol());
             c.lineWidth = 2.2 * w;
-            trace(c, pts);
+            tracePolyline(c, pts);
             c.stroke();
           }
         } else taperRiver(c, p, w, pass);
@@ -402,17 +402,17 @@ export function drawPath(c, p, kind, pass?: number) {
         accentL('#8a6b47', 1.1 * w, [1.6 * w, 2.6 * w]);
         break;
       case 'frontiere':
-        if (RS.s.dottedBorders) {
+        if (activeMapStyle.current.dottedBorders) {
           // pointillés blancs lumineux, comme sur les cartes de campagne
           c.strokeStyle = 'rgba(30,30,30,.28)';
           c.lineWidth = 4.2 * w;
           c.setLineDash([]);
-          trace(c, pts);
+          tracePolyline(c, pts);
           c.stroke();
           c.strokeStyle = '#ffffff';
           c.lineWidth = 2 * w;
           c.setLineDash([0.1, 4.2 * w]);
-          trace(c, pts);
+          tracePolyline(c, pts);
           c.stroke();
           break;
         }

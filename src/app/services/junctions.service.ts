@@ -6,18 +6,18 @@
  *  - une route ou un chemin qui finit près d'une route, d'un chemin ou d'une ville s'y raccorde ;
  *  - un pont est posé à chaque croisement entre une route et une rivière (ou un canal).
  */
-import { st } from '../core/state.js';
-import { r1, segX, uid } from '../core/utils/math.util.js';
-import { defOf } from '../drawing/assets.js';
-import { opt } from '../models/editor.model.js';
+import { appState } from '../core/state.js';
+import { round1, segmentIntersection, newUniqueId } from '../core/utils/math.util.js';
+import { assetDefinition } from '../drawing/assets.js';
+import { toolOptions } from '../models/editor.model.js';
 import { WATER_PATHS } from '../models/path.model.js';
-import { isW } from '../models/terrain.model.js';
-import { nearestOn } from './placement.service.js';
+import { isWater } from '../models/terrain.model.js';
+import { nearestPointOnPaths } from './placement.service.js';
 
 const ROADS = ['route', 'chemin'];
 
 /** Distance de raccord, en unités de carte (au moins 10, environ 16 pixels à l'écran). */
-const snapD = () => Math.max(10, 16 / st.view.s);
+const snapD = () => Math.max(10, 16 / appState.viewport.s);
 
 /**
  * Où couper une rivière qu'on vient de tracer pour en faire un affluent : le premier croisement
@@ -31,11 +31,11 @@ function junctionCut(pts, types, self, D) {
   const L = at[at.length - 1],
     tail = Math.max(3 * D, 0.3 * L);
   let best = null;
-  for (const q of st.M.paths) {
+  for (const q of appState.currentMap.paths) {
     if (q === self || !types.includes(q.t)) continue;
     for (let i = 1; i < pts.length; i++)
       for (let j = 1; j < q.pts.length; j++) {
-        const X = segX(pts[i - 1], pts[i], q.pts[j - 1], q.pts[j]);
+        const X = segmentIntersection(pts[i - 1], pts[i], q.pts[j - 1], q.pts[j]);
         if (!X) continue;
         const a = at[i - 1] + Math.hypot(X.x - pts[i - 1][0], X.y - pts[i - 1][1]);
         if (a < Math.max(D, 0.15 * L) || L - a > tail) continue;
@@ -47,9 +47,9 @@ function junctionCut(pts, types, self, D) {
 
 /** Point d'eau (mer, lac) le plus proche de (x, y) dans un rayon donné. */
 function nearestWater(x, y, rad) {
-  const CS = st.CS,
-    W = st.M.w,
-    H = st.M.h,
+  const CS = appState.cellSize,
+    W = appState.currentMap.w,
+    H = appState.currentMap.h,
     cx = Math.floor(x / CS),
     cy = Math.floor(y / CS),
     R = Math.ceil(rad / CS);
@@ -58,7 +58,7 @@ function nearestWater(x, y, rad) {
     for (let dx = -R; dx <= R; dx++) {
       const nx = cx + dx,
         ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || !isW(st.M.cells[ny * W + nx])) continue;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || !isWater(appState.currentMap.cells[ny * W + nx])) continue;
       const px = (nx + 0.5) * CS,
         py = (ny + 0.5) * CS,
         d = Math.hypot(px - x, py - y);
@@ -70,8 +70,8 @@ function nearestWater(x, y, rad) {
 /** Lieu habité ou point d'intérêt le plus proche (pour raccorder une route). */
 function nearestPlace(x, y, rad) {
   let best = null;
-  for (const o of st.M.objs) {
-    if (o.t === 'text' || !defOf(o.t)) continue;
+  for (const o of appState.currentMap.objs) {
+    if (o.t === 'text' || !assetDefinition(o.t)) continue;
     const d = Math.hypot(o.x - x, o.y - y);
     if (d <= rad && (!best || d < best.d)) best = { x: o.x, y: o.y, d };
   }
@@ -81,11 +81,11 @@ function nearestPlace(x, y, rad) {
 /** Croisements d'un tracé avec les tracés des types donnés. */
 function crossingsOf(p, types) {
   const out = [];
-  for (const q of st.M.paths) {
+  for (const q of appState.currentMap.paths) {
     if (q === p || !types.includes(q.t)) continue;
     for (let i = 1; i < p.pts.length; i++)
       for (let j = 1; j < q.pts.length; j++) {
-        const X = segX(p.pts[i - 1], p.pts[i], q.pts[j - 1], q.pts[j]);
+        const X = segmentIntersection(p.pts[i - 1], p.pts[i], q.pts[j - 1], q.pts[j]);
         if (X) out.push({ x: X.x, y: X.y, roadAng: ROADS.includes(p.t) ? X.aA : X.aB });
       }
   }
@@ -95,11 +95,11 @@ function crossingsOf(p, types) {
 /** Pose un pont à chaque croisement route / rivière qui n'en a pas encore. */
 function bridges(p) {
   const types = ROADS.includes(p.t) ? WATER_PATHS : WATER_PATHS.includes(p.t) ? ROADS : null;
-  if (!types || st.M.kind !== 'world') return 0;
+  if (!types || appState.currentMap.kind !== 'world') return 0;
   let n = 0;
   for (const X of crossingsOf(p, types)) {
-    if (st.M.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
-    st.M.objs.push({ id: uid(), t: 'pont', x: r1(X.x), y: r1(X.y), r: X.roadAng, s: 1, v: Math.random(), label: '', note: '', auto: true });
+    if (appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
+    appState.currentMap.objs.push({ id: newUniqueId(), t: 'pont', x: round1(X.x), y: round1(X.y), r: X.roadAng, s: 1, v: Math.random(), label: '', note: '', auto: true });
     n++;
   }
   return n;
@@ -130,11 +130,11 @@ function riverWidthAt(q, x, y) {
 function autoWidth(p, into) {
   const pts = p.pts,
     n = pts.length,
-    U = st.CS * Math.max(1, Math.round(16 / st.CS)),
+    U = appState.cellSize * Math.max(1, Math.round(16 / appState.cellSize)),
     at = [0];
   for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = at[n - 1] || 1,
-    k = opt.pw || 1;
+    k = toolOptions.pw || 1;
   let wEnd = Math.min(6, 0.6 + 0.9 * Math.log2(1 + L / (5 * U))) * k;
   if (into) {
     const { k: j, w: tw } = riverWidthAt(into.q, into.x, into.y),
@@ -160,16 +160,16 @@ function autoWidth(p, into) {
  * Renvoie un petit compte rendu à afficher (ou une chaîne vide).
  */
 export function finishTrace(p) {
-  if (opt.smartTrace === false) return '';
+  if (toolOptions.smartTrace === false) return '';
   const msgs = [];
   const D = snapD();
-  if (p.t === 'riviere' && st.M.kind === 'world') {
+  if (p.t === 'riviere' && appState.currentMap.kind === 'world') {
     // tracé parti d'une rivière vers l'amont : on le retourne, il s'y jette
     {
       const a = p.pts[0],
         b = p.pts[p.pts.length - 1],
-        onA = nearestOn(a[0], a[1], ['riviere']),
-        onB = nearestOn(b[0], b[1], ['riviere']);
+        onA = nearestPointOnPaths(a[0], a[1], ['riviere']),
+        onB = nearestPointOnPaths(b[0], b[1], ['riviere']);
       if (onA && onA.p !== p && onA.d <= D && !(onB && onB.p !== p && onB.d <= D) && !nearestWater(b[0], b[1], D * 1.6))
         p.pts.reverse();
     }
@@ -177,22 +177,22 @@ export function finishTrace(p) {
     // affluent : la rivière s'arrête là où, en fin de tracé, elle rencontre une autre rivière
     const X = junctionCut(p.pts, ['riviere'], p, D);
     if (X) {
-      p.pts = [...p.pts.slice(0, X.i), [r1(X.x), r1(X.y)]];
+      p.pts = [...p.pts.slice(0, X.i), [round1(X.x), round1(X.y)]];
       into = { q: X.q, x: X.x, y: X.y };
       msgs.push('affluent raccordé');
     } else {
       const end = p.pts[p.pts.length - 1],
-        on = nearestOn(end[0], end[1], ['riviere']);
+        on = nearestPointOnPaths(end[0], end[1], ['riviere']);
       const other = on && on.p !== p && on.d <= D ? on : null;
       if (other) {
-        p.pts.push([r1(other.x), r1(other.y)]);
+        p.pts.push([round1(other.x), round1(other.y)]);
         into = { q: other.p, x: other.x, y: other.y };
         msgs.push('affluent raccordé');
       } else {
         // embouchure : prolonge jusqu'à la mer ou au lac tout proche
         const w = nearestWater(end[0], end[1], D * 1.6);
         if (w && w.d > 1) {
-          p.pts.push([r1(w.x), r1(w.y)]);
+          p.pts.push([round1(w.x), round1(w.y)]);
           msgs.push('embouchure');
         }
       }
@@ -203,13 +203,13 @@ export function finishTrace(p) {
     // raccords aux deux bouts : route ou chemin existant, sinon lieu proche
     for (const atEnd of [false, true]) {
       const q = atEnd ? p.pts[p.pts.length - 1] : p.pts[0],
-        on = nearestOn(q[0], q[1], ROADS);
+        on = nearestPointOnPaths(q[0], q[1], ROADS);
       let tgt = on && on.p !== p && on.d <= D && on.d > 0.5 ? on : null;
       const pl = nearestPlace(q[0], q[1], D * 1.3);
       if (pl && (!tgt || pl.d < tgt.d) && pl.d > 0.5) tgt = pl;
       if (tgt) {
-        if (atEnd) p.pts.push([r1(tgt.x), r1(tgt.y)]);
-        else p.pts.unshift([r1(tgt.x), r1(tgt.y)]);
+        if (atEnd) p.pts.push([round1(tgt.x), round1(tgt.y)]);
+        else p.pts.unshift([round1(tgt.x), round1(tgt.y)]);
       }
     }
   }

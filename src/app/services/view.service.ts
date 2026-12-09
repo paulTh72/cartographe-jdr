@@ -2,40 +2,40 @@
  * view.service
  * Vue : zoom, recentrage, conversions écran ↔ carte.
  */
-import { st } from '../core/state.js';
-import { req } from './scene.service.js';
+import { appState } from '../core/state.js';
+import { requestMapRedraw } from './scene.service.js';
 
 export function resize() {
-  const r = st.stage.getBoundingClientRect();
-  st.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  st.cv.width = Math.round(r.width * st.dpr);
-  st.cv.height = Math.round(r.height * st.dpr);
-  req();
+  const r = appState.canvasContainer.getBoundingClientRect();
+  appState.pixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
+  appState.canvas.width = Math.round(r.width * appState.pixelRatio);
+  appState.canvas.height = Math.round(r.height * appState.pixelRatio);
+  requestMapRedraw();
 }
 
-export const clampS = (s) => Math.max(0.08, Math.min(8, s));
+export const clampZoom = (s) => Math.max(0.08, Math.min(8, s));
 
-export function fit() {
-  const top = st.M.kind === 'world' && !st.present ? 58 : 0,
-    w = st.cv.clientWidth || 600,
-    h = (st.cv.clientHeight || 400) - top,
-    Wu = st.M.w * st.CS,
-    Hu = st.M.h * st.CS,
+export function fitView() {
+  const top = appState.currentMap.kind === 'world' && !appState.presentationMode ? 58 : 0,
+    w = appState.canvas.clientWidth || 600,
+    h = (appState.canvas.clientHeight || 400) - top,
+    Wu = appState.currentMap.w * appState.cellSize,
+    Hu = appState.currentMap.h * appState.cellSize,
     s = Math.min((w - 24) / Wu, (h - 24) / Hu);
-  st.view.s = clampS(s);
-  st.view.x = (w - Wu * st.view.s) / 2;
-  st.view.y = top + (h - Hu * st.view.s) / 2;
-  req();
+  appState.viewport.s = clampZoom(s);
+  appState.viewport.x = (w - Wu * appState.viewport.s) / 2;
+  appState.viewport.y = top + (h - Hu * appState.viewport.s) / 2;
+  requestMapRedraw();
 }
 
 export function zoomAt(f, sx, sy) {
-  const s = clampS(st.view.s * f),
-    wx = (sx - st.view.x) / st.view.s,
-    wy = (sy - st.view.y) / st.view.s;
-  st.view.s = s;
-  st.view.x = sx - wx * s;
-  st.view.y = sy - wy * s;
-  req();
+  const s = clampZoom(appState.viewport.s * f),
+    wx = (sx - appState.viewport.x) / appState.viewport.s,
+    wy = (sy - appState.viewport.y) / appState.viewport.s;
+  appState.viewport.s = s;
+  appState.viewport.x = sx - wx * s;
+  appState.viewport.y = sy - wy * s;
+  requestMapRedraw();
 }
 
-export const toWorld = (x, y) => ({ x: (x - st.view.x) / st.view.s, y: (y - st.view.y) / st.view.s });
+export const toWorld = (x, y) => ({ x: (x - appState.viewport.x) / appState.viewport.s, y: (y - appState.viewport.y) / appState.viewport.s });

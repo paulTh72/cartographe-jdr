@@ -4,9 +4,9 @@
  * chaînes de montagnes brun-rouge serrées, forêts en houppiers ronds et touffus,
  * collines ocre, palmiers, dunes et marais en couleurs chaudes.
  */
-import { fbm, hh } from '../core/utils/math.util.js';
-import { RangePal, range } from './brigandine-decor.js';
-import { decorF, mountScale, mountShift } from './terrain-decor.js';
+import { fractalNoise, randomAt } from '../core/utils/math.util.js';
+import { RangePal, mountainRange } from './brigandine-decor.js';
+import { decorBlockSize, mountScale, mountShift } from './terrain-decor.js';
 
 const ROCK: RangePal = {
   light: '#c98a5c',
@@ -26,7 +26,7 @@ const VOLC: RangePal = { ...ROCK, light: '#8a6a5a', dark: '#3e2a24' };
  * versant à l'ombre brun-rouge, arête en zigzag, reflets et ombre portée.
  */
 function paintedPeak(c, cx, b, hw, h, seed, snowy) {
-  const j = (k) => (hh(seed, k, 53) - 0.5) * 2,
+  const j = (k) => (randomAt(seed, k, 53) - 0.5) * 2,
     px = cx + j(1) * hw * 0.12,
     py = b - h;
   // silhouette : épaulements irréguliers
@@ -213,8 +213,8 @@ function palm(c, x, y, h, lean) {
 export function dndDecor(c, ch: string, x: number, y: number) {
   const X = x * 16,
     Y = y * 16,
-    r = hh(x, y, 1),
-    q = hh(x, y, 2);
+    r = randomAt(x, y, 1),
+    q = randomAt(x, y, 2);
   switch (ch) {
     case 'm': {
       // tapis de sommets serrés : un sommet d'arrière-plan et un sommet principal par case
@@ -244,7 +244,7 @@ export function dndDecor(c, ch: string, x: number, y: number) {
     }
     case 'v':
       if (r < 0.5) {
-        range(c, X + 8, Y + 13, 10, 13, false, x * 131 + y, VOLC);
+        mountainRange(c, X + 8, Y + 13, 10, 13, false, x * 131 + y, VOLC);
         c.fillStyle = '#e8622c';
         c.beginPath();
         c.ellipse(X + 7.4, Y + 1.5, 2.2, 0.9, 0, 0, Math.PI * 2);
@@ -257,7 +257,7 @@ export function dndDecor(c, ch: string, x: number, y: number) {
         n = 3 + ((r * 2.99) | 0),
         T = [];
       for (let k = 0; k < n; k++)
-        T.push([X + 2 + hh(x, y, 10 + k) * 12, Y + 4 + hh(x, y, 20 + k) * 10, 3 + hh(x, y, 30 + k) * 1.6, G[(hh(x, y, 40 + k) * G.length) | 0]]);
+        T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 4 + randomAt(x, y, 20 + k) * 10, 3 + randomAt(x, y, 30 + k) * 1.6, G[(randomAt(x, y, 40 + k) * G.length) | 0]]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) bushyTree(c, t[0], t[1], t[2], t[3]);
       if (ch === 'j' && q < 0.4) palm(c, X + 6 + r * 4, Y + 14, 9, 2);
@@ -266,7 +266,7 @@ export function dndDecor(c, ch: string, x: number, y: number) {
     case 't': {
       const n = 3 + ((r * 1.99) | 0),
         T = [];
-      for (let k = 0; k < n; k++) T.push([X + 2 + hh(x, y, 10 + k) * 12, Y + 7 + hh(x, y, 20 + k) * 9, 5 + hh(x, y, 30 + k) * 1.5, 9 + hh(x, y, 40 + k) * 3]);
+      for (let k = 0; k < n; k++) T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 7 + randomAt(x, y, 20 + k) * 9, 5 + randomAt(x, y, 30 + k) * 1.5, 9 + randomAt(x, y, 40 + k) * 3]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) fir(c, t[0], t[1], t[2], t[3]);
       return true;
@@ -282,8 +282,8 @@ export function dndDecor(c, ch: string, x: number, y: number) {
     case 'b':
       // dans les nappes verdoyantes des prairies, quelques buissons
       if (ch === 'p' && r < 0.16) {
-        const f = decorF(),
-          n = fbm((x * f) / (14 * f), (y * f) / (14 * f), 404);
+        const f = decorBlockSize(),
+          n = fractalNoise((x * f) / (14 * f), (y * f) / (14 * f), 404);
         if (n > 0.55) {
           bushyTree(c, X + 4 + q * 8, Y + 9, 1.9, '#7f9e44');
           return true;
