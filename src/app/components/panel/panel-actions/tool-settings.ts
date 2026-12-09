@@ -1,0 +1,104 @@
+/**
+ * tool-settings
+ * Boutons qui changent un réglage de l’outil actif (type de terrain, de tracé, de lieu, mode de la gomme…).
+ */
+import { setEditStep } from '../../toolbar/toolbar.component.js';
+import { appState } from '../../../core/state.js';
+import { toolOptions } from '../../../models/editor.model.js';
+import { toast } from '../../../shared/toast.service.js';
+
+/**
+ * Boutons qui changent un réglage de l’outil actif (type de terrain, de tracé, de lieu, mode de la gomme…).
+ * Renvoie true pour redessiner le panneau et la carte, false si c’est déjà fait, undefined si le bouton n’est pas de cette famille.
+ */
+export function toolSettingButtons(a: string, v: string): boolean | undefined {
+  switch (a) {
+    case 'layer':
+      toolOptions.cityPaintLayer = v;
+      return true;
+    case 'fill':
+      toolOptions.bucketFill = v === '1';
+      return true;
+    case 'terr':
+      appState.currentMap.kind === 'world' ? (toolOptions.worldTerrain = v) : (toolOptions.cityTerrain = v);
+      return true;
+    case 'dist':
+      toolOptions.cityDistrict = v;
+      return true;
+    case 'path':
+      appState.currentMap.kind === 'world' ? (toolOptions.worldPathType = v) : (toolOptions.cityPathType = v);
+      return true;
+    case 'asset':
+      appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);
+      return true;
+    case 'tfont':
+      toolOptions.textFont = v;
+      return true;
+    case 'tcol':
+      toolOptions.textColor = v;
+      return true;
+    case 'fillk':
+      toolOptions.cityFillKind = v;
+      return true;
+    case 'fillz':
+      toolOptions.cityFillMode = !toolOptions.cityFillMode;
+      if (toolOptions.cityFillMode) toast('Entourez la zone à remplir');
+      return true;
+    case 'region':
+      toolOptions.regionDrawMode = !toolOptions.regionDrawMode;
+      if (toolOptions.regionDrawMode) {
+        appState.selectedItem = null;
+        toast('Tracez un cadre autour de la région à détailler');
+      }
+      return true;
+    case 'rpick':
+      toolOptions.realmCode = v;
+      toolOptions.realmEraseMode = false;
+      return true;
+    case 'rerase':
+      toolOptions.realmEraseMode = !toolOptions.realmEraseMode;
+      return true;
+    case 'annt':
+      toolOptions.annotationType = v;
+      return true;
+    case 'ancol':
+      toolOptions.annotationColor = v;
+      return true;
+    case 'multi':
+      toolOptions.multiSelect = v === '1';
+      appState.selectedItem = null;
+      return true;
+    case 'paste':
+      toolOptions.pasteMode = !toolOptions.pasteMode;
+      if (toolOptions.pasteMode) toast("Touchez la carte à l'endroit où coller");
+      return true;
+    case 'settledens':
+      toolOptions.settleDensity = +v;
+      return true;
+    case 'emode':
+      toolOptions.eraserTarget = v;
+      return true;
+    case 'tmode':
+      toolOptions.pathEraseMode = v === 'erase';
+      return true;
+    case 'eall':
+      toolOptions.eraserAllLegacy = v === '1';
+      return true;
+    case 'smode':
+      toolOptions.landShapeMode = v;
+      return true;
+    case 'sadd':
+      toolOptions.landShapeAdds = v === '1';
+      return true;
+    case 'derase':
+      toolOptions.decorEraseMode = v === '1';
+      return true;
+    case 'decot':
+      toolOptions.decorType = v;
+      return true;
+    case 'next':
+      setEditStep(v);
+      return false;
+  }
+  return undefined;
+}
