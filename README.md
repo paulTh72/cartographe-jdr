@@ -99,6 +99,16 @@ Tout l'état partagé passe par `st` (`core/state.ts`) : `st.M` est la carte ouv
 | annuler / rétablir                      | `services/history.service.ts`                |
 | sauvegarde, JSON                        | `services/storage.service.ts`, `services/export.service.ts` |
 
+## Vérifier qu'on n'a rien cassé
+
+```bash
+npm run test:rendu
+```
+
+Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
+
+Il tourne aussi sur GitHub à chaque pull request (workflow `.github/workflows/verifier.yml`). La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
+
 ## Thèmes de carte
 
 Chaque style a sa fiche (intention, palette, éléments, fichiers à modifier) dans [`docs/themes/`](docs/themes/README.md).

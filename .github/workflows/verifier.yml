@@ -1,0 +1,43 @@
+# À chaque pull request : vérifie que le code compile et que le rendu des cartes ne change pas.
+# Si des cartes changent, leurs images « avant » et « après » sont jointes au résultat (onglet Summary).
+name: Vérifier
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      # Le dépôt utilise des empreintes SHA-256 : actions/checkout ne sait pas les récupérer,
+      # un clone simple détecte le format tout seul.
+      - name: Récupérer le code
+        run: |
+          git clone "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" .
+          if [ -n "${{ github.event.pull_request.number }}" ]; then
+            git fetch origin "pull/${{ github.event.pull_request.number }}/head"
+            git checkout --detach FETCH_HEAD
+          else
+            git checkout --detach "origin/$GITHUB_REF_NAME"
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Le code compile
+        run: npm run typecheck
+      - name: Le rendu des cartes ne change pas
+        run: npm run test:rendu -- "$(git merge-base HEAD origin/${{ github.base_ref || 'main' }})"
+      - name: Joindre les images des cartes qui changent
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cartes-qui-changent
+          path: tests/non-regression/ecarts/
+          if-no-files-found: ignore

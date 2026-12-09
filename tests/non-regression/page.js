@@ -1,0 +1,47 @@
+/**
+ * Code exécuté dans le navigateur : génère une carte avec une graine, puis renvoie
+ * une empreinte de ses données et une empreinte des pixels de son rendu.
+ */
+export async function genererEtRendre(cas, avecImage) {
+  const graine = (a) => () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const base = '/dist/app/';
+  const { genWorld } = await import(base + 'services/generators/world-generator.service.js');
+  const { genCity } = await import(base + 'services/generators/city-generator.service.js');
+  const { openMap } = await import(base + 'services/maps.service.js');
+  const { renderMapCanvas } = await import(base + 'services/export.service.js');
+  const { opt } = await import(base + 'models/editor.model.js');
+
+  // Réglages par défaut, puis ceux du cas.
+  window.__optDefaut ??= JSON.parse(JSON.stringify(opt));
+  for (const k of Object.keys(opt)) delete opt[k];
+  Object.assign(opt, JSON.parse(JSON.stringify(window.__optDefaut)), cas.reglages || {});
+
+  Math.random = graine(cas.graine * 7919 + 13);
+  const carte =
+    cas.type === 'monde'
+      ? genWorld(192, 128, 8)
+      : genCity(72, 54, undefined, { shape: cas.forme, water: cas.eau });
+  if (cas.style) carte.style = cas.style;
+  if (cas.icones) carte.icons = cas.icones;
+  openMap(carte);
+  const canvas = renderMapCanvas(1);
+
+  const empreinte = async (octets) => {
+    const h = await crypto.subtle.digest('SHA-256', octets);
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  };
+  const donnees = new TextEncoder().encode(JSON.stringify(carte));
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  return {
+    donnees: await empreinte(donnees),
+    pixels: await empreinte(pixels),
+    taille: canvas.width + '×' + canvas.height,
+    image: avecImage ? canvas.toDataURL('image/png') : null,
+  };
+}
