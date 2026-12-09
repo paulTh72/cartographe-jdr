@@ -5,13 +5,14 @@
 import { appState } from '../core/state.js';
 import { CITY_ASSETS } from './city-assets.js';
 import { WORLD_ASSETS } from './world-assets.js';
+import { keepsTrueLength } from '../models/bridge.model.js';
 
 export const assetDefinition = (t, k?) => ((k || (appState.currentMap && appState.currentMap.kind)) === 'city' ? CITY_ASSETS[t] || WORLD_ASSETS[t] : WORLD_ASSETS[t] || CITY_ASSETS[t]);
 
 export const iconScale = (o, d, exp) => {
   const s = o.s || 1;
-  // un pont étiré garde sa vraie longueur, pour toujours toucher les deux rives
-  if (o.span > 1) return s;
+  // un pont étiré ou mis à la taille de l'eau garde sa vraie longueur, pour toujours toucher les deux rives
+  if (keepsTrueLength(o)) return s;
   if (exp || !appState.currentMap || appState.currentMap.kind !== 'world') return s;
   // taille plancher à l'écran, qui diminue quand on dézoome : à 2× la vue
   // d'ensemble on garde la taille lisible, puis l'icône rétrécit doucement.

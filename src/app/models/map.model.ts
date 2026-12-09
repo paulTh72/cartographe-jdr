@@ -46,6 +46,8 @@ export interface MapItem {
   role?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
+  /** Sorte d'un pont du monde (pierre, bois, corde…), voir bridge.model. Absente sur les ponts d'avant. */
+  bridgeKind?: string;
   /** Élément posé automatiquement : true, ou le générateur qui l'a posé ('realm', 'range', 'rivername'…). */
   auto?: boolean | string;
   [key: string]: any;

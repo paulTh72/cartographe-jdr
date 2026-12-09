@@ -7,6 +7,7 @@ import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
+import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
 import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {
@@ -464,122 +465,7 @@ export const WORLD_ASSETS = {
   pont: {
     n: 'Pont',
     r: 13,
-    /**
-     * Pont vu en 3/4, comme les autres lieux : tablier vu d'en haut et flanc
-     * (arches en pierre ou chevalets en bois) toujours tourné vers le bas de
-     * l'écran, quel que soit l'angle du pont. o.span étire le tablier.
-     */
-    d(c, o) {
-      seedIconRandom(o);
-      const wood = (o.v || 0) < 0.4,
-        hl = 12 * Math.max(1, o.span || 1),
-        Wd = 3.4,
-        D = 5.2,
-        r = o.r || 0,
-        dx = Math.sin(r) * D,
-        dy = Math.cos(r) * D,
-        deck = wood ? '#b08a57' : '#ddd2bc',
-        side = wood ? '#7c5a3a' : '#bcae94',
-        sideDark = wood ? '#5e4329' : '#9d8f76',
-        rail = wood ? '#7a5a3c' : '#b5a990';
-      // point du flanc : (u le long du pont, bord yE) descendu de t (0 = tablier, 1 = pied)
-      const F = (u, yE, t): [number, number] => [u + dx * t, yE + dy * t];
-      // ombre portée sur l'eau
-      c.globalAlpha = 0.22;
-      c.fillStyle = '#1e2a2e';
-      c.beginPath();
-      for (const [x, y] of [
-        [-hl, -Wd],
-        [hl, -Wd],
-        [hl, Wd],
-        [-hl, Wd],
-      ])
-        c.lineTo(x + dx * 1.7, y + dy * 1.7);
-      c.closePath();
-      c.fill();
-      c.globalAlpha = 1;
-      // flanc d'extrémité visible
-      if (Math.abs(dx) > D * 0.15) {
-        const ex = dx > 0 ? hl : -hl;
-        fillShapeInMapStyle(c, polyPath(c, [ex, -Wd, ex, Wd, ...F(ex, Wd, 1), ...F(ex, -Wd, 1)]), sideDark, false);
-      }
-      // flanc long visible : maçonnerie à arches ou chevalets de bois
-      if (Math.abs(dy) > D * 0.15) {
-        const yE = dy > 0 ? Wd : -Wd,
-          nA = Math.max(1, Math.round((hl * 2) / 9)),
-          aw = (hl * 2) / nA;
-        fillShapeInMapStyle(c, polyPath(c, [-hl, yE, hl, yE, ...F(hl, yE, 1), ...F(-hl, yE, 1)]), side, false);
-        c.lineJoin = 'round';
-        if (wood) {
-          c.strokeStyle = '#4a3420';
-          c.lineWidth = 0.55;
-          c.beginPath();
-          for (let k = 0; k <= nA; k++) {
-            const u = -hl + k * aw;
-            c.moveTo(...F(u, yE, 0.25));
-            c.lineTo(...F(u, yE, 1.35));
-            if (k < nA) {
-              c.moveTo(...F(u, yE, 0.35));
-              c.lineTo(...F(u + aw, yE, 1));
-              c.moveTo(...F(u + aw, yE, 0.35));
-              c.lineTo(...F(u, yE, 1));
-            }
-          }
-          c.stroke();
-        } else {
-          // arches : ouvertures sombres, reflet clair sous chacune
-          for (let k = 0; k < nA; k++) {
-            const u0 = -hl + k * aw + aw * 0.16,
-              u1 = -hl + (k + 1) * aw - aw * 0.16,
-              um = (u0 + u1) / 2;
-            c.fillStyle = 'rgba(38,52,58,.72)';
-            c.beginPath();
-            c.moveTo(...F(u0, yE, 1.02));
-            c.lineTo(...F(u0, yE, 0.62));
-            c.quadraticCurveTo(...F(um, yE, 0.02), ...F(u1, yE, 0.62));
-            c.lineTo(...F(u1, yE, 1.02));
-            c.closePath();
-            c.fill();
-            c.strokeStyle = 'rgba(238,246,250,.6)';
-            c.lineWidth = 0.5;
-            c.beginPath();
-            c.moveTo(...F(u0 + 0.6, yE, 1.25));
-            c.lineTo(...F(u1 - 0.6, yE, 1.25));
-            c.stroke();
-          }
-          // assises de pierre
-          c.strokeStyle = 'rgba(90,78,60,.45)';
-          c.lineWidth = 0.35;
-          c.beginPath();
-          c.moveTo(...F(-hl, yE, 0.3));
-          c.lineTo(...F(hl, yE, 0.3));
-          c.stroke();
-        }
-        c.strokeStyle = W_INK;
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(...F(-hl, yE, 1));
-        c.lineTo(...F(-hl, yE, 0));
-        c.moveTo(...F(hl, yE, 0));
-        c.lineTo(...F(hl, yE, 1));
-        c.stroke();
-      }
-      // tablier vu d'en haut
-      fillShapeInMapStyle(c, rectPath(c, -hl, -Wd, hl * 2, Wd * 2), deck);
-      const s = [];
-      if (wood) {
-        for (let x = -hl + 2; x < hl; x += 2.4) s.push([x, -Wd, x, Wd]);
-      } else {
-        for (let x = -hl + 4; x < hl - 1; x += 6) s.push([x, -Wd, x, Wd]);
-      }
-      wline(c, wood ? '#6b4e34' : '#9a8d78', 0.4, 0.55, s);
-      // parapets : bande sur chaque bord, celui du fond un peu plus sombre
-      fillShapeInMapStyle(c, rectPath(c, -hl, -Wd - 0.8, hl * 2, 1.4), rail, false);
-      fillShapeInMapStyle(c, rectPath(c, -hl, Wd - 0.6, hl * 2, 1.4), rail, false);
-      c.strokeStyle = W_INK;
-      c.lineWidth = 0.6;
-      c.strokeRect(-hl, -Wd - 0.8, hl * 2, Wd * 2 + 1.6);
-    },
+    d: drawWorldBridge,
   },
   gue: {
     n: 'Gué',

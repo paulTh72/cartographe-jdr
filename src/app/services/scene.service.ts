@@ -22,6 +22,7 @@ import { seedIconRandom } from '../drawing/watercolor.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
+import { keepsTrueLength } from '../models/bridge.model.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
@@ -342,7 +343,7 @@ export function renderFrame() {
         appState.canvasCtx.restore();
       } else {
         const d = assetDefinition(o.t);
-        if (o.span > 1) {
+        if (keepsTrueLength(o)) {
           const k = iconScale(o, d, false),
             hl = (12 * o.span + 3) * k + 5 / appState.viewport.s,
             hh = 6 * k + 5 / appState.viewport.s;
