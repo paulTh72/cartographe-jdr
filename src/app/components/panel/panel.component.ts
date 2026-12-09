@@ -20,6 +20,7 @@ import { addRealm, realmBorders, realmNames, realmByColor, realmRename } from '.
 import { cityMapOf } from '../../services/region.service.js';
 import { autoRivers, clearAutoRivers } from '../../services/rivers.service.js';
 import { autoRoads } from '../../services/roads.service.js';
+import { autoSettlements, clearAutoSettlements } from '../../services/settlements.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { autoDepths } from '../../services/sea.service.js';
 import { markMapModified } from '../../services/storage.service.js';
@@ -331,6 +332,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
         case 'o-reroll':
           editSel((o) => (o.v = Math.random()));
           return;
+        case 'settledens':
+          toolOptions.settleDensity = +v;
+          break;
+        case 'autosettle':
+          appState.selectedItem = null;
+          editMapWithUndo(autoSettlements, null);
+          break;
+        case 'clearsettle':
+          appState.selectedItem = null;
+          editMapWithUndo(clearAutoSettlements, 'Lieux automatiques effacés');
+          break;
         case 'autoroads':
           appState.selectedItem = null;
           editMapWithUndo(autoRoads, null);
@@ -533,6 +545,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
           break;
         case 'landOnly':
           toolOptions.paintLandOnly = v;
+          break;
+        case 'settletowns':
+          toolOptions.settleTowns = !!v;
+          break;
+        case 'settleroads':
+          toolOptions.settleRoads = !!v;
           break;
         case 'label':
           toolOptions.placeName = v;

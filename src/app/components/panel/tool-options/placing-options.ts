@@ -61,6 +61,23 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
         )) +
     (world
       ? blockHtml(
+          'Peupler la carte',
+          segmentedHtml(
+            'settledens',
+            [
+              [1, 'Peu'],
+              [2, 'Normal'],
+              [3, 'Beaucoup'],
+            ],
+            toolOptions.settleDensity,
+          ) +
+            `<label class="chk"><input type="checkbox" data-act="settletowns" ${toolOptions.settleTowns ? 'checked' : ''}>Aussi des villes et des bourgs</label>` +
+            `<label class="chk"><input type="checkbox" data-act="settleroads" ${toolOptions.settleRoads ? 'checked' : ''}>Les relier par des routes</label>` +
+            `<div class="btns"><button class="btn pri" data-act="autosettle">Placer villages et villes</button><button class="btn" data-act="clearsettle">Effacer les lieux auto</button></div><p class="help" style="margin-top:8px">Sur votre carte telle qu'elle est : près des rivières, des côtes et des routes, jamais en mer ni en montagne. Vos lieux sont gardés. Relancer ne remplace que les lieux posés ici.</p>`,
+        )
+      : '') +
+    (world
+      ? blockHtml(
           'Routes automatiques',
           `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
         )

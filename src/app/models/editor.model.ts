@@ -68,6 +68,10 @@ interface EditorOptions {
   /** Remplissage d'une zone de ville par des bâtiments : actif, et ce qu'on y met. */
   cityFillMode: boolean;
   cityFillKind: string;
+  /** Peupler la carte : densité (1 peu, 2 normal, 3 beaucoup), villes et bourgs en plus, routes. */
+  settleDensity: number;
+  settleTowns: boolean;
+  settleRoads: boolean;
 
   // --- Textes ---
   /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
@@ -149,6 +153,9 @@ export const toolOptions: EditorOptions = {
   regionDrawMode: false,
   cityFillKind: 'maisons',
   cityFillMode: false,
+  settleDensity: 2,
+  settleTowns: true,
+  settleRoads: true,
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,
