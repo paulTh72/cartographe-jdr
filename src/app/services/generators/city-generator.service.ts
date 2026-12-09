@@ -545,6 +545,101 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
       rad = type === 'maison' ? 12 : 15;
     if (ok(x, y, rad)) add(type, x, y, a + Math.PI / 2 + (R0() - 0.5) * 0.2, 1, rad);
   }
+  // Faubourgs pauvres hors les murs : masures sur terre battue, devant les portes, le long des routes.
+  const fbg = [],
+    roadsOut = streets
+      .slice(0, A.length)
+      .map((s) => densify(s.pts, 6))
+      .filter((dp) => dp.length > 12)
+      .sort(() => R0() - 0.5),
+    nF = Math.min(roadsOut.length, 1 + ((R0() * 2) | 0) + (R0() < 0.35 ? 1 : 0));
+  for (const dp of roadsOut) {
+    if (fbg.length >= nF) break;
+    const k = dp.findIndex((q) => !inWall(q[0], q[1], -34));
+    if (k < 0 || k + 6 >= dp.length) continue;
+    const q = dp[k + 6],
+      q2 = dp[Math.min(dp.length - 1, k + 7)],
+      ra = Math.atan2(q2[1] - q[1], q2[0] - q[0]),
+      fr = R * (0.24 + R0() * 0.1),
+      f = { x: q[0], y: q[1], r: fr, a: ra, ph: R0() * TAU };
+    // Pas collé au bord de la carte, ni sous le nom de la ville en haut.
+    const m0 = fr * 0.7,
+      titleY = Math.max(34, cy - Math.max(wallR(-Math.PI / 2), R) - 44);
+    if (f.x < m0 || f.y < m0 || f.x > Wu - m0 || f.y > Hu - m0 || shoreD(f.x, f.y) < 30) continue;
+    if (Math.abs(f.x - cx) < 260 && f.y - fr < titleY + 24) continue;
+    if (fbg.some((g) => Math.hypot(g.x - f.x, g.y - f.y) < g.r + f.r)) continue;
+    fbg.push(f);
+    const inF = (x, y, m2 = 0) => {
+      const t = Math.atan2(y - f.y, x - f.x),
+        lim = f.r * (1 + 0.22 * Math.sin(3 * t + f.ph) + 0.1 * Math.sin(5 * t + 2 * f.ph));
+      return (
+        Math.hypot(x - f.x, y - f.y) < lim - m2 &&
+        !inWall(x, y, -16) &&
+        shoreD(x, y) > 6 &&
+        x > 8 &&
+        y > 8 &&
+        x < Wu - 8 &&
+        y < Hu - 8
+      );
+    };
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const X = (x + 0.5) * st.CS,
+          Y = (y + 0.5) * st.CS;
+        if (m.cells[y * W + x] === 'g' && inF(X, Y)) {
+          m.cells[y * W + x] = 'd';
+          m.dist[y * W + x] = '4';
+        }
+      }
+    // Venelles de terre qui partent de la route.
+    const nL = 3 + ((R0() * 3) | 0);
+    for (let l = 0; l < nL; l++) {
+      const s0 = dp[Math.max(k + 2, Math.min(dp.length - 1, k + 2 + ((R0() * 14) | 0)))],
+        side = R0() < 0.5 ? -1 : 1;
+      let h = ra + side * (Math.PI / 2 + (R0() - 0.5) * 0.7),
+        x = s0[0],
+        y = s0[1];
+      const pts = [[r1(x), r1(y)]];
+      for (let st2 = 0; st2 < 8; st2++) {
+        h += (R0() - 0.5) * 0.5;
+        x += Math.cos(h) * 18;
+        y += Math.sin(h) * 18;
+        if (!inF(x, y, 6)) break;
+        pts.push([r1(x), r1(y)]);
+      }
+      if (pts.length > 2) P.push({ id: uid(), t: 'ruelle', pts, w: 0.75 });
+    }
+    // Masures serrées, orientées au hasard autour de la route.
+    for (let t = 0, n = 0; t < 400 && n < 70; t++) {
+      const a = R0() * TAU,
+        d = Math.sqrt(R0()) * f.r * 1.3,
+        x = f.x + Math.cos(a) * d,
+        y = f.y + Math.sin(a) * d;
+      if (!inF(x, y, 4)) continue;
+      const rn = R0(),
+        type = rn < 0.8 ? 'masure' : 'maison',
+        rad = type === 'masure' ? 8 : 11;
+      if (ok(x, y, rad)) {
+        add(
+          type,
+          x,
+          y,
+          ra + (R0() < 0.5 ? 0 : Math.PI / 2) + (R0() - 0.5) * 0.6,
+          type === 'maison' ? 0.8 : 1,
+          rad,
+        );
+        n++;
+      }
+    }
+    for (let t = 0; t < 20; t++) {
+      const x = f.x + (R0() - 0.5) * f.r,
+        y = f.y + (R0() - 0.5) * f.r;
+      if (inF(x, y, 10) && ok(x, y, 7)) {
+        add('puits', x, y, 0, 0.9, 7);
+        break;
+      }
+    }
+  }
   const cellOut = (x, y) => {
     const X = (x + 0.5) * st.CS,
       Y = (y + 0.5) * st.CS;
@@ -552,6 +647,7 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
     return (
       Math.hypot(X - cx, Y - cy) > Math.max(wallR(a) + 22, organic ? extR(a) + 10 : 0) &&
       shoreD(X, Y) > 10 &&
+      m.cells[y * W + x] !== 'd' &&
       !(obs && m.cells[y * W + x] === obs.code)
     );
   };
@@ -611,6 +707,20 @@ export function genCity(W, H, name?, opts: { shape?: CityShape; water?: CityWate
   TP(water === 'aucune' ? 'Quartier Neuf' : 'Quartier du Port', 0.15, organic ? 0.68 : 0.81);
   TP('Quartier des Artisans', Math.PI / 2, 0.74);
   TP('Bas-Quartier', Math.PI - 0.07, 0.74);
+  // Noms des faubourgs, à l'écart de la route.
+  const fNames = [
+    'Les Masures',
+    'Faubourg Saint-' + nm(2),
+    'La Bourbe',
+    'Faubourg des Tanneurs',
+    'Les Gueux',
+    'Bas-Faubourg',
+  ].sort(() => R0() - 0.5);
+  fbg.forEach((f, i) => {
+    const lx = f.x - Math.sin(f.a) * f.r * 0.55,
+      ly = f.y + Math.cos(f.a) * f.r * 0.55;
+    T(fNames[i % fNames.length], lx, ly, 15, 'plume');
+  });
   T('Le Marché', cx, pl.y1 + 14, 14, 'plume');
   st.CS = pCS;
   return m;

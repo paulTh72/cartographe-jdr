@@ -440,6 +440,19 @@ export const AC = {
         wc(c, pc(c, x, y, 3.4), '#6f9a5a');
     },
   },
+  masure: {
+    n: 'Masure',
+    r: 8,
+    d(c, o) {
+      // Petite cabane au toit de chaume, un peu de guingois.
+      const w = 15 + (o && o.v ? o.v * 4 : 0),
+        h = 11;
+      c.save();
+      c.rotate(((o && o.v ? o.v : 0.5) - 0.5) * 0.12);
+      gable(c, w, h, ['#b59a62', '#a88d58', '#bfa772', '#9c8456'][((o && o.v ? o.v : 0) * 4) | 0]);
+      c.restore();
+    },
+  },
   tente: {
     n: 'Tente',
     r: 9,
