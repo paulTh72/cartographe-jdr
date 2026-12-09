@@ -3,7 +3,8 @@
  * Rend un tracé (route, rivière, frontière…) plus droit ou plus sinueux, en entier ou sur une partie.
  *
  * Étapes :
- * 1. le tracé est repris à pas réguliers, pour que l'effet soit le même partout (resampleEvenly) ;
+ * 1. le tracé est repris à pas réguliers le long de la courbe dessinée (followDrawnCurve, resampleEvenly),
+ *    pour que l'effet soit le même partout et que les parties qui ne bougent pas gardent leurs courbes ;
  * 2. on en tire deux lignes moyennes (smoothCenterLine) : une très lissée, qui ne garde que le chemin général,
  *    et une peu lissée, qui garde les grands détours ;
  * 3. plus droit : l'écart du tracé à la ligne très lissée est réduit ;
@@ -21,6 +22,8 @@ import { randomAt, round1 } from '../core/utils/math.util.js';
 
 /** Écart entre deux points du tracé repris, en cases. Plus petit, les méandres sont plus doux mais le tracé plus lourd. */
 const RESAMPLE_STEP_IN_CELLS = 0.5;
+/** Points pris sur chaque arc de la courbe dessinée, avant la reprise à pas réguliers. */
+const POINTS_PER_CURVE_ARC = 8;
 /** Pour redresser, la ligne moyenne lisse les détours plus courts que la longueur du tracé divisée par ce nombre. */
 const STRAIGHT_LINE_LENGTH_DIVISOR = 8;
 /** Lissage minimal de la ligne qui sert à redresser, en cases, pour qu'un petit tracé ait aussi des détours à redresser. */
@@ -83,7 +86,8 @@ export interface SinuosityEdit {
 export function startSinuosityEdit(path: MapPath, cellSize: number, anchors: number[][]): SinuosityEdit {
   const step = RESAMPLE_STEP_IN_CELLS * cellSize,
     originalWidths = Array.isArray(path.wd) && path.wd.length === path.pts.length ? path.wd.slice() : null,
-    even = resampleEvenly(path.pts, originalWidths, step),
+    curve = followDrawnCurve(path.pts, originalWidths),
+    even = resampleEvenly(curve.points, curve.widths, step),
     length = pathLength(path.pts),
     straightSmoothing = Math.max(
       MIN_STRAIGHT_LINE_SMOOTHING_IN_CELLS * cellSize,
@@ -134,6 +138,36 @@ export function applySinuosity(edit: SinuosityEdit, amount: number) {
     return [round1(point[0] + (x - point[0]) * weight), round1(point[1] + (y - point[1]) * weight)];
   });
   if (edit.evenWidths) path.wd = edit.evenWidths.slice();
+}
+
+/**
+ * Points de la courbe telle que le tracé est dessiné (voir tracePolyline) : un arc de parabole autour de chaque
+ * point intérieur, d'un milieu de segment au suivant. Les largeurs suivent.
+ */
+function followDrawnCurve(points: number[][], widths: number[] | null) {
+  if (points.length < 3) return { points, widths };
+  const curvePoints = [points[0]],
+    curveWidths = widths ? [widths[0]] : null,
+    middle = (a: number, b: number) => (a + b) / 2;
+  for (let i = 1; i < points.length - 1; i++) {
+    const start =
+        i === 1 ? points[0] : [middle(points[i - 1][0], points[i][0]), middle(points[i - 1][1], points[i][1])],
+      end = [middle(points[i][0], points[i + 1][0]), middle(points[i][1], points[i + 1][1])],
+      startWidth = widths && (i === 1 ? widths[0] : middle(widths[i - 1], widths[i])),
+      endWidth = widths && middle(widths[i], widths[i + 1]);
+    for (let k = 1; k <= POINTS_PER_CURVE_ARC; k++) {
+      const t = k / POINTS_PER_CURVE_ARC,
+        u = 1 - t;
+      curvePoints.push([
+        u * u * start[0] + 2 * u * t * points[i][0] + t * t * end[0],
+        u * u * start[1] + 2 * u * t * points[i][1] + t * t * end[1],
+      ]);
+      if (curveWidths) curveWidths.push(startWidth + (endWidth - startWidth) * t);
+    }
+  }
+  curvePoints.push(points[points.length - 1]);
+  if (curveWidths) curveWidths.push(widths[widths.length - 1]);
+  return { points: curvePoints, widths: curveWidths };
 }
 
 /** Reprend le tracé avec des points espacés de `step`, en gardant ses deux bouts ; les largeurs suivent. */
