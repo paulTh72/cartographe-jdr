@@ -7,6 +7,7 @@ import { appState } from '../../../core/state.js';
 import { round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
 import { isNearMapEdge } from './city-orientation.js';
+import { stopAtShore, traceOrganicStreets } from './city-street-network.js';
 
 /** Directions des grandes rues qui partent du centre (une descend toujours vers la mer ou le lac). */
 export function chooseMainAxes(c: CityGen) {
@@ -119,72 +120,40 @@ export function buildRamparts(c: CityGen) {
   Object.assign(c, { wallPts, wallPointCount });
 }
 
-/** Grandes rues, rue circulaire et ruelles. */
+/** Rues de la ville : réseau en branches pour la ville organique, plan régulier pour la ville ronde. */
 export function traceStreets(c: CityGen) {
-  const {
-    axes,
-    centerX,
-    centerY,
-    heightPx,
-    organic,
-    paths,
-    profile,
-    radius,
-    rand,
-    shoreDistance,
-    wallRadius,
-    water,
-    widthPx,
-  } = c;
-  const streets = [];
-  for (const a0 of axes) {
-    const pts = [];
-    let o = 0,
-      a = a0,
-      x = centerX + Math.cos(a) * appState.cellSize * 3,
-      y = centerY + Math.sin(a) * appState.cellSize * 3;
-    const nx = -Math.sin(a0),
-      ny = Math.cos(a0);
-    if (organic) {
-      // Route sinueuse qui part du centre et rejoint le bord de la carte.
-      let h = a0;
-      for (let k = 0; k < 60; k++) {
-        pts.push([round1(x), round1(y)]);
-        if (x < -20 || y < -20 || x > widthPx + 20 || y > heightPx + 20) break;
-        h += (rand() - 0.5) * 0.22;
-        h = a0 + Math.max(-0.35, Math.min(0.35, h - a0));
-        x += Math.cos(h) * 34;
-        y += Math.sin(h) * 34;
-      }
-    } else
-      for (let d = appState.cellSize * 3; d <= radius * 1.7; d += 34) {
-        o += (rand() - 0.5) * 10;
-        o = Math.max(-18, Math.min(18, o));
-        pts.push([round1(centerX + Math.cos(a) * d + nx * o), round1(centerY + Math.sin(a) * d + ny * o)]);
-      }
-    if (water === 'mer' || water === 'lac') {
-      const k = pts.findIndex((q) => shoreDistance(q[0], q[1]) < 14);
-      if (k >= 0) {
-        // La rue s'arrête sur le quai.
-        const q = pts[Math.max(0, k - 1)],
-          r2 = pts[k],
-          l = Math.hypot(r2[0] - q[0], r2[1] - q[1]) || 1;
-        let ex = q[0],
-          ey = q[1];
-        for (let d = 0; d < l && shoreDistance(ex, ey) > 11; d += 2) {
-          ex = q[0] + ((r2[0] - q[0]) * d) / l;
-          ey = q[1] + ((r2[1] - q[1]) * d) / l;
-        }
-        pts.length = Math.max(1, k);
-        pts.push([round1(ex), round1(ey)]);
-      }
-    }
-    streets.push({ t: 'rue', pts, w: 1 });
+  if (c.organic) traceOrganicStreets(c);
+  else {
+    c.streets = c.axes.map((direction) => ({ t: 'rue', pts: traceRoundMainStreet(c, direction), w: 1 }));
+    addRingAndAlleys(c);
   }
-  const ringPhase = rand() * TAU,
-    ringRadius = organic
-      ? (a) => wallRadius(a) * (0.52 + 0.08 * Math.sin(2 * a + ringPhase))
-      : (a) => wallRadius(a) * 0.55,
+  for (const s of c.streets) c.paths.push({ id: newUniqueId(), ...s });
+}
+
+/** Ville ronde : une grande rue presque droite du centre jusqu'au-delà du rempart. */
+function traceRoundMainStreet(c: CityGen, direction: number): number[][] {
+  const { centerX, centerY, radius, rand } = c;
+  const points = [],
+    normalX = -Math.sin(direction),
+    normalY = Math.cos(direction);
+  let offset = 0;
+  for (let d = appState.cellSize * 3; d <= radius * 1.7; d += 34) {
+    offset += (rand() - 0.5) * 10;
+    offset = Math.max(-18, Math.min(18, offset));
+    points.push([
+      round1(centerX + Math.cos(direction) * d + normalX * offset),
+      round1(centerY + Math.sin(direction) * d + normalY * offset),
+    ]);
+  }
+  return stopAtShore(c, points);
+}
+
+/** Ville ronde : rue circulaire à mi-chemin du rempart, ruelles droites vers le rempart et vers le centre. */
+function addRingAndAlleys(c: CityGen) {
+  const { centerX, centerY, profile, radius, rand, streets, wallRadius } = c;
+  // Ce tirage ne sert plus, mais le retirer changerait toutes les villes rondes.
+  rand();
+  const ringRadius = (a: number) => wallRadius(a) * 0.55,
     ringPts = [];
   for (let i = 0; i < 16; i++) {
     const a = (i * TAU) / 16;
@@ -195,20 +164,11 @@ export function traceStreets(c: CityGen) {
   }
   ringPts.push(ringPts[0].slice());
   if (profile.hasRingStreet) streets.push({ t: 'rue', pts: ringPts, w: 0.8 });
-  const alleyCount = !profile.hasAlleys ? 0 : organic ? 6 + ((rand() * 5) | 0) : 8;
-  for (let k = 0; k < alleyCount; k++) {
-    // Ville organique : ruelles en nombre et angles variables, légèrement courbes.
-    const a0 = organic
-        ? ((k + (rand() - 0.5) * 0.7) * TAU) / alleyCount
-        : (k * Math.PI) / 4 + Math.PI / 8 + (rand() - 0.5) * 0.2,
-      bend = organic ? (rand() - 0.5) * 0.9 : 0,
+  for (let k = 0; k < (profile.hasAlleys ? 8 : 0); k++) {
+    const a0 = (k * Math.PI) / 4 + Math.PI / 8 + (rand() - 0.5) * 0.2,
       pts = [];
-    const d0 = ringRadius(a0);
-    for (let d = d0; ; d += 30) {
-      const a = a0 + (bend * (d - d0)) / radius;
-      if (d > wallRadius(a) * 0.95) break;
-      pts.push([round1(centerX + Math.cos(a) * d), round1(centerY + Math.sin(a) * d)]);
-    }
+    for (let d = ringRadius(a0); d <= wallRadius(a0) * 0.95; d += 30)
+      pts.push([round1(centerX + Math.cos(a0) * d), round1(centerY + Math.sin(a0) * d)]);
     if (pts.length > 1) streets.push({ t: 'ruelle', pts, w: 1 });
   }
   for (let k = 0; k < (profile.hasAlleys ? 4 : 0); k++) {
@@ -218,6 +178,4 @@ export function traceStreets(c: CityGen) {
       pts.push([round1(centerX + Math.cos(a) * d), round1(centerY + Math.sin(a) * d)]);
     if (pts.length > 1) streets.push({ t: 'ruelle', pts, w: 1 });
   }
-  for (const s of streets) paths.push({ id: newUniqueId(), ...s });
-  Object.assign(c, { streets });
 }

@@ -51,14 +51,15 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 |---|---|---|---|
 | 1 | `chooseCityBasics` | `city-context.ts` | Réglages du type de lieu (voir plus bas), forme (organique ou ronde) et eau (rivière, mer, lac ou aucune), choisies ou tirées. |
 | 1 bis | `prepareTurn` | `city-orientation.ts` | Plan créé depuis la carte du monde : agrandit la carte de travail pour pouvoir tourner le plan vers l'eau à la fin. |
-| 2 | `startCityMap` | `city-context.ts` | La carte vide, le nom de la ville et la grande place au centre. |
+| 2 | `startCityMap` | `city-context.ts` | La carte vide, le nom de la ville et la grande place du marché (ville organique : un peu décalée du centre, coins rognés). |
 | 3 | `layOutWater` | `city-water.ts` | Le tracé de la rivière, du bord de mer ou du lac, et la distance au rivage. |
 | 4 | `chooseMainAxes` | `city-streets.ts` | Les directions des grandes rues qui partent du centre (l'une descend toujours vers la mer ou le lac). |
 | 5 | `addPond` | `city-water.ts` | Ville organique : parfois un étang bordé de roseaux entre deux grandes rues. |
 | 6 | `shapeOutline` | `city-streets.ts` | Le contour : rayon du rempart et des faubourgs selon la direction. |
 | 7 | `buildRamparts` | `city-streets.ts` | Le rempart autour de la ville. |
-| 8 | `traceStreets` | `city-streets.ts` | Les grandes rues, la rue circulaire et les ruelles. |
+| 8 | `traceStreets` | `city-streets.ts`, `city-street-network.ts` | Ville organique : grandes routes sinueuses en fourches, puis rues secondaires qui poussent en branches et se raccordent entre elles. Ville ronde : grandes rues droites, rue circulaire et ruelles. |
 | 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre, et à quel quartier appartient un point. |
+| 9 bis | `addSquares` | `city-squares.ts` | Ville organique : parvis de l'église, autres grandes places et petites places de quartier, aux carrefours, chacune avec sa forme et son aménagement (marché, statue, fontaine, puits, arbre). |
 | 10 | `placeLandmarks` | `city-buildings.ts` | Les monuments : fontaine, marché, statue et puits sur la place, église, château et temple. |
 | 11 | `placeGatesAndTowers` | `city-buildings.ts` | Les portes là où les grandes rues franchissent le rempart, et les tours. |
 | 12 | `addBridgesAndRiverBoats` | `city-harbor.ts` | Les ponts là où les rues franchissent la rivière, et les barques. |

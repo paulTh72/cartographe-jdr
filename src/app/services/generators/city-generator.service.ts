@@ -20,6 +20,7 @@ import { addBoatsAndCrates, addBridgesAndRiverBoats, buildHarbor } from './city/
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
+import { addSquares } from './city/city-squares.js';
 
 export type { CityShape, CityWater } from './city/city-context.js';
 
@@ -40,6 +41,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   buildRamparts(c);
   traceStreets(c);
   definePlacementRules(c);
+  addSquares(c);
   placeLandmarks(c);
   placeGatesAndTowers(c);
   addBridgesAndRiverBoats(c);

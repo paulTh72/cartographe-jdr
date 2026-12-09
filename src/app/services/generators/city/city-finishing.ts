@@ -10,13 +10,14 @@ import type { CityGen } from './city-context.js';
 
 /** Quartiers (noble, marchand, artisans…) de chaque case à l'intérieur du rempart. */
 export function paintDistricts(c: CityGen) {
-  const { H, W, cityMap, districtAt, insideWalls, profile } = c;
+  const { H, W, cityMap, districtAt, insideWalls, profile, squareCells } = c;
   if (!profile.districts) return;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const X = (x + 0.5) * appState.cellSize,
         Y = (y + 0.5) * appState.cellSize;
-      if (insideWalls(X, Y, 6)) cityMap.dist[y * W + x] = districtAt(X, Y);
+      // Les places restent sans quartier : leurs dalles se voient mieux.
+      if (insideWalls(X, Y, 6) && !squareCells.has(y * W + x)) cityMap.dist[y * W + x] = districtAt(X, Y);
     }
 }
 
@@ -57,7 +58,10 @@ export function addLabels(c: CityGen) {
       ly = f.y + Math.cos(f.a) * f.r * 0.55;
     addLabel(faubourgNames[i % faubourgNames.length], lx, ly, 15, 'plume');
   });
-  if (profile.hasMarket) addLabel('Le Marché', centerX, plaza.y1 + 14, 14, 'plume');
+  if (profile.hasMarket)
+    addLabel(c.plazaHasMarket ? 'Le Marché' : 'Grand-Place', (plaza.x0 + plaza.x1) / 2, plaza.y1 + 14, 14, 'plume');
+  for (const square of c.squares)
+    if (square.name) addLabel(square.name, square.x, square.y + square.radius + 12, 13, 'plume');
 }
 
 /** Le nom de chaque quart de la ville (nord, est, sud, ouest), d'après le quartier qui l'occupe. */
