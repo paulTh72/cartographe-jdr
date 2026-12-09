@@ -5,6 +5,7 @@
 import { RS, pathTone, worldCol } from '../core/render-style.js';
 import { TW, isW } from '../models/terrain.model.js';
 import { st } from '../core/state.js';
+import { coastLines, tracePath } from '../services/contour.service.js';
 
 export function trace(c, p) {
   c.beginPath();
@@ -110,18 +111,43 @@ export function taperRiver(c, p, w, pass?: number) {
     const e = mouth > 0 ? Math.max(0, 1 - (rem[i] - cr) / 20) : 0;
     ws.push(baseW(i) * (1 + e * e * 0.8));
   }
-  const open = mouth > 0,
-    oEnd = open ? mouth : n - 1,
-    fEnd = open ? Math.min(n - 1, mouth + 4) : n - 1;
+  const open = mouth > 0;
+  // l'eau déborde un peu au-delà du rivage pour couvrir le trait de côte : l'embouchure est ouverte
+  // (et le contour un peu plus loin, pour que la découpe par la côte tombe toujours sur lui ;
+  // pas jusqu'au bout : un bras de delta qui longe la côte repasserait sur la terre)
+  let fEnd = n - 1,
+    oEnd = n - 1;
+  if (open) {
+    while (fEnd > mouth && rem[fEnd] < cr - 2.5) fEnd--;
+    while (oEnd > mouth && rem[oEnd] < cr - 10) oEnd--;
+  }
   if (pass === 0) {
+    // le contour va jusqu'au bout mais il est découpé par le trait de côte : il s'y raccroche pile
+    if (open) {
+      c.save();
+      c.beginPath();
+      tracePath(c, coastLines());
+      c.clip('evenodd');
+    }
     c.fillStyle = pathTone(RIVER_INK);
     ribbon(c, s, ws.map((v) => v + 2 * RIVER_OW), 0, oEnd, true, !open);
     c.fill();
+    if (open) c.restore();
     return;
   }
   c.fillStyle = pathTone(riverCol());
   ribbon(c, s, ws, 0, fEnd, true, !open);
   c.fill();
+  if (open && oEnd > fEnd) {
+    // au-delà, l'eau n'est posée que sur la terre (là où le contour dépasse encore, dans un angle de côte)
+    c.save();
+    c.beginPath();
+    tracePath(c, coastLines());
+    c.clip('evenodd');
+    ribbon(c, s, ws, fEnd, oEnd, false, false);
+    c.fill();
+    c.restore();
+  }
 }
 /** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
 function coastIndex(s: number[][], lake = false): number {
