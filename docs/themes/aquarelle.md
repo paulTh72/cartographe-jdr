@@ -30,7 +30,7 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 - **Terrain :** lavis flou entre les cases, ombrage du relief à pleine force.
 - **Côtes :** liseré blanc translucide et trait gris-bleu.
 - **Montagnes :** triangles aquarellés, sommet enneigé pour les hauts pics ; hauteur selon la chaîne.
-- **Forêts :** arbres ronds aux verts variés, petite ombre au sol.
+- **Forêts et jungles :** arbres vus de profil, en lavis sans trait d'encre (bord mouillé), sur un voile vert léger. Essences regroupées en bosquets : chênes, pins, bouleaux, peupliers ; en jungle, grands feuillus, fromagers, palmiers et fougères arborescentes (`drawing/forest/`). La chênaie, la pinède, la boulaie et la peupleraie n'ont qu'une essence.
 - **Champs :** parcelles irrégulières avec sillons et haies.
 - **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons.
 - **Noms :** italique « IM Fell English » brun sur halo crème ; capitale en Cinzel.

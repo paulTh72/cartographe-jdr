@@ -29,12 +29,33 @@ export const WORLD_TERRAINS = {
   d: { n: 'Désert', c: '#e7cc8e' },
   n: { n: 'Neige', c: '#eef1f1' },
   w: { n: 'Marais', c: '#98ac82' },
+  // Forêts d'une seule essence, peintes à la main (le générateur ne pose que la forêt mélangée 'f').
+  C: { n: 'Chênaie', c: '#86a868' },
+  P: { n: 'Pinède', c: '#7f9f80' },
+  B: { n: 'Boulaie', c: '#a0b878' },
+  E: { n: 'Peupleraie', c: '#92ae70' },
 };
+
+/** Lettres des forêts d'une seule essence. Enregistrées dans les cartes : ne jamais les changer. */
+export const OAK_GROVE = 'C';
+export const PINE_GROVE = 'P';
+export const BIRCH_GROVE = 'B';
+export const POPLAR_GROVE = 'E';
+export const SINGLE_SPECIES_FORESTS = [OAK_GROVE, PINE_GROVE, BIRCH_GROVE, POPLAR_GROVE];
+
+/**
+ * Ajoute à une table rangée par terrain les forêts d'une seule essence, avec la valeur de la forêt
+ * mélangée 'f' : elles ralentissent, arrosent et peuplent comme elle.
+ */
+export function withSingleSpeciesForests<Value>(table: Record<string, Value>): Record<string, Value> {
+  const forestValue = table.f;
+  return Object.assign(table, Object.fromEntries(SINGLE_SPECIES_FORESTS.map((letter) => [letter, forestValue])));
+}
 
 export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Eaux', ['e', 'o', 'x', 'z', 'l', 'r', 'g', 'i']],
   ['Plaines et cultures', ['p', 'c', 's', 'u', 'b']],
-  ['Forêts', ['f', 't', 'j']],
+  ['Forêts', ['f', OAK_GROVE, PINE_GROVE, BIRCH_GROVE, POPLAR_GROVE, 't', 'j']],
   ['Relief', ['h', 'm', 'a', 'v', 'k']],
   ['Déserts, neiges, marais', ['d', 'n', 'w']],
 ];
@@ -82,4 +103,15 @@ export const WORLD_TERRAIN_RGB: Record<string, any> = {};
 
 for (const k in WORLD_TERRAINS) WORLD_TERRAIN_RGB[k] = hexToRgb(WORLD_TERRAINS[k].c);
 
-export const TERRAIN_HEIGHT = { m: 7, a: 10, v: 8, h: 3, k: 2, t: 1, j: 0.6, f: 0.5, u: 0.6, n: 1.5 };
+export const TERRAIN_HEIGHT = withSingleSpeciesForests({
+  m: 7,
+  a: 10,
+  v: 8,
+  h: 3,
+  k: 2,
+  t: 1,
+  j: 0.6,
+  f: 0.5,
+  u: 0.6,
+  n: 1.5,
+});

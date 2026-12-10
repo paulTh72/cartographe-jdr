@@ -97,39 +97,6 @@ function spruce(c, x, y, w, h) {
   c.stroke();
 }
 
-/** Palmier (jungle, îles). */
-function palm(c, x, y, h, lean) {
-  c.strokeStyle = INK;
-  c.lineWidth = 1.1;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(x, y);
-  c.quadraticCurveTo(x + lean * 0.3, y - h * 0.5, x + lean, y - h);
-  c.stroke();
-  c.strokeStyle = '#9a9a96';
-  c.lineWidth = 0.5;
-  c.stroke();
-  const tx = x + lean,
-    ty = y - h;
-  for (let k = 0; k < 6; k++) {
-    const a = Math.PI + (k * Math.PI) / 5,
-      ex = tx + Math.cos(a) * 5.2,
-      ey = ty + Math.sin(a) * 2.6 + 2.2;
-    const path = () => {
-      c.moveTo(tx, ty);
-      c.quadraticCurveTo((tx + ex) / 2, ty - 2 + (k === 0 || k === 5 ? 1 : 0), ex, ey);
-      c.quadraticCurveTo((tx + ex) / 2, ty - 0.4, tx, ty);
-    };
-    c.beginPath();
-    path();
-    c.fillStyle = k > 2 ? '#5f5f5c' : '#a8a8a4';
-    c.fill();
-    c.strokeStyle = INK;
-    c.lineWidth = 0.45;
-    c.stroke();
-  }
-}
-
 /** Chaîne de montagnes dentelée : un sommet principal et ses épaulements. */
 /** Couleurs d'une chaîne de montagnes : versant éclairé, versant à l'ombre, traits, hachures. */
 export interface RangePal {
@@ -239,16 +206,6 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
     r = randomAt(x, y, 1),
     q = randomAt(x, y, 2);
   switch (ch) {
-    case 'f': {
-      // bosquet serré de cyprès
-      const n = 3 + ((r * 2.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++)
-        T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 6 + randomAt(x, y, 20 + k) * 10, 3.6 + randomAt(x, y, 30 + k) * 1.4, 8 + randomAt(x, y, 40 + k) * 4]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) cypress(c, t[0], t[1], t[2], t[3]);
-      return true;
-    }
     case 't': {
       const n = 3 + ((r * 1.99) | 0),
         T = [];
@@ -256,11 +213,6 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
         T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 7 + randomAt(x, y, 20 + k) * 9, 5 + randomAt(x, y, 30 + k) * 1.5, 9 + randomAt(x, y, 40 + k) * 3]);
       T.sort((a, b) => a[1] - b[1]);
       for (const t of T) spruce(c, t[0], t[1], t[2], t[3]);
-      return true;
-    }
-    case 'j': {
-      palm(c, X + 4 + r * 3, Y + 14, 9 + q * 3, 2 + r * 2);
-      if (q < 0.7) palm(c, X + 10 + q * 3, Y + 15, 8 + r * 3, -2 - q * 2);
       return true;
     }
     case 'm': {

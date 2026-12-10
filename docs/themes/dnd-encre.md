@@ -26,7 +26,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 - **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `fillShapeInMapStyle()`).
 - **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
 - **Montagnes :** triangles parchemin, versant droit hachuré.
-- **Forêts :** houppiers festonnés, hachurés à droite (`inkTree`).
+- **Forêts et jungles :** arbres de profil cernés d'encre, hachurés à droite, aux essences variées regroupées en bosquets (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Routes et rivières :** à l'encre, rivières en double trait.
 - **Blasons :** en encre, les couleurs deviennent les hachures héraldiques (gueules verticales, azur horizontales…).
 - **Noms :** « IM Fell English » italique, encre sur halo parchemin.

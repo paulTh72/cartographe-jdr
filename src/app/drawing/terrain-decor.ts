@@ -4,6 +4,7 @@
  */
 import { dndDecor } from './dnd-decor.js';
 import { brigandineDecor } from './brigandine-decor.js';
+import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
@@ -497,35 +498,10 @@ export function drawWorldCellDecor(c, ch, x, y) {
     r = randomAt(x, y, 1),
     q = randomAt(x, y, 2);
   appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
+  // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
+  if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
-    case 'f':
-    case 'j': {
-      const G =
-          ch === 'f'
-            ? ['#5f8f4c', '#6e9c55', '#4f7f45', '#7aa65c', '#567f40', '#86a85a', '#63904a', '#94ad5c']
-            : ['#2f6b35', '#24592c', '#3a7a3c', '#2d6e46', '#1f5230', '#3f7f3e'],
-        n = (ch === 'j' ? 3 : 2) + ((r * 2.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++)
-        T.push([
-          X + 2.5 + randomAt(x, y, 10 + k) * 11,
-          Y + 3.5 + randomAt(x, y, 20 + k) * 10,
-          (ch === 'j' ? 3.3 : 2.7) + randomAt(x, y, 30 + k) * 1.8,
-          G[(randomAt(x, y, 40 + k) * G.length) | 0],
-        ]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) wTree(c, t[0], t[1], t[2], t[3]);
-      if (ch === 'j' && q < 0.45) {
-        const px = X + 4 + r * 8,
-          py = Y + 5,
-          s = [];
-        for (let a = 0; a < 6; a++)
-          s.push([px, py, px + Math.cos(a * 1.05) * 4.5, py + Math.sin(a * 1.05) * 2.6]);
-        wline(c, '#1d4a26', 0.9, 0.85, s);
-      }
-      break;
-    }
     case 't': {
       const P = ['#3d6b52', '#335e46', '#4a785c', '#2e5440', '#557f62', '#40705a'],
         n = 2 + ((r * 1.99) | 0),

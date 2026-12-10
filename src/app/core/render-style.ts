@@ -4,6 +4,7 @@
  * Mis à jour à l'ouverture d'une carte et quand on change de style.
  */
 import { MapStyle, STYLES } from '../models/style.model.js';
+import { SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
 
 export const activeMapStyle: { current: MapStyle } = { current: STYLES.aquarelle };
 
@@ -14,7 +15,10 @@ export function useStyle(id?: string) {
 
 /** Couleur d'un terrain du monde dans le style courant. */
 export function worldTerrainColor(ch: string, base: string) {
-  return activeMapStyle.current.world[ch] || base;
+  const styleColors = activeMapStyle.current.world;
+  // Les forêts d'une seule essence prennent la couleur de la forêt du style quand il en a une.
+  if (!styleColors[ch] && SINGLE_SPECIES_FORESTS.includes(ch)) return styleColors.f || base;
+  return styleColors[ch] || base;
 }
 
 /** Couleur d'une case de ville dans le style courant. */
