@@ -25,7 +25,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 
 - **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `fillShapeInMapStyle()`).
 - **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
-- **Montagnes :** triangles parchemin, versant droit hachuré.
+- **Montagnes :** gravure ancienne (`mountains: 'engraving'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, seule la crête est encrée, des contreforts en descendent, hachures courtes et serrées côté ombre, pied ouvert.
 - **Forêts et jungles :** arbres de profil cernés d'encre, hachurés à droite, aux essences variées regroupées en bosquets (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Routes et rivières :** à l'encre, rivières en double trait.
 - **Blasons :** en encre, les couleurs deviennent les hachures héraldiques (gueules verticales, azur horizontales…).
@@ -37,6 +37,6 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 
 ## Pistes
 
-- Décor dédié (`decor: 'encre'`) : montagnes en lignes de crête vues de profil, forêts en masses cernées.
+- Décor dédié (`decor: 'encre'`) : forêts en masses cernées.
 - Villes en plan vu du dessus (symboles de manuel).
 - Grille hexagonale optionnelle pour les déplacements.

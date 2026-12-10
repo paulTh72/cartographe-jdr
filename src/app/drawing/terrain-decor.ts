@@ -3,6 +3,7 @@
  * Décor du terrain (arbres, montagnes…) et cases de ville.
  */
 import { dndDecor } from './dnd-decor.js';
+import { drawInkMountain } from './ink-mountains.js';
 import { brigandineDecor } from './brigandine-decor.js';
 import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
@@ -195,6 +196,8 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
 }
 
 export function wMountain(c, cx, b, hw, h, snowy) {
+  const inkMountainShape = activeMapStyle.current.mountains;
+  if (inkMountainShape) return drawInkMountain(c, cx, b, hw, h, snowy, inkMountainShape);
   if (activeMapStyle.current.icon === 'wash' && !activeMapStyle.current.mono) return aquaPeak(c, cx, b, hw * 1.12, h * 1.08, snowy);
   const px = cx - hw * 0.1,
     py = b - h,
