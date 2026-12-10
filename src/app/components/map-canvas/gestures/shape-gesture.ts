@@ -9,6 +9,7 @@ import { pushUndo } from '../../../services/history.service.js';
 import {
   controlPointAt,
   finishShapeDrag,
+  startShapeEdit,
   moveControlPoint,
 } from '../../../services/path-shape/path-shape-edit.service.js';
 import { currentShapeEdit, SHAPE_POINT_TOUCH_PIXELS } from '../../../services/path-shape/path-shape-mode.service.js';
@@ -51,15 +52,27 @@ export function dragShapePoint(gesture: PointerGesture, point: MapPoint) {
   requestMapRedraw();
 }
 
-/** Le doigt est levé : ponts replacés et posés aux nouveaux croisements, puis la carte est enregistrée. */
+/**
+ * Le doigt est levé : embouchure ouverte si le bout d'une rivière est dans l'eau, ponts replacés et posés aux
+ * nouveaux croisements, puis la carte est enregistrée.
+ */
 export function finishShapePointGesture(gesture: PointerGesture) {
   const edit = currentShapeEdit();
   if (!edit || !gesture.pushed) {
     requestMapRedraw();
     return;
   }
-  const bridgeCount = finishShapeDrag(edit);
-  if (bridgeCount) toast(bridgeCount + ' pont' + (bridgeCount > 1 ? 's' : '') + ' posé' + (bridgeCount > 1 ? 's' : ''));
+  const outcome = finishShapeDrag(edit, gesture.pointIndex),
+    bridgeCount = outcome.bridgesPlaced,
+    messages: string[] = [];
+  // l'embouchure a changé les points de la rivière : les points à tirer sont répartis à nouveau sur sa forme
+  if (outcome.mouthConnected) {
+    appState.selectedItem.shapeEdit = startShapeEdit(edit.path, edit.pointCount, edit.entrySnapshot);
+    messages.push('embouchure');
+  }
+  if (bridgeCount)
+    messages.push(bridgeCount + ' pont' + (bridgeCount > 1 ? 's' : '') + ' posé' + (bridgeCount > 1 ? 's' : ''));
+  if (messages.length) toast(messages.join(', '));
   markMapModified();
   requestMapRedraw();
 }

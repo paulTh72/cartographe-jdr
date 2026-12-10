@@ -13,13 +13,13 @@
  * 3. tirer un point lui donne un décalage ; le décalage de chaque point du tracé est une courbe douce qui passe par
  *    les décalages des points de contrôle (moveControlPoint, applyShapeShifts) ;
  * 4. les raccords suivent le décalage du tracé à leur endroit (moveShapeFollowers) ;
- * 5. au lâcher, les ponts d'une route remodelée se replacent sur l'eau et des ponts sont posés aux nouveaux
- *    croisements (finishShapeDrag).
+ * 5. au lâcher, le bout aval d'une rivière tiré dans la mer ou un lac y ouvre son embouchure, les ponts d'une route
+ *    remodelée se replacent sur l'eau et des ponts sont posés aux nouveaux croisements (finishShapeDrag).
  */
 import { appState } from '../../core/state.js';
 import { round1 } from '../../core/utils/math.util.js';
 import type { MapPath } from '../../models/map.model.js';
-import { placeBridgesOnCrossings } from '../junctions.service.js';
+import { connectReshapedRiverMouth, placeBridgesOnCrossings } from '../junctions.service.js';
 import { followDrawnCurve, resampleEvenly } from '../path-sinuosity.service.js';
 import { findShapeFollowers, moveShapeFollowers, seatBridgesOnCrossings } from './path-shape-followers.js';
 import type { ShapeFollowers } from './path-shape-followers.js';
@@ -145,11 +145,21 @@ export function portionMovedBy(edit: PathShapeEdit, index: number): number[][] {
   });
 }
 
+/** Ce que le lâcher d'un point a fait en plus du remodelage. */
+export interface ShapeDragOutcome {
+  /** Ponts posés aux nouveaux croisements route / rivière. */
+  bridgesPlaced: number;
+  /** Le bout aval de la rivière a été raccordé à la mer ou à un lac : ses points ont changé. */
+  mouthConnected: boolean;
+}
+
 /**
- * Au lâcher d'un point : les ponts d'une route remodelée se replacent sur l'eau, et des ponts sont posés aux
- * nouveaux croisements route / rivière. Renvoie le nombre de ponts posés.
+ * Au lâcher du point `pointIndex` : si c'est le bout aval d'une rivière, il se jette dans la mer ou le lac proche
+ * (comme une rivière tracée à la main) ; les ponts d'une route remodelée se replacent sur l'eau, et des ponts sont
+ * posés aux nouveaux croisements route / rivière.
  */
-export function finishShapeDrag(edit: PathShapeEdit): number {
+export function finishShapeDrag(edit: PathShapeEdit, pointIndex: number): ShapeDragOutcome {
+  const mouthConnected = pointIndex === edit.pointCount - 1 && connectReshapedRiverMouth(edit.path);
   seatBridgesOnCrossings(edit.path, edit.followers);
-  return placeBridgesOnCrossings(edit.path);
+  return { bridgesPlaced: placeBridgesOnCrossings(edit.path), mouthConnected };
 }
