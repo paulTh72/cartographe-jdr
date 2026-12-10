@@ -24,6 +24,7 @@ import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { activePointers } from './pointers.js';
 import type { MapPath } from '../../../models/map.model.js';
+import { finishShapePointGesture } from './shape-gesture.js';
 
 /** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
 const TINY_BOX_PIXELS = 6;
@@ -48,6 +49,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
     if (SNAP_TO_PATHS[gesture.o.t]) snapItemToPath(gesture.o, true);
     markMapModified();
   } else if (gesture.type === 'gmove' && gesture.pushed) markMapModified();
+  else if (gesture.type === 'shapepoint') finishShapePointGesture(gesture);
   else if (gesture.type === 'rbox') finishRegionBox(gesture, cancel);
   else if (gesture.type === 'box' && !cancel) finishSelectionBox(gesture);
   else if (gesture.type === 'portionbox' && !cancel) finishPortionBox(gesture);
@@ -89,8 +91,10 @@ function finishTap(gesture: PointerGesture): boolean {
     else hideFiche();
   } else if (gesture.tap) handleMapTap(gesture.w);
   else if (appState.activeTool === 'main') {
-    const path = pathAt(gesture.w);
-    appState.selectedItem = path ? { kind: 'path', path } : null;
+    const path = pathAt(gesture.w),
+      shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
+    // toucher le tracé qu'on remodèle le laisse en mode « Modifier la forme »
+    if (!shapeEdit || shapeEdit.path !== path) appState.selectedItem = path ? { kind: 'path', path } : null;
     renderOptionsPanel();
     requestMapRedraw();
   }

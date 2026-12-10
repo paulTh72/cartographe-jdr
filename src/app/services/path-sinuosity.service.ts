@@ -224,7 +224,7 @@ export function sinuosityPortionPoints(edit: SinuosityEdit): number[][] | null {
  * Points de la courbe telle que le tracé est dessiné (voir tracePolyline) : un arc de parabole autour de chaque
  * point intérieur, d'un milieu de segment au suivant. Les largeurs suivent.
  */
-function followDrawnCurve(points: number[][], widths: number[] | null) {
+export function followDrawnCurve(points: number[][], widths: number[] | null) {
   if (points.length < 3) return { points, widths };
   const curvePoints = [points[0]],
     curveWidths = widths ? [widths[0]] : null,
@@ -251,7 +251,7 @@ function followDrawnCurve(points: number[][], widths: number[] | null) {
 }
 
 /** Reprend le tracé avec des points espacés de `step`, en gardant ses deux bouts ; les largeurs suivent. */
-function resampleEvenly(points: number[][], widths: number[] | null, step: number) {
+export function resampleEvenly(points: number[][], widths: number[] | null, step: number) {
   const evenPoints = [points[0].slice()],
     evenWidths = widths ? [widths[0]] : null;
   let carried = 0;

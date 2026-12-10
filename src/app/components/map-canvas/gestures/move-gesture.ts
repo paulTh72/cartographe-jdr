@@ -22,6 +22,8 @@ import { requestMapRedraw } from '../../../services/scene.service.js';
 import { clampZoom, toWorld } from '../../../services/view.service.js';
 import { activePointers, pointerScreenPos } from './pointers.js';
 import type { ScreenPoint } from './pointers.js';
+import { dragShapePoint } from './shape-gesture.js';
+import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
 /** Au-delà de ce glissé (pixels), un toucher devient un déplacement de la vue : à la souris, et au doigt (moins précis). */
 const MOUSE_DRAG_PIXELS = 6;
@@ -37,9 +39,11 @@ export function movePointerGesture(e: PointerEvent) {
   if (e.pointerType === 'mouse') appState.hoverPoint = screen;
   if (!activePointers.has(e.pointerId)) {
     // souris survolant la carte : le cercle du pinceau suit le curseur
+    // (et, en mode « Modifier la forme », le point survolé s'allume)
     if (
       BRUSH_PREVIEW_TOOLS.includes(appState.activeTool) ||
-      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode))
+      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode)) ||
+      currentShapeEdit()
     )
       requestMapRedraw();
     return;
@@ -64,6 +68,8 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
     case 'gmove':
     case 'move':
       return dragItems(gesture, w);
+    case 'shapepoint':
+      return dragShapePoint(gesture, w);
     case 'paint':
       paintLine(gesture.last, w);
       gesture.last = w;

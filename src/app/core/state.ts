@@ -2,6 +2,7 @@ import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
 import type { SinuosityEdit } from '../services/path-sinuosity.service.js';
+import type { PathShapeEdit } from '../services/path-shape/path-shape-edit.service.js';
 
 /** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
 export interface Viewport {
@@ -26,6 +27,8 @@ export interface Selection {
   sinuosity?: SinuosityEdit;
   /** Mode « Une partie » : glisser sur la carte trace un cadre qui choisit la partie du tracé à modifier. */
   portionMode?: boolean;
+  /** Mode « Modifier la forme » ouvert sur le tracé sélectionné : ses points qu'on tire (k = 'path'). */
+  shapeEdit?: PathShapeEdit;
 }
 
 /**

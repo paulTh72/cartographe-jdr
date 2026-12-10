@@ -6,6 +6,7 @@
 
 - **Cartes du monde**, construites en trois étapes : *Forme* (terres et mer, au pinceau ou au lasso), *Terrain* (forêts, montagnes, déserts…, rivières automatiques, fonds marins) et *Détails* (villes, villages, routes, textes). Chaque étape a un bouton de génération automatique.
 - **Plans de ville** générés (forme organique ou ronde, au bord d'une rivière, de la mer ou d'un lac) puis modifiables : quartiers, rues, bâtiments, port.
+- **Tracés remodelables** : une rivière, une route ou une rue sélectionnée se remodèle en tirant ses points (bouton *Modifier la forme*), avec plus ou moins de points selon la finesse voulue ; ses affluents, ses ponts et les routes raccordées suivent.
 - **Carte de région** : un cadre tracé sur le monde en fait une carte détaillée, liée à la carte du monde.
 - **Royaumes** peints sur la carte, avec leurs frontières et leurs noms ; **annotations MJ** privées ; **règle de voyage** (distances et temps de trajet).
 - **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.

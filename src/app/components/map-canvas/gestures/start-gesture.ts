@@ -29,6 +29,8 @@ import { activePointers, keyboardHand, pointerScreenPos } from './pointers.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import type { ScreenPoint } from './pointers.js';
+import { startShapePointGesture } from './shape-gesture.js';
+import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
 /** Outil Placer : un appui plus long que ce délai (ms) sur une icône la prend pour la déplacer. */
 const LONG_PRESS_MS = 380;
@@ -86,6 +88,7 @@ function startPinch() {
     markMapModified();
   }
   if (gesture && gesture.type === 'pathsmooth' && gesture.hit) markMapModified();
+  if (gesture && gesture.type === 'shapepoint' && gesture.pushed) markMapModified();
   if (gesture && (gesture.type === 'erase' || gesture.type === 'pathsmooth') && !gesture.hit) {
     appState.undoStack.pop();
     updateUndoButtons();
@@ -113,6 +116,11 @@ function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent
     return;
   }
   if (toolOptions.pasteMode) return startPan(screen, w, { tap: true });
+  // mode « Modifier la forme » : on tire un point du tracé, sinon on déplace la vue (les icônes ne se prennent pas)
+  if (currentShapeEdit()) {
+    if (!startShapePointGesture(w)) startPan(screen, w);
+    return;
+  }
   if (appState.selectedItem && appState.selectedItem.kind === 'path' && appState.selectedItem.portionMode) {
     appState.pointerGesture = { type: 'portionbox', w0: w, w1: w };
     return;

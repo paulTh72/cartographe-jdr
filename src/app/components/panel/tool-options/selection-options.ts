@@ -14,6 +14,8 @@ import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
+import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
+import type { PathShapeEdit } from '../../../services/path-shape/path-shape-edit.service.js';
 
 /** Ce que la détection d'eau a trouvé autour d'une ville. */
 function portHelp(o, d) {
@@ -33,13 +35,25 @@ const SINUOSITY_PARTS = [
   ['1', 'Une partie'],
 ];
 
-/** Réglages du tracé sélectionné : épaisseur, sinuosité, sens d'une rivière. */
+/** Mode « Modifier la forme » du tracé sélectionné : nombre de points, forme d'origine, sortie du mode. */
+function shapeModeOptionsHtml(edit: PathShapeEdit, pathName: string): string {
+  return (
+    `<p class="help"><b>${escapeHtml(pathName)}</b> : modifier la forme. <b>Tirez un point</b> du tracé : la courbe passe toujours par les points, en douceur. La partie en orange suit, le reste ne bouge pas. Les affluents, les ponts et les routes raccordés suivent aussi.</p>` +
+    rangeHtml('p-shape-n', 'Nombre de points', MIN_SHAPE_POINTS, MAX_SHAPE_POINTS, 1, edit.pointCount, '') +
+    `<p class="help">Peu de points : on tord de grandes courbes. Beaucoup : on retouche des détails.</p>` +
+    `<div class="btns"><button class="btn" data-act="p-shape-reset">Forme d'origine</button><button class="btn pri" data-act="p-shape-done">Terminé</button></div>`
+  );
+}
+
+/** Réglages du tracé sélectionné : épaisseur, forme, sinuosité, sens d'une rivière. */
 function pathSelectionOptionsHtml(world: boolean): string {
   const selection = appState.selectedItem,
     path = selection.path,
     pathTypes = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
-    // le réglage repart de 0 quand on sélectionne à nouveau le tracé (ou après une annulation)
-    edit = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity : null,
+    pathName = pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé';
+  if (selection.shapeEdit) return shapeModeOptionsHtml(selection.shapeEdit, pathName);
+  // le réglage de sinuosité repart de 0 quand on sélectionne à nouveau le tracé (ou après une annulation)
+  const edit = selection.sinuosity && selection.sinuosity.path === path ? selection.sinuosity : null,
     sinuosity = edit ? edit.amount : 0,
     portionChosen = !!(edit && sinuosityPortionPoints(edit)),
     riverButtons =
@@ -47,8 +61,9 @@ function pathSelectionOptionsHtml(world: boolean): string {
         ? `<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">${path.taper === false ? "Largeur qui s'évase" : 'Largeur constante'}</button>`
         : '';
   return (
-    `<p class="help"><b>${escapeHtml(pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé')}</b> sélectionné.</p>` +
+    `<p class="help"><b>${escapeHtml(pathName)}</b> sélectionné.</p>` +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
+    `<div class="btns blk"><button class="btn pri" data-act="p-shape">Modifier la forme (points à tirer)</button></div>` +
     blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
     (selection.portionMode
       ? `<p class="help">${portionChosen ? 'Partie choisie, en orange. Glissez à nouveau pour en choisir une autre.' : '<b>Tracez un cadre</b> du doigt autour de la partie du tracé à modifier.'}</p>`
