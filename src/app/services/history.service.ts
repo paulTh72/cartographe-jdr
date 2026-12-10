@@ -10,6 +10,7 @@ import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
+import { reopenShapeEditAfterRestore } from './path-shape/path-shape-mode.service.js';
 
 export function updateUndoButtons() {
   const u = !appState.undoStack.length,
@@ -30,8 +31,20 @@ export function pushUndo() {
 export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
   if (!d) return;
-  Object.assign(appState.currentMap, { cells: d.cells, dist: d.dist, objs: d.objs, paths: d.paths, name: d.name, style: d.style, icons: d.icons, relief: d.relief });
+  const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
+  Object.assign(appState.currentMap, {
+    cells: d.cells,
+    dist: d.dist,
+    objs: d.objs,
+    paths: d.paths,
+    name: d.name,
+    style: d.style,
+    icons: d.icons,
+    relief: d.relief,
+  });
   appState.selectedItem = null;
+  // en mode « Modifier la forme », on reste sur le même tracé
+  if (shapeEdit) reopenShapeEditAfterRestore(shapeEdit);
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
   markMapModified();
   renderOptionsPanel();
@@ -48,7 +61,9 @@ export function undo() {
   updateUndoButtons();
   toast(
     'Annulé' +
-      (appState.undoStack.length ? ' · encore ' + appState.undoStack.length + ' possible' + (appState.undoStack.length > 1 ? 's' : '') : ''),
+      (appState.undoStack.length
+        ? ' · encore ' + appState.undoStack.length + ' possible' + (appState.undoStack.length > 1 ? 's' : '')
+        : ''),
   );
 }
 

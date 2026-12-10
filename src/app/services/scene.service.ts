@@ -30,6 +30,8 @@ import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
+import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
+import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
 
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
 const PATH_PORTION_COLOR = '#f0a020';
@@ -372,6 +374,8 @@ export function renderFrame() {
         tracePolyline(appState.canvasCtx, portion);
         appState.canvasCtx.stroke();
       }
+      const shapeEdit = appState.selectedItem.shapeEdit;
+      if (shapeEdit) drawShapeHandles(appState.canvasCtx, shapeEdit, activeShapePointIndex(), appState.viewport.s);
     } else if (appState.selectedItem.kind === 'multi') {
       for (const o of appState.selectedItem.items) {
         const d = assetDefinition(o.t),

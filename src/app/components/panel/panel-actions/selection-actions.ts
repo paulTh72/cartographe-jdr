@@ -16,6 +16,11 @@ import {
   startSinuosityEdit,
 } from '../../../services/path-sinuosity.service.js';
 import { cityMapOf } from '../../../services/region.service.js';
+import {
+  enterShapeMode,
+  leaveShapeMode,
+  resetShapeToEntry,
+} from '../../../services/path-shape/path-shape-mode.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -184,6 +189,15 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
         delete appState.selectedItem.sinuosity;
       }
       return true;
+    case 'p-shape':
+      enterShapeMode();
+      return true;
+    case 'p-shape-done':
+      leaveShapeMode();
+      return true;
+    case 'p-shape-reset':
+      resetShapeToEntry();
+      return false;
     case 'p-tap':
       editSelectedItem((p) => (p.taper = p.taper === false));
       return true;

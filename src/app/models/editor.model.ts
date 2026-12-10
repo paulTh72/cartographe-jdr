@@ -43,6 +43,8 @@ interface EditorOptions {
   pathEraseMode: boolean;
   /** Outil Tracer en mode pinceau « Lisser » (arrondit les tracés et leurs raccords sous le doigt). */
   pathSmoothMode: boolean;
+  /** Mode « Modifier la forme » d'un tracé : nombre de points qu'on peut tirer, bouts compris (gardé d'un tracé à l'autre). */
+  shapePointCount: number;
   /** Rivières automatiques : quantité (1 à 5). */
   riverAmount: number;
   /** Rivières automatiques : sinuosité (0 = droites, 5 = très serpentines). */
@@ -146,6 +148,7 @@ export const toolOptions: EditorOptions = {
   eraserTarget: 'objs',
   pathEraseMode: false,
   pathSmoothMode: false,
+  shapePointCount: 5,
   realmCode: '',
   realmEraseMode: false,
   annotationType: 'arrow',

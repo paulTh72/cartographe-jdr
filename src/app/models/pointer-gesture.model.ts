@@ -19,7 +19,8 @@ export interface MapPoint {
  * 'box' cadre de sélection, 'rbox' cadre d'une carte de région, 'portionbox' cadre d'une partie du tracé sélectionné,
  * 'paint' pinceau de terrain, 'shapebrush' pinceau de forme, 'erase' gomme, 'pathsmooth' pinceau « Lisser » des tracés, 'deco' pinceau de décor, 'realm' pinceau de royaume,
  * 'trace' tracé, 'lasso' lasso de forme, 'flasso' lasso de remplissage d'un plan de ville,
- * 'annot' annotation à main levée, 'acirc' annotation en cercle.
+ * 'annot' annotation à main levée, 'acirc' annotation en cercle,
+ * 'shapepoint' point tiré en mode « Modifier la forme » d'un tracé.
  */
 export type PointerGestureType =
   | 'pan'
@@ -39,7 +40,8 @@ export type PointerGestureType =
   | 'lasso'
   | 'flasso'
   | 'annot'
-  | 'acirc';
+  | 'acirc'
+  | 'shapepoint';
 
 export interface PointerGesture {
   type: PointerGestureType;
@@ -64,7 +66,7 @@ export interface PointerGesture {
   d?: number;
   mx?: number;
   my?: number;
-  /** move, gmove, box, rbox, portionbox : point de départ ; box, rbox, portionbox : coin opposé. */
+  /** move, gmove, box, rbox, portionbox, shapepoint : point de départ ; box, rbox, portionbox : coin opposé. */
   w0?: MapPoint;
   w1?: MapPoint;
   /** move : l'icône déplacée et sa position de départ. */
@@ -73,7 +75,7 @@ export interface PointerGesture {
   y0?: number;
   /** gmove : chaque icône sélectionnée avec sa position de départ. */
   orig?: [MapItem, number, number][];
-  /** move, gmove : l'étape d'annulation est déjà enregistrée. */
+  /** move, gmove, shapepoint : l'étape d'annulation est déjà enregistrée. */
   pushed?: boolean;
   /** pinceaux et gomme : dernier point touché, pour tracer un trait continu. */
   last?: MapPoint;
@@ -87,6 +89,9 @@ export interface PointerGesture {
   hinted?: boolean;
   /** trace, lasso, flasso, annot : les points du trait. */
   pts?: number[][];
+  /** shapepoint : index du point tiré, et son décalage au début du geste [dx, dy]. */
+  pointIndex?: number;
+  shiftAtStart?: number[];
   /** acirc : centre et rayon du cercle. */
   x?: number;
   y?: number;

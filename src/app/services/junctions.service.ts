@@ -146,6 +146,15 @@ function bridges(p) {
   return n;
 }
 
+/**
+ * Pose un pont à chaque croisement route / rivière du tracé qui n'en a pas encore, si les raccords automatiques
+ * sont actifs (tracé remodelé en mode « Modifier la forme »). Renvoie le nombre de ponts posés.
+ */
+export function placeBridgesOnCrossings(path: MapPath): number {
+  if (toolOptions.autoConnectPaths === false) return 0;
+  return bridges(path);
+}
+
 /** Largeur dessinée d'une rivière près de (x, y). */
 function riverWidthAt(q, x, y) {
   const P = q.pts,
