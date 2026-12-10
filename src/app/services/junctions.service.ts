@@ -9,7 +9,7 @@
  *  - un pont est posé à chaque croisement entre une route et une rivière (ou un canal).
  */
 import { appState } from '../core/state.js';
-import { round1, segmentIntersection } from '../core/utils/math.util.js';
+import { distToPolyline, round1, segmentIntersection } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { toolOptions } from '../models/editor.model.js';
 import type { MapPath } from '../models/map.model.js';
@@ -300,6 +300,32 @@ function connectRiverMouth(river: MapPath, snapDistance: number): boolean {
   if (!water) return false;
   river.pts = [...points, mouthEnd(end, [water.x, water.y], water.terrain)];
   river.into = water.terrain;
+  return true;
+}
+
+/**
+ * Embouchure d'une rivière dont on vient de tirer le bout en mode « Modifier la forme » : comme pour une rivière
+ * tracée à la main, si le bout est dans la mer ou un lac, ou tout près, il y file et la rivière s'y jette. Si le bout
+ * a quitté l'eau, la rivière ne s'y jette plus. Les largeurs point par point (rivières générées) suivent.
+ * Renvoie true si les points de la rivière ont changé.
+ */
+export function connectReshapedRiverMouth(river: MapPath): boolean {
+  if (river.t !== 'riviere' || appState.currentMap.kind !== 'world' || toolOptions.autoConnectPaths === false)
+    return false;
+  const snapDistance = snapD(),
+    end = river.pts[river.pts.length - 1];
+  // un affluent qui finit sur une autre rivière reste un affluent
+  const endsOnOtherRiver = appState.currentMap.paths.some(
+    (other) => other !== river && other.t === 'riviere' && distToPolyline(end[0], end[1], other.pts) <= snapDistance,
+  );
+  if (endsOnOtherRiver) return false;
+  const widths = Array.isArray(river.wd) && river.wd.length === river.pts.length ? river.wd : null;
+  if (!connectRiverMouth(river, snapDistance)) {
+    delete river.into;
+    return false;
+  }
+  // les points gardés n'ont pas bougé ; le nouveau bout, dans l'eau, prend la largeur de l'ancien bout
+  if (widths) river.wd = [...widths.slice(0, river.pts.length - 1), widths[widths.length - 1]];
   return true;
 }
 
