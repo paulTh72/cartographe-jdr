@@ -17,6 +17,7 @@ import { WATER_PATHS } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { createRiverBridge } from './bridge-fitting.service.js';
+import { type Confluence, riverEndingAt, setTracedRiverWidths } from './river-width.service.js';
 
 const ROADS = ['route', 'chemin'];
 
@@ -35,13 +36,6 @@ const MOUTH_STEP_CELLS = 0.25;
 const PLACE_SEARCH_FACTOR = 1.3;
 /** En deçà (unités de carte), le bout de la route est déjà sur sa cible : rien à ajouter. */
 const ALREADY_CONNECTED_DISTANCE = 0.5;
-
-/** L'autre rivière dans laquelle se jette une rivière tracée, et le point où elle la rejoint. */
-interface Confluence {
-  river: MapPath;
-  x: number;
-  y: number;
-}
 
 /** La mer ou le lac le plus proche d'un point : centre de la case d'eau et sa lettre de terrain. */
 interface WaterPoint {
@@ -155,65 +149,18 @@ export function placeBridgesOnCrossings(path: MapPath): number {
   return bridges(path);
 }
 
-/** Largeur dessinée d'une rivière près de (x, y). */
-function riverWidthAt(q, x, y) {
-  const P = q.pts,
-    n = P.length;
-  let k = 0,
-    bd = Infinity;
-  for (let i = 0; i < n; i++) {
-    const d = Math.hypot(P[i][0] - x, P[i][1] - y);
-    if (d < bd) {
-      bd = d;
-      k = i;
-    }
-  }
-  if (Array.isArray(q.wd) && q.wd.length === n) return { k, w: q.wd[k] };
-  return { k, w: (0.8 + (k / Math.max(1, n - 1)) * 1.9) * (q.w || 1) };
-}
-
-/**
- * Largeur automatique d'une rivière tracée à la main : fine à la source, elle s'élargit avec la
- * longueur du cours. Si elle se jette dans une autre rivière, elle reste plus étroite qu'elle ;
- * si elle est plus abondante, c'est la rivière qui la reçoit qui grossit en aval de la confluence.
- */
-function autoWidth(p, into: Confluence | null) {
-  const pts = p.pts,
-    n = pts.length,
-    U = appState.cellSize * Math.max(1, Math.round(16 / appState.cellSize)),
-    at = [0];
-  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const L = at[n - 1] || 1,
-    k = toolOptions.pathWidth || 1;
-  let wEnd = Math.min(6, 0.6 + 0.9 * Math.log2(1 + L / (5 * U))) * k;
-  if (into) {
-    const { k: j, w: tw } = riverWidthAt(into.river, into.x, into.y),
-      q = into.river;
-    if (wEnd > tw * 0.8) {
-      // la rivière qui reçoit grossit à partir de la confluence (débits qui s'ajoutent)
-      const m = q.pts.length;
-      if (!(Array.isArray(q.wd) && q.wd.length === m))
-        q.wd = q.pts.map((_, i) => Math.round((0.8 + (i / Math.max(1, m - 1)) * 1.9) * (q.w || 1) * 100) / 100);
-      const grown = Math.min(7, Math.hypot(tw, wEnd));
-      for (let i = j; i < m; i++)
-        q.wd[i] = Math.round(Math.max(q.wd[i], grown * Math.min(1, 0.6 + (i - j) * 0.2)) * 100) / 100;
-      q.w = Math.round((q.wd[m - 1] / 2.7) * 100) / 100;
-      wEnd = Math.min(wEnd, Math.max(tw, grown) * 0.8);
-    }
-  }
-  const w0 = Math.min(0.55 * k, wEnd * 0.5);
-  p.wd = at.map((a) => Math.round((w0 + (wEnd - w0) * Math.sqrt(a / L)) * 100) / 100);
-  p.w = Math.round((wEnd / 2.7) * 100) / 100;
-}
-
 /** Vrai si un point est tout près d'une autre rivière que celle donnée. */
 function isNearOtherRiver(river: MapPath, point: number[], snapDistance: number): boolean {
   const nearest = nearestPointOnPaths(point[0], point[1], ['riviere']);
   return !!nearest && nearest.p !== river && nearest.d <= snapDistance;
 }
 
-/** Vrai si un point est dans l'eau ou tout près, ou sur une autre rivière : là où une rivière se jette. */
+/**
+ * Vrai si un point est dans l'eau ou tout près, ou sur une autre rivière : là où une rivière se jette. Le bout aval
+ * d'une rivière qui ne se jette nulle part est au contraire un point amont : le tracé la prolonge.
+ */
 function isDownstreamEnd(river: MapPath, point: number[], snapDistance: number): boolean {
+  if (riverEndingAt(river, point, snapDistance)) return false;
   return (
     isNearOtherRiver(river, point, snapDistance) ||
     !!nearestWater(point[0], point[1], snapDistance * WATER_SEARCH_FACTOR)
@@ -329,13 +276,19 @@ export function connectReshapedRiverMouth(river: MapPath): boolean {
   return true;
 }
 
-/** Rivière tracée : dans le bon sens, puis jetée dans une autre rivière, ou à défaut dans la mer ou un lac. */
+/**
+ * Rivière tracée : dans le bon sens, collée au bout de la rivière qu'elle prolonge, puis jetée dans une autre
+ * rivière, ou à défaut dans la mer ou un lac. Sa largeur suit.
+ */
 function finishRiverTrace(river: MapPath, snapDistance: number, messages: string[]) {
   orientRiverDownstream(river, snapDistance);
+  const continued = riverEndingAt(river, river.pts[0], snapDistance);
+  // les deux rivières partagent exactement leur point de jonction : le pinceau « Lisser » les fond en une courbe
+  if (continued) river.pts[0] = continued.pts[continued.pts.length - 1].slice();
   const confluence = connectTributary(river, snapDistance);
   if (confluence) messages.push('affluent raccordé');
   else if (connectRiverMouth(river, snapDistance)) messages.push('embouchure');
-  autoWidth(river, confluence);
+  setTracedRiverWidths(river, confluence, continued);
 }
 
 /** Raccorde les deux bouts d'une route ou d'un chemin à une route proche, sinon à un lieu proche. */

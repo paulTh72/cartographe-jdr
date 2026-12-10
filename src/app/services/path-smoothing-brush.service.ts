@@ -28,6 +28,13 @@ const SMOOTHING_PASSES_PER_DAB = 3;
 const JOINT_DISTANCE_IN_CELLS = 1;
 /** Un point d'attache à moins de cette distance d'un point du tracé, en cases, le tient en place. */
 const ANCHOR_DISTANCE_IN_CELLS = 0.8;
+/**
+ * Passes de lissage de la largeur par coup de pinceau : plus que pour la forme, pour qu'un saut de largeur entre deux
+ * rivières devienne une transition douce en quelques passages.
+ */
+const WIDTH_SMOOTHING_PASSES_PER_DAB = 10;
+/** Plus petit écart de largeur compté comme un changement. */
+const MIN_VISIBLE_WIDTH_CHANGE = 0.02;
 /** Plus petit déplacement compté comme un changement (sinon le coup de pinceau est retiré de l'historique). */
 const MIN_VISIBLE_MOVE = 0.05;
 
@@ -199,8 +206,7 @@ function smoothLineUnderBrush(line: BrushLine, x: number, y: number, radius: num
     );
   let changed = false;
   for (let pass = 0; pass < SMOOTHING_PASSES_PER_DAB; pass++) {
-    const before = line.points.map((point) => point.slice()),
-      widthsBefore = line.widths && line.widths.slice();
+    const before = line.points.map((point) => point.slice());
     for (let i = 1; i < before.length - 1; i++) {
       const weight = isHeld[i] ? 0 : SMOOTHING_STRENGTH * brushFalloff(before[i], x, y, radius);
       if (weight === 0) continue;
@@ -213,11 +219,33 @@ function smoothLineUnderBrush(line: BrushLine, x: number, y: number, radius: num
       if (blocked) continue;
       if (Math.hypot(target[0] - before[i][0], target[1] - before[i][1]) > MIN_VISIBLE_MOVE) changed = true;
       line.points[i] = target;
-      if (line.widths)
-        line.widths[i] = widthsBefore[i] + weight * ((widthsBefore[i - 1] + widthsBefore[i + 1]) / 2 - widthsBefore[i]);
     }
   }
+  if (line.widths && smoothWidthsUnderBrush(line.points, line.widths, isHeld, x, y, radius)) changed = true;
   return changed;
+}
+
+/**
+ * Égalise la largeur (rivières) sous le pinceau, de la même façon que la forme : chaque largeur s'approche de la
+ * moyenne de ses voisines. Les bouts de la ligne et ses points d'attache gardent la leur. Renvoie true si elle change.
+ */
+function smoothWidthsUnderBrush(
+  points: number[][],
+  widths: number[],
+  isHeld: boolean[],
+  x: number,
+  y: number,
+  radius: number,
+): boolean {
+  const original = widths.slice();
+  for (let pass = 0; pass < WIDTH_SMOOTHING_PASSES_PER_DAB; pass++) {
+    const before = widths.slice();
+    for (let i = 1; i < before.length - 1; i++) {
+      const weight = isHeld[i] ? 0 : SMOOTHING_STRENGTH * brushFalloff(points[i], x, y, radius);
+      widths[i] = before[i] + weight * ((before[i - 1] + before[i + 1]) / 2 - before[i]);
+    }
+  }
+  return widths.some((width, i) => Math.abs(width - original[i]) > MIN_VISIBLE_WIDTH_CHANGE);
 }
 
 /** Force du pinceau en un point : 1 au centre, 0 au bord et au-delà, en douceur. */
