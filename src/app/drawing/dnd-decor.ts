@@ -186,28 +186,6 @@ function fir(c, x, y, w, h) {
   c.stroke();
 }
 
-/** Palmier peint. */
-function palm(c, x, y, h, lean) {
-  c.strokeStyle = '#6b4a2a';
-  c.lineWidth = 1.1;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(x, y);
-  c.quadraticCurveTo(x + lean * 0.3, y - h * 0.5, x + lean, y - h);
-  c.stroke();
-  for (let k = 0; k < 5; k++) {
-    const a = Math.PI + (k * Math.PI) / 4,
-      tx = x + lean,
-      ty = y - h;
-    c.beginPath();
-    c.moveTo(tx, ty);
-    c.quadraticCurveTo(tx + Math.cos(a) * 3, ty - 2, tx + Math.cos(a) * 5.5, ty + Math.sin(a) * 2.4 + 2.4);
-    c.strokeStyle = k % 2 ? '#3f7a32' : '#5f9a3a';
-    c.lineWidth = 1.4;
-    c.stroke();
-  }
-}
-
 
 /** Décor peint de la case (x, y) ; faux si le terrain garde son décor ordinaire. */
 export function dndDecor(c, ch: string, x: number, y: number) {
@@ -251,18 +229,6 @@ export function dndDecor(c, ch: string, x: number, y: number) {
         c.fill();
       }
       return true;
-    case 'f':
-    case 'j': {
-      const G = ch === 'f' ? ['#6f9a3a', '#7fa842', '#5f8a34', '#8aae4a'] : ['#4f8a34', '#3f7a2e', '#5f9a3a'],
-        n = 3 + ((r * 2.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++)
-        T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 4 + randomAt(x, y, 20 + k) * 10, 3 + randomAt(x, y, 30 + k) * 1.6, G[(randomAt(x, y, 40 + k) * G.length) | 0]]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) bushyTree(c, t[0], t[1], t[2], t[3]);
-      if (ch === 'j' && q < 0.4) palm(c, X + 6 + r * 4, Y + 14, 9, 2);
-      return true;
-    }
     case 't': {
       const n = 3 + ((r * 1.99) | 0),
         T = [];

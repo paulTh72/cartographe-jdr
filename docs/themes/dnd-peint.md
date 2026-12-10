@@ -32,8 +32,8 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 - **Montagnes :** tapis de sommets peints très serrés (deux ou trois par case), sans contour noir : versant éclairé en dégradé rose-ocre avec reflets, versant à l'ombre brun-rouge avec ravines sombres, ombre portée au pied. Plus hauts au cœur des massifs ; neige en franges sur les grands sommets (`paintedPeak` dans `dnd-decor.ts`).
 - **Collines :** petits reliefs bruns épars.
 - **Prairies en dégradé :** de l'ocre sec (`#dcb45a`) au vert verdoyant (`#86a94a`) en passant par un vert-jaune. Elles verdissent près de l'eau, des forêts et des marais, avec de grandes nappes irrégulières ; quelques buissons dans les zones vertes. Réglage `meadow` du thème, calcul dans `meadowWetness()` (`terrain-render.service.ts`). Pas d'herbe dessinée, seulement un léger grain de peinture.
-- **Forêts :** arbres touffus à trois houppiers ronds, éclairés en haut à gauche.
-- **Taïga :** conifères vert sombre · **Jungle :** arbres touffus et palmiers.
+- **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
+- **Taïga :** conifères vert sombre.
 - **Villes :** point noir cerclé de blanc, double cercle pour les grandes villes. Les autres lieux (temples, ruines…) gardent leur icône peinte.
 - **Noms de lieux :** Cinzel, blanc cerné de brun.
 - **Royaumes :** lavis léger ; nom en grandes capitales blanches, orienté et légèrement courbé.
