@@ -11,7 +11,7 @@ import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
 import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { toolOptions } from '../models/editor.model.js';
-import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, isWater } from '../models/terrain.model.js';
+import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
 
 const tiny = document.createElement('canvas'),
@@ -34,6 +34,8 @@ function tcol(ch) {
 
 /** Terrains qui prennent le dégradé des prairies. */
 const MEADOW = 'pcsu';
+/** Terrains qui font verdir les prairies voisines : bois et marais. */
+const WOODS_AND_MARSHES = 'fjwt' + SINGLE_SPECIES_FORESTS.join('');
 
 /**
  * Humidité apparente des prairies (0 sec … 1 verdoyant) : proche de l'eau, des forêts
@@ -47,7 +49,7 @@ function meadowWetness() {
     d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (isWater(C[i]) || 'fjwt'.includes(C[i])) {
+    if (isWater(C[i]) || WOODS_AND_MARSHES.includes(C[i])) {
       d[i] = 0;
       q.push(i);
     }
@@ -242,7 +244,7 @@ export function terrainMipmapFor(scale) {
 }
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
-const TREES = 'ftj';
+const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 
 /**
  * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,

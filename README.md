@@ -151,6 +151,9 @@ Il se lance à la main avant de proposer une pull request : il n'y a pas de vér
 | `u` toundra | `f` forêt | `t` taïga | `j` jungle |
 | `h` collines | `m` montagnes | `a` pics enneigés | `v` volcan |
 | `k` canyon | `d` désert | `n` neige | `w` marais |
+| `C` chênaie | `P` pinède | `B` boulaie | `E` peupleraie |
+
+Les quatre forêts d'une seule essence (en majuscules, faute de minuscules libres) se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 

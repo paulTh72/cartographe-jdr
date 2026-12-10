@@ -5,12 +5,12 @@
 import { appState } from '../core/state.js';
 import { randomAt, round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
-import { NEIGHBORS_8, isWater } from '../models/terrain.model.js';
+import { NEIGHBORS_8, isWater, withSingleSpeciesForests } from '../models/terrain.model.js';
 import { generateInfrastructure } from './placement.service.js';
 import { riverMask } from './generators/climate.js';
 import { toast } from '../shared/toast.service.js';
 
-const TCOST = {
+const TCOST = withSingleSpeciesForests({
   o: 60,
   e: 60,
   l: 60,
@@ -32,7 +32,7 @@ const TCOST = {
   d: 1.8,
   n: 2.6,
   w: 3.2,
-};
+});
 
 /**
  * Coût d'une case d'eau pour le tracé automatique : assez fort pour qu'une route

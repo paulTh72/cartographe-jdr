@@ -1,14 +1,24 @@
 /**
  * forest-decor
  * Décor des cases de forêt et de jungle du monde : deux rangs d'arbres vus de profil par bloc de décor.
- * Les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin), avec quelques
- * arbres isolés d'une autre essence. Étapes : lavis sous le bois (aquarelle), placement des arbres,
+ * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
+ * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
+ * boulaie, peupleraie) n'ont que la leur. Étapes : lavis sous le bois (aquarelle), placement des arbres,
  * choix de l'essence de chacun, dessin du fond vers l'avant.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
 import { TREE_DRAWERS } from './tree-species.js';
 import { foliageColors, treePaintFor, type TreeSpecies } from './tree-paint.js';
+import { BIRCH_GROVE, OAK_GROVE, PINE_GROVE, POPLAR_GROVE } from '../../models/terrain.model.js';
+
+/** Forêts d'une seule essence peintes à la main : l'essence de tous leurs arbres. */
+const SINGLE_SPECIES: Record<string, TreeSpecies> = {
+  [OAK_GROVE]: 'oak',
+  [PINE_GROVE]: 'pine',
+  [BIRCH_GROVE]: 'birch',
+  [POPLAR_GROVE]: 'poplar',
+};
 
 /** Essences de la forêt et de la jungle, avec leur part des arbres. */
 const FOREST_SPECIES: [TreeSpecies, number][] = [
@@ -55,12 +65,22 @@ interface PlacedTree {
   slot: number;
 }
 
-/** Dessine les arbres du bloc de décor (x, y) d'une forêt ('f') ou d'une jungle ('j'). */
+/** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence ou jungle ? */
+export function isWoodedTerrain(terrain: string) {
+  return terrain === 'f' || terrain === 'j' || Object.hasOwn(SINGLE_SPECIES, terrain);
+}
+
+/** Dessine les arbres du bloc de décor (x, y) d'une forêt ('f'), d'une forêt d'une seule essence ou d'une jungle ('j'). */
 export function drawForestDecor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
   const paint = treePaintFor(activeMapStyle.current),
     isJungle = terrain === 'j';
   if (paint.mode === 'wash') washUnderTrees(context, x, y, isJungle);
-  const speciesList = isJungle ? JUNGLE_SPECIES : FOREST_SPECIES;
+  const onlySpecies = SINGLE_SPECIES[terrain];
+  const speciesList: [TreeSpecies, number][] = onlySpecies
+    ? [[onlySpecies, 1]]
+    : isJungle
+      ? JUNGLE_SPECIES
+      : FOREST_SPECIES;
   // Le décor suivant hérite sinon des réglages du pinceau (bouts de trait, couleurs) laissés par les arbres.
   context.save();
   for (const tree of placeTrees(x, y, isJungle)) {

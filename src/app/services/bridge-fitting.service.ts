@@ -13,6 +13,7 @@ import { TOWN_RANK } from '../models/asset.model.js';
 import { BRIDGE_UNIT_LENGTH, BridgeKind } from '../models/bridge.model.js';
 import type { MapItem, MapPath } from '../models/map.model.js';
 import { WATER_PATHS } from '../models/path.model.js';
+import { SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
 
 /** Taille des ponts mis à l'échelle : leur tablier a alors la largeur d'une route. */
 const WORLD_BRIDGE_SCALE = 0.5;
@@ -43,7 +44,7 @@ const BIG_TOWN_DISTANCE = 70;
 
 /** Terrains de montagne, et terrains boisés ou froids (lettres des cases du monde). */
 const MOUNTAIN_TERRAINS = 'mahk';
-const WOODS_OR_COLD_TERRAINS = 'ftjnug';
+const WOODS_OR_COLD_TERRAINS = 'ftjnug' + SINGLE_SPECIES_FORESTS.join('');
 
 /** Ce qu'on sait de l'endroit d'un pont pour choisir sa sorte. */
 interface BridgeSite {

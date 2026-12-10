@@ -4,7 +4,7 @@
  */
 import { dndDecor } from './dnd-decor.js';
 import { brigandineDecor } from './brigandine-decor.js';
-import { drawForestDecor } from './forest/forest-decor.js';
+import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
@@ -499,7 +499,7 @@ export function drawWorldCellDecor(c, ch, x, y) {
     q = randomAt(x, y, 2);
   appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
   // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
-  if (ch === 'f' || ch === 'j') return drawForestDecor(c, ch, x, y);
+  if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
     case 't': {

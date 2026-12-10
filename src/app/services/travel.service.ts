@@ -7,10 +7,10 @@ import { appState } from '../core/state.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { isWater, withSingleSpeciesForests } from '../models/terrain.model.js';
 
 /** Coût de marche hors route, par terrain du monde (1 = sur une route). */
-const COST: Record<string, number> = {
+const COST: Record<string, number> = withSingleSpeciesForests({
   p: 1.25,
   c: 1.25,
   s: 1.3,
@@ -28,7 +28,7 @@ const COST: Record<string, number> = {
   n: 3,
   g: 3,
   a: 4,
-};
+});
 
 /** Vitesses de voyage, en km par jour de route (environ 8 h de marche). */
 const SPEEDS = { pied: 30, cheval: 60, chariot: 35, bateau: 120 };
