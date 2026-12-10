@@ -7,7 +7,15 @@ import { appState } from '../../../core/state.js';
 import type { PointerGesture, MapPoint } from '../../../models/pointer-gesture.model.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
-import { brushLine, decorationAt, eraseLine, paintLine, shapeBrushEffect } from '../../../services/editing.service.js';
+import {
+  brushLine,
+  decorationAt,
+  eraseLine,
+  eraseRadius,
+  paintLine,
+  shapeBrushEffect,
+} from '../../../services/editing.service.js';
+import { smoothPathsAlong } from '../../../services/path-smoothing-brush.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { realmLine } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
@@ -29,7 +37,11 @@ export function movePointerGesture(e: PointerEvent) {
   if (e.pointerType === 'mouse') appState.hoverPoint = screen;
   if (!activePointers.has(e.pointerId)) {
     // souris survolant la carte : le cercle du pinceau suit le curseur
-    if (BRUSH_PREVIEW_TOOLS.includes(appState.activeTool)) requestMapRedraw();
+    if (
+      BRUSH_PREVIEW_TOOLS.includes(appState.activeTool) ||
+      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode))
+    )
+      requestMapRedraw();
     return;
   }
   activePointers.set(e.pointerId, screen);
@@ -58,6 +70,10 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
       return;
     case 'erase':
       eraseLine(gesture.last || w, w, gesture.mode);
+      gesture.last = w;
+      return requestMapRedraw();
+    case 'pathsmooth':
+      if (smoothPathsAlong(gesture.last, w, eraseRadius())) gesture.hit = true;
       gesture.last = w;
       return requestMapRedraw();
     case 'deco':
