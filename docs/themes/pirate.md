@@ -26,6 +26,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 
 - **Formes :** encre brune sur parchemin (mode `ink`).
 - **Côtes :** trait brun et trois lignes d'eau.
+- **Montagnes :** crêtes dentelées (`mountains: 'jaggedCrests'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, contour fermé, versant à l'ombre teinté et hachuré le long de la pente.
 - **Routes, chemins, routes maritimes :** pointillés rouges (`accent`).
 - **Bords :** vignette roussie et liseré brûlé (`vignette`).
 - **Noms :** « IM Fell English » brun.
