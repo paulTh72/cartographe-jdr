@@ -8,7 +8,7 @@ import { Point, thinLine } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import { drawRings, drawTube, engraveShape, penLine } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
-import { drawSplash, drawSwirlingWater } from './engraved-water.js';
+import { clipAboveWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
 import { drawEye, drawMouthCorner } from './moods.js';
 import type { Mood } from './moods.js';
 
@@ -17,93 +17,93 @@ const WATERLINE = 8;
 
 /** Carapace en dôme, posée sur l'eau. */
 const SHELL: Point[] = [
-  [-22, 6],
-  [-20, -2],
-  [-12, -9.5],
-  [0, -12],
-  [12, -9.5],
-  [20, -2],
-  [22, 6],
-  [0, 7],
+  [-22, 9],
+  [-20, 1],
+  [-12, -6.5],
+  [0, -9],
+  [12, -6.5],
+  [20, 1],
+  [22, 9],
+  [0, 10],
 ];
 const SHELL_SHADE: Hatching = {
   guide: [
-    [-24, 9],
-    [0, 9.5],
-    [24, 9],
+    [-24, 12],
+    [0, 12.5],
+    [24, 12],
   ],
   step: [0, -0.7],
   count: 13,
 };
 const SHELL_CROSS_SHADE: Hatching = {
   guide: [
-    [18, -6],
-    [25, 6],
+    [18, -3],
+    [25, 9],
   ],
   step: [-0.9, 0],
   count: 9,
 };
 /** Bordure de la carapace : bande découpée en petites écailles. */
 const RIM: Point[] = [
-  [-23, 6],
-  [-21, 2],
-  [0, 4],
-  [21, 2],
-  [23, 6],
-  [22.5, 8],
-  [0, 8.5],
-  [-22.5, 8],
+  [-23, 9],
+  [-21, 5],
+  [0, 7],
+  [21, 5],
+  [23, 9],
+  [22.5, 11],
+  [0, 11.5],
+  [-22.5, 11],
 ];
 /** Lignes qui séparent les grandes écailles du dos : trois rangées, chacune entre deux courbes. */
 const SHELL_ROWS: Point[][] = [
   [
-    [-19, 1],
-    [-10, -2.5],
-    [0, -3.5],
-    [10, -2.5],
-    [19, 1],
+    [-19, 4],
+    [-10, 0.5],
+    [0, -0.5],
+    [10, 0.5],
+    [19, 4],
   ],
   [
-    [-14, -6.5],
-    [-6, -8.5],
-    [0, -9],
-    [6, -8.5],
-    [14, -6.5],
+    [-14, -3.5],
+    [-6, -5.5],
+    [0, -6],
+    [6, -5.5],
+    [14, -3.5],
   ],
 ];
 /** Séparations en travers des écailles, de haut en bas de chaque rangée. */
 const SHELL_SEAMS: Point[][] = [
   [
-    [-6, -8.6],
-    [-7.5, -3.3],
+    [-6, -5.6],
+    [-7.5, -0.3],
   ],
   [
-    [6, -8.6],
-    [7.5, -3.3],
+    [6, -5.6],
+    [7.5, -0.3],
   ],
   [
-    [-13, -6.8],
-    [-15, -1.4],
+    [-13, -3.8],
+    [-15, 1.6],
   ],
   [
-    [13, -6.8],
-    [15, -1.4],
+    [13, -3.8],
+    [15, 1.6],
   ],
   [
-    [-11.5, -2.2],
-    [-12.5, 3],
+    [-11.5, 0.8],
+    [-12.5, 6],
   ],
   [
-    [0, -3.5],
-    [0, 3.6],
+    [0, -0.5],
+    [0, 6.6],
   ],
   [
-    [11.5, -2.2],
-    [12.5, 3],
+    [11.5, 0.8],
+    [12.5, 6],
   ],
   [
-    [0, -12],
     [0, -9],
+    [0, -6],
   ],
 ];
 /** Cou tendu et tête au bec crochu, à droite. */
@@ -136,41 +136,57 @@ const BEAK: Point[] = [
 ];
 /** Pattes en rame : celle de devant fend l'eau, celle de derrière dépasse à peine. */
 const FRONT_FLIPPER: Point[] = [
-  [10, 5],
-  [16, 4],
-  [24, 6],
-  [31, 10],
-  [22, 9.5],
-  [13, 8.5],
+  [12, 13],
+  [17, 6],
+  [24, 0.5],
+  [31, -2],
+  [28, 3.5],
+  [20, 10.5],
 ];
 const BACK_FLIPPER: Point[] = [
-  [-17, 4],
-  [-24, 2.5],
-  [-31, 5],
-  [-33, 8],
-  [-24, 8.5],
+  [-15, 13],
+  [-23, 6.5],
+  [-30, 3.5],
+  [-28, 8],
+  [-19, 14],
 ];
 const FLIPPER_SHADE: Hatching = {
   guide: [
-    [12, 9],
-    [22, 10],
-    [32, 11],
+    [14, 12],
+    [22, 6],
+    [31, 1],
   ],
-  step: [0, -0.6],
-  count: 7,
+  step: [-0.5, -0.6],
+  count: 6,
 };
 
-/** Tortue géante qui nage, carapace en dôme et tête tendue vers l'avant. */
+/** Demi-largeur et hauteur de la partie du dessin qui dépasse de l'eau. */
+const ABOVE_WATER_HALF_WIDTH = 45;
+const ABOVE_WATER_HEIGHT = 30;
+/** Ombre de la patte de derrière et de la bordure de la carapace. */
+const BACK_FLIPPER_SHADE: Hatching = {
+  guide: [
+    [-31, 9],
+    [-17, 12],
+  ],
+  step: [0, -0.6],
+  count: 5,
+};
+const RIM_SHADE: Hatching = {
+  guide: [
+    [-24, 12],
+    [24, 12],
+  ],
+  step: [0, -0.7],
+  count: 4,
+};
+/** Écart entre deux petites écailles de la bordure. */
+const RIM_SCALE_SPACING = 4;
+
+/** Tortue géante qui nage, à moitié dans l'eau : on voit sa carapace, sa tête et le bout de ses pattes. */
 export function drawGiantTurtle(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
-  drawSwirlingWater(c, tones, 34, WATERLINE);
-  engraveShape(c, BACK_FLIPPER, tones, 0.6, {
-    guide: [
-      [-32, 9],
-      [-18, 9],
-    ],
-    step: [0, -0.6],
-    count: 4,
-  });
+  clipAboveWater(c, WATERLINE, ABOVE_WATER_HALF_WIDTH, ABOVE_WATER_HEIGHT);
+  engraveShape(c, BACK_FLIPPER, tones, 0.6, BACK_FLIPPER_SHADE);
   drawTube(c, tones, NECK, () => 5.5);
   drawRings(c, NECK, () => 5.5, 2, tones.hatch);
   engraveShape(c, HEAD, tones, 0.7, HEAD_SHADE);
@@ -180,24 +196,20 @@ export function drawGiantTurtle(c: CanvasRenderingContext2D, tones: WaveTones, m
   engraveShape(c, SHELL, tones, 0.8, SHELL_SHADE, SHELL_CROSS_SHADE);
   for (const row of SHELL_ROWS) penLine(c, row, 0.6, tones.ink);
   for (const seam of SHELL_SEAMS) penLine(c, seam, 0.5, tones.ink);
-  engraveShape(c, RIM, tones, 0.6, {
-    guide: [
-      [-24, 9],
-      [24, 9],
-    ],
-    step: [0, -0.7],
-    count: 4,
-  });
-  for (let x = -20; x <= 20; x += 4)
+  engraveShape(c, RIM, tones, 0.6, RIM_SHADE);
+  for (let x = -20; x <= 20; x += RIM_SCALE_SPACING)
     penLine(
       c,
       [
-        [x, 4.3 - Math.abs(x) * 0.1],
-        [x * 1.03, 8.3],
+        [x, 7.3 - Math.abs(x) * 0.1],
+        [x * 1.03, 11.3],
       ],
       0.4,
       tones.ink,
     );
   engraveShape(c, FRONT_FLIPPER, tones, 0.6, FLIPPER_SHADE);
-  drawSplash(c, tones, 31, WATERLINE + 1, 4, 1);
+  c.restore();
+  drawSwirlingWater(c, tones, 34, WATERLINE);
+  drawSplash(c, tones, 22, WATERLINE, 4, 1);
+  drawSplash(c, tones, -24, WATERLINE, 3, -1);
 }

@@ -8,7 +8,7 @@ import type { Point } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import { drawRings, drawScales, drawSpines, drawTube, engraveShape } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
-import { drawEntryWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
+import { clipAboveWater, drawEntryWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
 import { drawEye, drawFrontMouth } from './moods.js';
 import type { Mood } from './moods.js';
 
@@ -126,10 +126,17 @@ function drawClaw(c: CanvasRenderingContext2D, tones: WaveTones, side: 1 | -1) {
   });
 }
 
-/** Crabe géant qui surgit de l'eau, pinces levées. */
+/** Profondeur où le crabe est enfoncé : ses pattes et le bas de sa carapace restent sous l'eau. */
+const SINK_DEPTH = 5;
+/** Demi-largeur et hauteur de la partie du dessin qui dépasse de l'eau. */
+const ABOVE_WATER_HALF_WIDTH = 40;
+const ABOVE_WATER_HEIGHT = 45;
+
+/** Crabe géant à moitié immergé : la carapace affleure, les pinces se lèvent, le bout des pattes perce l'eau. */
 export function drawGiantCrab(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
+  clipAboveWater(c, WATERLINE, ABOVE_WATER_HALF_WIDTH, ABOVE_WATER_HEIGHT);
+  c.translate(0, SINK_DEPTH);
   for (const leg of LEGS) for (const side of [leg, mirrored(leg)]) drawTube(c, tones, side, (t) => 2.8 * (1 - t) + 0.5);
-  for (const x of [-27, 27]) drawEntryWater(c, tones, x, WATERLINE, 6);
   drawClaw(c, tones, 1);
   drawClaw(c, tones, -1);
   for (const stalk of [EYE_STALK, mirrored(EYE_STALK)]) drawTube(c, tones, stalk, () => 1.6);
@@ -138,8 +145,10 @@ export function drawGiantCrab(c: CanvasRenderingContext2D, tones: WaveTones, moo
   drawScales(c, CARAPACE, [-17, -6], 18, 6, 2.2, tones.hatch);
   drawEye(c, -4, -13, 1.4, tones, mood, 1);
   drawEye(c, 4, -13, 1.4, tones, mood, -1);
-  drawFrontMouth(c, tones, 0, 0, 3, mood);
-  drawSwirlingWater(c, tones, 24, WATERLINE);
-  drawSplash(c, tones, -15, WATERLINE, 4, -1);
-  drawSplash(c, tones, 15, WATERLINE, 4, 1);
+  drawFrontMouth(c, tones, 0, -1.5, 3, mood);
+  c.restore();
+  for (const x of [-26, 26]) drawEntryWater(c, tones, x, WATERLINE, 6);
+  drawSwirlingWater(c, tones, 22, WATERLINE);
+  drawSplash(c, tones, -16, WATERLINE, 4, -1);
+  drawSplash(c, tones, 16, WATERLINE, 4, 1);
 }

@@ -120,3 +120,22 @@ export function drawEntryWater(c: CanvasRenderingContext2D, tones: WaveTones, x:
   drawSwirlingWater(c, tones, halfWidth, y);
   c.restore();
 }
+
+/** Hauteur et longueur des petites vagues de la ligne d'eau, là où un corps plonge. */
+const SURFACE_WAVE_HEIGHT = 0.6;
+const SURFACE_WAVE_LENGTH = 6;
+
+/**
+ * Limite le dessin à ce qui dépasse de l'eau (au-dessus de la ligne d'eau `y`, ondulée), sur `halfWidth`
+ * de part et d'autre du centre : la suite du dessin semble plonger dans la mer. Finir par `c.restore()`.
+ */
+export function clipAboveWater(c: CanvasRenderingContext2D, y: number, halfWidth: number, height: number) {
+  c.save();
+  c.beginPath();
+  c.moveTo(-halfWidth, y - height);
+  c.lineTo(halfWidth, y - height);
+  for (let x = halfWidth; x >= -halfWidth; x -= 1)
+    c.lineTo(x, y + Math.sin((x / SURFACE_WAVE_LENGTH) * Math.PI * 2) * SURFACE_WAVE_HEIGHT);
+  c.closePath();
+  c.clip();
+}
