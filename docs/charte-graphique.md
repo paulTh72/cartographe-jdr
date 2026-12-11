@@ -80,7 +80,8 @@ réduire au seul contour.
 
 - les piques à l'ancienne, les déferlantes, les houles, les vagues en écailles, le rouleau long et bas ;
 - les petites particules et petits ronds blancs ajoutés « pour faire de l'écume » ;
-- les dessins à trois ou quatre traits droits (l'ancienne touffe d'herbe).
+- les dessins à trois ou quatre traits droits (l'ancienne touffe d'herbe) ;
+- pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet.
 
 ## 8. La planche de présentation
 
