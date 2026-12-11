@@ -10,6 +10,7 @@
 - **Carte de région** : un cadre tracé sur le monde en fait une carte détaillée, liée à la carte du monde.
 - **Royaumes** peints sur la carte, avec leurs frontières et leurs noms ; **annotations MJ** privées ; **règle de voyage** (distances et temps de trajet).
 - **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.
+- **Monstres marins gravés** à poser sur la mer (baleine, serpent de mer, pieuvre, dauphin, crabe, tortue…), à la manière des cartes du XVIe siècle, avec une humeur au choix : féroce, joyeux ou triste.
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
 
 Comment les mondes, les villes et les rivières sont générés, étape par étape : [docs/generation.md](docs/generation.md).
@@ -109,7 +110,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | Pour…                                   | Regardez                                     |
 |-----------------------------------------|----------------------------------------------|
 | ajouter un terrain                      | `models/terrain.model.ts`                    |
-| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin), `sea-waves/` (grandes vagues) ou `city-assets.ts` |
+| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin), `sea-waves/` (grandes vagues), `sea-monsters/` (monstres marins gravés) ou `city-assets.ts` |
 | ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |

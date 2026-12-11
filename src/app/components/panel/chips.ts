@@ -10,6 +10,7 @@ import { townDot, townStar } from '../../services/scene.service.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
+import { MONSTER_ASSETS } from '../../drawing/sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from '../../drawing/ship-assets.js';
 import { SEA_PATHS } from '../../models/path.model.js';
 import { appState } from '../../core/state.js';
@@ -112,7 +113,7 @@ export function assetChipHtml(t) {
   c.width = 112;
   c.height = 88;
   const x = c.getContext('2d');
-  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in SHIP_ASSETS || t === 'bouee';
+  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t === 'bouee';
   x.fillStyle = activeMapStyle.current.mono ? (sea ? '#f4f4f2' : '#a8a8a4') : kd === 'world' ? (sea ? '#a9c9d4' : '#e2d9bc') : '#b2c992';
   x.fillRect(0, 0, 112, 88);
   const s = Math.min(2.6, 70 / (d.r * 2.1));

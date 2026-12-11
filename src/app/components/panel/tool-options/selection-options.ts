@@ -12,6 +12,8 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { harborOf } from '../../../services/harbor.service.js';
+import { MONSTER_ASSETS } from '../../../drawing/sea-monsters/monster-assets.js';
+import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
@@ -150,6 +152,7 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
               segmentedHtml('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'),
             )
           : '') +
+        (o.t in MONSTER_ASSETS ? blockHtml('Humeur', segmentedHtml('o-mood', MOOD_CHOICES, o.mood || '')) : '') +
         blockHtml(
           'Notes',
           `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(o.note || '')}</textarea>`,

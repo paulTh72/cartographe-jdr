@@ -50,15 +50,15 @@ export function addSeaWaves(c: WorldGen) {
   }
 }
 
-/** Cases de mer assez loin de toute terre et du bord de la carte. */
-function listOpenSeaCells(c: WorldGen): [number, number][] {
+/** Cases de mer à au moins `minCoastDistance` cases de référence de toute terre, et loin du bord de la carte. */
+export function listOpenSeaCells(c: WorldGen, minCoastDistance = MIN_COAST_DISTANCE): [number, number][] {
   const { width, height, scale } = c,
     distance = distanceToLand(c),
     margin = EDGE_MARGIN * scale,
     cells: [number, number][] = [];
   for (let y = margin; y < height - margin; y++)
     for (let x = margin; x < width - margin; x++)
-      if (distance[y * width + x] >= MIN_COAST_DISTANCE * scale) cells.push([x, y]);
+      if (distance[y * width + x] >= minCoastDistance * scale) cells.push([x, y]);
   return cells;
 }
 
