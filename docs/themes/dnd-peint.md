@@ -30,7 +30,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 - **Côtes :** large halo turquoise clair (eau peu profonde) et trait bleu-vert sombre ; côtes lissées.
 - **Relief :** ombrage du relief très léger (0,3) : ce sont les montagnes peintes qui portent les ombres, pas le terrain.
 - **Montagnes :** tapis de sommets peints très serrés (deux ou trois par case), sans contour noir : versant éclairé en dégradé rose-ocre avec reflets, versant à l'ombre brun-rouge avec ravines sombres, ombre portée au pied. Plus hauts au cœur des massifs ; neige en franges sur les grands sommets (`paintedPeak` dans `dnd-decor.ts`).
-- **Collines :** petits reliefs bruns épars.
+- **Collines :** petits reliefs bruns, en groupes séparés de vides, de tailles variées.
 - **Prairies en dégradé :** de l'ocre sec (`#dcb45a`) au vert verdoyant (`#86a94a`) en passant par un vert-jaune. Elles verdissent près de l'eau, des forêts et des marais, avec de grandes nappes irrégulières ; quelques buissons dans les zones vertes. Réglage `meadow` du thème, calcul dans `meadowWetness()` (`terrain-render.service.ts`). Pas d'herbe dessinée, seulement un léger grain de peinture.
 - **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Taïga :** conifères vert sombre.

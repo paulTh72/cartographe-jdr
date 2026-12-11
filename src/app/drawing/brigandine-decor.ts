@@ -7,6 +7,12 @@
  */
 import { mountScale, mountShift } from './terrain-decor.js';
 import { randomAt } from '../core/utils/math.util.js';
+import { placeHill } from './hill-placement.js';
+
+/** Part des cases de collines qui portent une colline hachurée. */
+const BRIGANDINE_HILL_DENSITY = 0.55;
+/** Largeur d'une colline hachurée de taille normale, en unités de décor. */
+const BRIGANDINE_HILL_WIDTH = 13;
 
 const INK = '#1c1c1c',
   LIGHT = '#c4c4c0',
@@ -237,9 +243,13 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
         c.fill();
       }
       return true;
-    case 'h':
-      if (r < 0.55) hill(c, X + 8 + (q - 0.5) * 4, Y + 13, 11 + r * 4, 4.5 + q * 2);
+    case 'h': {
+      const placement = placeHill(x, y, BRIGANDINE_HILL_DENSITY);
+      if (!placement) return true;
+      const width = BRIGANDINE_HILL_WIDTH * placement.scale;
+      hill(c, X + placement.centerX, Y + placement.baseY, width, (4.5 + q * 2) * placement.scale);
       return true;
+    }
     case 'd':
       if (r < 0.6) {
         c.strokeStyle = INK;
