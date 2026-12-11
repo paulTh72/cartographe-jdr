@@ -70,6 +70,8 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   grand, puis à sa taille réelle sur le fond de plusieurs styles de carte (au moins aquarelle et pirate).
   Paul choisit, ou demande des retouches, sur cette planche. Le code qui place l'asset dans les cartes
   (générateur, densité, emplacements) ne s'écrit qu'**après** son accord sur les visuels.
+  Chaque dessin suit la [charte graphique](docs/charte-graphique.md) : assez de traits, des couches (fond,
+  ombre, contour effilé, détails, rehauts), des variantes, les couleurs du style.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
   avant / après.
 - **Une PR = un sujet, et petite.** Une PR qui ajoute une fonction ne refait pas le ménage ailleurs :
