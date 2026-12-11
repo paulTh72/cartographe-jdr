@@ -1,10 +1,10 @@
 /**
  * hill-placement
  * Où poser la colline d'une case de décor, commun à tous les styles.
- * Avant, chaque colline était au même endroit dans sa case : elles formaient des rangées
- * droites, comme sur du papier quadrillé. Ici, chaque colline est décalée librement,
- * change de taille et penche d'un côté, et les collines se regroupent en petits groupes
- * séparés de vides, comme sur une carte dessinée à la main.
+ * Sur les vieilles cartes, les collines sont à peine marquées : on n'en dessine que très peu,
+ * en petits groupes isolés. Chaque colline est décalée librement dans sa case, change de taille
+ * et penche d'un côté, pour ne jamais former les rangées droites d'un papier quadrillé.
+ * Les vignettes (outil Collines, aperçu des styles) montrent toutes leurs collines.
  */
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 
@@ -25,11 +25,7 @@ const MAX_SKEW = 0.35;
 const CELL_CENTER_X = 8;
 const CELL_BASE_Y = 13;
 
-/**
- * Graines des tirages des collines, distinctes de celles du reste du décor. Celles des groupes
- * et de la présence sont choisies pour que l'aperçu du choix de style et la vignette de l'outil
- * Collines, dessinés près du coin de la carte, montrent bien des collines dans tous les styles.
- */
+/** Graines des tirages des collines, distinctes de celles du reste du décor. */
 const SEED_CLUSTER = 208;
 const SEED_PRESENCE = 205;
 const SEED_SHIFT_X = 201;
@@ -47,6 +43,22 @@ export interface HillPlacement {
   scale: number;
   /** Inclinaison du sommet, de -1 (à gauche) à 1 (à droite). */
   skew: number;
+}
+
+/** Vrai pendant le dessin d'une vignette : chaque case de collines porte sa colline. */
+let everyHillDrawn = false;
+
+/**
+ * Dessine `drawSwatch` avec une colline dans chaque case de collines : sur une vignette de
+ * quelques cases, la rareté de la carte n'en laisserait aucune.
+ */
+export function drawWithEveryHill(drawSwatch: () => void) {
+  everyHillDrawn = true;
+  try {
+    drawSwatch();
+  } finally {
+    everyHillDrawn = false;
+  }
 }
 
 /** Valeur de groupe de la case (0 : vide entre deux groupes, 1 : cœur d'un groupe). */
@@ -67,7 +79,7 @@ function signedRandomAt(x: number, y: number, seed: number): number {
  */
 export function placeHill(x: number, y: number, density: number): HillPlacement | null {
   const cluster = clusterStrength(x, y);
-  if (randomAt(x, y, SEED_PRESENCE) >= density * (0.3 + 1.4 * cluster)) return null;
+  if (!everyHillDrawn && randomAt(x, y, SEED_PRESENCE) >= density * (0.3 + 1.4 * cluster)) return null;
   // Les collines sont plus grandes au cœur des groupes, plus petites sur leurs bords.
   const sizeMix = (cluster + randomAt(x, y, SEED_SCALE)) / 2;
   return {

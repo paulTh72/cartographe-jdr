@@ -10,7 +10,7 @@ import { randomAt } from '../core/utils/math.util.js';
 import { placeHill } from './hill-placement.js';
 
 /** Part des cases de collines qui portent une colline hachurée. */
-const BRIGANDINE_HILL_DENSITY = 0.55;
+const BRIGANDINE_HILL_DENSITY = 0.1;
 /** Largeur d'une colline hachurée de taille normale, en unités de décor. */
 const BRIGANDINE_HILL_WIDTH = 13;
 

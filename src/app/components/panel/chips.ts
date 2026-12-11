@@ -15,6 +15,7 @@ import { assetDefinition } from '../../drawing/assets.js';
 import { drawDeco } from '../../drawing/deco.drawing.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
 import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
+import { drawWithEveryHill } from '../../drawing/hill-placement.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 
@@ -39,7 +40,9 @@ export function chipTerrain(kind, code) {
   if (kind === 'world') {
     x.fillStyle = worldTerrainColor(code, WORLD_TERRAINS[code].c);
     x.fillRect(0, 0, 64, 44);
-    for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
+    drawWithEveryHill(() => {
+      for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
+    });
   } else {
     x.translate(-640, -640);
     // Les champs se dessinent d'après les cases voisines de la carte : la vignette dessine ses propres parcelles.

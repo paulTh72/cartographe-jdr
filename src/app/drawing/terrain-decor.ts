@@ -17,7 +17,7 @@ import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, 
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 
 /** Part des cases de collines qui portent un dôme dans les styles ordinaires. */
-const PLAIN_HILL_DENSITY = 0.75;
+const PLAIN_HILL_DENSITY = 0.12;
 /** Demi-largeur et hauteur d'appui d'un dôme de colline de taille normale, en unités de décor. */
 const PLAIN_HILL_HALF_WIDTH = 7;
 const PLAIN_HILL_HEIGHT = 10;
