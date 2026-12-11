@@ -109,7 +109,7 @@ function updateTiny() {
       const i = y * W + x,
         ch = C[i];
       // Les eaux côtières sont peintes à part, avec un bord lissé (paintShallowWater) : ici, la couleur du large.
-      let col = tcol(ch === SHALLOW_WATER ? OPEN_SEA : ch);
+      let col = tcol(ch === SHALLOW_WATER && !activeMapStyle.current.steppedShallowWater ? OPEN_SEA : ch);
       if (MD && MEADOW.includes(ch)) {
         // dégradé sec → verdoyant, en passant par un vert-jaune
         const t = wet[i],
@@ -319,7 +319,7 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
     }
-    paintShallowWater(appState.terrainCtx, worldColStr(SHALLOW_WATER));
+    if (!activeMapStyle.current.steppedShallowWater) paintShallowWater(appState.terrainCtx, worldColStr(SHALLOW_WATER));
     if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;

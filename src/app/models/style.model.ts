@@ -64,6 +64,8 @@ export interface MapStyle {
   ribbon?: boolean;
   ships?: boolean;
   grain?: boolean;
+  /** Eaux côtières en marches d'escalier, case par case, au lieu d'un bord lissé (goût de la carte de pirate). */
+  steppedShallowWater?: boolean;
 }
 
 export const STYLES: Record<string, MapStyle> = {
@@ -293,6 +295,7 @@ STYLES.pirate = {
   accent: '#a8322a',
   vignette: { col: 'rgba(92,52,18,', size: 0.16 },
   mountains: 'jaggedCrests',
+  steppedShallowWater: true,
 };
 
 export const STYLE_IDS = ['aquarelle', 'brigandine', 'dnd_encre', 'dnd_atlas', 'pirate'];
