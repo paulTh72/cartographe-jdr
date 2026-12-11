@@ -38,12 +38,15 @@ réduire au seul contour.
   `quadraticCurveTo`). Une ligne parfaitement droite se repère tout de suite.
 - **Hachures** : parallèles à la forme qu'elles ombrent, plus serrées là où c'est sombre (voir la vague gravée).
 
-## 4. Pas deux dessins identiques
+## 4. Des variantes fixes, pas de dessin au hasard
 
-- Chaque exemplaire tire ses propres variations avec le hasard de l'icône (`iconRandom`) : nombre de brins,
-  longueurs, angles, courbure, petite nuance de teinte.
-- On prévoit **plusieurs variantes** d'un même motif (par exemple trois formes de touffe), mélangées sur la carte.
-- Rien n'est parfaitement symétrique.
+- Chaque motif existe en **3 à 5 variantes dessinées une fois pour toutes** (par exemple trois formes de touffe).
+  Ce sont elles que Paul valide sur la planche : ce qu'il voit est exactement ce qui apparaîtra sur la carte.
+- Sur la carte, un exemplaire **choisit une variante**, et ne change que sa **taille** (légèrement) et son **sens**
+  (dessin retourné en miroir). On ne redessine pas les brins, angles ou longueurs au hasard.
+- Le choix de la variante, de la taille et du miroir passe par le hasard de l'icône (`iconRandom`), pour qu'une
+  même carte se dessine toujours pareil.
+- Rien n'est parfaitement symétrique dans une variante.
 
 ## 5. Les couleurs
 
