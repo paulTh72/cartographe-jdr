@@ -12,6 +12,7 @@ import { drawDeco } from '../drawing/deco.drawing.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
+import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { toolOptions } from '../models/editor.model.js';
 import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
@@ -280,6 +281,8 @@ export function renderRegion(x0, y0, x1, y1) {
   appState.terrainMipmapsDirty = true;
   // les grandes vagues prennent la couleur de la mer peinte sous elles
   forgetWaveTones();
+  // les herbes du bord de l'eau suivent les rivières, qui ont pu bouger
+  forgetGrassRiverBlocks();
   if (appState.currentMap.kind === 'world') {
     updateMountDepth();
     // la hauteur d'une montagne dépend de ses voisines : on redessine un peu plus large
