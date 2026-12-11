@@ -15,6 +15,7 @@ import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/t
 import { toolOptions } from '../models/editor.model.js';
 import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
+import { paintShallowWater } from './shallow-water.service.js';
 
 const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
@@ -27,6 +28,10 @@ export function setupTerrainCanvas() {
   tiny.height = appState.currentMap.h;
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
 }
+
+/** Lettres des eaux côtières et du large (valeurs enregistrées dans les cartes). */
+const SHALLOW_WATER = 'e';
+const OPEN_SEA = 'o';
 
 /** Couleur RVB d'un terrain du monde dans le style courant. */
 function tcol(ch) {
@@ -103,7 +108,8 @@ function updateTiny() {
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         ch = C[i];
-      let col = tcol(ch);
+      // Les eaux côtières sont peintes à part, avec un bord lissé (paintShallowWater) : ici, la couleur du large.
+      let col = tcol(ch === SHALLOW_WATER ? OPEN_SEA : ch);
       if (MD && MEADOW.includes(ch)) {
         // dégradé sec → verdoyant, en passant par un vert-jaune
         const t = wet[i],
@@ -313,6 +319,7 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
     }
+    paintShallowWater(appState.terrainCtx, worldColStr(SHALLOW_WATER));
     if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;

@@ -1,6 +1,6 @@
 /**
  * contour.service
- * Contours lissés à partir de la grille : côtes et frontières de royaumes.
+ * Contours lissés à partir de la grille : côtes, bord des eaux côtières et frontières de royaumes.
  * Les segments en escalier sont chaînés en lignes, lissées (Chaikin) puis
  * légèrement découpées par un bruit déterministe, pour un tracé organique.
  * Coordonnées en unités de carte (cases × CS).
@@ -99,6 +99,54 @@ function organic(L: Line, rough: number, seed: number): Line {
   return { pts: P, closed: L.closed };
 }
 
+/**
+ * Côtés de la cellule de marche des carrés reliés par un segment, selon ses quatre coins
+ * (haut-gauche × 8 + haut-droit × 4 + bas-droit × 2 + bas-gauche). N, E, S, O : milieu de chaque côté.
+ */
+const MARCHING_SQUARES_EDGES: Record<number, string[][]> = {
+  1: [['O', 'S']],
+  2: [['S', 'E']],
+  3: [['O', 'E']],
+  4: [['N', 'E']],
+  5: [
+    ['O', 'N'],
+    ['S', 'E'],
+  ],
+  6: [['N', 'S']],
+  7: [['O', 'N']],
+  8: [['O', 'N']],
+  9: [['N', 'S']],
+  10: [
+    ['N', 'E'],
+    ['O', 'S'],
+  ],
+  11: [['N', 'E']],
+  12: [['O', 'E']],
+  13: [['S', 'E']],
+  14: [['O', 'S']],
+};
+
+/**
+ * Segments en escalier (marche des carrés) qui séparent les cases où `inside` vaut 1
+ * de celles où il vaut 0, sur une grille de W × H cases.
+ */
+function gridContourSegments(inside: (x: number, y: number) => number, W: number, H: number): Seg[] {
+  const segs: Seg[] = [];
+  for (let y = -1; y < H; y++)
+    for (let x = -1; x < W; x++) {
+      const corners = inside(x, y) * 8 + inside(x + 1, y) * 4 + inside(x + 1, y + 1) * 2 + inside(x, y + 1);
+      if (!corners || corners === 15) continue;
+      const edgeMiddles = {
+        N: [x + 1, y + 0.5],
+        E: [x + 1.5, y + 1],
+        S: [x + 1, y + 1.5],
+        O: [x + 0.5, y + 1],
+      };
+      for (const [from, to] of MARCHING_SQUARES_EDGES[corners]) segs.push([edgeMiddles[from], edgeMiddles[to]]);
+    }
+  return segs;
+}
+
 let coastCache: { key: string; lines: Line[] } | null = null;
 
 /** Empreinte de la dernière forme des côtes calculée (pour les caches qui en dépendent). */
@@ -117,39 +165,7 @@ export function coastLines(): Line[] {
   key += h1;
   if (coastCache && coastCache.key === key) return coastCache.lines;
   const L = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : isWater(C[y * W + x]) ? 0 : 1);
-  const segs: Seg[] = [];
-  for (let y = -1; y < H; y++)
-    for (let x = -1; x < W; x++) {
-      const k = L(x, y) * 8 + L(x + 1, y) * 4 + L(x + 1, y + 1) * 2 + L(x, y + 1);
-      if (!k || k === 15) continue;
-      const N = [x + 1, y + 0.5],
-        E = [x + 1.5, y + 1],
-        S = [x + 1, y + 1.5],
-        Wp = [x + 0.5, y + 1];
-      const T = {
-        1: [[Wp, S]],
-        2: [[S, E]],
-        3: [[Wp, E]],
-        4: [[N, E]],
-        5: [
-          [Wp, N],
-          [S, E],
-        ],
-        6: [[N, S]],
-        7: [[Wp, N]],
-        8: [[Wp, N]],
-        9: [[N, S]],
-        10: [
-          [N, E],
-          [Wp, S],
-        ],
-        11: [[N, E]],
-        12: [[Wp, E]],
-        13: [[S, E]],
-        14: [[Wp, S]],
-      }[k];
-      for (const s of T) segs.push(s as Seg);
-    }
+  const segs = gridContourSegments(L, W, H);
   const lines = chain(segs).map((l) => {
     const o = organic(l, 0.16, 17);
     o.pts = o.pts.map(([x, y]) => [x * CS, y * CS]);
@@ -199,4 +215,40 @@ export function realmLines(): Line[] {
     o.pts = o.pts.map(([x, y]) => [x * CS, y * CS]);
     return o;
   });
+}
+
+/** Lettre des eaux côtières (valeur enregistrée dans les cartes). */
+const SHALLOW_WATER = 'e';
+/** Découpe du bord des eaux côtières : plus faible que celle des côtes, un fond marin est plus doux. */
+const SHALLOW_WATER_ROUGHNESS = 0.1;
+/** Graine du bruit de ce bord, distincte de celle des côtes pour ne pas les rendre parallèles. */
+const SHALLOW_WATER_SEED = 29;
+
+let shallowWaterCache: { key: string; lines: Line[] } | null = null;
+
+/**
+ * Bord lissé des eaux côtières, du côté du large : lignes fermées autour des terres et de leurs
+ * eaux côtières (l'extérieur de la carte compte comme le large). À remplir en pair-impair.
+ */
+export function shallowWaterLines(): Line[] {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    cells = appState.currentMap.cells,
+    cellSize = appState.cellSize;
+  const isShallowOrLand = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+    const terrain = cells[y * W + x];
+    return terrain === SHALLOW_WATER || !isWater(terrain) ? 1 : 0;
+  };
+  let footprint = 0;
+  for (let i = 0; i < W * H; i++) footprint = (Math.imul(footprint, 31) + isShallowOrLand(i % W, (i / W) | 0) + 1) | 0;
+  const key = W + 'x' + H + ':' + cellSize + ':' + footprint;
+  if (shallowWaterCache && shallowWaterCache.key === key) return shallowWaterCache.lines;
+  const lines = chain(gridContourSegments(isShallowOrLand, W, H)).map((line) => {
+    const smoothed = organic(line, SHALLOW_WATER_ROUGHNESS, SHALLOW_WATER_SEED);
+    smoothed.pts = smoothed.pts.map(([x, y]) => [x * cellSize, y * cellSize]);
+    return smoothed;
+  });
+  shallowWaterCache = { key, lines };
+  return lines;
 }
