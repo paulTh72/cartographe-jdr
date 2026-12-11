@@ -1,7 +1,7 @@
 /**
  * world-label-shapes
  * Forme des noms écrits par la génération du monde : un nom de chaîne de montagnes suit l'axe de la
- * chaîne et se courbe avec elle, comme sur une carte dessinée à la main.
+ * chaîne, posé sur ses montagnes, et se courbe avec elle, comme sur une carte dessinée à la main.
  */
 import { appState } from '../../../core/state.js';
 import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
@@ -10,14 +10,9 @@ import type { WorldGen } from './world-context.js';
 /** Angle au-delà duquel un nom deviendrait pénible à lire : on le redresse jusque-là (radians). */
 const MAX_LABEL_ANGLE = 0.6;
 /** Courbure maximale d'un nom (même échelle que le curseur « Courbure » des textes, de -100 à 100). */
-const MAX_LABEL_CURVE = 55;
+const MAX_LABEL_CURVE = 30;
 /** Largeur moyenne d'une lettre, en fraction de la taille du texte, pour estimer sa longueur. */
 const LETTER_WIDTH = 0.5;
-/** Écart entre le nom et le centre de la chaîne : part de l'épaisseur de la chaîne, plus une marge en pixels. */
-const OFFSET_PER_THICKNESS = 1.1;
-const OFFSET_MARGIN = 12;
-/** Écart maximal, en pixels : au-delà, le nom s'éloignerait trop de sa chaîne. */
-const MAX_OFFSET = 40;
 
 /** Position, angle et courbure d'un nom posé le long d'une chaîne. */
 export interface LabelShape {
@@ -29,9 +24,17 @@ export interface LabelShape {
   curve: number;
 }
 
-/** Les cases du massif qui contient la case `start` (terrains `letters`, voisines en diagonale comprises). */
+/** Rayon, en cases de référence, du morceau de chaîne autour de la case tirée : les massifs se touchent souvent
+ * sur toute l'île, le nom ne suit que la chaîne qui l'entoure. */
+const LOCAL_CHAIN_RADIUS = 10;
+
+/** Les cases du massif qui contient la case `start` (terrains `letters`, voisines en diagonale comprises), à moins
+ * de LOCAL_CHAIN_RADIUS cases de référence d'elle. */
 export function connectedCells(c: WorldGen, start: number, letters: string): number[] {
   const { width, height, cells } = c,
+    startX = start % width,
+    startY = (start / width) | 0,
+    radius = LOCAL_CHAIN_RADIUS * c.scale,
     seen = new Uint8Array(width * height),
     found = [start];
   seen[start] = 1;
@@ -43,7 +46,7 @@ export function connectedCells(c: WorldGen, start: number, letters: string): num
         nextY = y + dy,
         next = nextY * width + nextX;
       if (nextX < 0 || nextY < 0 || nextX >= width || nextY >= height || seen[next]) continue;
-      if (!letters.includes(cells[next])) continue;
+      if (!letters.includes(cells[next]) || Math.hypot(nextX - startX, nextY - startY) > radius) continue;
       seen[next] = 1;
       found.push(next);
     }
@@ -51,7 +54,7 @@ export function connectedCells(c: WorldGen, start: number, letters: string): num
   return found;
 }
 
-/** Forme d'un nom de `letterCount` lettres de taille `size` posé le long des cases `chain`, sous son axe. */
+/** Forme d'un nom de `letterCount` lettres de taille `size` posé le long des cases `chain`, sur ses montagnes. */
 export function shapeAlongChain(c: WorldGen, chain: number[], letterCount: number, size: number): LabelShape {
   const points = chain.map((i): [number, number] => [
     ((i % c.width) + 0.5) * appState.cellSize,
@@ -67,33 +70,44 @@ export function shapeAlongChain(c: WorldGen, chain: number[], letterCount: numbe
     (x - centerX) * alongX + (y - centerY) * alongY,
     -(x - centerX) * alongY + (y - centerY) * alongX,
   ]);
-  const thickness = Math.sqrt(frame.reduce((sum, [, v]) => sum + v * v, 0) / frame.length),
-    offset = Math.min(MAX_OFFSET, thickness * OFFSET_PER_THICKNESS + OFFSET_MARGIN + size / 2);
-  // Sous l'axe, sur l'axe ou au-dessus : la place la plus loin des lieux déjà posés et de leurs noms.
-  const [x, y] = [offset, 0, -offset]
-    .map((across): [number, number] => [centerX - alongY * across, centerY + alongX * across])
-    .reduce((best, candidate) => (clearanceAt(c, candidate) > clearanceAt(c, best) ? candidate : best));
-  return {
-    x,
-    y,
-    angle,
-    curve: curveFromBend(bendOf(frame), letterCount * size * LETTER_WIDTH),
-  };
+  const length = letterCount * size * LETTER_WIDTH,
+    [x, y] = bestSpotOnChain(points, frame, length, size);
+  return { x, y, angle, curve: curveFromBend(bendOf(frame), length) };
 }
 
-/** Décalage vertical du nom d'un lieu sous son icône, en pixels (approché). */
-const PLACE_LABEL_DROP = 16;
+/** Une case sur ce nombre est essayée comme centre du nom : assez pour bien choisir, sans tout parcourir. */
+const SPOT_SAMPLING = 3;
 
-/** Distance du point au lieu le plus proche, icône ou nom. */
-function clearanceAt(c: WorldGen, [x, y]: [number, number]) {
-  let nearest = Infinity;
-  for (const item of c.worldMap.objs) {
-    if (item.t === 'text') continue;
-    nearest = Math.min(nearest, Math.hypot(item.x - x, item.y - y));
-    if (item.label) nearest = Math.min(nearest, Math.hypot(item.x - x, item.y + PLACE_LABEL_DROP - y));
+/**
+ * Centre du nom sur la chaîne : la case d'où le nom, couché le long de l'axe, recouvre le plus de
+ * montagnes. Le nom est ainsi écrit sur la chaîne, et non à côté.
+ */
+function bestSpotOnChain(
+  points: [number, number][],
+  frame: [number, number][],
+  length: number,
+  size: number,
+): [number, number] {
+  let best = 0,
+    bestCovered = -1;
+  for (let candidate = 0; candidate < frame.length; candidate += SPOT_SAMPLING) {
+    const [candidateU, candidateV] = frame[candidate];
+    let covered = 0;
+    for (const [u, v] of frame) if (Math.abs(u - candidateU) < length / 2 && Math.abs(v - candidateV) < size) covered++;
+    // à égalité, le plus près du centre de la chaîne
+    if (
+      covered > bestCovered ||
+      (covered === bestCovered && Math.hypot(candidateU, candidateV) < Math.hypot(...frame[best]))
+    ) {
+      best = candidate;
+      bestCovered = covered;
+    }
   }
-  return nearest;
+  return points[best];
 }
+
+/** En dessous de cet allongement (rapport longueur / largeur), le massif n'a pas d'axe marqué. */
+const MIN_ELONGATION = 1.5;
 
 /** Angle de l'axe principal du nuage de points (analyse en composantes principales). */
 function mainAxisAngle(points: [number, number][], centerX: number, centerY: number) {
@@ -105,7 +119,11 @@ function mainAxisAngle(points: [number, number][], centerX: number, centerY: num
     yy += (y - centerY) ** 2;
     xy += (x - centerX) * (y - centerY);
   }
-  return 0.5 * Math.atan2(2 * xy, xx - yy);
+  // Un massif presque rond n'a pas d'axe : son nom reste à l'horizontale.
+  const halfTrace = (xx + yy) / 2,
+    spread = Math.sqrt(Math.max(0, halfTrace * halfTrace - (xx * yy - xy * xy))),
+    elongation = Math.sqrt((halfTrace + spread) / Math.max(1e-6, halfTrace - spread));
+  return elongation < MIN_ELONGATION ? 0 : 0.5 * Math.atan2(2 * xy, xx - yy);
 }
 
 /** Ramène un angle dans le sens de lecture (de gauche à droite), sans dépasser l'inclinaison permise. */
