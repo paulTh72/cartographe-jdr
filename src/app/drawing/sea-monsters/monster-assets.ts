@@ -8,8 +8,10 @@ import { waveTonesAt } from '../sea-waves/wave-tones.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import type { MapItem } from '../../models/map.model.js';
 import { drawGapingMonster, drawSpoutingWhale } from './whales.js';
-import { drawDorado, drawFlyingFish, drawSchoolOfFish } from './fishes.js';
-import { drawHeraldicDolphin, drawGiantOctopus, drawSeaSerpentCoils } from './serpents.js';
+import { drawDorado } from './fishes.js';
+import { drawHeraldicDolphin } from './dolphin.js';
+import { drawGiantOctopus } from './octopus.js';
+import { drawSeaSerpentCoils } from './serpents.js';
 
 /** Les dessins sont faits petits ; ils sont agrandis d'autant pour être à la taille d'une île. */
 const MONSTER_DRAWING_SCALE = 2.8;
@@ -44,8 +46,6 @@ export const MONSTER_ASSETS = {
   pieuvre: monsterAsset('Pieuvre géante', drawGiantOctopus),
   dauphin: monsterAsset('Dauphin des cartes', drawHeraldicDolphin),
   dorade: monsterAsset('Dorade', drawDorado),
-  poissonsvolants: monsterAsset('Poissons volants', drawFlyingFish),
-  bancpoissons: monsterAsset('Banc de poissons', drawSchoolOfFish),
 };
 
 /** Clés des monstres marins, dans l'ordre du panneau. */

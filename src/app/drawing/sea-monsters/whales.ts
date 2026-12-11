@@ -1,102 +1,139 @@
 /**
  * whales
- * Les deux grosses bêtes gravées : la baleine qui souffle (gueule ouverte, panache d'eau, queue levée
- * derrière elle) et le monstre qui se dresse hors de l'eau, gueule grande ouverte, crête sur la nuque.
- * Dessins tournés vers la droite, la ligne d'eau en y = 8, environ 70 unités de large.
+ * Les deux grosses bêtes gravées, dessinées comme le dauphin : un corps souple ombré en long.
+ * La baleine monstrueuse souffle, gueule ouverte, la queue levée en éventail derrière elle ; le monstre
+ * dresse son cou écailleux hors de l'eau, gueule grande ouverte vers le ciel, sa queue enroulée derrière lui.
+ * Dessins tournés vers la droite, la ligne d'eau en y = 8, environ 75 unités de large.
  */
 import { TAU } from '../../core/constants.js';
-import { Point, thinLine } from '../sea-waves/wave-brush.js';
+import type { Point } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
-import { drawEye, drawFangs, drawFin, drawScales, engraveShape, penLine } from './engraving-brush.js';
-import { drawSplash, drawSwirlingWater } from './engraved-water.js';
+import {
+  drawBackCrest,
+  drawEye,
+  drawFin,
+  drawOpenMouth,
+  drawScales,
+  drawSpines,
+  drawTube,
+  engraveShape,
+  penLine,
+  tubeOutline,
+} from './engraving-brush.js';
+import type { Hatching } from './engraving-brush.js';
+import { drawEntryWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
 
 /** Ligne d'eau des dessins. */
 const WATERLINE = 8;
-/** Contour à l'encre des grosses bêtes, puis de leurs queues. */
-const BODY_OUTLINE = 0.7;
-const TAIL_OUTLINE = 0.55;
+/** Contour à l'encre des corps et des têtes. */
+const HEAD_OUTLINE = 0.7;
 
-/** Corps de la baleine, de la queue (à gauche, dans l'eau) jusqu'au menton. */
-const WHALE_BODY: Point[] = [
-  [-24, WATERLINE],
-  [-18, 0],
-  [-8, -6.5],
-  [3, -9.5],
-  [13, -9.5],
-  [20, -7],
-  [25, -3.5],
-  [27.5, -0.5],
-  [26, 3.5],
-  [22, WATERLINE],
-];
-/** Gueule ouverte : bout du museau, coin de la bouche, bout du menton. */
-const WHALE_MOUTH: Point[] = [
-  [27.2, -0.8],
-  [15.5, 1.4],
-  [25.6, 3.8],
-];
-/** Queue levée derrière la baleine : tige puis deux pointes. */
+/** Queue de la baleine qui sort de l'eau derrière elle, et son éventail. */
 const WHALE_TAIL: Point[] = [
-  [-21, WATERLINE],
-  [-25, 0],
-  [-28, -7],
-  [-37, -12.5],
-  [-31, -10.5],
-  [-27.5, -18],
-  [-26, -8],
-  [-21, 0],
-  [-17, WATERLINE],
+  [-31, 10],
+  [-32, 2],
+  [-29.5, -5],
+  [-31, -11],
 ];
-/** Ventre de la baleine : guide des hachures d'ombre, qui montent du ventre vers le dos. */
-const WHALE_BELLY_GUIDE: Point[] = [
-  [-30, 11],
-  [-14, 6],
-  [2, 4],
-  [16, 5],
-  [30, 8],
+const WHALE_FLUKE: [Point, Point[]] = [
+  [-31, -11],
+  [
+    [-38.5, -13],
+    [-37.5, -18],
+    [-32.5, -21.5],
+    [-27, -19.5],
+  ],
 ];
-/** Évent, d'où part le panache. */
-const BLOWHOLE: Point = [5, -9.3];
-/** Souffle : filets d'eau de chaque côté, et hauteur du jet. */
+/** Ligne centrale du corps, de la sortie de l'eau jusqu'à la nuque. */
+const WHALE_BODY: Point[] = [
+  [-23, 10],
+  [-19, 2],
+  [-9, -5],
+  [3, -7.5],
+  [13, -5],
+];
+/** Tête massive, museau à droite (la gueule est dessinée par-dessus). */
+const WHALE_HEAD: Point[] = [
+  [9, -11],
+  [17, -13.5],
+  [25, -11],
+  [30.5, -6.5],
+  [34.5, -2.5],
+  [32.5, 4],
+  [28, 8],
+  [19, 9.5],
+  [10, 7],
+];
+const WHALE_HEAD_SHADE: Hatching = {
+  guide: [
+    [8, 11],
+    [20, 12],
+    [36, 6],
+  ],
+  step: [0, -0.6],
+  count: 14,
+};
+const WHALE_BODY_SHADE: Hatching = {
+  guide: [
+    [-26, 12],
+    [-10, 6],
+    [6, 5],
+    [16, 9],
+  ],
+  step: [0, -0.65],
+  count: 12,
+};
+const WHALE_MOUTH: Point[] = [
+  [34, -2.6],
+  [20.5, 0.8],
+  [32, 4],
+];
+/** Arcade sourcilière au-dessus de l'œil. */
+const WHALE_BROW: Point[] = [
+  [17, -8.5],
+  [20.5, -10],
+  [24.5, -8.5],
+];
+/** Plis de la gorge sous la mâchoire. */
+const THROAT_FOLDS = 3;
+/** Évent, d'où part le souffle ; filets d'eau de chaque côté et hauteur du jet. */
+const BLOWHOLE: Point = [16, -13];
 const SPOUT_JETS = 5;
 const SPOUT_HEIGHT = 15;
 
-/** Baleine qui souffle, gueule ouverte, queue levée derrière elle. */
-export function drawSpoutingWhale(c: CanvasRenderingContext2D, tones: WaveTones) {
-  engraveShape(c, WHALE_TAIL, tones, TAIL_OUTLINE, { guide: [[-19, 9], [-24, 0], [-29, -9], [-39, -14]], step: [1, 0.2], count: 7 });
-  drawSpout(c, tones, BLOWHOLE);
-  engraveShape(
-    c,
-    WHALE_BODY,
-    tones,
-    BODY_OUTLINE,
-    { guide: WHALE_BELLY_GUIDE, step: [0, -0.7], count: 13 },
-    { guide: [[-30, 3], [-27, 11]], step: [0.9, 0], count: 64 },
-  );
-  // Rides du dos, et plis de la gorge sous la mâchoire.
-  for (let line = 0; line < 3; line++) {
-    thinLine(c, [[-14 + line * 2, -1 - line * 1.6], [0, -6 - line * 0.9], [14, -6.5 - line * 0.6]], 0.25, tones.hatch);
-    penLine(c, [[17, 3.2 + line * 1.2], [9, 3 + line * 1.3], [0, 4.5 + line * 1.1]], 0.4, tones.ink);
-  }
-  drawOpenMouth(c, tones, WHALE_MOUTH, 7, 2);
-  drawEye(c, 15, -3.8, 1.1, tones);
-  drawSwirlingWater(c, tones, 32, WATERLINE);
-  drawSplash(c, tones, -23, WATERLINE, 5, -1);
-  drawSplash(c, tones, 24, WATERLINE, 4, 1);
+/** Largeur du corps de la baleine : de la sortie de l'eau à la nuque, de plus en plus massif. */
+function whaleBodyWidth(t: number) {
+  return 9 + 12 * t ** 0.7;
 }
 
-/** Gueule ouverte : fond noir et crocs en haut et en bas ; `mouth` = bout du haut, coin, bout du bas. */
-export function drawOpenMouth(c: CanvasRenderingContext2D, tones: WaveTones, mouth: Point[], fangs: number, fangLength: number) {
-  const [upper, corner, lower] = mouth;
-  c.fillStyle = tones.ink;
-  c.beginPath();
-  c.moveTo(...upper);
-  c.lineTo(...corner);
-  c.lineTo(...lower);
-  c.closePath();
-  c.fill();
-  drawFangs(c, upper, corner, fangs, fangLength, 1, tones);
-  drawFangs(c, corner, lower, fangs - 1, fangLength * 0.8, -1, tones);
+/** Baleine monstrueuse qui souffle, gueule ouverte, queue levée en éventail derrière elle. */
+export function drawSpoutingWhale(c: CanvasRenderingContext2D, tones: WaveTones) {
+  drawFin(c, ...WHALE_FLUKE, tones);
+  drawTube(c, tones, WHALE_TAIL, (t) => 5 - t * 2.5);
+  drawEntryWater(c, tones, -31, WATERLINE, 7);
+  drawSpout(c, tones, BLOWHOLE);
+  const body = tubeOutline(WHALE_BODY, whaleBodyWidth);
+  engraveShape(c, body, tones, HEAD_OUTLINE, WHALE_BODY_SHADE);
+  drawScales(c, body, [-24, -14], 22, 14, 2.3, tones.hatch);
+  drawSpines(c, tones, WHALE_BODY, whaleBodyWidth, 0.15, 0.7);
+  engraveShape(c, WHALE_HEAD, tones, HEAD_OUTLINE, WHALE_HEAD_SHADE);
+  for (let fold = 0; fold < THROAT_FOLDS; fold++)
+    penLine(
+      c,
+      [
+        [29, 5 + fold * 1.2],
+        [21, 4 + fold * 1.4],
+        [12, 4.5 + fold * 0.9],
+      ],
+      0.4,
+      tones.ink,
+    );
+  drawOpenMouth(c, tones, WHALE_MOUTH, 7, 2.2);
+  penLine(c, WHALE_BROW, 0.9, tones.ink);
+  drawEye(c, 21, -6.5, 1.3, tones);
+  drawSwirlingWater(c, tones, 30, WATERLINE);
+  drawSplash(c, tones, -21, WATERLINE, 5, -1);
+  drawSplash(c, tones, 30, WATERLINE, 4, 1);
 }
 
 /** Souffle de la baleine : deux gerbes de filets d'eau qui montent de l'évent, s'écartent et retombent en palme. */
@@ -121,61 +158,127 @@ function drawSpout(c: CanvasRenderingContext2D, tones: WaveTones, [x, y]: Point)
     }
 }
 
-/** Tête du monstre dressé hors de l'eau, gueule ouverte vers le ciel. */
-const MONSTER_HEAD: Point[] = [
-  [-13, WATERLINE],
-  [-15.5, -2],
-  [-12.5, -14],
-  [-5, -22.5],
-  [5, -27],
-  [10, -26],
-  [3, -14.5],
-  [15, -16],
-  [16, -10],
-  [12.5, -1],
-  [11, WATERLINE],
-];
-const MONSTER_MOUTH: Point[] = [
-  [9.2, -25.2],
-  [2.4, -14],
-  [14.6, -15.4],
-];
-/** Queue fourchue qui sort de l'eau derrière le monstre. */
+/** Queue du monstre, qui sort de l'eau derrière lui et s'enroule. */
 const MONSTER_TAIL: Point[] = [
-  [-26, WATERLINE],
-  [-29, 0],
-  [-29, -8],
-  [-36, -13],
-  [-30.5, -12],
-  [-27, -19],
-  [-26, -9],
-  [-24, 0],
-  [-21, WATERLINE],
+  [-30, 10],
+  [-32, 1],
+  [-28.5, -7],
+  [-21.5, -8.5],
+  [-19.5, -3.5],
+  [-22.5, -1.5],
 ];
+/** Cou du monstre, de la sortie de l'eau jusqu'à la tête. */
+const MONSTER_NECK: Point[] = [
+  [-4, 10],
+  [-6.5, 0],
+  [-4.5, -9],
+  [0.5, -15],
+  [4.5, -18],
+];
+/** Tête tournée vers le ciel, la gueule dessinée par-dessus. */
+const MONSTER_HEAD: Point[] = [
+  [-1.5, -13],
+  [-2.5, -20],
+  [1, -25.5],
+  [6, -28.5],
+  [12.5, -31.5],
+  [16.5, -24.5],
+  [15.5, -18],
+  [10.5, -12.5],
+  [3, -10],
+];
+const MONSTER_HEAD_SHADE: Hatching = {
+  guide: [
+    [18, -8],
+    [17, -20],
+    [12, -34],
+  ],
+  step: [-0.6, 0],
+  count: 12,
+};
+const MONSTER_NECK_SHADE: Hatching = {
+  guide: [
+    [6, 12],
+    [3, -2],
+    [6, -14],
+  ],
+  step: [-0.6, 0],
+  count: 9,
+};
+const MONSTER_MOUTH: Point[] = [
+  [12, -31],
+  [6, -20.5],
+  [16, -24],
+];
+/** Nageoires de la tête (base puis pointes) : l'oreille au-dessus de l'œil, la collerette derrière la mâchoire. */
+const MONSTER_EAR: [Point, Point[]] = [
+  [1, -25],
+  [
+    [-3.5, -31],
+    [-0.5, -33.5],
+    [3, -31.5],
+  ],
+];
+const MONSTER_FRILL: [Point, Point[]] = [
+  [-1, -19],
+  [
+    [-9, -24],
+    [-10.5, -19],
+    [-9.5, -14],
+    [-6, -11],
+  ],
+];
+const MONSTER_CHEST_FIN: [Point, Point[]] = [
+  [-0.5, 0],
+  [
+    [5.5, 4.5],
+    [7, 0.5],
+    [6, -3.5],
+  ],
+];
+/** Plis des ouïes, en arcs derrière la mâchoire. */
+const GILL_FOLDS = 3;
 
-/** Monstre marin dressé, gueule grande ouverte, crête sur la nuque et queue fourchue derrière lui. */
+/** Largeur du cou : épais à la sortie de l'eau, plus fin sous la tête. */
+function monsterNeckWidth(t: number) {
+  return 13 - t * 4;
+}
+
+/** Largeur de la queue du monstre : épaisse à la sortie de l'eau, fine au bout enroulé. */
+function monsterTailWidth(t: number) {
+  return 5.5 * (1 - t) + 0.6;
+}
+
+/** Monstre marin dressé, gueule grande ouverte, crête sur le cou et queue enroulée derrière lui. */
 export function drawGapingMonster(c: CanvasRenderingContext2D, tones: WaveTones) {
-  engraveShape(c, MONSTER_TAIL, tones, TAIL_OUTLINE, { guide: [[-21, 9], [-24, 0], [-26, -9], [-27, -20]], step: [-0.9, 0], count: 9 });
-  drawFin(c, [-12, -10], [[-21, -17], [-22.5, -11], [-21, -5], [-17, 0]], tones);
-  engraveShape(
-    c,
-    MONSTER_HEAD,
-    tones,
-    BODY_OUTLINE,
-    { guide: [[17, WATERLINE + 2], [15, -6], [9, -18], [3, -30]], step: [-0.65, 0], count: 14 },
-    { guide: [[9, -3], [18, 1]], step: [0, 0.9], count: 9 },
-  );
-  drawScales(c, MONSTER_HEAD, [-16, -5], 18, 13, 1.9, tones.hatch);
-  // Plis des ouïes, en arcs derrière la mâchoire.
-  for (let fold = 0; fold < 3; fold++)
-    penLine(c, [[-3 - fold * 2, -18 + fold], [-5.5 - fold * 2, -12], [-3.5 - fold * 2, -6 - fold]], 0.45, tones.ink);
+  drawBackCrest(c, tones, MONSTER_TAIL, monsterTailWidth, (t) => (t < 0.75 ? 1.6 : 0));
+  drawTube(c, tones, MONSTER_TAIL, monsterTailWidth);
+  drawEntryWater(c, tones, -30, WATERLINE, 8);
+  drawBackCrest(c, tones, MONSTER_NECK, monsterNeckWidth, (t) => (t > 0.1 ? 3 : 0));
+  const neck = tubeOutline(MONSTER_NECK, monsterNeckWidth);
+  engraveShape(c, neck, tones, HEAD_OUTLINE, MONSTER_NECK_SHADE);
+  drawScales(c, neck, [-12, -16], 12, 18, 2, tones.hatch);
+  drawFin(c, ...MONSTER_FRILL, tones);
+  engraveShape(c, MONSTER_HEAD, tones, HEAD_OUTLINE, MONSTER_HEAD_SHADE);
+  for (let fold = 0; fold < GILL_FOLDS; fold++)
+    penLine(
+      c,
+      [
+        [2.5 - fold * 1.6, -21 + fold],
+        [0.5 - fold * 1.6, -16.5],
+        [2.5 - fold * 1.6, -12 - fold * 0.5],
+      ],
+      0.45,
+      tones.ink,
+    );
   drawOpenMouth(c, tones, MONSTER_MOUTH, 6, 2.4);
-  drawFin(c, [-4, -21], [[-9, -27], [-6, -29], [-3, -28]], tones);
-  drawEye(c, -1, -19, 1.4, tones);
-  drawNostril(c, tones, 5.5, -24.2);
-  drawSwirlingWater(c, tones, 30, WATERLINE);
-  drawSplash(c, tones, -14, WATERLINE, 5, -1);
-  drawSplash(c, tones, 12, WATERLINE, 5, 1);
+  drawFin(c, ...MONSTER_EAR, tones);
+  drawFin(c, ...MONSTER_CHEST_FIN, tones);
+  drawEye(c, 3.5, -23.5, 1.4, tones);
+  drawNostril(c, tones, 10, -28.5);
+  drawSwirlingWater(c, tones, 22, WATERLINE);
+  drawSplash(c, tones, -10, WATERLINE, 5, -1);
+  drawSplash(c, tones, 3, WATERLINE, 5, 1);
 }
 
 /** Naseau : petite boucle à l'encre près du museau. */

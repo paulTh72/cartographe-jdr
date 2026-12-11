@@ -4,16 +4,26 @@
  * à la plume. Tout se dessine avec les tons d'une vague (encre, hachures, papier) pris à la mer en dessous.
  */
 import { TAU } from '../../core/constants.js';
-import { Point, fillClosedCurve, smoothCurve, taperedStroke, thinLine, traceClosedCurve } from '../sea-waves/wave-brush.js';
+import {
+  Point,
+  fillClosedCurve,
+  smoothCurve,
+  taperedStroke,
+  thinLine,
+  traceClosedCurve,
+} from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 
+/** Écart entre deux épines du dos, en points de la ligne centrale lissée, et longueur d'une épine. */
+const SPINE_SPACING = 3;
+const SPINE_LENGTH = 1.8;
 /** Part de l'écart vers la base dont se creuse la membrane entre deux pointes de nageoire. */
 const FIN_NOTCH = 0.12;
 /** Le trait à la plume garde au moins cette part de sa largeur à ses bouts. */
 const PEN_MINIMUM = 0.3;
 
 /** Décale tous les points d'une courbe. */
-export function shiftPoints(points: Point[], dx: number, dy: number): Point[] {
+function shiftPoints(points: Point[], dx: number, dy: number): Point[] {
   return points.map(([x, y]): Point => [x + dx, y + dy]);
 }
 
@@ -39,7 +49,7 @@ const HATCH_DARK_WIDTH = 0.42;
 const HATCH_LIGHT_WIDTH = 0.12;
 
 /** Hachures qui s'éclaircissent d'une ligne à l'autre, sans sortir de `shape`. */
-export function hatchAlong(c: CanvasRenderingContext2D, shape: Point[], hatching: Hatching, color: string) {
+function hatchAlong(c: CanvasRenderingContext2D, shape: Point[], hatching: Hatching, color: string) {
   const { guide, step, count } = hatching;
   c.save();
   traceClosedCurve(c, shape);
@@ -128,6 +138,26 @@ export function drawFangs(
   }
 }
 
+/** Gueule ouverte : fond noir et crocs en haut et en bas ; `mouth` = bout du haut, coin, bout du bas. */
+export function drawOpenMouth(
+  c: CanvasRenderingContext2D,
+  tones: WaveTones,
+  mouth: Point[],
+  fangs: number,
+  fangLength: number,
+) {
+  const [upper, corner, lower] = mouth;
+  c.fillStyle = tones.ink;
+  c.beginPath();
+  c.moveTo(...upper);
+  c.lineTo(...corner);
+  c.lineTo(...lower);
+  c.closePath();
+  c.fill();
+  drawFangs(c, upper, corner, fangs, fangLength, 1, tones);
+  drawFangs(c, corner, lower, fangs - 1, fangLength * 0.8, -1, tones);
+}
+
 /** Œil rond et furieux : globe clair, pupille noire et sourcil en coup de plume. */
 export function drawEye(c: CanvasRenderingContext2D, x: number, y: number, radius: number, tones: WaveTones) {
   c.fillStyle = tones.engravedPaper;
@@ -155,7 +185,10 @@ export function drawEye(c: CanvasRenderingContext2D, x: number, y: number, radiu
 
 /** Nageoire en éventail : des rayons qui partent de la base et finissent en pointes, reliés par une membrane. */
 export function drawFin(c: CanvasRenderingContext2D, base: Point, tips: Point[], tones: WaveTones) {
-  const outline: Point[] = [base, ...tips.flatMap((tip, i) => (i ? [midpointToward(tips[i - 1], tip, base), tip] : [tip]))];
+  const outline: Point[] = [
+    base,
+    ...tips.flatMap((tip, i) => (i ? [midpointToward(tips[i - 1], tip, base), tip] : [tip])),
+  ];
   fillClosedCurve(c, outline, tones.engravedPaper);
   for (const tip of tips) penLine(c, [base, tip], 0.5, tones.hatch);
   c.strokeStyle = tones.ink;
@@ -180,7 +213,10 @@ function offsetCurve(curve: Point[], widthAt: (t: number) => number, fraction: n
       next = curve[Math.min(curve.length - 1, i + 1)],
       length = Math.hypot(next[0] - previous[0], next[1] - previous[1]) || 1,
       offset = (widthAt(i / (curve.length - 1)) / 2) * fraction;
-    return [point[0] - ((next[1] - previous[1]) / length) * offset, point[1] + ((next[0] - previous[0]) / length) * offset];
+    return [
+      point[0] - ((next[1] - previous[1]) / length) * offset,
+      point[1] + ((next[0] - previous[0]) / length) * offset,
+    ];
   });
 }
 
@@ -205,4 +241,65 @@ export function shadeTube(
   TUBE_SHADE_FRACTIONS.forEach((fraction, i) =>
     penLine(c, offsetCurve(curve, widthAt, fraction * side), 0.42 - i * 0.08, color),
   );
+}
+
+/** Un corps allongé gravé : fond de papier, contour, puis des traits qui suivent sa longueur côté ombre. */
+export function drawTube(
+  c: CanvasRenderingContext2D,
+  tones: WaveTones,
+  centerline: Point[],
+  widthAt: (t: number) => number,
+) {
+  engraveShape(c, tubeOutline(centerline, widthAt), tones, 0.6);
+  shadeTube(c, centerline, widthAt, 1, tones.hatch);
+}
+
+/** Épines du dos, en petits triangles noirs sur le côté extérieur du corps, entre `from` et `to` (0 à 1). */
+export function drawSpines(
+  c: CanvasRenderingContext2D,
+  tones: WaveTones,
+  centerline: Point[],
+  widthAt: (t: number) => number,
+  from: number,
+  to: number,
+) {
+  const curve = smoothCurve(centerline, 5),
+    edge = tubeOutline(centerline, (t) => widthAt(t) * 1.02).slice(curve.length);
+  c.fillStyle = tones.ink;
+  // Le contour revient en sens inverse : le point i du bord extérieur est le point (n - 1 - i) de la ligne centrale.
+  for (let i = Math.ceil(from * (curve.length - 1)); i <= to * (curve.length - 1); i += SPINE_SPACING) {
+    const [x, y] = edge[curve.length - 1 - i],
+      [centerX, centerY] = curve[i],
+      outX = x - centerX,
+      outY = y - centerY,
+      length = Math.hypot(outX, outY) || 1;
+    c.beginPath();
+    c.moveTo(x - (outY / length) * 0.8, y + (outX / length) * 0.8);
+    c.lineTo(x + (outX / length) * SPINE_LENGTH, y + (outY / length) * SPINE_LENGTH);
+    c.lineTo(x + (outY / length) * 0.8, y - (outX / length) * 0.8);
+    c.fill();
+  }
+}
+
+/** Nombre de festons de la crête du dos, sur toute la longueur du corps. */
+const CREST_SCALLOPS = 14;
+
+/**
+ * Crête du dos : une membrane festonnée tendue sur des rayons, posée sur le côté gauche de la ligne
+ * centrale (le dos, pour un corps qui va vers la droite). `heightAt` vaut 0 là où il n'y a pas de crête.
+ */
+export function drawBackCrest(
+  c: CanvasRenderingContext2D,
+  tones: WaveTones,
+  centerline: Point[],
+  widthAt: (t: number) => number,
+  heightAt: (t: number) => number,
+) {
+  const curve = smoothCurve(centerline, 5),
+    scalloped = (t: number) => heightAt(t) * (0.7 + 0.3 * Math.abs(Math.sin(t * CREST_SCALLOPS * Math.PI))),
+    base = offsetCurve(curve, widthAt, -0.85),
+    tip = offsetCurve(curve, (t) => widthAt(t) + 2 * scalloped(t), -1);
+  engraveShape(c, [...base, ...tip.slice().reverse()], tones, 0.45);
+  for (let i = 0; i < curve.length; i += 2)
+    if (heightAt(i / (curve.length - 1)) > 0) penLine(c, [base[i], tip[i]], 0.4, tones.hatch);
 }
