@@ -13,6 +13,7 @@
  *  9–13. noms du royaume, de la mer, des montagnes, de la forêt, rose des vents
  * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
  * 15. addSeaDepths           fonds marins
+ * 16. addSeaWaves            grandes vagues au large, d'une seule famille
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -29,6 +30,7 @@ import {
 } from './world/world-labels.js';
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
+import { addSeaWaves } from './world/world-waves.js';
 import type { WorldGen } from './world/world-context.js';
 
 /** Taille d'une case par défaut, en pixels. */
@@ -60,6 +62,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   addCompassRose(c);
   addRiversAndRoads(c);
   addSeaDepths(c);
+  addSeaWaves(c);
   appState.cellSize = openMapCellSize;
   return c.worldMap;
 }
