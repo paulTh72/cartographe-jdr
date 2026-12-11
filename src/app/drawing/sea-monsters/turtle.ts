@@ -1,7 +1,7 @@
 /**
  * turtle
  * La tortue géante qui nage au ras de l'eau : une carapace en dôme gravée de grandes écailles, une
- * bordure découpée, la tête ridée tendue vers l'avant et une patte en rame qui fend l'eau.
+ * bordure découpée, et la tête ridée tendue vers l'avant ; les pattes restent sous l'eau.
  * Dessin tourné vers la droite, la ligne d'eau en y = 8, environ 70 unités de large.
  */
 import { Point, thinLine } from '../sea-waves/wave-brush.js';
@@ -134,44 +134,10 @@ const BEAK: Point[] = [
   [32.5, 0.6],
   [29.5, 0.4],
 ];
-/** Pattes en rame : celle de devant fend l'eau, celle de derrière dépasse à peine. */
-const FRONT_FLIPPER: Point[] = [
-  [12, 13],
-  [17, 6],
-  [24, 0.5],
-  [31, -2],
-  [28, 3.5],
-  [20, 10.5],
-];
-const BACK_FLIPPER: Point[] = [
-  [-15, 13],
-  [-23, 6.5],
-  [-30, 3.5],
-  [-28, 8],
-  [-19, 14],
-];
-const FLIPPER_SHADE: Hatching = {
-  guide: [
-    [14, 12],
-    [22, 6],
-    [31, 1],
-  ],
-  step: [-0.5, -0.6],
-  count: 6,
-};
-
 /** Demi-largeur et hauteur de la partie du dessin qui dépasse de l'eau. */
 const ABOVE_WATER_HALF_WIDTH = 45;
 const ABOVE_WATER_HEIGHT = 30;
-/** Ombre de la patte de derrière et de la bordure de la carapace. */
-const BACK_FLIPPER_SHADE: Hatching = {
-  guide: [
-    [-31, 9],
-    [-17, 12],
-  ],
-  step: [0, -0.6],
-  count: 5,
-};
+/** Ombre de la bordure de la carapace. */
 const RIM_SHADE: Hatching = {
   guide: [
     [-24, 12],
@@ -183,10 +149,9 @@ const RIM_SHADE: Hatching = {
 /** Écart entre deux petites écailles de la bordure. */
 const RIM_SCALE_SPACING = 4;
 
-/** Tortue géante qui nage, à moitié dans l'eau : on voit sa carapace, sa tête et le bout de ses pattes. */
+/** Tortue géante qui nage, à moitié dans l'eau : on voit sa carapace et sa tête. */
 export function drawGiantTurtle(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   clipAboveWater(c, WATERLINE, ABOVE_WATER_HALF_WIDTH, ABOVE_WATER_HEIGHT);
-  engraveShape(c, BACK_FLIPPER, tones, 0.6, BACK_FLIPPER_SHADE);
   drawTube(c, tones, NECK, () => 5.5);
   drawRings(c, NECK, () => 5.5, 2, tones.hatch);
   engraveShape(c, HEAD, tones, 0.7, HEAD_SHADE);
@@ -207,7 +172,6 @@ export function drawGiantTurtle(c: CanvasRenderingContext2D, tones: WaveTones, m
       0.4,
       tones.ink,
     );
-  engraveShape(c, FRONT_FLIPPER, tones, 0.6, FLIPPER_SHADE);
   c.restore();
   drawSwirlingWater(c, tones, 34, WATERLINE);
   drawSplash(c, tones, 22, WATERLINE, 4, 1);

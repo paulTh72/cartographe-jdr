@@ -9,7 +9,6 @@ import type { WaveTones } from '../sea-waves/wave-tones.js';
 import type { MapItem } from '../../models/map.model.js';
 import { drawSpoutingWhale } from './whale.js';
 import { drawGapingMonster } from './gaping-monster.js';
-import { drawSeahorse } from './seahorse.js';
 import { drawGiantTurtle } from './turtle.js';
 import { drawGiantCrab } from './crab.js';
 import { moodOf } from './moods.js';
@@ -52,7 +51,6 @@ export const MONSTER_ASSETS = {
   pieuvre: monsterAsset('Pieuvre géante', drawGiantOctopus),
   dauphin: monsterAsset('Dauphin des cartes', drawHeraldicDolphin),
   dorade: monsterAsset('Dorade', drawDorado),
-  hippocampe: monsterAsset('Hippocampe', drawSeahorse),
   tortue: monsterAsset('Tortue géante', drawGiantTurtle),
   crabe: monsterAsset('Crabe géant', drawGiantCrab),
 };
