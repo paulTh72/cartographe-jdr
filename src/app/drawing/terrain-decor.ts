@@ -13,6 +13,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { HillPlacement, placeHill } from './hill-placement.js';
+import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 
@@ -658,17 +659,10 @@ export function drawWorldCellDecor(c, ch, x, y) {
       c.ellipse(X + 11, Y + 12, 2.6, 1.1, 0, 0, TAU);
       c.fill();
       c.globalAlpha = 1;
-      if (q < 0.7) tuft(c, X + 11, Y + 7, '#4c6b3f');
-      tuft(c, X + 4, Y + 13, '#5a7a48');
+      drawMarshGrass(c, x, y);
       break;
     case 'p':
-      if (r < 0.3) tuft(c, X + 4 + q * 8, Y + 6 + r * 20, '#7c9a57');
-      if (q < 0.06) {
-        c.fillStyle = ['#e9d36a', '#e48a8a', '#f4f0e8'][(r * 3) | 0];
-        c.beginPath();
-        c.arc(X + 8, Y + 8, 0.9, 0, TAU);
-        c.fill();
-      }
+      drawMeadowGrass(c, x, y, decorBlockSize());
       break;
     case 'o':
     case 'l':
