@@ -452,21 +452,37 @@ function depthAt(bx, by) {
   return appState.mountainDepth[y * W + x] / f;
 }
 
+/** Écart au hasard d'une montagne le long de sa chaîne, et en travers, en unités de décor : il casse les rangées de la grille. */
+const MOUNTAIN_SPREAD_ALONG_CHAIN = 5;
+const MOUNTAIN_SPREAD_ACROSS_CHAIN = 2;
+/** Écart au hasard d'une montagne au cœur d'un massif, où la chaîne n'a pas de sens marqué. */
+const MOUNTAIN_SPREAD_IN_MASSIF = 4;
+/** Attraction vers la crête : forte pour les contreforts du bord, plus faible au cœur. */
+const PULL_TO_RIDGE_AT_EDGE = 3.2;
+const PULL_TO_RIDGE_INSIDE = 2.2;
+
 /**
- * Décalage d'une montagne vers la crête de sa chaîne (en unités de décor) :
- * les sommets se resserrent le long de l'axe, la chaîne paraît orientée.
- * Renvoie aussi vrai pour un contrefort à laisser vide de temps en temps.
+ * Décalage d'une montagne (en unités de décor) : vers la crête de sa chaîne, pour que les sommets se
+ * resserrent le long de l'axe, puis un écart au hasard surtout le long de la chaîne, pour qu'ils ne
+ * tombent plus en rangées. Renvoie aussi vrai pour un contrefort à laisser vide de temps en temps.
  */
 export function mountShift(bx, by): [number, number, boolean] {
   if (appState.currentMap.relief === 'plat' || !appState.mountainDepth) return [0, 0, false];
-  const d = depthAt(bx, by),
-    gx = depthAt(bx + 1, by) - depthAt(bx - 1, by),
-    gy = depthAt(bx, by + 1) - depthAt(bx, by - 1),
-    g = Math.hypot(gx, gy);
-  const skip = d <= 1 && randomAt(bx, by, 99) < 0.3;
-  if (!g) return [0, 0, skip];
-  const k = d <= 1 ? 3.2 : 2.2;
-  return [(gx / g) * k, (gy / g) * k, skip];
+  const depth = depthAt(bx, by),
+    towardRidgeX = depthAt(bx + 1, by) - depthAt(bx - 1, by),
+    towardRidgeY = depthAt(bx, by + 1) - depthAt(bx, by - 1),
+    slope = Math.hypot(towardRidgeX, towardRidgeY);
+  const skip = depth <= 1 && randomAt(bx, by, 99) < 0.3,
+    along = randomAt(bx, by, 95) * 2 - 1,
+    across = randomAt(bx, by, 96) * 2 - 1;
+  if (!slope) return [along * MOUNTAIN_SPREAD_IN_MASSIF, across * MOUNTAIN_SPREAD_IN_MASSIF, skip];
+  const ridgeX = towardRidgeX / slope,
+    ridgeY = towardRidgeY / slope,
+    pull = depth <= 1 ? PULL_TO_RIDGE_AT_EDGE : PULL_TO_RIDGE_INSIDE;
+  // L'axe de la chaîne est perpendiculaire à la pente vers la crête.
+  const spreadAlong = along * MOUNTAIN_SPREAD_ALONG_CHAIN,
+    spreadAcross = across * MOUNTAIN_SPREAD_ACROSS_CHAIN;
+  return [ridgeX * (pull + spreadAcross) - ridgeY * spreadAlong, ridgeY * (pull + spreadAcross) + ridgeX * spreadAlong, skip];
 }
 
 /** Taille (en cases) d'un bloc de décor du monde, comme dans renderRegion. */
