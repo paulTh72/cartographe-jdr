@@ -16,39 +16,51 @@ import { eraseNotes } from './notes.service.js';
 import { requestMapRedraw, textBounds } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
+import { wetAt } from './harbor.service.js';
+import { CORAL_DECORATION } from '../drawing/coral-cluster.js';
 import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, WATER_PATHS } from '../models/path.model.js';
 
+/** Pinceau « Détails » : sème (ou efface) de petits détails peints autour du point touché. */
 export function decorationAt(w, first) {
-  const rad = toolOptions.brushSize * 16 * 0.5;
+  const radius = toolOptions.brushSize * 16 * 0.5;
   if (!appState.currentMap.deco) appState.currentMap.deco = [];
   if (toolOptions.decorEraseMode) {
-    const n = appState.currentMap.deco.length;
-    appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
-    if (appState.currentMap.deco.length !== n) {
-      appState.pointerGesture && (appState.pointerGesture.hit = true);
-      const c0 = Math.floor((w.x - rad) / appState.cellSize),
-        r0 = Math.floor((w.y - rad) / appState.cellSize),
-        c1 = Math.floor((w.x + rad) / appState.cellSize),
-        r1b = Math.floor((w.y + rad) / appState.cellSize);
-      renderRegion(c0 - 1, r0 - 1, c1 + 1, r1b + 1);
-      requestMapRedraw();
-    }
+    eraseDecorationsAround(w, radius);
     return;
   }
-  if (!first && appState.pointerGesture.lastD && Math.hypot(w.x - appState.pointerGesture.lastD.x, w.y - appState.pointerGesture.lastD.y) < rad * 0.6) return;
+  const last = appState.pointerGesture && appState.pointerGesture.lastD;
+  if (!first && last && Math.hypot(w.x - last.x, w.y - last.y) < radius * 0.6) return;
   if (appState.pointerGesture) appState.pointerGesture.lastD = w;
   if (appState.currentMap.deco.length > 6000) {
     toast("Beaucoup de détails déjà : effacez-en avant d'en ajouter");
     return;
   }
-  const n = Math.max(1, Math.round(toolOptions.decorDensity * (0.4 + toolOptions.brushSize * 0.35)));
-  for (let k = 0; k < n; k++) {
-    const a = Math.random() * TAU,
-      r = Math.sqrt(Math.random()) * rad,
-      x = w.x + Math.cos(a) * r,
-      y = w.y + Math.sin(a) * r;
+  sowDecorationsAround(w, radius);
+  appState.pointerGesture && (appState.pointerGesture.hit = true);
+  redrawDecorationsAround(w, radius);
+}
+
+/** Retire les détails à moins de `radius` du point. */
+function eraseDecorationsAround(w, radius: number) {
+  const before = appState.currentMap.deco.length;
+  appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > radius);
+  if (appState.currentMap.deco.length === before) return;
+  appState.pointerGesture && (appState.pointerGesture.hit = true);
+  redrawDecorationsAround(w, radius);
+}
+
+/** Sème des détails du type choisi au hasard dans le disque du pinceau ; les coraux ne vont que dans l'eau. */
+function sowDecorationsAround(w, radius: number) {
+  const count = Math.max(1, Math.round(toolOptions.decorDensity * (0.4 + toolOptions.brushSize * 0.35))),
+    onlyInWater = toolOptions.decorType === CORAL_DECORATION;
+  for (let k = 0; k < count; k++) {
+    const angle = Math.random() * TAU,
+      distance = Math.sqrt(Math.random()) * radius,
+      x = w.x + Math.cos(angle) * distance,
+      y = w.y + Math.sin(angle) * distance;
     if (x < 0 || y < 0 || x > appState.currentMap.w * appState.cellSize || y > appState.currentMap.h * appState.cellSize) continue;
+    if (onlyInWater && !wetAt(x, y)) continue;
     appState.currentMap.deco.push([
       toolOptions.decorType,
       round1(x),
@@ -57,12 +69,15 @@ export function decorationAt(w, first) {
       Math.round(Math.random() * 1000) / 1000,
     ]);
   }
-  appState.pointerGesture && (appState.pointerGesture.hit = true);
-  const c0 = Math.floor((w.x - rad) / appState.cellSize),
-    r0 = Math.floor((w.y - rad) / appState.cellSize),
-    c1 = Math.floor((w.x + rad) / appState.cellSize),
-    r1b = Math.floor((w.y + rad) / appState.cellSize);
-  renderRegion(c0 - 1, r0 - 1, c1 + 1, r1b + 1);
+}
+
+/** Redessine le terrain sous le pinceau, détails compris. */
+function redrawDecorationsAround(w, radius: number) {
+  const left = Math.floor((w.x - radius) / appState.cellSize),
+    top = Math.floor((w.y - radius) / appState.cellSize),
+    right = Math.floor((w.x + radius) / appState.cellSize),
+    bottom = Math.floor((w.y + radius) / appState.cellSize);
+  renderRegion(left - 1, top - 1, right + 1, bottom + 1);
   requestMapRedraw();
 }
 

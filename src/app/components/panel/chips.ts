@@ -8,6 +8,7 @@ import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SETTLE } from '../../models/asset.model.js';
 import { townDot, townStar } from '../../services/scene.service.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
+import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from '../../drawing/sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from '../../drawing/ship-assets.js';
@@ -137,7 +138,7 @@ export function chipDeco(t) {
   c.width = 112;
   c.height = 88;
   const x = c.getContext('2d');
-  x.fillStyle = t === 'dune' ? '#e7cc8e' : t === 'roseaux' ? '#98ac82' : '#b3cc84';
+  x.fillStyle = t === 'dune' ? '#e7cc8e' : t === 'roseaux' ? '#98ac82' : t === CORAL_DECORATION ? '#a9c9d4' : '#b3cc84';
   x.fillRect(0, 0, 112, 88);
   x.scale(4, 4);
   const pts = [
@@ -147,6 +148,7 @@ export function chipDeco(t) {
     [20, 15],
     [5, 17],
   ];
+  if (t === CORAL_DECORATION) drawCoralLagoon(x, pts.map(([px, py]): [number, number, number] => [px, py, 1]));
   pts.forEach((p, i) => drawDeco(x, [t, p[0], p[1], t === 'dune' ? 0.7 : 1, (i * 0.27) % 1]));
   mono(c);
   return (swatchPreviewCache[key] = c.toDataURL());

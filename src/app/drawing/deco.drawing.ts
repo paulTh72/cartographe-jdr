@@ -5,6 +5,7 @@
 import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { tuft } from './primitives.js';
+import { CORAL_DECORATION, drawCoralCluster } from './coral-cluster.js';
 import { wPine, wTree } from './terrain-decor.js';
 import { circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
 
@@ -140,6 +141,9 @@ export function drawDeco(c, d) {
           ]),
           '#b3ab9b',
         );
+      break;
+    case CORAL_DECORATION:
+      drawCoralCluster(c, x, y, s);
       break;
   }
 }
