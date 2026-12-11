@@ -9,6 +9,7 @@ import { newUniqueId, pickRandom, round1 } from '../../../core/utils/math.util.j
 import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { WorldGen } from './world-context.js';
+import { connectedCells, shapeAlongChain } from './world-label-shapes.js';
 
 /** Couleurs des noms du royaume et de la mer. */
 const KINGDOM_COLOR = '#5a2a22';
@@ -21,6 +22,12 @@ const SEA_LABEL_MARGIN_Y = 4;
 const SEA_LABEL_MARGIN_X = 8;
 /** La mer n'est nommée que si elle s'étend à plus de tant de cases de référence de la terre. */
 const SEA_LABEL_MIN_OPEN_WATER = 3;
+/** Courbure des noms de mer (en arc bombé vers le haut, de 0 à 100). */
+const SEA_NAME_CURVE = 22;
+/** Terrains qui forment une chaîne de montagnes (montagnes et sommets enneigés). */
+const MOUNTAIN_LETTERS = 'ma';
+/** Taille du nom d'une chaîne de montagnes. */
+const RANGE_NAME_SIZE = 15;
 /** Distance de la rose des vents au coin bas droit, en pixels. */
 const COMPASS_ROSE_INSET = 96;
 
@@ -80,6 +87,8 @@ export function writeSeaName(c: WorldGen) {
       'plume',
       SEA_COLOR,
     );
+  // le nom de la mer s'arrondit, comme écrit à la plume sur la houle
+  if (farthest >= 0 && farthestDistance > SEA_LABEL_MIN_OPEN_WATER * scale) c.items[c.items.length - 1].curve = SEA_NAME_CURVE;
 }
 
 /** Pour chaque case, le nombre de pas (sans diagonale) jusqu'à la terre la plus proche. */
@@ -133,10 +142,16 @@ function findCellsAmong(
 export function writeMountainRangeName(c: WorldGen) {
   const mountainCells = findCellsAmong(c, 'm', (isSame) => NEIGHBORS_8.filter(([dx, dy]) => isSame(dx, dy)).length > 4);
   if (!mountainCells.length) return;
-  const i = pickRandom(mountainCells);
-  addLabel(c, 'Monts ' + randomName(2), cellCenterX(c, i), cellCenterY(c, i) + 35, 15, 'plume');
+  const i = pickRandom(mountainCells),
+    name = 'Monts ' + randomName(2),
+    shape = shapeAlongChain(c, connectedCells(c, i, MOUNTAIN_LETTERS), name.length, RANGE_NAME_SIZE);
+  addLabel(c, name, shape.x, shape.y, RANGE_NAME_SIZE, 'plume');
+  const label = c.items[c.items.length - 1];
+  // le nom suit l'axe de la chaîne et se courbe avec elle
+  label.r = round1(shape.angle * 100) / 100;
+  label.curve = shape.curve;
   // nom de chaîne : il disparaît si ses montagnes sont effacées
-  c.items[c.items.length - 1].auto = 'range';
+  label.auto = 'range';
 }
 
 /** 13. Le nom d'une forêt, au cœur d'un bois. */
