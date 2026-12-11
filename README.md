@@ -109,7 +109,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | Pour…                                   | Regardez                                     |
 |-----------------------------------------|----------------------------------------------|
 | ajouter un terrain                      | `models/terrain.model.ts`                    |
-| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin) ou `city-assets.ts` |
+| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin), `sea-waves/` (grandes vagues) ou `city-assets.ts` |
 | ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |

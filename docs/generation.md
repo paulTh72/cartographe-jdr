@@ -38,6 +38,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 13 | `addCompassRose` | `world-labels.ts` | La rose des vents, en bas à droite. |
 | 14 | `addRiversAndRoads` | `world-finishing.ts` | Les rivières automatiques (voir plus bas), les vallées qu'elles creusent, les biomes définitifs, puis les routes automatiques entre les lieux. |
 | 15 | `addSeaDepths` | `world-finishing.ts` | Les fonds marins : haute mer et abysses au large. |
+| 16 | `addSeaWaves` | `world-waves.ts` | Quelques grandes vagues au large, loin des côtes, du bord et des autres éléments. Une seule famille par carte (gravées ou peintes), comme un même dessinateur ; on peut en poser d'autres à la main. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.

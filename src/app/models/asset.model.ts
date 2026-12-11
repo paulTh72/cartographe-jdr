@@ -4,6 +4,7 @@
  */
 import { SHOP_KEYS } from '../drawing/shop-assets.js';
 import { SHIP_KEYS } from '../drawing/ship-assets.js';
+import { WAVE_KEYS } from '../drawing/sea-waves/wave-assets.js';
 
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
@@ -12,6 +13,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Relief remarquable', ['pic', 'massif', 'volcan']],
   ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'ilot', 'arche']],
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
+  ['Grandes vagues', WAVE_KEYS],
   ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],
 ];
