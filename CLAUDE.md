@@ -65,6 +65,11 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   vérification automatique sur GitHub : seul le déploiement du site est automatique) :
   - `npm run typecheck` passe sans erreur ;
   - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.
+- **Tout nouveau visuel est validé par Paul avant d'être placé.** Pour un nouvel asset (motif, icône, décor,
+  pinceau, style de trait…), on commence par une **planche de présentation** : chaque proposition dessinée en
+  grand, puis à sa taille réelle sur le fond de plusieurs styles de carte (au moins aquarelle et pirate).
+  Paul choisit, ou demande des retouches, sur cette planche. Le code qui place l'asset dans les cartes
+  (générateur, densité, emplacements) ne s'écrit qu'**après** son accord sur les visuels.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
   avant / après.
 - **Une PR = un sujet, et petite.** Une PR qui ajoute une fonction ne refait pas le ménage ailleurs :
