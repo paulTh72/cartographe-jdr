@@ -14,6 +14,7 @@
  * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
  * 15. addSeaDepths           fonds marins
  * 16. addSeaWaves            grandes vagues au large, d'une seule famille
+ * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -31,6 +32,7 @@ import {
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
 import { addSeaWaves } from './world/world-waves.js';
+import { addSeaMonsters } from './world/world-monsters.js';
 import type { WorldGen } from './world/world-context.js';
 
 /** Taille d'une case par défaut, en pixels. */
@@ -63,6 +65,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   addRiversAndRoads(c);
   addSeaDepths(c);
   addSeaWaves(c);
+  addSeaMonsters(c);
   appState.cellSize = openMapCellSize;
   return c.worldMap;
 }
