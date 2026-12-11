@@ -3,7 +3,6 @@
  * Outils de gravure des monstres marins : hachures qui suivent une courbe, écailles, crocs, œil, contour
  * à la plume. Tout se dessine avec les tons d'une vague (encre, hachures, papier) pris à la mer en dessous.
  */
-import { TAU } from '../../core/constants.js';
 import {
   Point,
   fillClosedCurve,
@@ -158,31 +157,6 @@ export function drawOpenMouth(
   drawFangs(c, corner, lower, fangs - 1, fangLength * 0.8, -1, tones);
 }
 
-/** Œil rond et furieux : globe clair, pupille noire et sourcil en coup de plume. */
-export function drawEye(c: CanvasRenderingContext2D, x: number, y: number, radius: number, tones: WaveTones) {
-  c.fillStyle = tones.engravedPaper;
-  c.strokeStyle = tones.ink;
-  c.lineWidth = radius * 0.3;
-  c.beginPath();
-  c.arc(x, y, radius, 0, TAU);
-  c.fill();
-  c.stroke();
-  c.fillStyle = tones.ink;
-  c.beginPath();
-  c.arc(x + radius * 0.25, y, radius * 0.5, 0, TAU);
-  c.fill();
-  flickLine(
-    c,
-    [
-      [x - radius * 1.6, y - radius * 1.1],
-      [x, y - radius * 1.9],
-      [x + radius * 1.8, y - radius * 1.3],
-    ],
-    radius * 0.7,
-    tones.ink,
-  );
-}
-
 /** Nageoire en éventail : des rayons qui partent de la base et finissent en pointes, reliés par une membrane. */
 export function drawFin(c: CanvasRenderingContext2D, base: Point, tips: Point[], tones: WaveTones) {
   const outline: Point[] = [
@@ -302,4 +276,22 @@ export function drawBackCrest(
   engraveShape(c, [...base, ...tip.slice().reverse()], tones, 0.45);
   for (let i = 0; i < curve.length; i += 2)
     if (heightAt(i / (curve.length - 1)) > 0) penLine(c, [base[i], tip[i]], 0.4, tones.hatch);
+}
+
+/** Anneaux en travers d'un corps allongé, tous les `spacing` points de sa ligne centrale lissée, un peu bombés. */
+export function drawRings(
+  c: CanvasRenderingContext2D,
+  centerline: Point[],
+  widthAt: (t: number) => number,
+  spacing: number,
+  color: string,
+) {
+  const curve = smoothCurve(centerline, 5),
+    left = offsetCurve(curve, widthAt, 0.95),
+    right = offsetCurve(curve, widthAt, -0.95);
+  for (let i = spacing; i < curve.length - 1; i += spacing) {
+    const next = curve[i + 1],
+      bulge: Point = [curve[i][0] + (next[0] - curve[i][0]) * 1.5, curve[i][1] + (next[1] - curve[i][1]) * 1.5];
+    thinLine(c, [left[i], bulge, right[i]], 0.35, color, 6);
+  }
 }

@@ -7,7 +7,13 @@
 import { waveTonesAt } from '../sea-waves/wave-tones.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import type { MapItem } from '../../models/map.model.js';
-import { drawGapingMonster, drawSpoutingWhale } from './whales.js';
+import { drawSpoutingWhale } from './whale.js';
+import { drawGapingMonster } from './gaping-monster.js';
+import { drawSeahorse } from './seahorse.js';
+import { drawGiantTurtle } from './turtle.js';
+import { drawGiantCrab } from './crab.js';
+import { moodOf } from './moods.js';
+import type { Mood } from './moods.js';
 import { drawDorado } from './fishes.js';
 import { drawHeraldicDolphin } from './dolphin.js';
 import { drawGiantOctopus } from './octopus.js';
@@ -20,7 +26,7 @@ const MONSTER_RADIUS = 90;
 /** En dessous de ce nombre tiré à la pose, la bête regarde à gauche. */
 const FACING_LEFT_BELOW = 0.5;
 
-type MonsterDrawing = (c: CanvasRenderingContext2D, tones: WaveTones) => void;
+type MonsterDrawing = (c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) => void;
 
 /** Un élément « monstre » qui dessine `drawing` aux couleurs de la mer sous lui. */
 function monsterAsset(name: string, drawing: MonsterDrawing) {
@@ -32,7 +38,7 @@ function monsterAsset(name: string, drawing: MonsterDrawing) {
         facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1;
       c.save();
       c.scale(MONSTER_DRAWING_SCALE * facing, MONSTER_DRAWING_SCALE);
-      drawing(c, tones);
+      drawing(c, tones, moodOf(item.mood));
       c.restore();
     },
   };
@@ -46,6 +52,9 @@ export const MONSTER_ASSETS = {
   pieuvre: monsterAsset('Pieuvre géante', drawGiantOctopus),
   dauphin: monsterAsset('Dauphin des cartes', drawHeraldicDolphin),
   dorade: monsterAsset('Dorade', drawDorado),
+  hippocampe: monsterAsset('Hippocampe', drawSeahorse),
+  tortue: monsterAsset('Tortue géante', drawGiantTurtle),
+  crabe: monsterAsset('Crabe géant', drawGiantCrab),
 };
 
 /** Clés des monstres marins, dans l'ordre du panneau. */

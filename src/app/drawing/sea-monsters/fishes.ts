@@ -6,9 +6,11 @@
  */
 import { Point, thinLine } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
-import { drawBackCrest, drawEye, drawFin, drawScales, engraveShape, tubeOutline } from './engraving-brush.js';
+import { drawBackCrest, drawFin, drawScales, engraveShape, tubeOutline } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
 import { drawEntryWater, drawSplash } from './engraved-water.js';
+import { drawEye, drawMouthCorner } from './moods.js';
+import type { Mood } from './moods.js';
 
 /** Ligne d'eau du dessin. */
 const WATERLINE = 8;
@@ -92,7 +94,7 @@ function doradoBodyWidth(t: number) {
 }
 
 /** La dorade qui bondit hors de l'eau, nageoire du dos dressée sur toute sa longueur. */
-export function drawDorado(c: CanvasRenderingContext2D, tones: WaveTones) {
+export function drawDorado(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   drawEntryWater(c, tones, -20, WATERLINE, 16);
   drawSplash(c, tones, -26, WATERLINE, 5, -1);
   drawSplash(c, tones, -15, WATERLINE, 4, 1);
@@ -105,5 +107,6 @@ export function drawDorado(c: CanvasRenderingContext2D, tones: WaveTones) {
   engraveShape(c, DORADO_HEAD, tones, 0.7, DORADO_HEAD_SHADE);
   thinLine(c, DORADO_GILL, 0.6, tones.ink);
   thinLine(c, DORADO_MOUTH, 0.5, tones.ink);
-  drawEye(c, 20, -6, 1.2, tones);
+  drawEye(c, 20, -6, 1.2, tones, mood);
+  drawMouthCorner(c, tones, DORADO_MOUTH[1], 0, 1.5, mood);
 }

@@ -8,7 +8,6 @@ import type { Point } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import {
   drawBackCrest,
-  drawEye,
   drawFin,
   drawOpenMouth,
   drawScales,
@@ -18,6 +17,8 @@ import {
 } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
 import { drawEntryWater, drawSplash } from './engraved-water.js';
+import { drawEye, drawMouthCorner } from './moods.js';
+import type { Mood } from './moods.js';
 
 /** Ligne d'eau du dessin. */
 const WATERLINE = 8;
@@ -119,7 +120,7 @@ function drawBodyPart(
 }
 
 /** Serpent de mer : la queue enroulée, deux anneaux crêtés puis le cou et la tête, gueule ouverte. */
-export function drawSeaSerpentCoils(c: CanvasRenderingContext2D, tones: WaveTones) {
+export function drawSeaSerpentCoils(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   drawBodyPart(
     c,
     tones,
@@ -152,5 +153,6 @@ export function drawSeaSerpentCoils(c: CanvasRenderingContext2D, tones: WaveTone
   drawScales(c, SERPENT_HEAD, [21, -25], 10, 5, SCALE_SIZE, tones.hatch);
   drawOpenMouth(c, tones, SERPENT_MOUTH, 6, 2);
   drawFin(c, ...SERPENT_EAR, tones);
-  drawEye(c, 29, -21.5, 1.2, tones);
+  drawEye(c, 29, -21.5, 1.2, tones, mood);
+  drawMouthCorner(c, tones, SERPENT_MOUTH[1], 0, 2, mood);
 }

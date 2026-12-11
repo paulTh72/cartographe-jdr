@@ -5,9 +5,11 @@
  */
 import { Point, thinLine } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
-import { drawEye, drawFin, drawScales, engraveShape, tubeOutline } from './engraving-brush.js';
+import { drawFin, drawScales, engraveShape, tubeOutline } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
 import { drawEntryWater } from './engraved-water.js';
+import { drawEye, drawMouthCorner } from './moods.js';
+import type { Mood } from './moods.js';
 
 /** Ligne d'eau du dessin. */
 const WATERLINE = 8;
@@ -96,7 +98,7 @@ function bodyWidth(t: number) {
 }
 
 /** Dauphin à grosse tête qui plonge, corps arqué et queue relevée en éventail. */
-export function drawHeraldicDolphin(c: CanvasRenderingContext2D, tones: WaveTones) {
+export function drawHeraldicDolphin(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   const body = tubeOutline(DOLPHIN_BODY, bodyWidth);
   drawFin(c, ...TAIL_FIN, tones);
   drawFin(c, ...BACK_FIN, tones);
@@ -106,6 +108,7 @@ export function drawHeraldicDolphin(c: CanvasRenderingContext2D, tones: WaveTone
   thinLine(c, MOUTH, 0.6, tones.ink);
   thinLine(c, GILL, 0.6, tones.ink);
   drawFin(c, ...CHEST_FIN, tones);
-  drawEye(c, 17, -2.5, 1.3, tones);
+  drawEye(c, 17, -2.5, 1.3, tones, mood);
+  drawMouthCorner(c, tones, MOUTH[MOUTH.length - 1], 0.1, 1.8, mood);
   drawEntryWater(c, tones, 14, WATERLINE, 18);
 }

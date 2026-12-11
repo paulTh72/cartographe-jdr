@@ -44,6 +44,8 @@ export interface MapItem {
   port?: string;
   /** Vocation d'une ville (place forte, cité sainte, cité minière…). */
   role?: string;
+  /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
+  mood?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
   /** Sorte d'un pont du monde (pierre, bois, corde…), voir bridge.model. Absente sur les ponts d'avant. */

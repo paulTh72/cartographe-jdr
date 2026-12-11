@@ -39,6 +39,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 14 | `addRiversAndRoads` | `world-finishing.ts` | Les rivières automatiques (voir plus bas), les vallées qu'elles creusent, les biomes définitifs, puis les routes automatiques entre les lieux. |
 | 15 | `addSeaDepths` | `world-finishing.ts` | Les fonds marins : haute mer et abysses au large. |
 | 16 | `addSeaWaves` | `world-waves.ts` | Quelques grandes vagues au large, loin des côtes, du bord et des autres éléments. Une seule famille par carte (gravées ou peintes), comme un même dessinateur ; on peut en poser d'autres à la main. |
+| 17 | `addSeaMonsters` | `world-monsters.ts` | Sur les cartes aux vagues gravées seulement : deux ou trois monstres marins gravés d'espèces différentes, au grand large, loin des côtes, du bord et des autres éléments. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.

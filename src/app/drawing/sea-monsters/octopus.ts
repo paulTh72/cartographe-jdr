@@ -5,9 +5,11 @@
  */
 import { Point, smoothCurve, thinLine } from '../sea-waves/wave-brush.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
-import { drawEye, drawTube, engraveShape, tubeOutline } from './engraving-brush.js';
+import { drawTube, engraveShape, tubeOutline } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
 import { drawSplash, drawSwirlingWater } from './engraved-water.js';
+import { drawEye, drawFrontMouth } from './moods.js';
+import type { Mood } from './moods.js';
 
 /** Ligne d'eau du dessin. */
 const WATERLINE = 8;
@@ -78,7 +80,7 @@ function armWidth(t: number) {
 }
 
 /** Pieuvre géante : la tête sort de l'eau, six bras levés qui s'enroulent. */
-export function drawGiantOctopus(c: CanvasRenderingContext2D, tones: WaveTones) {
+export function drawGiantOctopus(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   OCTOPUS_ARMS.forEach((arm, i) => {
     // Le reflet est un peu décalé pour que les deux côtés ne paraissent pas copiés.
     const mirrored = arm.map(
@@ -102,8 +104,10 @@ export function drawGiantOctopus(c: CanvasRenderingContext2D, tones: WaveTones) 
       0.3,
       tones.hatch,
     );
-  drawEye(c, -4, 0, 1.5, tones);
-  drawEye(c, 4.5, 0, 1.5, tones);
+  // Les deux yeux regardent vers le milieu de la tête.
+  drawEye(c, -4, 0, 1.5, tones, mood);
+  drawEye(c, 4.5, 0, 1.5, tones, mood, -1);
+  drawFrontMouth(c, tones, 0.3, 4.5, 2.5, mood);
   drawSwirlingWater(c, tones, 34, WATERLINE);
   drawSplash(c, tones, -8, WATERLINE, 4, -1);
   drawSplash(c, tones, 8, WATERLINE, 4, 1);
