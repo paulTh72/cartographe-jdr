@@ -9,6 +9,7 @@ import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
+import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { toolOptions } from '../models/editor.model.js';
@@ -462,7 +463,23 @@ function renderDeco(c, x0, y0, x1, y1) {
   const L = appState.currentMap.deco
     .filter((d) => d[1] > X0 && d[1] < X1 && d[2] > Y0 && d[2] < Y1)
     .sort((a, b) => a[2] - b[2]);
+  drawCoralLagoon(c, coralClustersNear(x0, y0, x1, y1));
   for (const d of L) drawDeco(c, d);
+}
+
+/** Plus grande taille d'un détail (curseur « Taille » au maximum, avec sa petite variation). */
+const LARGEST_DECORATION_SIZE = 3;
+
+/** Amas de coraux dont le lagon touche les cases de x0, y0 à x1, y1 : [x, y, taille]. */
+function coralClustersNear(x0: number, y0: number, x1: number, y1: number): [number, number, number][] {
+  const margin = LAGOON_RADIUS * LARGEST_DECORATION_SIZE,
+    left = x0 * appState.cellSize - margin,
+    top = y0 * appState.cellSize - margin,
+    right = (x1 + 1) * appState.cellSize + margin,
+    bottom = (y1 + 1) * appState.cellSize + margin;
+  return appState.currentMap.deco
+    .filter((d) => d[0] === CORAL_DECORATION && d[1] > left && d[1] < right && d[2] > top && d[2] < bottom)
+    .map((d): [number, number, number] => [d[1], d[2], d[3]]);
 }
 
 function heightField() {

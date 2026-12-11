@@ -13,4 +13,5 @@ export const DECORATIONS = {
   dune: { n: 'Dunes' },
   souche: { n: 'Souches, bois mort' },
   cairn: { n: 'Pierres levées' },
+  corail: { n: 'Coraux' },
 };
