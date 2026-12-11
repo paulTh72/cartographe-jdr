@@ -13,6 +13,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { HillPlacement, placeHill } from './hill-placement.js';
+import { drawSeaFoam } from './sea-foam.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 
@@ -549,6 +550,8 @@ export function drawWorldCellDecor(c, ch, x, y) {
   // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
+  // Les eaux ont leur écume, commune à tous les styles (motifs variés).
+  if (drawSeaFoam(c, ch, x, y)) return;
   switch (ch) {
     case 't': {
       const P = ['#3d6b52', '#335e46', '#4a785c', '#2e5440', '#557f62', '#40705a'],
@@ -670,18 +673,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
         c.fill();
       }
       break;
-    case 'o':
-    case 'l':
-      if (r < 0.05) {
-        c.strokeStyle = 'rgba(235,245,250,.55)';
-        c.lineWidth = 0.8;
-        c.beginPath();
-        c.moveTo(X + 2, Y + 8);
-        c.quadraticCurveTo(X + 5, Y + 5, X + 8, Y + 8);
-        c.quadraticCurveTo(X + 11, Y + 11, X + 14, Y + 8);
-        c.stroke();
-      }
-      break;
     case 'b':
       c.fillStyle = 'rgba(170,140,85,.55)';
       c.fillRect(X + r * 14, Y + q * 14, 1.2, 1.2);
@@ -702,19 +693,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
         c.ellipse(ax, ay, 2.8, 1.8, 0, 0, TAU);
         c.stroke();
         c.globalAlpha = 1;
-      }
-      break;
-    case 'x':
-    case 'z':
-      // grand large : houle longue et rare, plus sombre sur les abysses
-      if (r < (ch === 'z' ? 0.035 : 0.05)) {
-        c.strokeStyle = ch === 'z' ? 'rgba(20,45,65,.35)' : 'rgba(225,238,246,.45)';
-        c.lineWidth = 0.8;
-        c.beginPath();
-        c.moveTo(X, Y + 8);
-        c.quadraticCurveTo(X + 4, Y + 5, X + 8, Y + 8);
-        c.quadraticCurveTo(X + 12, Y + 11, X + 16, Y + 8);
-        c.stroke();
       }
       break;
     case 'g':
