@@ -12,8 +12,15 @@ import { appState } from '../core/state.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
+import { HillPlacement, placeHill } from './hill-placement.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
+
+/** Part des cases de collines qui portent un dôme dans les styles ordinaires. */
+const PLAIN_HILL_DENSITY = 0.12;
+/** Demi-largeur et hauteur d'appui d'un dôme de colline de taille normale, en unités de décor. */
+const PLAIN_HILL_HALF_WIDTH = 7;
+const PLAIN_HILL_HEIGHT = 10;
 
 export function wTree(c, x, y, R, col) {
   if (activeMapStyle.current.icon === 'ink') return inkTree(c, x, y, R);
@@ -495,6 +502,44 @@ function cityFieldCell(i, j) {
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
+/**
+ * Colline ordinaire (aquarelle, encre, pirate) : un dôme cerné d'encre avec un trait d'ombre,
+ * posé, agrandi et penché selon `placement` pour ne pas former de rangées.
+ */
+function drawPlainHill(
+  c: CanvasRenderingContext2D,
+  cellX: number,
+  cellY: number,
+  shapeRandom: number,
+  placement: HillPlacement | null,
+) {
+  if (!placement) return;
+  const scale = placement.scale,
+    centerX = cellX + placement.centerX,
+    baseY = cellY + placement.baseY,
+    halfWidth = PLAIN_HILL_HALF_WIDTH * scale,
+    controlX = centerX + placement.skew * halfWidth,
+    controlY = baseY - (PLAIN_HILL_HEIGHT - shapeRandom * 2) * scale;
+  const traceOutline = () => {
+    c.moveTo(centerX - halfWidth, baseY);
+    c.quadraticCurveTo(controlX, controlY, centerX + halfWidth, baseY);
+  };
+  const traceShape = () => {
+    traceOutline();
+    c.closePath();
+  };
+  fillShapeInMapStyle(c, traceShape, '#b9b277', false);
+  c.strokeStyle = W_INK;
+  c.lineWidth = 0.7;
+  c.beginPath();
+  traceOutline();
+  c.stroke();
+  // Le trait d'ombre suit l'inclinaison du sommet, sinon il sort du dôme.
+  const shadowStartX = centerX + (1 + placement.skew * 3) * scale,
+    shadowStartY = baseY - (5 - shapeRandom) * scale;
+  wline(c, '#7d7646', 0.45, 0.45, [[shadowStartX, shadowStartY, centerX + 4 * scale, baseY - scale]]);
+}
+
 export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
@@ -533,25 +578,7 @@ export function drawWorldCellDecor(c, ch, x, y) {
       break;
     }
     case 'h':
-      if (r < 0.75) {
-        fillShapeInMapStyle(
-          c,
-          () => {
-            c.moveTo(X + 1, Y + 13);
-            c.quadraticCurveTo(X + 8, Y + 3 + q * 2, X + 15, Y + 13);
-            c.closePath();
-          },
-          '#b9b277',
-          false,
-        );
-        c.strokeStyle = W_INK;
-        c.lineWidth = 0.7;
-        c.beginPath();
-        c.moveTo(X + 1, Y + 13);
-        c.quadraticCurveTo(X + 8, Y + 3 + q * 2, X + 15, Y + 13);
-        c.stroke();
-        wline(c, '#7d7646', 0.45, 0.45, [[X + 9, Y + 8 + q, X + 12, Y + 12]]);
-      }
+      drawPlainHill(c, X, Y, q, placeHill(x, y, PLAIN_HILL_DENSITY));
       break;
     case 'v':
       if (r < 0.4) {

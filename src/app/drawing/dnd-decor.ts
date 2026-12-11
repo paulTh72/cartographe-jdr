@@ -7,6 +7,12 @@
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { RangePal, mountainRange } from './brigandine-decor.js';
 import { decorBlockSize, mountScale, mountShift } from './terrain-decor.js';
+import { placeHill } from './hill-placement.js';
+
+/** Part des cases de collines qui portent un petit relief peint. */
+const PAINTED_HILL_DENSITY = 0.08;
+/** Demi-largeur d'un petit relief peint de taille normale, en unités de décor. */
+const PAINTED_HILL_HALF_WIDTH = 6.5;
 
 const ROCK: RangePal = {
   light: '#c98a5c',
@@ -239,7 +245,12 @@ export function dndDecor(c, ch: string, x: number, y: number) {
     }
     case 'h':
       // collines : petits reliefs bruns épars, comme sur les cartes peintes
-      if (r < 0.4) paintedPeak(c, X + 8 + (q - 0.5) * 6, Y + 13, 6 + r * 3, 5 + q * 3, x * 61 + y, false);
+      {
+        const placement = placeHill(x, y, PAINTED_HILL_DENSITY);
+        if (!placement) return true;
+        const halfWidth = PAINTED_HILL_HALF_WIDTH * placement.scale;
+        paintedPeak(c, X + placement.centerX, Y + placement.baseY, halfWidth, (5 + q * 3) * placement.scale, x * 61 + y, false);
+      }
       return true;
     case 'p':
     case 's':
