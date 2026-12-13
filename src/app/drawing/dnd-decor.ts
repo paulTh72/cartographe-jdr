@@ -254,7 +254,6 @@ export function dndDecor(c, ch: string, x: number, y: number) {
       return true;
     case 'p':
     case 's':
-    case 'u':
     case 'd':
     case 'b':
       // dans les nappes verdoyantes des prairies, quelques buissons

@@ -74,14 +74,17 @@ réduire au seul contour.
 - les vagues peintes (`drawing/sea-waves/painted-waves.ts`) : dégradé du clair au foncé, ombre sous la tête,
   lèvre claire, langue d'écume ;
 - les coraux (`drawing/coral-cluster.ts`) : plusieurs formes mélangées dans un amas, lagon en couches fondues ;
-- les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré.
+- les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré ;
+- le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens et saule nain,
+  rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé.
 
 **Refusés** (à ne pas refaire) :
 
 - les piques à l'ancienne, les déferlantes, les houles, les vagues en écailles, le rouleau long et bas ;
 - les petites particules et petits ronds blancs ajoutés « pour faire de l'écume » ;
 - les dessins à trois ou quatre traits droits (l'ancienne touffe d'herbe) ;
-- pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet.
+- pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet ;
+- pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins).
 
 ## 8. La planche de présentation
 

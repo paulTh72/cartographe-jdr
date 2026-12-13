@@ -9,6 +9,9 @@ import type { GrassTones } from './grass-tones.js';
 /** Tirage pseudo-aléatoire fixé par une graine : une variante se dessine toujours de la même façon. */
 export type VariantRandom = () => number;
 
+/** Les tons dont ont besoin les brins et l'ombre au sol (l'herbe des prairies, mais aussi la toundra). */
+export type BladeTones = Pick<GrassTones, 'light' | 'mid' | 'dark' | 'ink' | 'ground'>;
+
 /** Part des brins rejetés à l'arrière de la touffe, plus foncés. */
 const BACK_BLADE_SHARE = 0.45;
 /** Demi-largeur au pied d'un brin d'arrière, puis d'avant. */
@@ -79,7 +82,7 @@ export function drawStem(c: CanvasRenderingContext2D, color: string, width: numb
 }
 
 /** Ombre douce au pied d'une touffe, décalée vers la droite (la lumière vient d'en haut à gauche). */
-export function drawGroundShadow(c: CanvasRenderingContext2D, x: number, y: number, radius: number, tones: GrassTones) {
+export function drawGroundShadow(c: CanvasRenderingContext2D, x: number, y: number, radius: number, tones: BladeTones) {
   c.fillStyle = tones.ground;
   c.beginPath();
   c.ellipse(x + radius * 0.15, y + 0.3, radius, radius * 0.32, 0, 0, TAU);
@@ -92,7 +95,7 @@ export function drawTuftBlades(
   random: VariantRandom,
   x: number,
   y: number,
-  tones: GrassTones,
+  tones: BladeTones,
   count: number,
   height: number,
   spread: number,

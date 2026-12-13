@@ -13,6 +13,7 @@ import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/cor
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
+import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
 import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
@@ -35,8 +36,8 @@ function tcol(ch) {
   return hexToRgb(worldTerrainColor(ch in WORLD_TERRAINS ? ch : 'o', t.c));
 }
 
-/** Terrains qui prennent le dégradé des prairies. */
-const MEADOW = 'pcsu';
+/** Terrains qui prennent le dégradé des prairies (la toundra a ses plaques de neige, voir tundra-ground). */
+const MEADOW = 'pcs';
 /** Terrains qui font verdir les prairies voisines : bois et marais. */
 const WOODS_AND_MARSHES = 'fjwt' + SINGLE_SPECIES_FORESTS.join('');
 
@@ -99,7 +100,10 @@ function updateTiny() {
     dry = MD ? hexToRgb(MD.dry) : null,
     mid = MD ? hexToRgb(MD.mid) : null,
     lush = MD ? hexToRgb(MD.lush) : null,
-    DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') };
+    DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
+    // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
+    TUNDRA_TONES = MD ? [mid, lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
+  updateTundraSnowCover();
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
@@ -112,6 +116,7 @@ function updateTiny() {
         col = A.map((v, k2) => v + (B[k2] - v) * u);
         if (ch === 'c') col = col.map((v, k2) => v + (tcol('c')[k2] - v) * 0.4);
       }
+      if (ch === 'u') col = tundraGroundColor(i, TUNDRA_TONES[0], TUNDRA_TONES[1], TUNDRA_TONES[2]);
       if (ch === 'o' || ch === 'x' || ch === 'z') {
         // profondeurs fondues entre elles : moyenne des teintes du large alentour
         let s0 = 0,
