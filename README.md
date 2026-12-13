@@ -2,6 +2,8 @@
 
 Éditeur de cartes pour le jeu de rôle : cartes du monde (terrains, reliefs, rivières, royaumes) et plans de ville (quartiers, rues, bâtiments). Rendu aquarelle sur Canvas 2D, sans framework ni dépendance d'exécution.
 
+**Version en ligne : <https://paulth72.github.io/cartographe-jdr/>**
+
 ## Ce que fait l'application
 
 - **Cartes du monde**, construites en trois étapes : *Forme* (terres et mer, au pinceau ou au lasso), *Terrain* (forêts, montagnes, déserts…, rivières automatiques, fonds marins) et *Détails* (villes, villages, routes, textes). Chaque étape a un bouton de génération automatique.
@@ -41,8 +43,9 @@ npm install && npm run build && npm start
 
 **Version en ligne (GitHub Pages)** : le workflow `.github/workflows/pages.yml` compile et publie
 l'app à chaque `git push` sur `main`. À activer une seule fois dans le dépôt :
-*Settings → Pages → Source : GitHub Actions*. L'adresse sera
-`https://<votre-compte>.github.io/cartographe-jdr/`, utilisable depuis un téléphone.
+*Settings → Pages → Source : GitHub Actions*. L'adresse est
+<https://paulth72.github.io/cartographe-jdr/> (sur un fork : `https://<votre-compte>.github.io/cartographe-jdr/`),
+utilisable depuis un téléphone.
 
 Les cartes sont enregistrées dans le navigateur (localStorage) : elles ne sont pas dans le dépôt.
 Pour passer une carte d'une version à l'autre (artefact Claude → votre site), utilisez *Exporter → Sauvegarder la carte (.json)* puis *Charger une carte (.json)*.

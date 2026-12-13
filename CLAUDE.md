@@ -6,6 +6,7 @@ pas encore n'est pas réécrit d'un coup : on le remet aux règles quand on y to
 plus qu'une retouche.
 
 Organisation des dossiers et commandes : voir le [README](README.md).
+Version en ligne de l'appli (publiée à chaque fusion sur `main`) : <https://paulth72.github.io/cartographe-jdr/>.
 
 ## 1. Les noms
 
