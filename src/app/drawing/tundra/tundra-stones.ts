@@ -1,7 +1,6 @@
 /**
  * tundra-stones
  * Les cailloux de la toundra : un galet ombré à droite, hachuré, cerné d'un trait effilé et taché de lichens.
- * Sert aux « pierres à lichens » et à la pierre prise dans un amas de neige.
  */
 import { TAU } from '../../core/constants.js';
 import { VariantRandom, drawBlade, drawGroundShadow, randomBetween } from '../grass/grass-brush.js';
@@ -116,7 +115,7 @@ function inkStoneOutline(c: CanvasRenderingContext2D, outline: Point[], stone: n
 }
 
 /** Dessine un caillou de demi-largeur `width` et de hauteur `height`, posé en (x, y). */
-export function drawStone(
+function drawStone(
   c: CanvasRenderingContext2D,
   random: VariantRandom,
   x: number,

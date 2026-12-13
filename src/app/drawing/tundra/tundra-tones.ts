@@ -6,7 +6,7 @@
 import { activeMapStyle, paintColor } from '../../core/render-style.js';
 import type { BladeTones } from '../grass/grass-brush.js';
 
-/** Les tons d'un motif de toundra : brins, pierres, lichens, linaigrette, saule nain et neige. */
+/** Les tons d'un motif de toundra : brins, pierres, lichens, linaigrette et saule nain. */
 export interface TundraTones extends BladeTones {
   hatch: string;
   rockLight: string;
@@ -19,10 +19,6 @@ export interface TundraTones extends BladeTones {
   leaves: string[];
   leafDark: string;
   wood: string;
-  snow: string;
-  snowShade: string;
-  snowDeep: string;
-  snowInk: string;
 }
 
 /** Toundra de l'aquarelle, telle que validée sur la planche. */
@@ -43,10 +39,6 @@ const WASH_TONES: TundraTones = {
   leaves: ['#9a8a3e', '#b4683a', '#7d8446'],
   leafDark: '#5f5a30',
   wood: '#5a4632',
-  snow: '#fbfcfd',
-  snowShade: '#cfdbe4',
-  snowDeep: '#9fb2c2',
-  snowInk: '#55687a',
 };
 
 /** Toundra à l'encre brune du pirate, telle que validée sur la planche. */
@@ -67,10 +59,6 @@ const PIRATE_TONES: TundraTones = {
   leaves: ['rgba(120,85,45,.55)', 'rgba(90,60,30,.65)'],
   leafDark: 'rgba(58,36,20,.8)',
   wood: '#3a2414',
-  snow: 'rgba(253,249,234,.95)',
-  snowShade: 'rgba(200,175,130,.55)',
-  snowDeep: 'rgba(120,85,45,.45)',
-  snowInk: '#3a2414',
 };
 
 /** Toundra à l'encre noire des autres cartes à l'encre. */
@@ -89,10 +77,6 @@ const BLACK_INK_TONES: TundraTones = {
   leaves: ['rgba(60,48,36,.5)', 'rgba(36,26,18,.6)'],
   leafDark: 'rgba(36,26,18,.8)',
   wood: '#241a12',
-  snow: 'rgba(253,251,244,.95)',
-  snowShade: 'rgba(170,160,145,.5)',
-  snowDeep: 'rgba(60,48,36,.4)',
-  snowInk: '#241a12',
 };
 
 /** Les tons de l'aquarelle passés au filtre des cartes peintes (les couleurs pleines seulement). */

@@ -1,16 +1,15 @@
 /**
  * tundra-motifs
- * Les cinq motifs de la toundra validés par Paul : laîche couchée par le vent, linaigrette, pierres à lichens,
- * saule nain couché et amas de neige. Chacun existe en quatre variantes figées.
+ * Les quatre motifs de la toundra validés par Paul : laîche couchée par le vent, linaigrette, pierres à lichens
+ * et saule nain couché. Chacun existe en quatre variantes figées.
  */
 import { createVariantRandom, VariantRandom } from '../grass/grass-brush.js';
 import { drawCottonGrass, drawDwarfWillow, drawWindSedge } from './tundra-plants.js';
-import { drawSnowPatch } from './tundra-snow.js';
 import { drawLichenStones } from './tundra-stones.js';
 import type { TundraTones } from './tundra-tones.js';
 
 /** Les motifs de la toundra. */
-export type TundraMotif = 'windSedge' | 'cottonGrass' | 'lichenStones' | 'dwarfWillow' | 'snowPatch';
+export type TundraMotif = 'windSedge' | 'cottonGrass' | 'lichenStones' | 'dwarfWillow';
 
 /** Nombre de variantes figées de chaque motif. */
 export const TUNDRA_VARIANT_COUNT = 4;
@@ -20,7 +19,6 @@ const MOTIF_SEEDS: Record<TundraMotif, number> = {
   cottonGrass: 208,
   lichenStones: 215,
   dwarfWillow: 222,
-  snowPatch: 229,
 };
 const VARIANT_SEED_STEP = 13;
 
@@ -37,7 +35,6 @@ const MOTIF_DRAWINGS: Record<TundraMotif, MotifDrawing> = {
   cottonGrass: drawCottonGrass,
   lichenStones: drawLichenStones,
   dwarfWillow: drawDwarfWillow,
-  snowPatch: drawSnowPatch,
 };
 
 /** Dessine la variante `variant` (0 à 3) du motif `motif`, pied en (x, y). */

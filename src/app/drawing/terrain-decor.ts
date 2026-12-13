@@ -552,8 +552,8 @@ export function drawWorldCellDecor(c, ch, x, y) {
   appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
   // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
-  // La toundra aussi : ses plantes, pierres et congères sont les mêmes dans tous les styles, aux couleurs du style.
-  if (ch === TUNDRA) return drawTundraDecor(c, x, y);
+  // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
+  if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
     case 't': {
