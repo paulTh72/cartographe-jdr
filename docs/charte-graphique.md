@@ -74,7 +74,9 @@ réduire au seul contour.
 - les vagues peintes (`drawing/sea-waves/painted-waves.ts`) : dégradé du clair au foncé, ombre sous la tête,
   lèvre claire, langue d'écume ;
 - les coraux (`drawing/coral-cluster.ts`) : plusieurs formes mélangées dans un amas, lagon en couches fondues ;
-- les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré.
+- les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré ;
+- le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens, saule nain
+  et amas de neige, posés par plaques avec de grandes zones nues.
 
 **Refusés** (à ne pas refaire) :
 
