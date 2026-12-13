@@ -14,6 +14,7 @@ import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { HillPlacement, placeHill } from './hill-placement.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
+import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 
@@ -22,6 +23,8 @@ const PLAIN_HILL_DENSITY = 0.12;
 /** Demi-largeur et hauteur d'appui d'un dôme de colline de taille normale, en unités de décor. */
 const PLAIN_HILL_HALF_WIDTH = 7;
 const PLAIN_HILL_HEIGHT = 10;
+/** Lettre de la toundra dans les cartes enregistrées. */
+const TUNDRA = 'u';
 
 export function wTree(c, x, y, R, col) {
   if (activeMapStyle.current.icon === 'ink') return inkTree(c, x, y, R);
@@ -549,6 +552,8 @@ export function drawWorldCellDecor(c, ch, x, y) {
   appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
   // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
+  // La toundra aussi : ses plantes, pierres et congères sont les mêmes dans tous les styles, aux couleurs du style.
+  if (ch === TUNDRA) return drawTundraDecor(c, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
     case 't': {
@@ -633,10 +638,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
         ]);
         fillShapeInMapStyle(c, ellipsePath(c, X + 7.5, Y + 7.6, 5.2, 1.9), ['#7c9446', '#869a44', '#6b8a40'][(q * 3) | 0]);
       } else if (r < 0.6) tuft(c, X + 3 + q * 10, Y + 5 + r * 12, '#a5953f');
-      break;
-    case 'u':
-      if (r < 0.45) tuft(c, X + 3 + q * 10, Y + 5 + r * 14, '#7f8f74');
-      if (q < 0.25) fillShapeInMapStyle(c, ellipsePath(c, X + 8, Y + 9, 2.2, 1.2), '#a9a99c', false);
       break;
     case 'k':
       wline(c, '#a6653f', 0.7, 0.75, [
