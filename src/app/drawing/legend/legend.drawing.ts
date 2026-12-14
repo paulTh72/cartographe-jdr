@@ -46,11 +46,22 @@ interface LegendSize {
   height: number;
 }
 
+/**
+ * Range les lignes en colonnes de même hauteur (à une ligne près) : juste assez de colonnes pour
+ * ne pas dépasser ROWS_PER_COLUMN lignes chacune, puis les lignes réparties à parts égales.
+ */
+function splitIntoColumns(entries: LegendEntry[]): LegendEntry[][] {
+  const columnCount = Math.min(MAX_COLUMNS, Math.ceil(entries.length / ROWS_PER_COLUMN)),
+    shownEntries = entries.slice(0, columnCount * ROWS_PER_COLUMN),
+    rowsPerColumn = Math.ceil(shownEntries.length / columnCount),
+    columns: LegendEntry[][] = [];
+  for (let i = 0; i < shownEntries.length; i += rowsPerColumn) columns.push(shownEntries.slice(i, i + rowsPerColumn));
+  return columns;
+}
+
 /** Range les lignes en colonnes et mesure la largeur de chacune. */
 function measureLegend(c: CanvasRenderingContext2D, look: LegendLook, entries: LegendEntry[]): LegendSize {
-  const columns: LegendEntry[][] = [];
-  for (let i = 0; i < entries.length && columns.length < MAX_COLUMNS; i += ROWS_PER_COLUMN)
-    columns.push(entries.slice(i, i + ROWS_PER_COLUMN));
+  const columns = splitIntoColumns(entries);
   c.font = fontAtSize(look.entryFont, ENTRY_SIZE);
   const columnWidths = columns.map(
     (column) => SYMBOL_WIDTH + SYMBOL_TEXT_GAP + Math.max(...column.map((entry) => c.measureText(entry.label).width)),

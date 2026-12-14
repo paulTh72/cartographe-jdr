@@ -17,7 +17,8 @@ const SNAPPED_COMPASS_TOLERANCE = 1;
 
 /** Rectangle de la légende telle qu'elle est réglée maintenant, ou null si elle n'est pas affichée. */
 function currentLegendBox() {
-  if (!currentMapLayout().legend) return null;
+  // avant la mise en place de la carte à l'écran, rien pour mesurer les textes : on ne range rien
+  if (!currentMapLayout().legend || !appState.canvasCtx) return null;
   const map = appState.currentMap;
   return legendCornerBox(appState.canvasCtx, map.w * appState.cellSize, map.h * appState.cellSize);
 }
@@ -56,6 +57,17 @@ function changeLegend(applyChange: (layout: Record<string, unknown>) => void) {
   moveCompassesAwayFromLegend(legendWasShown);
   markMapModified();
   requestMapRedraw();
+}
+
+/**
+ * À l'ouverture d'une carte : si sa légende est affichée (carte enregistrée avant que la rose
+ * ne se range toute seule), la rose des vents qu'elle couvre passe dans le coin bas gauche.
+ */
+export function keepCompassClearOfLegend() {
+  if (!appState.currentMap || !currentMapLayout().legend) return;
+  const positionsBefore = appState.currentMap.objs.map((place) => place.x).join();
+  moveCompassesAwayFromLegend(true);
+  if (appState.currentMap.objs.map((place) => place.x).join() !== positionsBefore) markMapModified();
 }
 
 /** Affiche ou masque la légende. */
