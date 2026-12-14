@@ -6,12 +6,12 @@
 import { fractalNoise } from '../../../core/utils/math.util.js';
 import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
 import { applyClimate } from '../climate.js';
+import { beachTopAt, shapeCoastElevation } from './world-coast.js';
 import type { WorldGen } from './world-context.js';
 
 /** Altitudes qui séparent l'océan, les eaux côtières, la plage et la terre. */
 const OCEAN_BELOW = 0.44;
 const COASTAL_WATER_BELOW = 0.5;
-const BEACH_BELOW = 0.515;
 /** Plus ce nombre est grand, plus les terres se resserrent au centre de la carte. */
 const EDGE_SINKING = 0.46;
 /** Monte ou descend toute la carte : plus grand, plus de terres. */
@@ -30,7 +30,10 @@ const RIVERBED_DEPTH = 0.05;
 const VALLEY_SIDE_DEPTH = 0.025;
 const VALLEY_FLOOR = 0.52;
 
-/** 1. Le relief : une grande île au centre, d'après un bruit, et une première couche de terrain. */
+/**
+ * 1. Le relief : une grande île au centre, d'après un bruit, et une première couche de terrain.
+ * La côte est remodelée à plusieurs échelles (baies, criques, plages), voir world-coast.
+ */
 export function raiseLand(c: WorldGen) {
   const { width, height, scale, seed, elevation, cells } = c;
   for (let y = 0; y < height; y++)
@@ -39,13 +42,21 @@ export function raiseLand(c: WorldGen) {
         dx = (x / width - 0.5) * 2,
         dy = (y / height - 0.5) * 2,
         distanceFromCenter = Math.hypot(dx * 0.9, dy);
-      const e =
+      const relief =
         fractalNoise(x / scale / NOISE_SCALE, y / scale / NOISE_SCALE, seed) +
         LAND_RAISE -
         EDGE_SINKING * distanceFromCenter * distanceFromCenter;
-      elevation[i] = e;
+      const cellElevation = shapeCoastElevation(c, x, y, relief);
+      elevation[i] = cellElevation;
       // la terre reçoit son biome plus bas, une fois les rivières creusées
-      cells[i] = e < OCEAN_BELOW ? 'o' : e < COASTAL_WATER_BELOW ? 'e' : e < BEACH_BELOW ? 'b' : 'p';
+      cells[i] =
+        cellElevation < OCEAN_BELOW
+          ? 'o'
+          : cellElevation < COASTAL_WATER_BELOW
+            ? 'e'
+            : cellElevation < beachTopAt(c, x, y)
+              ? 'b'
+              : 'p';
     }
 }
 

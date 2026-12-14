@@ -2,7 +2,9 @@
  * world-generator.service
  * Génération procédurale d'un monde. genWorld appelle les étapes dans l'ordre ; chaque étape
  * est dans le dossier world/ :
- *  1. raiseLand              le relief : une île tirée d'un bruit
+ *  1. raiseLand              le relief : une île tirée d'un bruit, à la côte faite de baies,
+ *                            de criques et de plages (world-coast)
+ *     sinkSingleCellIslets   les îlots d'une seule case retournent à la mer
  *  2. fillInlandWaters       les flaques deviennent terre, les mares des lacs
  *  3. nameKingdom            le nom du royaume, qui est aussi celui de la carte
  *  4. applyFirstClimate      premiers biomes
@@ -32,6 +34,7 @@ import {
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
 import { addSeaWaves } from './world/world-waves.js';
+import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
 import type { WorldGen } from './world/world-context.js';
 
@@ -50,6 +53,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   appState.cellSize = cellSize;
   const c = startWorldMap(width, height, cellSize);
   raiseLand(c);
+  sinkSingleCellIslets(c);
   fillInlandWaters(c);
   nameKingdom(c);
   applyFirstClimate(c);
