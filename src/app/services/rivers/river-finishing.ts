@@ -10,6 +10,7 @@ import { toast } from '../../shared/toast.service.js';
 import { isWater } from '../../models/terrain.model.js';
 import { ALT, isSea } from './river-terrain.js';
 import type { RiverGen } from './river-context.js';
+import { crossesGeneratedRivers } from './river-crossings.js';
 
 /** 6. Delta ou marais pour le plus grand fleuve, s'il finit en plaine. */
 export function addDeltaOrMarsh(c: RiverGen) {
@@ -66,6 +67,8 @@ export function addDeltaOrMarsh(c: RiverGen) {
             }
             // le bras traverse la terre (pas la mer) avant d'atteindre la côte
             if (a2.slice(1, 5).some((q) => seaAt(q[0], q[1]))) continue;
+            // ni ne recoupe le fleuve (qui ondule jusqu'à la côte) ou un affluent qui le rejoint là
+            if (crossesGeneratedRivers(a2)) continue;
             arm = a2;
           }
         if (!arm) continue;
