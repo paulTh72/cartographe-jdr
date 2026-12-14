@@ -12,8 +12,20 @@ const INK = '#161616';
 
 /* ---- bandeau de titre en ruban ------------------------------------- */
 
-/** Ruban de titre (style Brigandine), posé à gauche, avec la rose des vents à son extrémité. */
-export function ribbonTitle(c, title: string, sub: string, k: number, Wu: number, Hu: number, B: number) {
+/**
+ * Ruban de titre (style Brigandine), posé à gauche, avec la rose des vents à son extrémité.
+ * `leaveBottomRightFree` : le coin bas droit est pris par la légende, le ruban va ailleurs.
+ */
+export function ribbonTitle(
+  c,
+  title: string,
+  sub: string,
+  k: number,
+  Wu: number,
+  Hu: number,
+  B: number,
+  leaveBottomRightFree = false,
+) {
   let T = Math.round(34 * k);
   c.save();
   const measure = () => {
@@ -38,7 +50,7 @@ export function ribbonTitle(c, title: string, sub: string, k: number, Wu: number
       [pad, B + T * 2.4],
       [Wu - pad - w, Hu - B - h * 1.6 - T * 1.6],
       [Wu - pad - w, B + T * 2.4],
-    ];
+    ].filter((spot, index) => !(leaveBottomRightFree && index === 2));
   const land = ([sx, sy]: number[]) => {
     let n = 0;
     const CS = appState.cellSize,

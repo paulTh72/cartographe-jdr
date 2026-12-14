@@ -5,7 +5,8 @@
 import { drawPath } from '../../../drawing/paths.drawing.js';
 import { seedIconRandom } from '../../../drawing/watercolor.js';
 import { stylePixels } from '../../../drawing/layout.drawing.js';
-import { townDot, townStar, vignette } from '../../../services/scene.service.js';
+import { townDot, townStar } from '../../../drawing/town-markers.js';
+import { vignette } from '../../../services/scene.service.js';
 import { ComponentDef } from '../../../core/component.js';
 import { activeMapStyle, useStyle, worldTerrainColor } from '../../../core/render-style.js';
 import { appState } from '../../../core/state.js';

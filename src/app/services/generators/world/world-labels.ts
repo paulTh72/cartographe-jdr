@@ -29,7 +29,7 @@ const MOUNTAIN_LETTERS = 'ma';
 /** Taille du nom d'une chaîne de montagnes. */
 const RANGE_NAME_SIZE = 15;
 /** Distance de la rose des vents au coin bas droit, en pixels. */
-const COMPASS_ROSE_INSET = 96;
+export const COMPASS_ROSE_INSET = 96;
 
 /** Écrit un texte sur la carte. */
 function addLabel(c: WorldGen, text: string, x: number, y: number, size: number, font: string, color?: string) {

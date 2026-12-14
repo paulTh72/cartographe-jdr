@@ -5,10 +5,11 @@
 import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
+import { currentMapLayout } from '../../../models/layout.model.js';
 import { exportPrint, posterPlan } from '../../../services/print.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
-const cfg = { cols: 2, index: true, notes: true };
+const cfg = { cols: 2, index: true, notes: true, legend: false };
 
 function summary() {
   const P = posterPlan(cfg.cols),
@@ -21,6 +22,8 @@ function summary() {
 }
 
 export function openPrint() {
+  cfg.legend = !!currentMapLayout().legend;
+  ($('#prLegend') as HTMLInputElement).checked = cfg.legend;
   ($('#prIndex') as HTMLInputElement).checked = cfg.index;
   ($('#prNotes') as HTMLInputElement).checked = cfg.notes;
   summary();
@@ -37,7 +40,8 @@ export const PrintDialogComponent: ComponentDef = {
     <p class="help">Un PDF à imprimer chez soi : la carte en poster découpé en pages A4 (avec une bande de recouvrement pour les coller), puis l’index des lieux. Les annotations MJ ne sont jamais imprimées.</p>
     <p class="lab" style="margin-top:12px">Largeur du poster</p>
     <div class="seg" id="prCols"><button data-v="1">1 page</button><button data-v="2">2 pages</button><button data-v="3">3 pages</button><button data-v="4">4 pages</button></div>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="prIndex">Ajouter l’index des lieux</label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="prLegend">Imprimer la carte avec la légende</label>
+    <label class="chk"><input type="checkbox" id="prIndex">Ajouter l’index des lieux</label>
     <label class="chk"><input type="checkbox" id="prNotes">Inclure les notes des lieux dans l’index</label>
     <p class="help" id="prSum" style="margin-top:8px"></p>
     <div class="btns" style="margin-top:10px"><button class="btn pri" id="prGo">Créer le PDF</button></div>
@@ -57,6 +61,7 @@ export const PrintDialogComponent: ComponentDef = {
       summary();
     };
     $('#prNotes').onchange = (e: any) => (cfg.notes = e.target.checked);
+    $('#prLegend').onchange = (event: Event) => (cfg.legend = (event.target as HTMLInputElement).checked);
     $('#prGo').onclick = async () => {
       const b = $('#prGo');
       b.disabled = true;

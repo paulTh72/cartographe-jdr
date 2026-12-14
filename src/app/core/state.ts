@@ -125,6 +125,10 @@ interface AppState {
   remoteUserId: string | null;
   /** API de téléchargement de l'hôte (promesse, null hors de Claude). */
   downloadsApi: Promise<any> | null;
+
+  // --- Export ---
+  /** Pendant un export ou une impression : avec (true) ou sans (false) la légende ; null hors export. */
+  exportShowsLegend: boolean | null;
 }
 
 export const appState: AppState = {
@@ -164,6 +168,7 @@ export const appState: AppState = {
   remoteUserId: null,
   saveTimer: null,
   downloadsApi: null,
+  exportShowsLegend: null,
   ficheTarget: null,
   placeGroups: [],
   newMapKind: null,

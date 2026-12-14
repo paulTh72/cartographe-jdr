@@ -14,10 +14,20 @@ const DEFAULT_LAYOUT = {
   per: 10,
   unit: 'km',
   legend: false,
+  /** Lignes masquées de la légende (clés comme `terrain:f`, `path:route`, `place:ville`). */
+  legendHidden: [] as string[],
   paper: 'clair',
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
+
+/**
+ * La légende est-elle dessinée ? Comme réglé dans la mise en page, sauf pendant un export
+ * où l'on a choisi « avec » ou « sans » légende (`appState.exportShowsLegend`).
+ */
+export function legendIsShown(): boolean {
+  return appState.exportShowsLegend ?? !!currentMapLayout().legend;
+}
 
 export const STYLEF = {
   aquarelle: '',

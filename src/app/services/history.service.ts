@@ -41,6 +41,7 @@ export function restoreFromHistory(str) {
     style: d.style,
     icons: d.icons,
     relief: d.relief,
+    lay: d.lay,
   });
   appState.selectedItem = null;
   // en mode « Modifier la forme », on reste sur le même tracé

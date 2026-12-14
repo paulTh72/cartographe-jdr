@@ -7,10 +7,8 @@ import { ribbonTitle } from './brigandine-extras.drawing.js';
 import { INK, TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { assetDefinition } from './assets.js';
-import { seedIconRandom } from './watercolor.js';
-import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../models/asset.model.js';
-import { currentMapLayout } from '../models/layout.model.js';
+import { currentMapLayout, legendIsShown } from '../models/layout.model.js';
+import { drawMapLegend } from './legend/legend.drawing.js';
 
 export function paperNight(c, Wu, Hu) {
   if (currentMapLayout().paper !== 'nuit') return;
@@ -56,10 +54,20 @@ export function paperOld(c, Wu, Hu) {
   c.restore();
 }
 
-export function drawLayout(c, Wu, Hu) {
+/**
+ * Mesures communes de la mise en page d'une carte de `Wu` × `Hu` unités : agrandissement des éléments
+ * (cartouche, échelle, légende), épaisseur du cadre, et marge entre le bord et ces éléments.
+ */
+export function layoutMetrics(Wu: number, Hu: number) {
   const L = currentMapLayout(),
     k = Math.max(1, Math.min(Wu, Hu) / 900),
-    B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0,
+    B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0;
+  return { scale: k, border: B, margin: B + 18 * k };
+}
+
+export function drawLayout(c, Wu, Hu) {
+  const L = currentMapLayout(),
+    { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu),
     P = '#f3e7c8';
   if (L.border === 'deco') {
     c.save();
@@ -163,8 +171,8 @@ export function drawLayout(c, Wu, Hu) {
       c.strokeRect(5, 5, Wu - 10, Hu - 10);
     }
   }
-  const m = B + 18 * k;
-  if (L.cart && activeMapStyle.current.ribbon) ribbonTitle(c, L.title || appState.currentMap.name, L.sub, k, Wu, Hu, B);
+  if (L.cart && activeMapStyle.current.ribbon)
+    ribbonTitle(c, L.title || appState.currentMap.name, L.sub, k, Wu, Hu, B, legendIsShown());
   else if (L.cart) {
     const T = Math.round(24 * k),
       title = L.title || appState.currentMap.name,
@@ -243,49 +251,7 @@ export function drawLayout(c, Wu, Hu) {
     c.fillText(N + ' ' + L.unit, x + len - 4 * k, y - 2 * k);
     c.restore();
   }
-  if (L.legend) {
-    const cats = appState.currentMap.kind === 'world' ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES,
-      types = [];
-    for (const [, ks] of cats)
-      for (const t of ks) if (t !== 'rose' && appState.currentMap.objs.some((o) => o.t === t)) types.push(t);
-    if (types.length) {
-      const L2 = types.slice(0, 14),
-        rh = 24 * k,
-        w = 170 * k,
-        h = rh * L2.length + 34 * k,
-        x = Wu - m - w,
-        y = m;
-      c.save();
-      c.fillStyle = 'rgba(30,20,10,.15)';
-      c.fillRect(x + 4 * k, y + 4 * k, w, h);
-      c.fillStyle = P;
-      c.fillRect(x, y, w, h);
-      c.strokeStyle = INK;
-      c.lineWidth = 1 * k;
-      c.strokeRect(x, y, w, h);
-      c.fillStyle = INK;
-      c.font = `600 ${13 * k}px Cinzel, serif`;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText('Légende', x + w / 2, y + 15 * k);
-      L2.forEach((t, i) => {
-        const d = assetDefinition(t),
-          cy = y + 34 * k + rh * i + rh / 2 - 4 * k,
-          sc = Math.min(0.55, 10 / d.r) * k;
-        c.save();
-        c.translate(x + 20 * k, cy);
-        c.scale(sc, sc);
-        seedIconRandom({ v: 0.37 });
-        d.d(c, { v: 0.37, s: 1 });
-        c.restore();
-        c.fillStyle = INK;
-        c.textAlign = 'left';
-        c.font = `italic ${12 * k}px "IM Fell English", serif`;
-        c.fillText(d.n, x + 40 * k, cy);
-      });
-      c.restore();
-    }
-  }
+  if (legendIsShown()) drawMapLegend(c, Wu, Hu, k, m);
 }
 
 export function stylePixels(cv2, styleName) {

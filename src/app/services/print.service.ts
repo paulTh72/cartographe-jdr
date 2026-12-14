@@ -22,6 +22,8 @@ interface PrintOptions {
   cols: number;
   index: boolean;
   notes: boolean;
+  /** Imprimer la carte avec sa légende. */
+  legend: boolean;
 }
 
 /** Orientation et découpage du poster. */
@@ -306,7 +308,7 @@ export async function exportPrint(o: PrintOptions) {
   toolOptions.hiddenLayers.notes = true; // les annotations MJ ne s'impriment jamais
   let map: HTMLCanvasElement;
   try {
-    map = renderMapCanvas(P.S);
+    map = renderMapCanvas(P.S, o.legend);
   } finally {
     toolOptions.hiddenLayers.notes = hid;
   }

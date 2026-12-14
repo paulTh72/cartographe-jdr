@@ -16,9 +16,10 @@ import { exportPNG, exportFileName, saveFile } from '../../../services/export.se
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toast } from '../../../shared/toast.service.js';
+import { currentMapLayout } from '../../../models/layout.model.js';
 
-
-
+/** La case « Images avec la légende » est-elle cochée ? */
+const exportWithLegend = () => ($('#exLegend') as HTMLInputElement).checked;
 /** Composant ExportDialogComponent : template + styles + initialisation des interactions. */
 export const ExportDialogComponent: ComponentDef = {
   selector: 'app-export-dialog',
@@ -31,6 +32,7 @@ export const ExportDialogComponent: ComponentDef = {
       <button class="btn" id="impBtn2"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Charger une carte (.json)</button>
       <button class="btn" id="verBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 101.7-5.1M3 4v4h4"/></svg>Versions de la carte (avant / après…)</button>
       <button class="btn" id="layBtn"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM6 6h7v4H6zM6 17h6M15 14h3v4h-3"/></svg>Mise en page : cadre, titre, échelle, légende, papier</button>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="exLegend">Images avec la légende</label>
       <button class="btn" id="exPng"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4"/></svg>Image PNG (écran, partage)</button>
       <button class="btn" id="exPngHD"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9v6M8 12h3M11 9v6M14 9h1.5a3 3 0 010 6H14z"/></svg>Image PNG haute définition (impression A3 et plus)</button>
       <button class="btn" id="prBtn"><svg class="i" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Version imprimable : poster A4 + index des lieux (PDF)</button>
@@ -43,7 +45,7 @@ export const ExportDialogComponent: ComponentDef = {
 `,
   styles: null,
   init(): void {
-    $('#exPng').onclick = () => exportPNG(false);
+    $('#exPng').onclick = () => exportPNG(false, exportWithLegend());
     $('#impBtn2').onclick = () => {
       $('#dMore').hidden = true;
       $('#impFile').click();
@@ -59,6 +61,7 @@ export const ExportDialogComponent: ComponentDef = {
         ([k2, l]) =>
           `<label class="chk"><input type="checkbox" data-layer="${k2}" ${toolOptions.hiddenLayers[k2] ? '' : 'checked'}>${l}</label>`,
       ).join('');
+      ($('#exLegend') as HTMLInputElement).checked = !!currentMapLayout().legend;
       $('#dMore').hidden = false;
     };
     $('#layersBox').addEventListener('change', (e) => {
@@ -82,7 +85,7 @@ export const ExportDialogComponent: ComponentDef = {
       $('#dMore').hidden = true;
       openLayoutDialog();
     };
-    $('#exPngHD').onclick = () => exportPNG(true);
+    $('#exPngHD').onclick = () => exportPNG(true, exportWithLegend());
     $('#gridM').onclick = () => {
       toolOptions.showGrid = !toolOptions.showGrid;
       $('#gridBtn').setAttribute('aria-pressed', toolOptions.showGrid);

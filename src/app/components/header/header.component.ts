@@ -8,10 +8,19 @@ import { focusOnItem } from '../fiche/fiche.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { toolOptions } from '../../models/editor.model.js';
+import { currentMapLayout } from '../../models/layout.model.js';
+import { openLegendDialog } from '../dialogs/legend-dialog/legend-dialog.component.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView, resize } from '../../services/view.service.js';
+
+/** Met le bouton de la légende enfoncé ou non, selon la carte ouverte (ouverture, annuler, mise en page…). */
+export function syncLegendButton() {
+  const pressed = String(!!(appState.currentMap && currentMapLayout().legend));
+  const button = $('#legendBtn');
+  if (button && button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+}
 
 export function setPresent(on) {
   appState.presentationMode = on;
@@ -37,6 +46,7 @@ export const HeaderComponent: ComponentDef = {
   <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
   <button class="ib" id="gridBtn" title="Afficher la grille" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg></button>
+  <button class="ib" id="legendBtn" title="Légende de la carte" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M6 8.5h3M6 12h3M6 15.5h3M11.5 8.5h6M11.5 12h6M11.5 15.5h6"/></svg></button>
   <button class="ib" id="styleBtn" title="Style de la carte"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 005-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
   <button class="ib" id="presBtn" title="Présenter la carte"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="ib" id="moreBtn" title="Sauvegarder, charger, exporter"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -62,6 +72,7 @@ export const HeaderComponent: ComponentDef = {
       e.currentTarget.setAttribute('aria-pressed', toolOptions.showGrid);
       requestMapRedraw();
     };
+    $('#legendBtn').onclick = () => openLegendDialog();
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openStyles();
     $('#backBtn').onclick = () => {
