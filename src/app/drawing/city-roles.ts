@@ -307,6 +307,56 @@ interface PortSpot {
   river?: [number, number] | null;
 }
 
+/** Tests d'eau autour d'une icône de ville, en repère de l'icône. */
+export interface PortWater {
+  /** Le point est dans l'eau : sert à trouver le rivage, où s'arrête la terre. */
+  isWater: (x: number, y: number) => boolean;
+  /** Le point est dans l'eau, avec une marge vers le large : là où une coque peut flotter. */
+  isOpenWater: (x: number, y: number) => boolean;
+}
+type WetTest = PortWater['isOpenWater'] | null;
+
+/** Flotte d'un port : échelle, tailles et longueurs des deux navires, couleur des fanions. */
+interface PortFleet {
+  k: number;
+  bigTier: number;
+  smallTier: number;
+  bigLength: number;
+  smallLength: number;
+  flag: string;
+}
+
+/** Jetée en bois : départ au bord de la ville, direction vers l'eau, longueur. */
+interface Pier {
+  x: number;
+  y: number;
+  ux: number;
+  uy: number;
+  length: number;
+}
+
+/** Navire posé sur l'eau (ligne de flottaison en x, y) ; `ok` faux s'il n'a pas trouvé d'eau. */
+interface MooredShip {
+  x: number;
+  y: number;
+  ok: boolean;
+}
+
+/** Au-delà de cette longueur de terre à traverser, la ville est trop loin de l'eau : pas de jetée. */
+const PIER_MAX_LENGTH_TO_WATER = 12;
+/** Ce que la jetée avance au moins dans l'eau, après le rivage (elle va plus loin si le navire mouille plus loin). */
+const PIER_LENGTH_IN_WATER = 4;
+/** Jetée la plus courte, quand la ville a les pieds dans l'eau. */
+const PIER_MIN_LENGTH = 5;
+/** Largeur des planches de la jetée. */
+const PIER_WIDTH = 2.5;
+/** Pas du balayage qui cherche l'eau, le long de la jetée ou devant un navire. */
+const WATER_SEARCH_STEP = 1.5;
+/** Distance la plus grande où un navire va chercher l'eau. */
+const SHIP_MAX_DRIFT = 120;
+/** Longueur de coque qui chevauche le bout de la jetée, pour que le navire y soit amarré. */
+const SHIP_OVERLAP_ON_PIER = 3;
+
 /** Bassin dragué au bord d'une rivière, pour que le navire flotte vraiment. */
 function basin(c, x, y, rx, ry) {
   fillShapeInMapStyle(c, ellipsePath(c, x, y, rx, ry), '#7fb0c8');
@@ -317,83 +367,162 @@ function basin(c, x, y, rx, ry) {
  * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
  * En mer, les navires grandissent avec la ville jusqu'au galion ; sur un lac ou une rivière,
- * la caravelle au plus. `wet(x, y)` dit si un point (repère de l'icône) est dans l'eau :
- * chaque navire glisse vers le large jusqu'à ce que toute sa coque flotte.
+ * la caravelle au plus. La jetée va du bord de la ville jusqu'à l'eau, et le grand navire
+ * est amarré à son bout ; si l'eau est trop loin, pas de jetée, les navires mouillent au large.
  * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord), 'front' le reste.
  */
-export function drawPort(c, R, rank, h: PortSpot, wet: ((x: number, y: number) => boolean) | null, layer: 'back' | 'front') {
-  const side = h.side;
-  if ((side === 2) !== (layer === 'back')) return;
-  const k = 0.85 + rank * 0.05,
-    big = Math.min(SHIP_SEA[rank], h.sea ? 3 : 2),
-    small = Math.max(0, big - 2),
-    flag = SHIP_FLAG_COLORS[(iconRandom() * SHIP_FLAG_COLORS.length) | 0],
-    Lb = SHIP_LEN[big] * k,
-    Ls = SHIP_LEN[small] * k,
-    [ux, uy] = side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
-  // une coque flotte si toute sa ligne de flottaison est dans l'eau
-  const floats = (x, y, L) => !!wet && [-0.45, -0.22, 0, 0.22, 0.45].every((t) => wet(x + t * L, y + 0.6)) && wet(x, y + 2.6 * k);
-  const seek = (x, y, L, avoid?) => {
-    if (wet)
-      for (let d = 0; d <= 120; d += 1.5) {
-        const px = x + ux * d,
-          py = y + uy * d;
-        if (floats(px, py, L) && !(avoid && avoid(px, py))) return { x: px, y: py, ok: true };
-      }
-    return { x, y, ok: false };
-  };
-
-  // rivière : un seul navire, dans un bassin creusé au bord du lit
-  if (h.river) {
-    const [rx, ry] = h.river,
-      tier = Math.min(big, 2),
-      L = SHIP_LEN[tier] * k;
-    basin(c, rx, ry + 1, L / 2 + 3.5, 4.2 * k);
-    wline(c, '#5b4128', 0.6, 0.8, [[rx - L / 2 - 1.5, ry - 1, rx - L / 2 - 1.5, ry + 2.5], [rx + L / 2 + 1.5, ry - 1, rx + L / 2 + 1.5, ry + 2.5]]);
-    wship(c, rx, ry + 1, tier, rx < 0 ? 1 : -1, k, flag);
-    return;
-  }
-
-  // départ des navires, au ras de la ville, puis glissement vers l'eau
-  const start =
-    side === 2
-      ? { b: [R * 0.3, -R * 0.5], s: [-R * 0.5, -R * 0.65] }
-      : side === 0
-        ? { b: [R * 0.55 + Lb * 0.45, R * 1.1], s: [-(R * 0.55 + Ls * 0.45), R * 1.05] }
-        : { b: [side * (R * 0.9 + Lb / 2), R * 0.75], s: [side * (R * 0.9 + Ls / 2), R * 0.3] };
-  // eau devant : les mâts ne doivent pas monter sur le nom de la ville, posé sous l'icône
-  const clear = (tier) => (side === 0 ? MAST_H[tier] * k + 10 : 0),
-    seekFar = (x, y, L, tier, avoid?) => {
-      const far = seek(x, y + clear(tier), L, avoid);
-      return far.ok || !clear(tier) ? far : seek(x, y, L, avoid);
-    };
-  const B = seekFar(start.b[0], start.b[1], Lb, big),
-    apart = (x, y) => Math.abs(x - B.x) < (Lb + Ls) / 2 + 5 && Math.abs(y - B.y) < 15 * k,
-    S = rank >= 2 ? seekFar(start.s[0], start.s[1], Ls, small, apart) : null;
-
-  // jetée : du bord de la ville jusqu'à l'eau
-  if (side !== 2) {
-    const ex = side === 0 ? -R * 0.05 : side * R * 0.9,
-      ey = side === 0 ? R * 1.12 : R * 0.48;
-    let len = 11 * k;
-    if (wet)
-      for (let d = 2; d < 50; d += 1.5)
-        if (wet(ex + ux * d, ey + uy * d)) {
-          len = d + 6 * k;
-          break;
-        }
-    if (side === 0) fillShapeInMapStyle(c, rectPath(c, ex, ey, 2.6 * k, len), W_WOOD);
-    else fillShapeInMapStyle(c, rectPath(c, side > 0 ? ex : ex - len, ey, len, 2.4 * k), W_WOOD);
-    const pl = [];
-    for (let t = 2; t < len; t += 3.2)
-      pl.push(side === 0 ? [ex - 0.6, ey + t, ex + 3.2 * k, ey + t] : [ex + side * t, ey + 2.4 * k, ex + side * t, ey + 4.6 * k]);
-    wline(c, '#5b4128', 0.5, 0.7, pl);
-    if (rank >= 4 && h.sea) lighthouse(c, ex + ux * len + (side === 0 ? 1.3 * k : 0), ey + uy * len + (side === 0 ? 0 : 1.2 * k), k * 0.85);
+export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWater | null, layer: 'back' | 'front') {
+  if ((h.side === 2) !== (layer === 'back')) return;
+  const wet = water ? water.isOpenWater : null;
+  const fleet = chooseFleet(rank, h.sea);
+  if (h.river) return drawRiverMooring(c, h.river, fleet);
+  const pier = h.side === 2 ? null : findPier(R, h.side, fleet.k, water);
+  const big = placeBigShip(R, h.side, fleet, wet, pier),
+    small = rank >= 2 ? placeSmallShip(R, h.side, fleet, wet, big) : null;
+  if (pier) {
+    extendPierToShip(pier, big, fleet);
+    drawPier(c, pier, fleet.k);
+    if (rank >= 4 && h.sea) drawPierLighthouse(c, pier, fleet.k);
   }
   // un navire qui ne trouve pas d'eau (port forcé loin de la côte) a son bassin
-  for (const P of [S, B]) if (P && !P.ok) basin(c, P.x, P.y + 1, (P === B ? Lb : Ls) / 2 + 3, 4 * k);
-  if (S) wship(c, S.x, S.y, small, S.x < B.x ? -1 : 1, k, flag);
-  wship(c, B.x, B.y, big, side === -1 ? -1 : 1, k, flag);
+  for (const [ship, length] of [
+    [small, fleet.smallLength],
+    [big, fleet.bigLength],
+  ] as const)
+    if (ship && !ship.ok) basin(c, ship.x, ship.y + 1, length / 2 + 3, 4 * fleet.k);
+  if (small) wship(c, small.x, small.y, fleet.smallTier, small.x < big.x ? -1 : 1, fleet.k, fleet.flag);
+  wship(c, big.x, big.y, fleet.bigTier, h.side === -1 ? -1 : 1, fleet.k, fleet.flag);
+}
+
+/** Navires du port selon la taille de la ville, et la couleur de leurs fanions. */
+function chooseFleet(rank: number, sea: boolean): PortFleet {
+  const k = 0.85 + rank * 0.05,
+    bigTier = Math.min(SHIP_SEA[rank], sea ? 3 : 2),
+    smallTier = Math.max(0, bigTier - 2),
+    flag = SHIP_FLAG_COLORS[(iconRandom() * SHIP_FLAG_COLORS.length) | 0];
+  return { k, bigTier, smallTier, bigLength: SHIP_LEN[bigTier] * k, smallLength: SHIP_LEN[smallTier] * k, flag };
+}
+
+/** Rivière : un seul navire, dans un bassin creusé au bord du lit, entre deux pieux. */
+function drawRiverMooring(c, [x, y]: [number, number], fleet: PortFleet) {
+  const tier = Math.min(fleet.bigTier, 2),
+    length = SHIP_LEN[tier] * fleet.k;
+  basin(c, x, y + 1, length / 2 + 3.5, 4.2 * fleet.k);
+  const postX = length / 2 + 1.5;
+  wline(c, '#5b4128', 0.6, 0.8, [
+    [x - postX, y - 1, x - postX, y + 2.5],
+    [x + postX, y - 1, x + postX, y + 2.5],
+  ]);
+  wship(c, x, y + 1, tier, x < 0 ? 1 : -1, fleet.k, fleet.flag);
+}
+
+/** Direction de l'eau dans le repère de l'icône. */
+function waterDirection(side: -1 | 0 | 1 | 2): [number, number] {
+  return side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
+}
+
+/** Jetée du bord de la ville jusqu'au rivage, un peu au-delà, ou null si l'eau est trop loin. */
+function findPier(R: number, side: -1 | 0 | 1, k: number, water: PortWater | null): Pier | null {
+  if (!water) return null;
+  const [ux, uy] = waterDirection(side),
+    x = side === 0 ? -R * 0.05 : side * R * 0.9,
+    y = side === 0 ? R * 1.12 : R * 0.48;
+  for (let d = 0; d <= PIER_MAX_LENGTH_TO_WATER * k; d += WATER_SEARCH_STEP)
+    if (water.isWater(x + ux * d, y + uy * d))
+      return { x, y, ux, uy, length: Math.max(d + PIER_LENGTH_IN_WATER * k, PIER_MIN_LENGTH * k) };
+  return null;
+}
+
+/** Une coque flotte si toute sa ligne de flottaison est dans l'eau, et un peu au-dessous. */
+function shipFloats(wet: WetTest, x: number, y: number, length: number, k: number) {
+  return !!wet && [-0.45, -0.22, 0, 0.22, 0.45].every((t) => wet(x + t * length, y + 0.6)) && wet(x, y + 2.6 * k);
+}
+
+/** Fait glisser un navire vers le large jusqu'à ce qu'il flotte (et évite `avoid`), sinon le laisse sur place. */
+function driftToWater(
+  side,
+  x: number,
+  y: number,
+  length: number,
+  k: number,
+  wet: WetTest,
+  avoid?: (x: number, y: number) => boolean,
+): MooredShip {
+  const [ux, uy] = waterDirection(side);
+  if (wet)
+    for (let d = 0; d <= SHIP_MAX_DRIFT; d += WATER_SEARCH_STEP) {
+      const px = x + ux * d,
+        py = y + uy * d;
+      if (shipFloats(wet, px, py, length, k) && !(avoid && avoid(px, py))) return { x: px, y: py, ok: true };
+    }
+  return { x, y, ok: false };
+}
+
+/**
+ * Comme `driftToWater`, mais, eau devant, le navire part plus bas pour que ses mâts
+ * ne montent pas sur le nom de la ville, posé sous l'icône (sauf s'il n'y a pas d'eau plus bas).
+ */
+function driftClearOfName(side, x: number, y: number, tier: number, length: number, k: number, wet: WetTest, avoid?) {
+  const clearance = side === 0 ? MAST_H[tier] * k + 10 : 0,
+    far = driftToWater(side, x, y + clearance, length, k, wet, avoid);
+  return far.ok || !clearance ? far : driftToWater(side, x, y, length, k, wet, avoid);
+}
+
+/** Grand navire : amarré au bout de la jetée s'il y en a une, sinon au ras de la ville, puis vers l'eau. */
+function placeBigShip(R: number, side, fleet: PortFleet, wet: WetTest, pier: Pier | null) {
+  const { k, bigLength: length } = fleet;
+  let x: number, y: number;
+  if (side === 2) [x, y] = [R * 0.3, -R * 0.5];
+  else if (side === 0) [x, y] = [pier ? pier.x + PIER_WIDTH * k + length / 2 + 1 : R * 0.55 + length * 0.45, R * 1.1];
+  else {
+    const reach = pier ? pier.length - SHIP_OVERLAP_ON_PIER * k : R * 0.9;
+    [x, y] = [(pier ? pier.x : 0) + side * (reach + length / 2), R * 0.75];
+  }
+  return driftClearOfName(side, x, y, fleet.bigTier, length, k, wet);
+}
+
+/** Petit navire (bourgs et plus) : à côté de la ville, à l'écart du grand. */
+function placeSmallShip(R: number, side, fleet: PortFleet, wet: WetTest, big: MooredShip) {
+  const { k, smallLength: length } = fleet,
+    [x, y] =
+      side === 2
+        ? [-R * 0.5, -R * 0.65]
+        : side === 0
+          ? [-(R * 0.55 + length * 0.45), R * 1.05]
+          : [side * (R * 0.9 + length / 2), R * 0.3],
+    apart = (px: number, py: number) =>
+      Math.abs(px - big.x) < (fleet.bigLength + length) / 2 + 5 && Math.abs(py - big.y) < 15 * k;
+  return driftClearOfName(side, x, y, fleet.smallTier, length, k, wet, apart);
+}
+
+/** Si le grand navire a dû glisser plus loin vers le large, la jetée l'y rejoint. */
+function extendPierToShip(pier: Pier, big: MooredShip, fleet: PortFleet) {
+  if (!big.ok) return;
+  const reach = pier.uy
+    ? big.y - pier.y
+    : Math.abs(big.x - pier.x) - fleet.bigLength / 2 + SHIP_OVERLAP_ON_PIER * fleet.k;
+  pier.length = Math.max(pier.length, reach);
+}
+
+/** Planches de la jetée, et leurs joints. */
+function drawPier(c, pier: Pier, k: number) {
+  const { x, y, ux, length } = pier,
+    width = PIER_WIDTH * k;
+  if (pier.uy) fillShapeInMapStyle(c, rectPath(c, x, y, width, length), W_WOOD);
+  else fillShapeInMapStyle(c, rectPath(c, ux > 0 ? x : x - length, y, length, width), W_WOOD);
+  const joints = [];
+  for (let t = 2; t < length; t += 3.2)
+    joints.push(
+      pier.uy ? [x - 0.6, y + t, x + width + 0.6, y + t] : [x + ux * t, y + width, x + ux * t, y + width + 2.2 * k],
+    );
+  wline(c, '#5b4128', 0.5, 0.7, joints);
+}
+
+/** Phare au bout de la jetée (grandes villes portuaires de mer). */
+function drawPierLighthouse(c, pier: Pier, k: number) {
+  const tipX = pier.x + pier.ux * pier.length + (pier.uy ? 1.3 * k : 0),
+    tipY = pier.y + pier.uy * pier.length + (pier.uy ? 0 : 1.2 * k);
+  lighthouse(c, tipX, tipY, k * 0.85);
 }
 
 /** Place forte : enceinte bastionnée devant la ville, donjon et oriflamme. */

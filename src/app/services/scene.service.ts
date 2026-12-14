@@ -31,6 +31,7 @@ import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
+import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
 import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
@@ -97,7 +98,7 @@ function drawSettlement(c, o, d, hb, k) {
     role = o.role,
     mineSide = hb && (hb.side === 1 || hb.side === -1) ? -hb.side : -1;
   let spot = null,
-    wet = null;
+    water: PortWater | null = null;
   if (hb) {
     // repère de l'icône → carte (et retour), rotation et échelle comprises
     const cs = Math.cos(o.r || 0),
@@ -105,7 +106,8 @@ function drawSettlement(c, o, d, hb, k) {
     // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
     const m = appState.cellSize * 0.6,
       wetW = (X, Y) => wetAt(X, Y) && wetAt(X + m, Y) && wetAt(X - m, Y) && wetAt(X, Y + m) && wetAt(X, Y - m);
-    wet = (x, y) => wetW(o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k);
+    const toMap = (x: number, y: number): [number, number] => [o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k];
+    water = { isWater: (x, y) => wetAt(...toMap(x, y)), isOpenWater: (x, y) => wetW(...toMap(x, y)) };
     let river = null;
     if (hb.river) {
       const dx = (hb.river[0] - o.x) / k,
@@ -114,12 +116,12 @@ function drawSettlement(c, o, d, hb, k) {
     }
     spot = { side: hb.side, sea: hb.sea, river };
   }
-  if (spot) drawPort(c, R, rank, spot, wet, 'back');
+  if (spot) drawPort(c, R, rank, spot, water, 'back');
   if (role === 'fort') drawFortBack(c, R, rank);
   else if (role === 'sainte') drawSainteBack(c, R, rank);
   else if (role === 'mine') drawMineBack(c, R, rank, mineSide);
   d.d(c, o);
-  if (spot) drawPort(c, R, rank, spot, wet, 'front');
+  if (spot) drawPort(c, R, rank, spot, water, 'front');
   if (role === 'fort') drawFortFront(c, R, rank);
   else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
 }
