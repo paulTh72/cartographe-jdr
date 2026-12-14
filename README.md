@@ -14,7 +14,7 @@
 - **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.
 - **Monstres marins gravés** à poser sur la mer (baleine, serpent de mer, pieuvre, dauphin, crabe, tortue…), à la manière des cartes du XVIe siècle, avec une humeur au choix : féroce, joyeux ou triste.
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
-- **Légende** en bas à droite de la carte (bouton *Légende* en haut de l'écran) : terrains, tracés et lieux présents, dessinés dans le style de la carte. On choisit ses lignes (une partie entière ou ligne par ligne) ; la rose des vents passe à sa gauche. À l'export en image et à l'impression, on choisit avec ou sans légende.
+- **Légende** en bas à droite de la carte (bouton *Légende* en haut de l'écran) : terrains, tracés et lieux présents, dessinés dans le style de la carte. On choisit ses lignes (une partie entière ou ligne par ligne) ; la rose des vents passe dans le coin bas gauche. À l'export en image et à l'impression, on choisit avec ou sans légende.
 
 Comment les mondes, les villes et les rivières sont générés, étape par étape : [docs/generation.md](docs/generation.md).
 
