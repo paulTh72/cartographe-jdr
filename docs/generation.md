@@ -106,7 +106,7 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
 | 4 | `mergeCloseRivers` | `river-flow.ts` | Deux rivières trop voisines : la plus petite est détournée vers la plus grande (réglage du panneau). |
 | 5 | `measureIslands` | `river-flow.ts` | La taille de chaque île : une petite île n'a qu'un ruisseau. |
 | 6 | `chooseRiverMouths` | `river-tracing.ts` | Quelles rivières garder : seuils de débit, embouchures espacées. |
-| 7 | `traceRivers` | `river-tracing.ts` | Chaque rivière remonte de son embouchure vers sa source avec ses affluents, en méandres de plus en plus amples en plaine. |
+| 7 | `traceRivers` | `river-tracing.ts` | Chaque rivière remonte de son embouchure vers sa source avec ses affluents, en méandres de plus en plus amples en plaine. Une rivière ne remonte jamais de la plaine dans les collines ou les montagnes : si elle sortait d'une cuvette fermée par le relief, elle naît plutôt dans ce relief ; et son dessin (décalage, méandres) ne déborde pas de la plaine sur le relief voisin. |
 | 8 | `snapTributaries` | `river-tracing.ts` | Les affluents rejoignent la rivière principale en Y, dans le sens du courant. |
 | 9 | `addDeltaOrMarsh` | `river-finishing.ts` | Un delta ou un marais pour le plus grand fleuve, s'il finit en plaine. |
 | 10 | `nameGreatRivers` | `river-finishing.ts` | Les noms des grands fleuves, écrits le long de leur cours. |

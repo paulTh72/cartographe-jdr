@@ -6,8 +6,13 @@ import { appState } from '../../core/state.js';
 import { fractalNoise, randomAt, round1, newUniqueId } from '../../core/utils/math.util.js';
 import { toolOptions } from '../../models/editor.model.js';
 import { isWater } from '../../models/terrain.model.js';
-import { ALT, isSea } from './river-terrain.js';
+import { ALT, findRiverSource, isRelief, isSea } from './river-terrain.js';
 import type { RiverGen } from './river-context.js';
+
+/** Parts du décalage d'ensemble essayées tour à tour, quand le décalage entier tombe à côté. */
+const WARP_SHARES = [1, 0.5];
+/** Une rivière plus courte que ça (en cases, × échelle) n'est pas tracée. */
+const MIN_COURSE_CELLS = 3;
 
 /** 4. Quelles rivières garder : seuils de débit, embouchures espacées, une seule par petite île. */
 export function chooseRiverMouths(c: RiverGen) {
@@ -115,13 +120,25 @@ export function traceRivers(c: RiverGen) {
       cy = Math.floor(y / cellPx);
     return cx < 0 || cy < 0 || cx >= W || cy >= H || isSea(terrainCells[cy * W + cx]);
   };
+  // le relief (collines, montagnes) sous un point du dessin
+  const reliefAt = (x: number, y: number) => {
+    const cx = Math.floor(x / cellPx),
+      cy = Math.floor(y / cellPx);
+    return cx >= 0 && cy >= 0 && cx < W && cy < H && isRelief(terrainCells[cy * W + cx]);
+  };
   const cellToPoint = (i) => {
     const x = ((i % W) + 0.5) * cellPx,
-      y = (((i / W) | 0) + 0.5) * cellPx;
-    const wx = x + (fractalNoise(x / warpScale, y / warpScale, warpSeedX) - 0.5) * 2 * warpAmount,
-      wy = y + (fractalNoise(x / warpScale, y / warpScale, warpSeedY) - 0.5) * 2 * warpAmount;
-    // le décalage ne pousse pas une case de terre dans la mer
-    return !isSea(terrainCells[i]) && seaAt(wx, wy) ? [x, y] : [wx, wy];
+      y = (((i / W) | 0) + 0.5) * cellPx,
+      dx = (fractalNoise(x / warpScale, y / warpScale, warpSeedX) - 0.5) * 2 * warpAmount,
+      dy = (fractalNoise(x / warpScale, y / warpScale, warpSeedY) - 0.5) * 2 * warpAmount;
+    // le décalage ne pousse pas une case de terre dans la mer, ni une case de plaine sur les
+    // collines ou les montagnes voisines (la rivière semblerait les traverser) : il se réduit
+    for (const share of WARP_SHARES) {
+      const wx = x + dx * share,
+        wy = y + dy * share;
+      if (isSea(terrainCells[i]) || !seaAt(wx, wy)) if (isRelief(terrainCells[i]) || !reliefAt(wx, wy)) return [wx, wy];
+    }
+    return [x, y];
   };
   const drawScale = (cellPx * scale) / 16,
     // largeur selon le débit, resserrée : une source n'est pas un filet à peine visible, un grand
@@ -245,16 +262,20 @@ export function traceRivers(c: RiverGen) {
       nrm[i] = [-ty / tl, tx / tl];
       off[i] = A * (Math.sin(ph) + 0.22 * Math.sin(2 * ph + 1)); // boucles légèrement dissymétriques
     }
-    // un méandre ne déborde pas sur la mer : seule l'embouchure y entre
-    const wet = (i: number) =>
-      !seaAt(P[i][0], P[i][1]) && seaAt(P[i][0] + nrm[i][0] * off[i], P[i][1] + nrm[i][1] * off[i]);
-    for (let i = 1; i < m - 1; i++) if (wet(i)) off[i] = 0;
+    // un méandre ne déborde pas sur la mer (seule l'embouchure y entre), ni de la plaine sur
+    // les collines ou les montagnes
+    const meanderSpillsOver = (i: number) => {
+      const x = P[i][0] + nrm[i][0] * off[i],
+        y = P[i][1] + nrm[i][1] * off[i];
+      return (!seaAt(P[i][0], P[i][1]) && seaAt(x, y)) || (!reliefAt(P[i][0], P[i][1]) && reliefAt(x, y));
+    };
+    for (let i = 1; i < m - 1; i++) if (meanderSpillsOver(i)) off[i] = 0;
     for (let pass = 0; pass < 2; pass++) {
       const o2 = Float32Array.from(off);
       for (let i = 2; i < m - 2; i++) o2[i] = (off[i - 1] + 2 * off[i] + off[i + 1]) / 4;
       off.set(o2);
     }
-    for (let i = 1; i < m - 1; i++) if (wet(i)) off[i] = 0;
+    for (let i = 1; i < m - 1; i++) if (meanderSpillsOver(i)) off[i] = 0;
     const pts = P.map((q, i) => (i > 0 && i < m - 1 ? [q[0] + nrm[i][0] * off[i], q[1] + nrm[i][1] * off[i]] : q));
     // position finale de chaque sommet du tracé : un affluent y arrive pile sur la rivière dessinée
     for (let k = 0; k < ks.length; k++) finalPos.set(ks[k], pts[k * subSteps]);
@@ -319,13 +340,16 @@ export function traceRivers(c: RiverGen) {
       seq.push(cur);
     }
     seq.reverse(); // source → aval
-    const n = seq.length;
+    const n = seq.length,
+      sourceAt = findRiverSource(seq, terrainCells, scale);
+    // ce qui reste après une cuvette fermée est trop court pour faire une rivière
+    if (sourceAt > 0 && n - sourceAt < MIN_COURSE_CELLS * scale) continue;
     // pas de rivières parallèles : si celle-ci vient longer une rivière déjà tracée (ailleurs qu'à
     // sa confluence), elle la rejoint là où elle s'en approche ; la partie parallèle disparaît
     let itEnd = it.end,
       itMain = it.main,
       cutAt = n - 1;
-    for (let s = 0; s < n && toolOptions.mergeCloseRivers !== false; s++) {
+    for (let s = sourceAt; s < n && toolOptions.mergeCloseRivers !== false; s++) {
       if (n - 1 - s < 3.5 * scale) break; // l'approche finale, c'est la confluence normale
       const c = seq[s];
       if (terrainCells[c] === 'l') continue;
@@ -355,14 +379,14 @@ export function traceRivers(c: RiverGen) {
       break;
     }
     // presque tout le cours longe une autre rivière : on ne la trace pas
-    if (cutAt < n - 1 && cutAt < 3 * scale) continue;
+    if (cutAt < n - 1 && cutAt - sourceAt < MIN_COURSE_CELLS * scale) continue;
     // ses propres affluents, sur la partie gardée seulement
     for (const q of pend)
-      if (n - 1 - q.at <= cutAt) {
+      if (n - 1 - q.at <= cutAt && n - 1 - q.at >= sourceAt) {
         keepCells.add(q.end);
         queue.push({ start: q.start, end: q.end, main: false });
       }
-    const kept = seq.slice(0, cutAt + 1);
+    const kept = seq.slice(sourceAt, cutAt + 1);
     // découpe aux lacs : la rivière entre dans le lac et en ressort
     let run: number[] = [];
     const endCh = terrainCells[itEnd],
