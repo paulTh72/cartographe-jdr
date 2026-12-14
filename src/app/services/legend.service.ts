@@ -1,18 +1,18 @@
 /**
  * legend.service
  * Réglages de la légende : l'afficher ou non, choisir ses lignes.
- * Quand la légende prend le coin bas droit, la rose des vents qui s'y trouve passe à sa gauche,
- * et y revient quand on la retire.
+ * Quand la légende prend le coin bas droit, la rose des vents qui s'y trouve passe dans le coin bas gauche,
+ * et revient à droite quand on retire la légende.
  */
 import { appState } from '../core/state.js';
-import { compassRadius, COMPASS_GAP, legendCornerBox } from '../drawing/legend/legend.drawing.js';
+import { compassRadius, legendCornerBox } from '../drawing/legend/legend.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import { COMPASS_ROSE_INSET } from './generators/world/world-labels.js';
 import { pushUndo } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 
-/** Écart toléré pour reconnaître une rose des vents rangée à gauche de la légende. */
+/** Écart toléré pour reconnaître une rose des vents rangée dans le coin gauche. */
 const SNAPPED_COMPASS_TOLERANCE = 1;
 
 /** Rectangle de la légende telle qu'elle est réglée maintenant, ou null si elle n'est pas affichée. */
@@ -22,31 +22,26 @@ function currentLegendBox() {
   return legendCornerBox(appState.canvasCtx, map.w * appState.cellSize, map.h * appState.cellSize);
 }
 
-/** Abscisse d'une rose des vents rangée juste à gauche de la légende. */
-function compassXBeside(box: { left: number }, radius: number): number {
-  return box.left - radius - COMPASS_GAP;
-}
-
 /**
- * Range les roses des vents après un changement de la légende (`boxBefore` : sa place avant).
- * Une rose couverte par la légende, ou déjà rangée à côté d'elle, se met à sa gauche ;
- * sans légende, une rose qui y était rangée retourne dans le coin.
+ * Range les roses des vents après un changement de la légende (`legendWasShown` : affichée avant).
+ * Une rose couverte par la légende passe dans le coin bas gauche, à la même hauteur ;
+ * sans légende, une rose rangée là par la légende retourne dans le coin bas droit.
  */
-function placeCompassesBesideLegend(boxBefore: { left: number } | null) {
+function moveCompassesAwayFromLegend(legendWasShown: boolean) {
   const boxAfter = currentLegendBox(),
     mapWidth = appState.currentMap.w * appState.cellSize;
   for (const place of appState.currentMap.objs) {
     if (place.t !== 'rose') continue;
     const radius = compassRadius(place),
-      wasBeside = boxBefore && Math.abs(place.x - compassXBeside(boxBefore, radius)) < SNAPPED_COMPASS_TOLERANCE,
+      wasMovedLeft = legendWasShown && Math.abs(place.x - COMPASS_ROSE_INSET) < SNAPPED_COMPASS_TOLERANCE,
       isCovered =
         boxAfter &&
         place.x + radius > boxAfter.left &&
         place.x - radius < boxAfter.right &&
         place.y + radius > boxAfter.top &&
         place.y - radius < boxAfter.bottom;
-    if (boxAfter && (wasBeside || isCovered)) place.x = compassXBeside(boxAfter, radius);
-    else if (!boxAfter && wasBeside) place.x = mapWidth - COMPASS_ROSE_INSET;
+    if (isCovered) place.x = COMPASS_ROSE_INSET;
+    else if (!boxAfter && wasMovedLeft) place.x = mapWidth - COMPASS_ROSE_INSET;
   }
 }
 
@@ -55,10 +50,10 @@ function changeLegend(applyChange: (layout: Record<string, unknown>) => void) {
   const map = appState.currentMap;
   if (!map) return;
   pushUndo();
-  const boxBefore = currentLegendBox();
+  const legendWasShown = currentLegendBox() !== null;
   if (!map.lay) map.lay = {};
   applyChange(map.lay);
-  placeCompassesBesideLegend(boxBefore);
+  moveCompassesAwayFromLegend(legendWasShown);
   markMapModified();
   requestMapRedraw();
 }

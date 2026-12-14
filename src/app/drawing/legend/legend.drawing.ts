@@ -36,7 +36,7 @@ const ENTRY_SIZE = 12;
 /** Taille de la légende par rapport aux autres éléments de mise en page (cartouche, échelle). */
 const LEGEND_SCALE = 0.85;
 /** Écart laissé entre la légende et la rose des vents. */
-export const COMPASS_GAP = 12;
+const COMPASS_GAP = 12;
 
 /** Place prise par la légende, en unités de légende (avant l'agrandissement selon la taille de la carte). */
 interface LegendSize {
