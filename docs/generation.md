@@ -24,6 +24,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | # | Étape | Fichier | Ce qu'elle fait |
 |---|---|---|---|
 | 1 | `raiseLand` | `world-terrain.ts` | Le relief : un bruit fractal, abaissé vers les bords, dessine une grande île. Selon l'altitude, chaque case devient océan, eaux côtières, plage ou terre. |
+| 1 bis | `shapeCoastElevation`, `sinkSingleCellIslets` | `world-coast.ts` | La côte à plusieurs échelles : près du niveau de la mer, un second bruit creuse de grandes baies et avance des caps. La côte alterne des passages calmes (plage large, côte lisse) et des passages déchiquetés (criques, pointes rocheuses, îlots, pas de plage). Un îlot d'une seule case retourne à la mer. Au dessin (`contour.service.ts`, pour toutes les cartes, aussi celles peintes à la main), le trait de côte est presque lisse le long d'une plage, plus découpé au pied du relief, et ailleurs tantôt calme, tantôt découpé. |
 | 2 | `fillInlandWaters` | `world-terrain.ts` | Les flaques enclavées deviennent de la terre, les mares plus grandes des lacs. Sinon, les rivières les prendraient pour la mer. |
 | 3 | `nameKingdom` | `world-generator.service.ts` | Le nom du royaume, qui devient aussi le nom de la carte. |
 | 4 | `applyFirstClimate` | `world-terrain.ts` | Premiers biomes (forêt, désert, neige…) selon la température (latitude et altitude) et l'humidité (`generators/climate.ts`). |

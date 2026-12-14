@@ -6,8 +6,28 @@
  * Coordonnées en unités de carte (cases × CS).
  */
 import { appState } from '../core/state.js';
-import { randomAt } from '../core/utils/math.util.js';
+import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { isWater } from '../models/terrain.model.js';
+
+/** Force des découpes d'une côte ordinaire, en cases : de combien le trait s'écarte au plus de la grille. */
+const COAST_ROUGHNESS = 0.16;
+/** Le long d'une plage, la côte est presque lisse. */
+const BEACH_ROUGHNESS_FACTOR = 0.35;
+/** Au pied des collines, des montagnes ou d'un volcan, la côte est rocheuse et plus déchiquetée. */
+const ROCKY_ROUGHNESS_FACTOR = 2.2;
+/** Ailleurs, un passage calme garde ce peu de découpes. */
+const CALM_ROUGHNESS_FACTOR = 0.55;
+/** Longueur d'un passage calme ou découpé, en pixels de carte : plus grand, des passages plus longs. */
+const COAST_STRETCH_PIXELS = 220;
+/** Contraste des passages : plus grand, la côte passe plus franchement du calme au découpé. */
+const COAST_STRETCH_CONTRAST = 6;
+const SEED_COAST_STRETCH = 18;
+/** Force des découpes d'une frontière de royaume, en cases. */
+const REALM_BORDER_ROUGHNESS = 0.12;
+/** Lettre de la plage (enregistrée dans les cartes). */
+const BEACH = 'b';
+/** Terrains de relief qui font une côte rocheuse : collines, montagnes, pics, volcan, canyon. */
+const ROCKY_COAST_TERRAINS = ['h', 'm', 'a', 'v', 'k'];
 
 interface Line {
   pts: number[][];
@@ -61,42 +81,89 @@ function chain(segs: Seg[]): Line[] {
   return out;
 }
 
-/** Lissage de Chaikin, puis petites découpes (bruit stable selon la position). */
-function organic(L: Line, rough: number, seed: number): Line {
-  let P = L.pts;
-  for (let it = 0; it < 2; it++) {
-    const Q: number[][] = [],
-      n = P.length;
-    if (n < 3) break;
-    for (let i = 0; i < (L.closed ? n : n - 1); i++) {
-      const a = P[i],
-        b = P[(i + 1) % n];
-      if (!L.closed && i === 0) Q.push(a);
-      Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
-      if (!L.closed && i === n - 2) Q.push(b);
+/** Lissage de Chaikin (deux passes) : les marches de la grille deviennent une courbe. */
+function smoothSteps(line: Line): number[][] {
+  let points = line.pts;
+  for (let pass = 0; pass < 2; pass++) {
+    const smoothed: number[][] = [],
+      count = points.length;
+    if (count < 3) break;
+    for (let i = 0; i < (line.closed ? count : count - 1); i++) {
+      const start = points[i],
+        end = points[(i + 1) % count];
+      if (!line.closed && i === 0) smoothed.push(start);
+      smoothed.push(
+        [start[0] * 0.75 + end[0] * 0.25, start[1] * 0.75 + end[1] * 0.25],
+        [start[0] * 0.25 + end[0] * 0.75, start[1] * 0.25 + end[1] * 0.75],
+      );
+      if (!line.closed && i === count - 2) smoothed.push(end);
     }
-    P = Q;
+    points = smoothed;
   }
-  if (rough > 0) {
-    const n = P.length,
-      R: number[][] = [];
-    for (let i = 0; i < n; i++) {
-      const a = P[i],
-        b = P[(i + 1) % n];
-      R.push(a);
-      if (!L.closed && i === n - 1) break;
-      const mx = (a[0] + b[0]) / 2,
-        my = (a[1] + b[1]) / 2,
-        dx = b[0] - a[0],
-        dy = b[1] - a[1],
-        len = Math.hypot(dx, dy) || 1,
-        // bruit à deux échelles, accroché à la position : identique d'un rendu à l'autre
-        k = (randomAt(Math.round(mx * 4), Math.round(my * 4), seed) - 0.5) * 2 + (randomAt(Math.round(mx), Math.round(my), seed + 1) - 0.5);
-      R.push([mx - (dy / len) * k * rough, my + (dx / len) * k * rough]);
+  return points;
+}
+
+/**
+ * Petites découpes : un point décalé au milieu de chaque segment, d'un bruit stable selon la position.
+ * `roughnessAt` donne la force des découpes en un point (en cases) : la ligne peut être lisse par endroits.
+ */
+function cutRoughEdges(
+  points: number[][],
+  closed: boolean,
+  roughnessAt: (x: number, y: number) => number,
+  seed: number,
+) {
+  const count = points.length,
+    cutPoints: number[][] = [];
+  for (let i = 0; i < count; i++) {
+    const start = points[i],
+      end = points[(i + 1) % count];
+    cutPoints.push(start);
+    if (!closed && i === count - 1) break;
+    const middleX = (start[0] + end[0]) / 2,
+      middleY = (start[1] + end[1]) / 2,
+      roughness = roughnessAt(middleX, middleY);
+    if (roughness <= 0) continue;
+    const dx = end[0] - start[0],
+      dy = end[1] - start[1],
+      length = Math.hypot(dx, dy) || 1,
+      // bruit à deux échelles, accroché à la position : identique d'un rendu à l'autre
+      offset =
+        (randomAt(Math.round(middleX * 4), Math.round(middleY * 4), seed) - 0.5) * 2 +
+        (randomAt(Math.round(middleX), Math.round(middleY), seed + 1) - 0.5);
+    cutPoints.push([middleX - (dy / length) * offset * roughness, middleY + (dx / length) * offset * roughness]);
+  }
+  return cutPoints;
+}
+
+/** Ligne organique : lissée, puis découpée selon `roughnessAt`. */
+function organic(line: Line, roughnessAt: (x: number, y: number) => number, seed: number): Line {
+  return { pts: cutRoughEdges(smoothSteps(line), line.closed, roughnessAt, seed), closed: line.closed };
+}
+
+/**
+ * Force des découpes de la côte au point (x, y), en cases : presque lisse le long d'une plage,
+ * déchiquetée au pied du relief, et ailleurs tantôt calme, tantôt découpée selon un bruit à grande échelle.
+ */
+function coastRoughness(cells: string[], width: number, height: number, cellSize: number, x: number, y: number) {
+  let beach = false,
+    rocky = false;
+  for (const cellY of [Math.floor(y - 0.5), Math.floor(y + 0.5)])
+    for (const cellX of [Math.floor(x - 0.5), Math.floor(x + 0.5)]) {
+      if (cellX < 0 || cellY < 0 || cellX >= width || cellY >= height) continue;
+      const terrain = cells[cellY * width + cellX];
+      if (terrain === BEACH) beach = true;
+      if (ROCKY_COAST_TERRAINS.includes(terrain)) rocky = true;
     }
-    P = R;
-  }
-  return { pts: P, closed: L.closed };
+  if (beach) return COAST_ROUGHNESS * BEACH_ROUGHNESS_FACTOR;
+  if (rocky) return COAST_ROUGHNESS * ROCKY_ROUGHNESS_FACTOR;
+  const stretch = fractalNoise(
+    (x * cellSize) / COAST_STRETCH_PIXELS,
+    (y * cellSize) / COAST_STRETCH_PIXELS,
+    SEED_COAST_STRETCH,
+  );
+  const ruggedness = Math.min(1, Math.max(0, (stretch - 0.5) * COAST_STRETCH_CONTRAST + 0.5));
+  return COAST_ROUGHNESS * (CALM_ROUGHNESS_FACTOR + (ROCKY_ROUGHNESS_FACTOR - CALM_ROUGHNESS_FACTOR) * ruggedness);
 }
 
 let coastCache: { key: string; lines: Line[] } | null = null;
@@ -151,7 +218,7 @@ export function coastLines(): Line[] {
       for (const s of T) segs.push(s as Seg);
     }
   const lines = chain(segs).map((l) => {
-    const o = organic(l, 0.16, 17);
+    const o = organic(l, (x, y) => coastRoughness(C, W, H, CS, x, y), 17);
     o.pts = o.pts.map(([x, y]) => [x * CS, y * CS]);
     return o;
   });
@@ -185,17 +252,19 @@ export function realmLines(): Line[] {
       if (a === null) continue;
       const r = code(x + 1, y),
         d = code(x, y + 1);
-      if (r !== null && r !== a) segs.push([
-        [x + 1, y],
-        [x + 1, y + 1],
-      ]);
-      if (d !== null && d !== a) segs.push([
-        [x, y + 1],
-        [x + 1, y + 1],
-      ]);
+      if (r !== null && r !== a)
+        segs.push([
+          [x + 1, y],
+          [x + 1, y + 1],
+        ]);
+      if (d !== null && d !== a)
+        segs.push([
+          [x, y + 1],
+          [x + 1, y + 1],
+        ]);
     }
   return chain(segs).map((l) => {
-    const o = organic(l, 0.12, 29);
+    const o = organic(l, () => REALM_BORDER_ROUGHNESS, 29);
     o.pts = o.pts.map(([x, y]) => [x * CS, y * CS]);
     return o;
   });
