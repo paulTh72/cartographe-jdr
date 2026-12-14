@@ -14,6 +14,7 @@ import { undoHistoryByMap, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { setupTerrainCanvas } from './terrain-render.service.js';
 import { fitView } from './view.service.js';
+import { keepCompassClearOfLegend } from './legend.service.js';
 
 export function openMap(m) {
   if (!m) return;
@@ -28,6 +29,7 @@ export function openMap(m) {
   [appState.undoStack, appState.redoStack] = undoHistoryByMap[m.id] || [[], []];
   updateUndoButtons();
   setupTerrainCanvas();
+  keepCompassClearOfLegend();
   fitView();
   if (m.kind === 'world' && m.cells.every(isWater)) {
     toolOptions.worldBuildStep = 'forme';
