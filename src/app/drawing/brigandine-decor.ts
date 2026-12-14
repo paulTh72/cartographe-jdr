@@ -8,6 +8,8 @@
 import { mountScale, mountShift } from './terrain-decor.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { placeHill } from './hill-placement.js';
+import { MountainVariant, buildMountainOutline, chooseMountainVariant } from './mountains/mountain-silhouettes.js';
+import { drawEngravedGrayMountain } from './mountains/engraved-gray-mountain.js';
 
 /** Part des cases de collines qui portent une colline hachurée. */
 const BRIGANDINE_HILL_DENSITY = 0.1;
@@ -163,6 +165,22 @@ export function mountainRange(c, cx, b, hw, h, snowy, seed, P: RangePal = GRAY_R
   c.stroke();
 }
 
+/** Montagne grise de la forme `variant` : la chaîne dentelée classique, ou une des silhouettes. */
+function grayMountain(
+  c: CanvasRenderingContext2D,
+  variant: MountainVariant,
+  cx: number,
+  b: number,
+  hw: number,
+  h: number,
+  snowy: boolean,
+  seed: number,
+) {
+  const { silhouetteIndex, mirrored } = variant;
+  if (silhouetteIndex === null) return mountainRange(c, cx, b, hw, h, snowy, seed);
+  drawEngravedGrayMountain(c, buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, hw, h), snowy);
+}
+
 /** Colline arrondie, ombrée à droite. */
 function hill(c, x, b, w, h) {
   const path = () => {
@@ -187,13 +205,16 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
     case 'm': {
       const k = mountScale(x, y),
         [sx, sy, skip] = mountShift(x, y);
-      if (r < 0.94 && !skip) mountainRange(c, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12 + r * 4) * (0.72 + k * 0.28), (18 + q * 7) * k, false, x * 131 + y);
+      const variant = chooseMountainVariant(x, y);
+      if (r < 0.94 && !skip)
+        grayMountain(c, variant, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12 + r * 4) * (0.72 + k * 0.28), (18 + q * 7) * k, false, x * 131 + y);
       return true;
     }
     case 'a': {
       const k = mountScale(x, y),
         [sx, sy] = mountShift(x, y);
-      mountainRange(c, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12.5 + r * 4) * (0.72 + k * 0.28), (20 + q * 7) * k, true, x * 131 + y);
+      const variant = chooseMountainVariant(x, y);
+      grayMountain(c, variant, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12.5 + r * 4) * (0.72 + k * 0.28), (20 + q * 7) * k, true, x * 131 + y);
       return true;
     }
     case 'v':

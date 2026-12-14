@@ -17,7 +17,17 @@ import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
+import {
+  CLASSIC_MOUNTAIN,
+  MountainVariant,
+  buildMountainOutline,
+  chooseMountainVariant,
+} from './mountains/mountain-silhouettes.js';
+import { drawWatercolorMountain } from './mountains/watercolor-mountain.js';
 
+/** Les montagnes aquarelle débordent un peu de la place prévue : leur pied se fond dans le lavis. */
+const WASH_WIDTH_FACTOR = 1.12;
+const WASH_HEIGHT_FACTOR = 1.08;
 /** Part des cases de collines qui portent un dôme dans les styles ordinaires. */
 const PLAIN_HILL_DENSITY = 0.12;
 /** Demi-largeur et hauteur d'appui d'un dôme de colline de taille normale, en unités de décor. */
@@ -206,10 +216,21 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   c.stroke();
 }
 
-export function wMountain(c, cx, b, hw, h, snowy) {
+/**
+ * Montagne du style courant, pied centré en (cx, b). En aquarelle, `variant` choisit sa forme
+ * (dessin classique par défaut, comme pour les volcans et les vignettes).
+ */
+export function wMountain(c, cx, b, hw, h, snowy, variant: MountainVariant = CLASSIC_MOUNTAIN) {
   const inkMountainShape = activeMapStyle.current.mountains;
   if (inkMountainShape) return drawInkMountain(c, cx, b, hw, h, snowy, inkMountainShape);
-  if (activeMapStyle.current.icon === 'wash' && !activeMapStyle.current.mono) return aquaPeak(c, cx, b, hw * 1.12, h * 1.08, snowy);
+  if (activeMapStyle.current.icon === 'wash' && !activeMapStyle.current.mono) {
+    const { silhouetteIndex, mirrored } = variant,
+      halfWidth = hw * WASH_WIDTH_FACTOR,
+      height = h * WASH_HEIGHT_FACTOR;
+    if (silhouetteIndex === null) return aquaPeak(c, cx, b, halfWidth, height, snowy);
+    const outline = buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, halfWidth, height);
+    return drawWatercolorMountain(c, outline, snowy);
+  }
   const px = cx - hw * 0.1,
     py = b - h,
     mono = activeMapStyle.current.mono;
@@ -559,13 +580,16 @@ export function drawWorldCellDecor(c, ch, x, y) {
     case 'm': {
       const k = mountScale(x, y),
         [sx, sy, skip] = mountShift(x, y);
-      if (r < 0.92 && !skip) wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (9 + r * 2) * (0.75 + k * 0.25), (13 + q * 3) * k, false);
+      const variant = chooseMountainVariant(x, y);
+      if (r < 0.92 && !skip)
+        wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (9 + r * 2) * (0.75 + k * 0.25), (13 + q * 3) * k, false, variant);
       break;
     }
     case 'a': {
       const k = mountScale(x, y),
         [sx, sy] = mountShift(x, y);
-      wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true);
+      const variant = chooseMountainVariant(x, y);
+      wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true, variant);
       break;
     }
     case 'h':
