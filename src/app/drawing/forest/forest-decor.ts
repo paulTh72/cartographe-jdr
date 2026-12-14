@@ -42,8 +42,8 @@ const GROVE_SIZE = 4;
 const STRAY_TREE_CHANCE = 0.22;
 /** Part des places laissées vides : la forêt reste un peu clairsemée. */
 const MISSING_TREE_CHANCE = 0.12;
-/** Même chose pour la taïga, bien plus clairsemée : environ trois pins sur six places, comme les anciens sapins. */
-const TAIGA_MISSING_TREE_CHANCE = 0.5;
+/** Même chose pour la taïga, bien plus clairsemée : moins de deux pins en moyenne sur six places. */
+const TAIGA_MISSING_TREE_CHANCE = 0.7;
 /** Position horizontale des arbres dans le bloc (16 unités), pour le rang du fond puis celui de devant. */
 const TREE_ROWS = [
   [2.5, 7.8, 13.1],
