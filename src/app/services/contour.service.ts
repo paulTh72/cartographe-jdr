@@ -12,11 +12,11 @@ import { isWater } from '../models/terrain.model.js';
 /** Force des découpes d'une côte ordinaire, en cases : de combien le trait s'écarte au plus de la grille. */
 const COAST_ROUGHNESS = 0.16;
 /** Le long d'une plage, la côte est presque lisse. */
-const BEACH_ROUGHNESS_FACTOR = 0.35;
+const BEACH_ROUGHNESS_FACTOR = 0.6;
 /** Au pied des collines, des montagnes ou d'un volcan, la côte est rocheuse et plus déchiquetée. */
 const ROCKY_ROUGHNESS_FACTOR = 2.2;
 /** Ailleurs, un passage calme garde ce peu de découpes. */
-const CALM_ROUGHNESS_FACTOR = 0.55;
+const CALM_ROUGHNESS_FACTOR = 0.75;
 /** Longueur d'un passage calme ou découpé, en pixels de carte : plus grand, des passages plus longs. */
 const COAST_STRETCH_PIXELS = 220;
 /** Contraste des passages : plus grand, la côte passe plus franchement du calme au découpé. */

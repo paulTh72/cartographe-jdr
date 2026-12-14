@@ -30,7 +30,7 @@ const CRAG_SCALE = 2.4;
 /** Profondeur des criques et des pointes rocheuses dans un passage déchiqueté. */
 const CRAG_DEPTH = 0.32;
 /** Largeur de la plage d'un passage calme, en altitude au-dessus du niveau de la mer. */
-const CALM_BEACH_WIDTH = 0.03;
+const CALM_BEACH_WIDTH = 0.022;
 /** Lettre des eaux côtières (enregistrée dans les cartes). */
 const COASTAL_WATER = 'e';
 /** Graines des bruits des côtes, distinctes de celle du relief. */
