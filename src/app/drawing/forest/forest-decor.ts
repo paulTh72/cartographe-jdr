@@ -3,8 +3,8 @@
  * Décor des cases de forêt et de jungle du monde : deux rangs d'arbres vus de profil par bloc de décor.
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
- * boulaie, peupleraie) n'ont que la leur. Étapes : lavis sous le bois (aquarelle), placement des arbres,
- * choix de l'essence de chacun, dessin du fond vers l'avant.
+ * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
+ * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
@@ -19,6 +19,9 @@ const SINGLE_SPECIES: Record<string, TreeSpecies> = {
   [BIRCH_GROVE]: 'birch',
   [POPLAR_GROVE]: 'poplar',
 };
+
+/** Lettre de la taïga dans les cartes enregistrées : une forêt de pins, comme la pinède. */
+const TAIGA = 't';
 
 /** Essences de la forêt et de la jungle, avec leur part des arbres. */
 const FOREST_SPECIES: [TreeSpecies, number][] = [
@@ -65,17 +68,17 @@ interface PlacedTree {
   slot: number;
 }
 
-/** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence ou jungle ? */
+/** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence, taïga ou jungle ? */
 export function isWoodedTerrain(terrain: string) {
-  return terrain === 'f' || terrain === 'j' || Object.hasOwn(SINGLE_SPECIES, terrain);
+  return terrain === 'f' || terrain === 'j' || terrain === TAIGA || Object.hasOwn(SINGLE_SPECIES, terrain);
 }
 
-/** Dessine les arbres du bloc de décor (x, y) d'une forêt ('f'), d'une forêt d'une seule essence ou d'une jungle ('j'). */
+/** Dessine les arbres du bloc de décor (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle. */
 export function drawForestDecor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
   const paint = treePaintFor(activeMapStyle.current),
     isJungle = terrain === 'j';
   if (paint.mode === 'wash') washUnderTrees(context, x, y, isJungle);
-  const onlySpecies = SINGLE_SPECIES[terrain];
+  const onlySpecies = terrain === TAIGA ? 'pine' : SINGLE_SPECIES[terrain];
   const speciesList: [TreeSpecies, number][] = onlySpecies
     ? [[onlySpecies, 1]]
     : isJungle

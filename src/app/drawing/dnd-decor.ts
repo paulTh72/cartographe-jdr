@@ -173,26 +173,6 @@ function shade(h: string, a: number) {
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
-/** Conifère peint (taïga). */
-function fir(c, x, y, w, h) {
-  c.beginPath();
-  c.moveTo(x, y - h);
-  c.lineTo(x + w / 2, y);
-  c.lineTo(x - w / 2, y);
-  c.closePath();
-  c.fillStyle = '#3f6a3e';
-  c.fill();
-  c.save();
-  c.clip();
-  c.fillStyle = '#2a4a2c';
-  c.fillRect(x, y - h, w, h);
-  c.restore();
-  c.strokeStyle = 'rgba(20,40,20,.6)';
-  c.lineWidth = 0.45;
-  c.stroke();
-}
-
-
 /** Décor peint de la case (x, y) ; faux si le terrain garde son décor ordinaire. */
 export function dndDecor(c, ch: string, x: number, y: number) {
   const X = x * 16,
@@ -235,14 +215,6 @@ export function dndDecor(c, ch: string, x: number, y: number) {
         c.fill();
       }
       return true;
-    case 't': {
-      const n = 3 + ((r * 1.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++) T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 7 + randomAt(x, y, 20 + k) * 9, 5 + randomAt(x, y, 30 + k) * 1.5, 9 + randomAt(x, y, 40 + k) * 3]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) fir(c, t[0], t[1], t[2], t[3]);
-      return true;
-    }
     case 'h':
       // collines : petits reliefs bruns épars, comme sur les cartes peintes
       {
