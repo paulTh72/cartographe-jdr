@@ -30,6 +30,7 @@ import {
   mergeCloseRivers,
 } from './rivers/river-flow.js';
 import { chooseRiverMouths, snapTributaries, traceRivers } from './rivers/river-tracing.js';
+import { cutTributariesAtCrossings } from './rivers/river-crossings.js';
 import { addDeltaOrMarsh, finishRivers, nameGreatRivers } from './rivers/river-finishing.js';
 
 /** Retire les rivières automatiques, leurs noms et les marais qu'elles avaient créés. */
@@ -61,6 +62,7 @@ export function autoRivers(quiet, sameSeed = false): boolean {
   measureIslands(c);
   chooseRiverMouths(c);
   traceRivers(c);
+  cutTributariesAtCrossings(c);
   snapTributaries(c);
   addDeltaOrMarsh(c);
   nameGreatRivers(c);
