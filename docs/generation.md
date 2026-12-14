@@ -107,7 +107,7 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
 | 5 | `measureIslands` | `river-flow.ts` | La taille de chaque île : une petite île n'a qu'un ruisseau. |
 | 6 | `chooseRiverMouths` | `river-tracing.ts` | Quelles rivières garder : seuils de débit, embouchures espacées. |
 | 7 | `traceRivers` | `river-tracing.ts` | Chaque rivière remonte de son embouchure vers sa source avec ses affluents, en méandres de plus en plus amples en plaine. Une rivière ne remonte jamais de la plaine dans les collines ou les montagnes : si elle sortait d'une cuvette fermée par le relief, elle naît plutôt dans ce relief ; et son dessin (décalage, méandres) ne déborde pas de la plaine sur le relief voisin. |
-| 7 bis | `cutTributariesAtCrossings` | `river-crossings.ts` | Deux rivières ne se croisent pas : un affluent qui touche son fleuve (ou un autre affluent) avant d'y arriver s'y jette dès ce premier contact, sans faire de crochet de l'autre côté. |
+| 7 bis | `cutTributariesAtCrossings` | `river-crossings.ts` | Deux rivières ne se croisent pas : un affluent qui touche son fleuve (ou un autre affluent) avant d'y arriver s'y jette dès ce premier contact, sans faire de crochet de l'autre côté. Sauf s'il longe le fleuve et le rejoint plus en aval en laissant une terre assez large : on garde alors l'île. |
 | 8 | `snapTributaries` | `river-tracing.ts` | Les affluents rejoignent la rivière principale en Y, dans le sens du courant. |
 | 9 | `addDeltaOrMarsh` | `river-finishing.ts` | Un delta ou un marais pour le plus grand fleuve, s'il finit en plaine. Un bras de delta qui recouperait le fleuve ou un affluent n'est pas tracé. |
 | 10 | `nameGreatRivers` | `river-finishing.ts` | Les noms des grands fleuves, écrits le long de leur cours. |

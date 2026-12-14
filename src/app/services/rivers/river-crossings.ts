@@ -7,6 +7,9 @@
  * peut le traverser, puis revenir s'y jeter en faisant un crochet. On arrête alors l'affluent là où
  * il touche le fleuve pour la première fois : il s'y jette, et le crochet disparaît.
  * Même chose quand il touche d'abord un autre affluent : il se jette dans celui-là.
+ *
+ * Sauf quand la partie au-delà du contact longe le fleuve et le rejoint plus en aval en laissant
+ * une terre assez large entre les deux : on lit alors une île, comme dans la nature, et on la garde.
  */
 import { appState } from '../../core/state.js';
 import { distToPolyline, round1, segmentIntersection } from '../../core/utils/math.util.js';
@@ -18,13 +21,21 @@ const TOUCH_DISTANCE = 2;
 /** Un affluent ainsi raccourci garde au moins cette longueur, en grandes cases de 16 ; sinon on le laisse tel quel. */
 const MIN_KEPT_LENGTH_CELLS = 1;
 
+/** Une île gardée s'étend au moins sur cette longueur le long du fleuve, en grandes cases de 16. */
+const MIN_ISLAND_LENGTH_CELLS = 2.5;
+/** Et la terre entre l'affluent et la rive du fleuve y est au moins aussi large, en grandes cases de 16. */
+const MIN_ISLAND_WIDTH_CELLS = 0.4;
+
 type Point = number[];
-/** Premier point où un tracé en touche un autre : le segment du tracé et le point de contact. */
-type FirstContact = { segment: number; point: Point };
+/** Premier point où un tracé en touche un autre : le segment du tracé, le point de contact et le tracé touché. */
+type FirstContact = { segment: number; point: Point; touched: MapPath };
+/** Point le plus proche d'un tracé : distance, longueur parcourue depuis le début du tracé, segment. */
+type PositionOnPolyline = { distance: number; along: number; segment: number };
 
 /** Arrête chaque affluent généré là où il touche une autre rivière pour la première fois. */
 export function cutTributariesAtCrossings(c: RiverGen) {
-  const minKeptLength = MIN_KEPT_LENGTH_CELLS * c.cellPx * c.scale;
+  const bigCell = c.cellPx * c.scale,
+    minKeptLength = MIN_KEPT_LENGTH_CELLS * bigCell;
   const generatedRivers = appState.currentMap.paths.filter((p) => p.auto === 'river');
   for (const river of generatedRivers) {
     // une rivière qui se jette dans la mer ou un lac n'a pas de fleuve à rejoindre
@@ -37,6 +48,7 @@ export function cutTributariesAtCrossings(c: RiverGen) {
     // une autre rivière se jette dans la partie retirée : on ne la laisse pas finir dans le vide
     const removed = river.pts.slice(contact.segment - 1);
     if (others.some((other) => endsOnPolyline(other, removed))) continue;
+    if (formsIsland(removed, contact, bigCell)) continue;
     cutRiverAt(river, contact);
   }
 }
@@ -67,12 +79,49 @@ function findFirstContact(points: Point[], others: MapPath[]): FirstContact | nu
         const distance = Math.hypot(hit.x - points[k - 1][0], hit.y - points[k - 1][1]);
         if (distance < closestDistance) {
           closestDistance = distance;
-          closestContact = { segment: k, point: [hit.x, hit.y] };
+          closestContact = { segment: k, point: [hit.x, hit.y], touched: other };
         }
       }
     if (closestContact) return closestContact;
   }
   return null;
+}
+
+/**
+ * Vrai si la partie de l'affluent au-delà du contact rejoint le tracé touché plus en aval,
+ * assez loin et en s'en écartant assez pour dessiner une île entre les deux.
+ */
+function formsIsland(removed: Point[], contact: FirstContact, bigCell: number): boolean {
+  const receiver = contact.touched.pts,
+    end = removed[removed.length - 1],
+    start = positionOnPolyline(contact.point, receiver),
+    finish = positionOnPolyline(end, receiver);
+  if (finish.distance >= TOUCH_DISTANCE) return false;
+  if (finish.along - start.along < MIN_ISLAND_LENGTH_CELLS * bigCell) return false;
+  let widest = 0;
+  for (const point of removed) {
+    const position = positionOnPolyline(point, receiver),
+      halfWidth = (contact.touched.wd?.[position.segment] ?? 0) / 2;
+    widest = Math.max(widest, position.distance - halfWidth);
+  }
+  return widest >= MIN_ISLAND_WIDTH_CELLS * bigCell;
+}
+
+/** Le point du tracé le plus proche du point donné. */
+function positionOnPolyline(point: Point, points: Point[]): PositionOnPolyline {
+  let closest: PositionOnPolyline = { distance: Infinity, along: 0, segment: 0 },
+    travelled = 0;
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1],
+      dx = points[k][0] - a[0],
+      dy = points[k][1] - a[1],
+      segmentLength = Math.hypot(dx, dy) || 1,
+      t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / segmentLength ** 2)),
+      distance = Math.hypot(point[0] - a[0] - dx * t, point[1] - a[1] - dy * t);
+    if (distance < closest.distance) closest = { distance, along: travelled + t * segmentLength, segment: k };
+    travelled += segmentLength;
+  }
+  return closest;
 }
 
 /** Raccourcit la rivière jusqu'au point de contact, avec ses largeurs. */
