@@ -556,21 +556,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
-    case 't': {
-      const P = ['#3d6b52', '#335e46', '#4a785c', '#2e5440', '#557f62', '#40705a'],
-        n = 2 + ((r * 1.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++)
-        T.push([
-          X + 3 + randomAt(x, y, 10 + k) * 10,
-          Y + 8 + randomAt(x, y, 20 + k) * 7,
-          3.4 + randomAt(x, y, 30 + k) * 1.7,
-          P[(randomAt(x, y, 40 + k) * P.length) | 0],
-        ]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) wPine(c, t[0], t[1], t[2], t[3]);
-      break;
-    }
     case 'm': {
       const k = mountScale(x, y),
         [sx, sy, skip] = mountShift(x, y);

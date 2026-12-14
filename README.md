@@ -117,6 +117,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies et marais | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
+| modifier les arbres des forêts, de la taïga et des jungles | `drawing/forest/` (essences, couleurs selon le style, placement) |
 | modifier la toundra (plantes, pierres, plaques de neige du sol) | `drawing/tundra/` (motifs, variantes, couleurs, placement), `services/tundra-ground.ts` (sol blanc ou vert) |
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |
 | les raccourcis clavier                  | `components/map-canvas/keyboard-shortcuts.ts` |

@@ -75,34 +75,6 @@ export function cypress(c, x, y, w, h) {
   c.stroke();
 }
 
-/** Sapin étagé (taïga). */
-function spruce(c, x, y, w, h) {
-  const tiers = 3,
-    path = () => {
-      c.moveTo(x, y - h);
-      for (let k = 1; k <= tiers; k++) {
-        const yy = y - h + (h * k) / tiers,
-          ww = (w / 2) * (0.45 + (0.55 * k) / tiers);
-        c.lineTo(x + ww, yy);
-        if (k < tiers) c.lineTo(x + ww * 0.45, yy);
-      }
-      for (let k = tiers; k >= 1; k--) {
-        const yy = y - h + (h * k) / tiers,
-          ww = (w / 2) * (0.45 + (0.55 * k) / tiers);
-        if (k < tiers) c.lineTo(x - ww * 0.45, yy);
-        c.lineTo(x - ww, yy);
-      }
-      c.closePath();
-    };
-  shadedShape(c, path, x, '#a6a6a2', '#4e4e4b', 0.55);
-  c.strokeStyle = INK;
-  c.lineWidth = 0.6;
-  c.beginPath();
-  c.moveTo(x, y);
-  c.lineTo(x, y + 1.6);
-  c.stroke();
-}
-
 /** Chaîne de montagnes dentelée : un sommet principal et ses épaulements. */
 /** Couleurs d'une chaîne de montagnes : versant éclairé, versant à l'ombre, traits, hachures. */
 export interface RangePal {
@@ -212,15 +184,6 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
     r = randomAt(x, y, 1),
     q = randomAt(x, y, 2);
   switch (ch) {
-    case 't': {
-      const n = 3 + ((r * 1.99) | 0),
-        T = [];
-      for (let k = 0; k < n; k++)
-        T.push([X + 2 + randomAt(x, y, 10 + k) * 12, Y + 7 + randomAt(x, y, 20 + k) * 9, 5 + randomAt(x, y, 30 + k) * 1.5, 9 + randomAt(x, y, 40 + k) * 3]);
-      T.sort((a, b) => a[1] - b[1]);
-      for (const t of T) spruce(c, t[0], t[1], t[2], t[3]);
-      return true;
-    }
     case 'm': {
       const k = mountScale(x, y),
         [sx, sy, skip] = mountShift(x, y);

@@ -3,8 +3,8 @@
  * Décor des cases de forêt et de jungle du monde : deux rangs d'arbres vus de profil par bloc de décor.
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
- * boulaie, peupleraie) n'ont que la leur. Étapes : lavis sous le bois (aquarelle), placement des arbres,
- * choix de l'essence de chacun, dessin du fond vers l'avant.
+ * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
+ * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
@@ -19,6 +19,9 @@ const SINGLE_SPECIES: Record<string, TreeSpecies> = {
   [BIRCH_GROVE]: 'birch',
   [POPLAR_GROVE]: 'poplar',
 };
+
+/** Lettre de la taïga dans les cartes enregistrées : une forêt de pins, comme la pinède. */
+const TAIGA = 't';
 
 /** Essences de la forêt et de la jungle, avec leur part des arbres. */
 const FOREST_SPECIES: [TreeSpecies, number][] = [
@@ -39,6 +42,8 @@ const GROVE_SIZE = 4;
 const STRAY_TREE_CHANCE = 0.22;
 /** Part des places laissées vides : la forêt reste un peu clairsemée. */
 const MISSING_TREE_CHANCE = 0.12;
+/** Même chose pour la taïga, bien plus clairsemée : moins de deux pins en moyenne sur six places. */
+const TAIGA_MISSING_TREE_CHANCE = 0.7;
 /** Position horizontale des arbres dans le bloc (16 unités), pour le rang du fond puis celui de devant. */
 const TREE_ROWS = [
   [2.5, 7.8, 13.1],
@@ -65,17 +70,17 @@ interface PlacedTree {
   slot: number;
 }
 
-/** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence ou jungle ? */
+/** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence, taïga ou jungle ? */
 export function isWoodedTerrain(terrain: string) {
-  return terrain === 'f' || terrain === 'j' || Object.hasOwn(SINGLE_SPECIES, terrain);
+  return terrain === 'f' || terrain === 'j' || terrain === TAIGA || Object.hasOwn(SINGLE_SPECIES, terrain);
 }
 
-/** Dessine les arbres du bloc de décor (x, y) d'une forêt ('f'), d'une forêt d'une seule essence ou d'une jungle ('j'). */
+/** Dessine les arbres du bloc de décor (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle. */
 export function drawForestDecor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
   const paint = treePaintFor(activeMapStyle.current),
     isJungle = terrain === 'j';
   if (paint.mode === 'wash') washUnderTrees(context, x, y, isJungle);
-  const onlySpecies = SINGLE_SPECIES[terrain];
+  const onlySpecies = terrain === TAIGA ? 'pine' : SINGLE_SPECIES[terrain];
   const speciesList: [TreeSpecies, number][] = onlySpecies
     ? [[onlySpecies, 1]]
     : isJungle
@@ -83,7 +88,7 @@ export function drawForestDecor(context: CanvasRenderingContext2D, terrain: stri
       : FOREST_SPECIES;
   // Le décor suivant hérite sinon des réglages du pinceau (bouts de trait, couleurs) laissés par les arbres.
   context.save();
-  for (const tree of placeTrees(x, y, isJungle)) {
+  for (const tree of placeTrees(x, y, isJungle, terrain === TAIGA ? TAIGA_MISSING_TREE_CHANCE : MISSING_TREE_CHANCE)) {
     const species = pickSpecies(speciesList, x, y, tree.slot),
       lean = (randomAt(x, y, 80 + tree.slot) - 0.5) * PALM_LEAN;
     TREE_DRAWERS[species](context, tree.x, tree.y, tree.size, foliageColors(paint, species), paint, lean);
@@ -103,12 +108,12 @@ function washUnderTrees(context: CanvasRenderingContext2D, x: number, y: number,
 }
 
 /** Places des arbres du bloc, triées du fond vers l'avant pour que les plus proches recouvrent les autres. */
-function placeTrees(x: number, y: number, isJungle: boolean): PlacedTree[] {
+function placeTrees(x: number, y: number, isJungle: boolean, missingTreeChance: number): PlacedTree[] {
   const trees: PlacedTree[] = [];
   TREE_ROWS.forEach((row, rowIndex) =>
     row.forEach((offsetX, column) => {
       const slot = rowIndex * row.length + column;
-      if (randomAt(x, y, 50 + slot) < MISSING_TREE_CHANCE) return;
+      if (randomAt(x, y, 50 + slot) < missingTreeChance) return;
       trees.push({
         x: x * 16 + offsetX + (randomAt(x, y, 10 + slot) - 0.5) * JITTER_X,
         y: y * 16 + FIRST_ROW_Y + rowIndex * ROW_GAP + (randomAt(x, y, 20 + slot) - 0.5) * JITTER_Y,
