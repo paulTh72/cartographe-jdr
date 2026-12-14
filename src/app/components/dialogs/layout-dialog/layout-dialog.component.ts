@@ -52,7 +52,7 @@ export function openLayoutDialog() {
    ],
    L.unit,
  )}</div></div>
- <label class="chk"><input type="checkbox" data-l="legend" ${L.legend ? 'checked' : ''}>Légende des lieux</label></div>`;
+ <label class="chk"><input type="checkbox" data-l="legend" ${L.legend ? 'checked' : ''}>Légende en bas à droite (terrains, tracés et lieux)</label></div>`;
   $('#dLay').hidden = false;
 }
 

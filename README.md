@@ -14,6 +14,7 @@
 - **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.
 - **Monstres marins gravés** à poser sur la mer (baleine, serpent de mer, pieuvre, dauphin, crabe, tortue…), à la manière des cartes du XVIe siècle, avec une humeur au choix : féroce, joyeux ou triste.
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
+- **Légende** en bas à droite de la carte (bouton en haut de l'écran) : terrains, tracés et lieux présents, dessinés dans le style de la carte. À l'export en image et à l'impression, on choisit avec ou sans légende.
 
 Comment les mondes, les villes et les rivières sont générés, étape par étape : [docs/generation.md](docs/generation.md).
 
@@ -128,6 +129,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | la règle de voyage (vitesses, coûts du terrain) | `services/travel.service.ts`, `components/panel/measure-panel.ts` |
 | les versions d'une carte                | `services/versions.service.ts`               |
 | la version imprimable (PDF poster + index) | `services/print.service.ts`               |
+| la légende de la carte (contenu, cadre selon le style) | `drawing/legend/`                |
 | le climat et les biomes des mondes générés | `services/generators/climate.ts`          |
 | annuler / rétablir                      | `services/history.service.ts`                |
 | sauvegarde, JSON                        | `services/storage.service.ts`, `services/export.service.ts` |

@@ -6,7 +6,7 @@ import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
 import { BLASON_T, drawBlason } from '../../drawing/blason.drawing.js';
 import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SETTLE } from '../../models/asset.model.js';
-import { townDot, townStar } from '../../services/scene.service.js';
+import { townDot, townStar } from '../../drawing/town-markers.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';

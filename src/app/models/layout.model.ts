@@ -19,6 +19,14 @@ const DEFAULT_LAYOUT = {
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
 
+/**
+ * La légende est-elle dessinée ? Comme réglé dans la mise en page, sauf pendant un export
+ * où l'on a choisi « avec » ou « sans » légende (`appState.exportShowsLegend`).
+ */
+export function legendIsShown(): boolean {
+  return appState.exportShowsLegend ?? !!currentMapLayout().legend;
+}
+
 export const STYLEF = {
   aquarelle: '',
   gravure: 'grayscale(1) sepia(.8) contrast(1.3) brightness(1.04)',

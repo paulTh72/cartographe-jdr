@@ -45,8 +45,9 @@ export async function saveFile(name, data, fallback) {
 /**
  * Dessine toute la carte (mise en page comprise) à l'échelle S
  * (pixels par unité de carte) sur un nouveau canevas.
+ * `withLegend` : avec ou sans la légende ; sans réponse, comme à l'écran.
  */
-export function renderMapCanvas(S: number): HTMLCanvasElement {
+export function renderMapCanvas(S: number, withLegend: boolean | null = null): HTMLCanvasElement {
   const Wu = appState.currentMap.w * appState.cellSize,
     Hu = appState.currentMap.h * appState.cellSize;
   const so = appState.terrainCanvas,
@@ -69,6 +70,7 @@ export function renderMapCanvas(S: number): HTMLCanvasElement {
     pv = appState.viewport.s;
   appState.selectedItem = null;
   appState.viewport.s = S;
+  appState.exportShowsLegend = withLegend;
   try {
     drawScene(x, true, null);
     stylePixels(c, currentMapLayout().style);
@@ -79,11 +81,13 @@ export function renderMapCanvas(S: number): HTMLCanvasElement {
     appState.terrainCanvas = so;
     appState.terrainCtx = soc;
     appState.terrainScale = sK;
+    appState.exportShowsLegend = null;
   }
   return c;
 }
 
-export async function exportPNG(hd) {
+/** Exporte la carte en image PNG (`hd` : haute définition), avec ou sans sa légende. */
+export async function exportPNG(hd: boolean, withLegend: boolean) {
   const Wu = appState.currentMap.w * appState.cellSize,
     Hu = appState.currentMap.h * appState.cellSize;
   let S = hd ? Math.min(4, 8192 / Math.max(Wu, Hu)) : Math.min(2, 4096 / Math.max(Wu, Hu));
@@ -91,7 +95,7 @@ export async function exportPNG(hd) {
   $('#dMore').hidden = true;
   toast(hd ? "Préparation de l'image haute définition…" : "Préparation de l'image…");
   await new Promise((r) => setTimeout(r, 30));
-  const c = renderMapCanvas(S);
+  const c = renderMapCanvas(S, withLegend);
   const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
   if (!blob) {
     toast("Image trop grande pour cet appareil : essayez l'export normal");
