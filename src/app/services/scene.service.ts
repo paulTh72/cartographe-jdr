@@ -30,7 +30,10 @@ import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
+import { orderIconsForDrawing } from './icon-order.service.js';
+import type { PortTown } from './icon-order.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
+import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
 import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
@@ -97,7 +100,7 @@ function drawSettlement(c, o, d, hb, k) {
     role = o.role,
     mineSide = hb && (hb.side === 1 || hb.side === -1) ? -hb.side : -1;
   let spot = null,
-    wet = null;
+    water: PortWater | null = null;
   if (hb) {
     // repère de l'icône → carte (et retour), rotation et échelle comprises
     const cs = Math.cos(o.r || 0),
@@ -105,7 +108,8 @@ function drawSettlement(c, o, d, hb, k) {
     // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
     const m = appState.cellSize * 0.6,
       wetW = (X, Y) => wetAt(X, Y) && wetAt(X + m, Y) && wetAt(X - m, Y) && wetAt(X, Y + m) && wetAt(X, Y - m);
-    wet = (x, y) => wetW(o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k);
+    const toMap = (x: number, y: number): [number, number] => [o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k];
+    water = { isWater: (x, y) => wetAt(...toMap(x, y)), isOpenWater: (x, y) => wetW(...toMap(x, y)) };
     let river = null;
     if (hb.river) {
       const dx = (hb.river[0] - o.x) / k,
@@ -114,14 +118,21 @@ function drawSettlement(c, o, d, hb, k) {
     }
     spot = { side: hb.side, sea: hb.sea, river };
   }
-  if (spot) drawPort(c, R, rank, spot, wet, 'back');
+  if (spot) drawPort(c, R, rank, spot, water, 'back');
   if (role === 'fort') drawFortBack(c, R, rank);
   else if (role === 'sainte') drawSainteBack(c, R, rank);
   else if (role === 'mine') drawMineBack(c, R, rank, mineSide);
   d.d(c, o);
-  if (spot) drawPort(c, R, rank, spot, wet, 'front');
+  if (spot) drawPort(c, R, rank, spot, water, 'front');
   if (role === 'fort') drawFortFront(c, R, rank);
   else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
+}
+
+/** Ville portuaire de la carte du monde, avec la hauteur où mouille son grand navire, ou null. */
+function portTownOf(o, kind: string): PortTown | null {
+  const definition = assetDefinition(o.t);
+  if (kind !== 'world' || !definition || !SETTLE.includes(o.t) || !harborOf(o, definition.r)) return null;
+  return { x: o.x, y: o.y, shipLineY: o.y + definition.r * (o.s || 1) * 0.75 };
 }
 
 /** Bords assombris (parchemin roussi) des styles qui le demandent. */
@@ -205,7 +216,7 @@ export function drawScene(c, exp, vis) {
   const inV = (o, r) =>
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
   if (!toolOptions.hiddenLayers.lieux)
-    for (const o of appState.currentMap.objs) {
+    for (const o of orderIconsForDrawing(appState.currentMap.objs, (o) => portTownOf(o, kind))) {
       if (o.t === 'text') continue;
       const d = assetDefinition(o.t);
       if (!d) continue;
