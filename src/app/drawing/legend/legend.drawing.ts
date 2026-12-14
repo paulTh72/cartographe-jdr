@@ -7,8 +7,10 @@
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
+import type { MapItem } from '../../models/map.model.js';
 import { assetDefinition, iconScale } from '../assets.js';
-import { collectLegendEntries, LegendEntry } from './legend-entries.js';
+import { layoutMetrics } from '../layout.drawing.js';
+import { shownLegendEntries, LegendEntry } from './legend-entries.js';
 import { drawLegendFrame, fontAtSize, LegendLook, legendLookFor } from './legend-frame.js';
 
 /** Hauteur d'une ligne de la légende. */
@@ -34,7 +36,7 @@ const ENTRY_SIZE = 12;
 /** Taille de la légende par rapport aux autres éléments de mise en page (cartouche, échelle). */
 const LEGEND_SCALE = 0.85;
 /** Écart laissé entre la légende et la rose des vents. */
-const COMPASS_GAP = 12;
+export const COMPASS_GAP = 12;
 
 /** Place prise par la légende, en unités de légende (avant l'agrandissement selon la taille de la carte). */
 interface LegendSize {
@@ -60,17 +62,38 @@ function measureLegend(c: CanvasRenderingContext2D, look: LegendLook, entries: L
   return { columns, columnWidths, width, height };
 }
 
-/** Bord gauche le plus à droite possible, sans couvrir une rose des vents posée dans le coin. */
+/** Rayon de la rose des vents `place`, telle qu'elle est dessinée. */
+export function compassRadius(place: MapItem): number {
+  const definition = assetDefinition('rose');
+  return definition.r * iconScale(place, definition, true);
+}
+
+/** Bord gauche le plus à droite possible, sans couvrir une rose des vents laissée dans le coin. */
 function legendLeftEdge(right: number, top: number, bottom: number, width: number): number {
   let left = right - width;
   for (const place of appState.currentMap.objs) {
     if (place.t !== 'rose') continue;
-    const radius = assetDefinition('rose').r * iconScale(place, assetDefinition('rose'), true);
+    const radius = compassRadius(place);
     const overlaps =
       place.x + radius > left && place.x - radius < right && place.y + radius > top && place.y - radius < bottom;
     if (overlaps) left = Math.min(left, place.x - radius - COMPASS_GAP - width);
   }
   return left;
+}
+
+/** Rectangle de la légende (en unités de carte), collée au coin bas droit, sans tenir compte de la rose des vents. */
+export function legendCornerBox(c: CanvasRenderingContext2D, mapWidth: number, mapHeight: number) {
+  const entries = shownLegendEntries();
+  if (!entries.length) return null;
+  const { scale, margin } = layoutMetrics(mapWidth, mapHeight),
+    legendScale = scale * LEGEND_SCALE,
+    size = measureLegend(c, legendLookFor(activeMapStyle.current.id), entries);
+  return {
+    left: mapWidth - margin - size.width * legendScale,
+    top: mapHeight - margin - size.height * legendScale,
+    right: mapWidth - margin,
+    bottom: mapHeight - margin,
+  };
 }
 
 /** Peint le titre et les lignes, dans le repère de la légende. */
@@ -107,7 +130,7 @@ export function drawMapLegend(
   scale: number,
   margin: number,
 ) {
-  const entries = collectLegendEntries();
+  const entries = shownLegendEntries();
   if (!entries.length) return;
   const look = legendLookFor(activeMapStyle.current.id);
   c.save();

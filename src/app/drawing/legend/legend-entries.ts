@@ -7,6 +7,7 @@
 import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import { CITY_ASSET_CATEGORIES, SETTLE, WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
+import { currentMapLayout } from '../../models/layout.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { assetDefinition } from '../assets.js';
@@ -19,8 +20,14 @@ import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
+/** Les trois parties de la légende. */
+export type LegendSection = 'terrain' | 'path' | 'place';
+
 /** Une ligne de la légende : son texte et le dessin de son symbole dans une case donnée. */
 export interface LegendEntry {
+  /** Clé enregistrée dans la carte quand on masque la ligne, par exemple `terrain:f` ou `place:ville`. */
+  key: string;
+  section: LegendSection;
   label: string;
   drawSymbol: (c: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) => void;
 }
@@ -56,6 +63,8 @@ function terrainEntries(): LegendEntry[] {
     const spot = swatchSpotFor(letter, letterCount);
     if (spot)
       entries.push({
+        key: 'terrain:' + letter,
+        section: 'terrain',
         label: terrain.n,
         drawSymbol: (c, x, y, width, height) => drawTerrainSwatch(c, spot, x, y, width, height),
       });
@@ -95,10 +104,14 @@ function pathEntries(): LegendEntry[] {
     present = new Set(map.paths.map((path) => path.t));
   return Object.entries(catalog)
     .filter(([pathType]) => present.has(pathType))
-    .map(([pathType, definition]) => ({
-      label: definition.n,
-      drawSymbol: (c, x, y, width, height) => drawPathSample(c, pathType, x, y, width, height),
-    }));
+    .map(
+      ([pathType, definition]): LegendEntry => ({
+        key: 'path:' + pathType,
+        section: 'path',
+        label: definition.n,
+        drawSymbol: (c, x, y, width, height) => drawPathSample(c, pathType, x, y, width, height),
+      }),
+    );
 }
 
 /** Dessine l'icône d'un lieu comme sur la carte : étoile, point, blason ou icône illustrée. */
@@ -131,6 +144,8 @@ function placeEntries(): LegendEntry[] {
       labelsSeen.add(definition.n);
       const iconScale = Math.min(MAX_PLACE_ICON_SCALE, PLACE_ICON_RADIUS / definition.r);
       entries.push({
+        key: 'place:' + placeType,
+        section: 'place',
         label: definition.n,
         drawSymbol: (c, x, y, width, height) => {
           c.save();
@@ -144,7 +159,13 @@ function placeEntries(): LegendEntry[] {
   return entries;
 }
 
-/** Toutes les lignes de la légende de la carte ouverte. */
+/** Toutes les lignes possibles de la légende de la carte ouverte, masquées comprises. */
 export function collectLegendEntries(): LegendEntry[] {
   return [...terrainEntries(), ...pathEntries(), ...placeEntries()];
+}
+
+/** Les lignes que la légende montre : toutes, sauf celles masquées dans la fenêtre de la légende. */
+export function shownLegendEntries(): LegendEntry[] {
+  const hiddenKeys = new Set(currentMapLayout().legendHidden);
+  return collectLegendEntries().filter((entry) => !hiddenKeys.has(entry.key));
 }

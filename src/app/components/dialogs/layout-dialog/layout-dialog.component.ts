@@ -6,6 +6,7 @@ import { ComponentDef } from '../../../core/component.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
+import { setLegendShown } from '../../../services/legend.service.js';
 
 export function openLayoutDialog() {
   const L = currentMapLayout();
@@ -80,7 +81,8 @@ export const LayoutDialogComponent: ComponentDef = {
       const t = e.target,
         k2 = t.dataset.l;
       if (!k2) return;
-      if (t.type === 'checkbox') setLayoutOption(k2, t.checked);
+      if (k2 === 'legend') setLegendShown(t.checked);
+      else if (t.type === 'checkbox') setLayoutOption(k2, t.checked);
       else if (k2 === 'per') setLayoutOption(k2, Math.max(0.01, +t.value || 10));
       else setLayoutOption(k2, t.value.slice(0, 80));
     });

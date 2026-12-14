@@ -14,6 +14,8 @@ const DEFAULT_LAYOUT = {
   per: 10,
   unit: 'km',
   legend: false,
+  /** Lignes masquées de la légende (clés comme `terrain:f`, `path:route`, `place:ville`). */
+  legendHidden: [] as string[],
   paper: 'clair',
 };
 

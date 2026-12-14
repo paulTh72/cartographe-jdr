@@ -54,10 +54,20 @@ export function paperOld(c, Wu, Hu) {
   c.restore();
 }
 
-export function drawLayout(c, Wu, Hu) {
+/**
+ * Mesures communes de la mise en page d'une carte de `Wu` × `Hu` unités : agrandissement des éléments
+ * (cartouche, échelle, légende), épaisseur du cadre, et marge entre le bord et ces éléments.
+ */
+export function layoutMetrics(Wu: number, Hu: number) {
   const L = currentMapLayout(),
     k = Math.max(1, Math.min(Wu, Hu) / 900),
-    B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0,
+    B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0;
+  return { scale: k, border: B, margin: B + 18 * k };
+}
+
+export function drawLayout(c, Wu, Hu) {
+  const L = currentMapLayout(),
+    { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu),
     P = '#f3e7c8';
   if (L.border === 'deco') {
     c.save();
@@ -161,7 +171,6 @@ export function drawLayout(c, Wu, Hu) {
       c.strokeRect(5, 5, Wu - 10, Hu - 10);
     }
   }
-  const m = B + 18 * k;
   if (L.cart && activeMapStyle.current.ribbon)
     ribbonTitle(c, L.title || appState.currentMap.name, L.sub, k, Wu, Hu, B, legendIsShown());
   else if (L.cart) {
