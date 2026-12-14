@@ -326,12 +326,16 @@ interface PortFleet {
   flag: string;
 }
 
-/** Jetée en bois : départ au bord de la ville, direction vers l'eau, longueur. */
+/**
+ * Jetée en bois, vue comme une ligne : départ (x, y) au bord de la ville, direction (ux, uy) vers l'eau.
+ * Un chemin de terre va du départ jusqu'à `pathLength`, puis les planches jusqu'à `length`.
+ */
 interface Pier {
   x: number;
   y: number;
   ux: number;
   uy: number;
+  pathLength: number;
   length: number;
 }
 
@@ -342,12 +346,16 @@ interface MooredShip {
   ok: boolean;
 }
 
-/** Au-delà de cette longueur de terre à traverser, la ville est trop loin de l'eau : pas de jetée. */
-const PIER_MAX_LENGTH_TO_WATER = 12;
+/** Au-delà de cette longueur de terre jusqu'à l'eau, un chemin mène à la jetée, qui ne garde qu'un bout sur la terre. */
+const PIER_MAX_LENGTH_OVER_LAND = 12;
+/** Ce que la jetée garde sur la terre quand un chemin y mène. */
+const PIER_LENGTH_ON_LAND_AFTER_PATH = 3;
 /** Ce que la jetée avance au moins dans l'eau, après le rivage (elle va plus loin si le navire mouille plus loin). */
 const PIER_LENGTH_IN_WATER = 4;
 /** Jetée la plus courte, quand la ville a les pieds dans l'eau. */
 const PIER_MIN_LENGTH = 5;
+/** Distance la plus grande où l'on cherche le rivage depuis le bord de la ville. */
+const SHORE_SEARCH_MAX = 90;
 /** Largeur des planches de la jetée. */
 const PIER_WIDTH = 2.5;
 /** Pas du balayage qui cherche l'eau, le long de la jetée ou devant un navire. */
@@ -356,6 +364,14 @@ const WATER_SEARCH_STEP = 1.5;
 const SHIP_MAX_DRIFT = 120;
 /** Longueur de coque qui chevauche le bout de la jetée, pour que le navire y soit amarré. */
 const SHIP_OVERLAP_ON_PIER = 3;
+/** Eau au nord : hauteur de coque (au-dessus de la ligne de flottaison) où le ponton touche le navire. */
+const SHIP_HULL_HEIGHT_AT_PIER = 2.5;
+/** Rivière : longueur du ponton au bord du bassin, et ce qu'il avance sur l'eau. */
+const RIVER_PONTOON_LENGTH = 5.5;
+const RIVER_PONTOON_IN_WATER = 1.5;
+/** Rivière : point de la ville d'où part le chemin vers le bassin (fraction du rayon, vers le bas de l'icône). */
+const RIVER_PATH_ANCHOR_Y = 0.3;
+const RIVER_PATH_START = 0.85;
 
 /** Bassin dragué au bord d'une rivière, pour que le navire flotte vraiment. */
 function basin(c, x, y, rx, ry) {
@@ -367,22 +383,23 @@ function basin(c, x, y, rx, ry) {
  * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
  * En mer, les navires grandissent avec la ville jusqu'au galion ; sur un lac ou une rivière,
- * la caravelle au plus. La jetée va du bord de la ville jusqu'à l'eau, et le grand navire
- * est amarré à son bout ; si l'eau est trop loin, pas de jetée, les navires mouillent au large.
+ * la caravelle au plus. Une jetée en bois relie toujours la ville à son grand navire, amarré à son bout ;
+ * si l'eau est loin, un chemin de terre mène à la jetée. Sur une rivière, le chemin mène à un ponton au bassin.
  * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord), 'front' le reste.
  */
 export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWater | null, layer: 'back' | 'front') {
   if ((h.side === 2) !== (layer === 'back')) return;
   const wet = water ? water.isOpenWater : null;
   const fleet = chooseFleet(rank, h.sea);
-  if (h.river) return drawRiverMooring(c, h.river, fleet);
-  const pier = h.side === 2 ? null : findPier(R, h.side, fleet.k, water);
+  if (h.river) return drawRiverMooring(c, R, h.river, fleet);
+  let pier = h.side === 2 ? null : findPier(R, h.side, fleet.k, water);
   const big = placeBigShip(R, h.side, fleet, wet, pier),
     small = rank >= 2 ? placeSmallShip(R, h.side, fleet, wet, big) : null;
+  if (h.side === 2) pier = findPierToNorthShip(R, big, fleet, water);
+  else if (pier) extendPierToShip(pier, big, fleet);
   if (pier) {
-    extendPierToShip(pier, big, fleet);
     drawPier(c, pier, fleet.k);
-    if (rank >= 4 && h.sea) drawPierLighthouse(c, pier, fleet.k);
+    if (rank >= 4 && h.sea && h.side !== 2) drawPierLighthouse(c, pier, fleet.k);
   }
   // un navire qui ne trouve pas d'eau (port forcé loin de la côte) a son bassin
   for (const [ship, length] of [
@@ -403,11 +420,15 @@ function chooseFleet(rank: number, sea: boolean): PortFleet {
   return { k, bigTier, smallTier, bigLength: SHIP_LEN[bigTier] * k, smallLength: SHIP_LEN[smallTier] * k, flag };
 }
 
-/** Rivière : un seul navire, dans un bassin creusé au bord du lit, entre deux pieux. */
-function drawRiverMooring(c, [x, y]: [number, number], fleet: PortFleet) {
+/** Rivière : un seul navire, dans un bassin creusé au bord du lit, entre deux pieux, relié à la ville. */
+function drawRiverMooring(c, R: number, [x, y]: [number, number], fleet: PortFleet) {
   const tier = Math.min(fleet.bigTier, 2),
-    length = SHIP_LEN[tier] * fleet.k;
-  basin(c, x, y + 1, length / 2 + 3.5, 4.2 * fleet.k);
+    length = SHIP_LEN[tier] * fleet.k,
+    radiusX = length / 2 + 3.5,
+    radiusY = 4.2 * fleet.k;
+  basin(c, x, y + 1, radiusX, radiusY);
+  const pier = findPierToBasin(R, x, y + 1, radiusX, radiusY, fleet.k);
+  if (pier) drawPier(c, pier, fleet.k);
   const postX = length / 2 + 1.5;
   wline(c, '#5b4128', 0.6, 0.8, [
     [x - postX, y - 1, x - postX, y + 2.5],
@@ -416,21 +437,55 @@ function drawRiverMooring(c, [x, y]: [number, number], fleet: PortFleet) {
   wship(c, x, y + 1, tier, x < 0 ? 1 : -1, fleet.k, fleet.flag);
 }
 
+/** Chemin de la ville au bassin, et ponton qui avance sur l'eau ; null si le bassin touche la ville. */
+function findPierToBasin(R: number, x: number, y: number, radiusX: number, radiusY: number, k: number): Pier | null {
+  const anchorY = R * RIVER_PATH_ANCHOR_Y,
+    distance = Math.hypot(x, y - anchorY),
+    ux = x / distance,
+    uy = (y - anchorY) / distance,
+    // distance du centre au bord de l'ellipse du bassin, dans cette direction
+    rim = (radiusX * radiusY) / Math.hypot(radiusY * ux, radiusX * uy),
+    start = R * RIVER_PATH_START,
+    end = distance - rim + RIVER_PONTOON_IN_WATER * k;
+  if (end - start < 2) return null;
+  const pathLength = Math.max(0, end - start - RIVER_PONTOON_LENGTH * k);
+  return { x: ux * start, y: anchorY + uy * start, ux, uy, pathLength, length: end - start };
+}
+
 /** Direction de l'eau dans le repère de l'icône. */
 function waterDirection(side: -1 | 0 | 1 | 2): [number, number] {
   return side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
 }
 
-/** Jetée du bord de la ville jusqu'au rivage, un peu au-delà, ou null si l'eau est trop loin. */
+/** Jetée de (x, y) vers (ux, uy) jusqu'au rivage, un peu au-delà, précédée d'un chemin si l'eau est loin. */
+function pierToShore(x: number, y: number, ux: number, uy: number, k: number, water: PortWater): Pier | null {
+  for (let d = 0; d <= SHORE_SEARCH_MAX; d += WATER_SEARCH_STEP)
+    if (water.isWater(x + ux * d, y + uy * d)) {
+      const pathLength = d > PIER_MAX_LENGTH_OVER_LAND * k ? d - PIER_LENGTH_ON_LAND_AFTER_PATH * k : 0;
+      return { x, y, ux, uy, pathLength, length: Math.max(d + PIER_LENGTH_IN_WATER * k, PIER_MIN_LENGTH * k) };
+    }
+  return null;
+}
+
+/** Jetée du bord de la ville vers l'eau, à gauche, à droite ou devant ; null s'il n'y a pas d'eau. */
 function findPier(R: number, side: -1 | 0 | 1, k: number, water: PortWater | null): Pier | null {
   if (!water) return null;
   const [ux, uy] = waterDirection(side),
-    x = side === 0 ? -R * 0.05 : side * R * 0.9,
-    y = side === 0 ? R * 1.12 : R * 0.48;
-  for (let d = 0; d <= PIER_MAX_LENGTH_TO_WATER * k; d += WATER_SEARCH_STEP)
-    if (water.isWater(x + ux * d, y + uy * d))
-      return { x, y, ux, uy, length: Math.max(d + PIER_LENGTH_IN_WATER * k, PIER_MIN_LENGTH * k) };
-  return null;
+    halfWidth = (PIER_WIDTH * k) / 2,
+    x = side === 0 ? -R * 0.05 + halfWidth : side * R * 0.9,
+    y = side === 0 ? R * 1.12 : R * 0.48 + halfWidth;
+  return pierToShore(x, y, ux, uy, k, water);
+}
+
+/** Eau au nord : ponton qui monte de derrière la ville jusqu'au bout de la coque du grand navire. */
+function findPierToNorthShip(R: number, big: MooredShip, fleet: PortFleet, water: PortWater | null): Pier | null {
+  if (!water || !big.ok) return null;
+  const { k } = fleet,
+    x = big.x + fleet.bigLength / 2 - SHIP_OVERLAP_ON_PIER * k,
+    y = -R * 0.1,
+    pier = pierToShore(x, y, 0, -1, k, water);
+  if (pier) pier.length = Math.max(pier.pathLength + PIER_MIN_LENGTH * k, y - big.y + SHIP_HULL_HEIGHT_AT_PIER * k);
+  return pier;
 }
 
 /** Une coque flotte si toute sa ligne de flottaison est dans l'eau, et un peu au-dessous. */
@@ -473,7 +528,8 @@ function placeBigShip(R: number, side, fleet: PortFleet, wet: WetTest, pier: Pie
   const { k, bigLength: length } = fleet;
   let x: number, y: number;
   if (side === 2) [x, y] = [R * 0.3, -R * 0.5];
-  else if (side === 0) [x, y] = [pier ? pier.x + PIER_WIDTH * k + length / 2 + 1 : R * 0.55 + length * 0.45, R * 1.1];
+  else if (side === 0)
+    [x, y] = [pier ? pier.x + (PIER_WIDTH * k) / 2 + length / 2 + 1 : R * 0.55 + length * 0.45, R * 1.1];
   else {
     const reach = pier ? pier.length - SHIP_OVERLAP_ON_PIER * k : R * 0.9;
     [x, y] = [(pier ? pier.x : 0) + side * (reach + length / 2), R * 0.75];
@@ -504,25 +560,38 @@ function extendPierToShip(pier: Pier, big: MooredShip, fleet: PortFleet) {
   pier.length = Math.max(pier.length, reach);
 }
 
-/** Planches de la jetée, et leurs joints. */
+/** Chemin de terre puis planches de la jetée, avec leurs joints (ou leurs pilotis, vue de côté). */
 function drawPier(c, pier: Pier, k: number) {
-  const { x, y, ux, length } = pier,
-    width = PIER_WIDTH * k;
-  if (pier.uy) fillShapeInMapStyle(c, rectPath(c, x, y, width, length), W_WOOD);
-  else fillShapeInMapStyle(c, rectPath(c, ux > 0 ? x : x - length, y, length, width), W_WOOD);
+  const { x, y, ux, uy, pathLength, length } = pier,
+    width = PIER_WIDTH * k,
+    seenFromSide = Math.abs(ux) > Math.abs(uy);
+  if (pathLength > 0) drawDirtPath(c, x, y, x + ux * pathLength, y + uy * pathLength);
+  c.save();
+  c.translate(x, y);
+  c.rotate(Math.atan2(uy, ux));
+  fillShapeInMapStyle(c, rectPath(c, pathLength, -width / 2, length - pathLength, width), W_WOOD);
   const joints = [];
-  for (let t = 2; t < length; t += 3.2)
-    joints.push(
-      pier.uy ? [x - 0.6, y + t, x + width + 0.6, y + t] : [x + ux * t, y + width, x + ux * t, y + width + 2.2 * k],
-    );
+  if (!seenFromSide)
+    for (let t = pathLength + 2; t < length; t += 3.2) joints.push([t, -width / 2 - 0.6, t, width / 2 + 0.6]);
   wline(c, '#5b4128', 0.5, 0.7, joints);
+  c.restore();
+  if (!seenFromSide) return;
+  const piles = [];
+  for (let t = pathLength + 2; t < length; t += 3.2)
+    piles.push([x + ux * t, y + width / 2, x + ux * t, y + width / 2 + 2.2 * k]);
+  wline(c, '#5b4128', 0.5, 0.7, piles);
+}
+
+/** Chemin de terre en pointillés, de la ville jusqu'à la jetée. */
+function drawDirtPath(c, x0: number, y0: number, x1: number, y1: number) {
+  c.setLineDash([3, 2]);
+  wline(c, '#8a6a44', 1.7, 0.9, [[x0, y0, x1, y1]]);
+  c.setLineDash([]);
 }
 
 /** Phare au bout de la jetée (grandes villes portuaires de mer). */
 function drawPierLighthouse(c, pier: Pier, k: number) {
-  const tipX = pier.x + pier.ux * pier.length + (pier.uy ? 1.3 * k : 0),
-    tipY = pier.y + pier.uy * pier.length + (pier.uy ? 0 : 1.2 * k);
-  lighthouse(c, tipX, tipY, k * 0.85);
+  lighthouse(c, pier.x + pier.ux * pier.length, pier.y + pier.uy * pier.length, k * 0.85);
 }
 
 /** Place forte : enceinte bastionnée devant la ville, donjon et oriflamme. */
