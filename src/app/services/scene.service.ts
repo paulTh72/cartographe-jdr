@@ -30,6 +30,8 @@ import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
+import { orderIconsForDrawing } from './icon-order.service.js';
+import type { PortTown } from './icon-order.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
 import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
@@ -126,6 +128,13 @@ function drawSettlement(c, o, d, hb, k) {
   else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
 }
 
+/** Ville portuaire de la carte du monde, avec la hauteur où mouille son grand navire, ou null. */
+function portTownOf(o, kind: string): PortTown | null {
+  const definition = assetDefinition(o.t);
+  if (kind !== 'world' || !definition || !SETTLE.includes(o.t) || !harborOf(o, definition.r)) return null;
+  return { x: o.x, y: o.y, shipLineY: o.y + definition.r * (o.s || 1) * 0.75 };
+}
+
 /** Bords assombris (parchemin roussi) des styles qui le demandent. */
 export function vignette(c, Wu, Hu) {
   const V = activeMapStyle.current.vignette,
@@ -207,7 +216,7 @@ export function drawScene(c, exp, vis) {
   const inV = (o, r) =>
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
   if (!toolOptions.hiddenLayers.lieux)
-    for (const o of appState.currentMap.objs) {
+    for (const o of orderIconsForDrawing(appState.currentMap.objs, (o) => portTownOf(o, kind))) {
       if (o.t === 'text') continue;
       const d = assetDefinition(o.t);
       if (!d) continue;
