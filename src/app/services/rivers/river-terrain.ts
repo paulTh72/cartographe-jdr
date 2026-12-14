@@ -45,6 +45,31 @@ export const RAIN = withSingleSpeciesForests({
   l: 1,
 });
 export const isRelief = (ch) => ch === 'h' || ch === 'm' || ch === 'a' || ch === 'v';
+/**
+ * Plaine en amont (en cases, × échelle) au-delà de laquelle une montée dans le relief n'est plus
+ * un simple fond de vallée : c'est une cuvette fermée par des collines ou des montagnes.
+ */
+const ENCLOSED_BASIN_MIN_CELLS = 2;
+
+/**
+ * Rang de la case où naît une rivière, dans son cours rangé de la source vers l'aval.
+ * Une rivière qui coule en plaine puis remonte dans les collines ou les montagnes sortait d'une
+ * cuvette fermée en coupant le relief : elle naît plutôt dans ce relief, et la cuvette reste
+ * sans rivière (ou garde son lac, d'où la rivière sort).
+ */
+export function findRiverSource(course: number[], terrainCells: string[], scale: number): number {
+  let source = 0,
+    plainCells = 0;
+  for (let k = 0; k < course.length; k++) {
+    if (!isRelief(terrainCells[course[k]])) {
+      plainCells++;
+      continue;
+    }
+    if (plainCells >= ENCLOSED_BASIN_MIN_CELLS * scale) source = terrainCells[course[k - 1]] === 'l' ? k - 1 : k;
+    plainCells = 0;
+  }
+  return source;
+}
 /** Eaux salées / ouvertes : là où les rivières finissent (les lacs, eux, sont traversés). */
 export const isSea = (ch) => ch !== 'l' && isWater(ch);
 
