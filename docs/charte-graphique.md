@@ -79,6 +79,8 @@ réduire au seul contour.
   rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé ;
 - les arbres des forêts (`drawing/forest/`) : une essence par silhouette, couronne en couches ; la taïga reprend
   les pins de la pinède.
+- les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois
+  silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
 
 **Refusés** (à ne pas refaire) :
 
@@ -88,6 +90,7 @@ réduire au seul contour.
 - pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet ;
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
+- pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 
 ## 8. La planche de présentation
 

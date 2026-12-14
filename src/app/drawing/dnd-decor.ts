@@ -8,6 +8,8 @@ import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { RangePal, mountainRange } from './brigandine-decor.js';
 import { decorBlockSize, mountScale, mountShift } from './terrain-decor.js';
 import { placeHill } from './hill-placement.js';
+import { MountainVariant, buildMountainOutline, chooseMountainVariant } from './mountains/mountain-silhouettes.js';
+import { drawPaintedMountain } from './mountains/painted-mountain.js';
 
 /** Part des cases de collines qui portent un petit relief peint. */
 const PAINTED_HILL_DENSITY = 0.08;
@@ -126,6 +128,22 @@ function paintedPeak(c, cx, b, hw, h, seed, snowy) {
 }
 
 
+/** Sommet peint de la forme `variant` : le sommet classique, ou une des silhouettes. */
+function shapedPeak(
+  c: CanvasRenderingContext2D,
+  variant: MountainVariant,
+  cx: number,
+  b: number,
+  hw: number,
+  h: number,
+  seed: number,
+  snowy: boolean,
+) {
+  const { silhouetteIndex, mirrored } = variant;
+  if (silhouetteIndex === null) return paintedPeak(c, cx, b, hw, h, seed, snowy);
+  drawPaintedMountain(c, buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, hw, h), snowy);
+}
+
 /** Arbre touffu : trois houppiers ronds, ombrés en bas à droite. */
 function bushyTree(c, x, y, R, col) {
   c.fillStyle = 'rgba(40,50,20,.28)';
@@ -189,10 +207,10 @@ export function dndDecor(c, ch: string, x: number, y: number) {
         hw = (14 + r * 5) * (0.7 + k * 0.3),
         h = (19 + q * 9) * k;
       if (skip) return true;
-      paintedPeak(c, cx + hw * 0.55, b - h * 0.18, hw * 0.7, h * 0.72, x * 97 + y + 5, false);
-      paintedPeak(c, cx, b, hw, h, x * 131 + y, false);
+      shapedPeak(c, chooseMountainVariant(x, y, 1), cx + hw * 0.55, b - h * 0.18, hw * 0.7, h * 0.72, x * 97 + y + 5, false);
+      shapedPeak(c, chooseMountainVariant(x, y, 0), cx, b, hw, h, x * 131 + y, false);
       // petit contrefort devant, pour un massif bien serré
-      if (q < 0.55) paintedPeak(c, cx - hw * 0.6, b + 2.5, hw * 0.5, h * 0.42, x * 53 + y + 9, false);
+      if (q < 0.55) shapedPeak(c, chooseMountainVariant(x, y, 2), cx - hw * 0.6, b + 2.5, hw * 0.5, h * 0.42, x * 53 + y + 9, false);
       return true;
     }
     case 'a': {
@@ -202,8 +220,8 @@ export function dndDecor(c, ch: string, x: number, y: number) {
         b = Y + 14 + sy,
         hw = (15 + r * 5) * (0.7 + k * 0.3),
         h = (23 + q * 9) * k;
-      paintedPeak(c, cx + hw * 0.55, b - h * 0.18, hw * 0.7, h * 0.72, x * 97 + y + 5, true);
-      paintedPeak(c, cx, b, hw, h, x * 131 + y, true);
+      shapedPeak(c, chooseMountainVariant(x, y, 1), cx + hw * 0.55, b - h * 0.18, hw * 0.7, h * 0.72, x * 97 + y + 5, true);
+      shapedPeak(c, chooseMountainVariant(x, y, 0), cx, b, hw, h, x * 131 + y, true);
       return true;
     }
     case 'v':
