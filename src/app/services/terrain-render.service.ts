@@ -11,11 +11,13 @@ import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
+import { paintCityGrassWash } from '../drawing/city-ground/city-grass-wash.js';
+import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
 import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
-import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 
@@ -395,9 +397,9 @@ export function renderRegion(x0, y0, x1, y1) {
         }
     }
   } else {
-    const C = appState.currentMap.cells,
-      D = appState.currentMap.dist;
+    const C = appState.currentMap.cells;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawCityCell(appState.terrainCtx, C[y * W + x], x, y);
+    paintCityGrassWash(appState.terrainCtx);
     appState.terrainCtx.strokeStyle = '#4b7a8c';
     appState.terrainCtx.lineWidth = 1.2;
     appState.terrainCtx.beginPath();
@@ -424,42 +426,7 @@ export function renderRegion(x0, y0, x1, y1) {
         }
       }
     appState.terrainCtx.stroke();
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        const d = D[y * W + x];
-        if (d === '0' || toolOptions.hiddenLayers.quartiers) continue;
-        const X = x * appState.cellSize,
-          Y = y * appState.cellSize,
-          col = DISTRICTS[d].c;
-        appState.terrainCtx.globalAlpha = 0.24;
-        appState.terrainCtx.fillStyle = col;
-        appState.terrainCtx.fillRect(X, Y, appState.cellSize, appState.cellSize);
-        appState.terrainCtx.globalAlpha = 0.9;
-        appState.terrainCtx.strokeStyle = col;
-        appState.terrainCtx.lineWidth = 1.6;
-        appState.terrainCtx.setLineDash([4, 3]);
-        appState.terrainCtx.beginPath();
-        const nb = (xx, yy) => (xx < 0 || yy < 0 || xx >= W || yy >= H ? '0' : D[yy * W + xx]);
-        if (nb(x, y - 1) !== d) {
-          appState.terrainCtx.moveTo(X, Y + 0.8);
-          appState.terrainCtx.lineTo(X + appState.cellSize, Y + 0.8);
-        }
-        if (nb(x, y + 1) !== d) {
-          appState.terrainCtx.moveTo(X, Y + appState.cellSize - 0.8);
-          appState.terrainCtx.lineTo(X + appState.cellSize, Y + appState.cellSize - 0.8);
-        }
-        if (nb(x - 1, y) !== d) {
-          appState.terrainCtx.moveTo(X + 0.8, Y);
-          appState.terrainCtx.lineTo(X + 0.8, Y + appState.cellSize);
-        }
-        if (nb(x + 1, y) !== d) {
-          appState.terrainCtx.moveTo(X + appState.cellSize - 0.8, Y);
-          appState.terrainCtx.lineTo(X + appState.cellSize - 0.8, Y + appState.cellSize);
-        }
-        appState.terrainCtx.stroke();
-        appState.terrainCtx.setLineDash([]);
-        appState.terrainCtx.globalAlpha = 1;
-      }
+    if (!toolOptions.hiddenLayers.quartiers) paintCityDistricts(appState.terrainCtx);
   }
   renderDeco(appState.terrainCtx, x0, y0, x1, y1);
   appState.terrainCtx.restore();
