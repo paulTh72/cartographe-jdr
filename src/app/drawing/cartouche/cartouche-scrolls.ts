@@ -142,21 +142,14 @@ function drawRollCap(c: CanvasRenderingContext2D, look: CartoucheLook, centerX: 
   taperedStroke(c, curl, (t) => 0.9 * (1 - t) + 0.2, look.ink);
 }
 
-/** Un rouleau à un bout du papier ; `hatched` : ombre en hachures (pirate) plutôt qu'en lavis. */
-function drawRoll(c: CanvasRenderingContext2D, look: CartoucheLook, centerX: number, height: number, hatched: boolean) {
-  const top = -ROLL_OVERHANG,
-    bottom = height + ROLL_OVERHANG,
-    light = c.createLinearGradient(centerX - ROLL_RADIUS, 0, centerX + ROLL_RADIUS, 0);
-  light.addColorStop(0, look.paperLight);
-  light.addColorStop(0.35, look.paper);
-  light.addColorStop(1, hatched ? look.paper : look.paperShade);
-  traceRollBody(c, centerX, top, bottom);
-  c.fillStyle = light;
-  c.fill();
-  if (hatched) {
-    traceRollBody(c, centerX, top, bottom);
-    hatchCurrentPath(c, centerX + ROLL_RADIUS * 0.15, top, centerX + ROLL_RADIUS, bottom + ROLL_RADIUS, look.ink);
-  }
+/** Contour à la plume du rouleau (plus épais du côté de l'ombre) et rehaut clair du côté éclairé. */
+function drawRollOutline(
+  c: CanvasRenderingContext2D,
+  look: CartoucheLook,
+  centerX: number,
+  top: number,
+  bottom: number,
+) {
   const side = (x: number, width: number) =>
     taperedStroke(
       c,
@@ -182,6 +175,24 @@ function drawRoll(c: CanvasRenderingContext2D, look: CartoucheLook, centerX: num
   c.moveTo(centerX - ROLL_RADIUS * 0.45, top + 3);
   c.lineTo(centerX - ROLL_RADIUS * 0.45, bottom - 2);
   c.stroke();
+}
+
+/** Un rouleau à un bout du papier ; `hatched` : ombre en hachures (pirate) plutôt qu'en lavis. */
+function drawRoll(c: CanvasRenderingContext2D, look: CartoucheLook, centerX: number, height: number, hatched: boolean) {
+  const top = -ROLL_OVERHANG,
+    bottom = height + ROLL_OVERHANG,
+    light = c.createLinearGradient(centerX - ROLL_RADIUS, 0, centerX + ROLL_RADIUS, 0);
+  light.addColorStop(0, look.paperLight);
+  light.addColorStop(0.35, look.paper);
+  light.addColorStop(1, hatched ? look.paper : look.paperShade);
+  traceRollBody(c, centerX, top, bottom);
+  c.fillStyle = light;
+  c.fill();
+  if (hatched) {
+    traceRollBody(c, centerX, top, bottom);
+    hatchCurrentPath(c, centerX + ROLL_RADIUS * 0.15, top, centerX + ROLL_RADIUS, bottom + ROLL_RADIUS, look.ink);
+  }
+  drawRollOutline(c, look, centerX, top, bottom);
   drawRollCap(c, look, centerX, top);
 }
 

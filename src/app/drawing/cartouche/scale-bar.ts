@@ -12,7 +12,7 @@ import { activeLettering } from '../text.drawing.js';
 import { cartoucheLookFor, type CartoucheLook, type ScaleBarShape } from './cartouche-looks.js';
 import { drawEngravedPanel, drawPlaqueFrame, PAINTED_COLORS } from './cartouche-frames.js';
 import { hatchCurrentPath, penWidth, scorchCurrentPathEdges, traceTornRectangle } from './cartouche-ornaments.js';
-import { taperedStroke } from '../sea-waves/wave-brush.js';
+import { taperedStroke, type Point } from '../sea-waves/wave-brush.js';
 import { drawScrollFrame } from './cartouche-scrolls.js';
 
 /** Distances rondes proposées pour la barre. */
@@ -252,52 +252,32 @@ function drawScaleLabels(c: CanvasRenderingContext2D, bar: ScaleBar) {
   }
 }
 
+/** Hauteur de la charnière du compas au-dessus de la règle, et son rayon. */
+const DIVIDERS_HINGE_HEIGHT = 34;
+const DIVIDERS_HINGE_RADIUS = 3;
+
+/** Une branche du compas, de la charnière à sa pointe posée sur la règle, avec son reflet. */
+function drawDividerLeg(c: CanvasRenderingContext2D, bar: ScaleBar, hinge: Point, tipX: number) {
+  const [hingeX, hingeY] = hinge,
+    middle: Point = [(hingeX + tipX) / 2, hingeY / 2];
+  taperedStroke(c, [hinge, [middle[0], middle[1] - 0.5], [tipX, -1]], (t) => 3 * (1 - t) + 0.3, bar.look.ink, 6);
+  taperedStroke(c, [[hingeX + (tipX - hingeX) * 0.15, hingeY * 0.85], middle], penWidth(0.9), bar.look.paperLight, 4);
+}
+
 /** Compas à pointes sèches posé sur le premier segment de la règle, comme sur les cartes marines. */
 function drawDividers(c: CanvasRenderingContext2D, bar: ScaleBar) {
   const span = bar.length / MAIN_SEGMENT_COUNT,
-    hingeX = span / 2,
-    hingeY = -34,
-    ink = bar.look.ink;
-  for (const tipX of [0, span]) {
-    taperedStroke(
-      c,
-      [
-        [hingeX, hingeY],
-        [(hingeX + tipX) / 2, hingeY / 2 - 0.5],
-        [tipX, -1],
-      ],
-      (t) => 3 * (1 - t) + 0.3,
-      ink,
-      6,
-    );
-    taperedStroke(
-      c,
-      [
-        [hingeX + (tipX - hingeX) * 0.15, hingeY * 0.85],
-        [(hingeX + tipX) / 2, hingeY / 2],
-      ],
-      penWidth(0.9),
-      bar.look.paperLight,
-      4,
-    );
-  }
+    hinge: Point = [span / 2, -DIVIDERS_HINGE_HEIGHT];
+  for (const tipX of [0, span]) drawDividerLeg(c, bar, hinge, tipX);
   c.beginPath();
-  c.arc(hingeX, hingeY, 3, 0, Math.PI * 2);
+  c.arc(hinge[0], hinge[1], DIVIDERS_HINGE_RADIUS, 0, Math.PI * 2);
   c.fillStyle = bar.look.paperShade;
   c.fill();
-  c.strokeStyle = ink;
+  c.strokeStyle = bar.look.ink;
   c.lineWidth = 0.9;
   c.stroke();
-  taperedStroke(
-    c,
-    [
-      [hingeX, hingeY - 3],
-      [hingeX + 0.6, hingeY - 8],
-    ],
-    penWidth(1.6),
-    ink,
-    3,
-  );
+  const handleTop: Point = [hinge[0] + 0.6, hinge[1] - DIVIDERS_HINGE_RADIUS - 5];
+  taperedStroke(c, [[hinge[0], hinge[1] - DIVIDERS_HINGE_RADIUS], handleTop], penWidth(1.6), bar.look.ink, 3);
 }
 
 /**

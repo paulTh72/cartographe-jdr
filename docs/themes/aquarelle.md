@@ -27,6 +27,7 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 
 ## Éléments
 
+- **Cartouche et échelle** (`drawing/cartouche/`) : rouleau de papier lavé entre deux rouleaux, fleurons à la plume ; l'échelle est posée sur un petit rouleau.
 - **Terrain :** lavis flou entre les cases, ombrage du relief à pleine force.
 - **Côtes :** liseré blanc translucide et trait gris-bleu.
 - **Montagnes :** triangles aquarellés, sommet enneigé pour les hauts pics ; hauteur selon la chaîne.

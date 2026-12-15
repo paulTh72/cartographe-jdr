@@ -25,6 +25,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 
 ## Éléments
 
+- **Cartouche et échelle** (`drawing/cartouche/`) : le ruban gris, qui ne se pose pas sur le coin de l'échelle ni sur celui de la légende ; échelle en damier noir et blanc sur deux lignes, dans un cadre noir épais.
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).

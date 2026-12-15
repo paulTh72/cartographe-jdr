@@ -17,6 +17,35 @@ const SCORCH_LAYERS = 6;
 /** Largeur d'un trait de plume : fin aux bouts, `width` au milieu. */
 export const penWidth = (width: number) => (t: number) => width * (0.25 + 0.75 * Math.sin(Math.PI * t));
 
+/** Traits du fleuron, vers l'extérieur du titre : grande crosse, petite crosse dessous, et amorce côté titre. */
+const FLEURON_STROKES: { points: Point[]; width: number }[] = [
+  {
+    points: [
+      [3, 0],
+      [8, -2.6],
+      [14, -1.2],
+      [17, 1.6],
+      [15, 3],
+    ],
+    width: 1.5,
+  },
+  {
+    points: [
+      [3, 0.6],
+      [9, 3],
+      [12, 2],
+    ],
+    width: 0.9,
+  },
+  {
+    points: [
+      [-3, 0],
+      [-6, -1.4],
+    ],
+    width: 0.8,
+  },
+];
+
 /**
  * Fleuron posé à côté d'un titre : un losange et deux crosses à la plume qui partent vers l'extérieur.
  * `direction` vaut -1 pour le fleuron de gauche, 1 pour celui de droite.
@@ -30,38 +59,13 @@ export function drawFleuron(c: CanvasRenderingContext2D, x: number, y: number, d
   c.lineTo(x - direction * 2.4, y);
   c.closePath();
   c.fill();
-  const reach = (dx: number) => x + direction * dx;
-  taperedStroke(
-    c,
-    [
-      [reach(3), y],
-      [reach(8), y - 2.6],
-      [reach(14), y - 1.2],
-      [reach(17), y + 1.6],
-      [reach(15), y + 3],
-    ],
-    penWidth(1.5),
-    color,
-  );
-  taperedStroke(
-    c,
-    [
-      [reach(3), y + 0.6],
-      [reach(9), y + 3],
-      [reach(12), y + 2],
-    ],
-    penWidth(0.9),
-    color,
-  );
-  taperedStroke(
-    c,
-    [
-      [reach(-3), y],
-      [reach(-6), y - 1.4],
-    ],
-    penWidth(0.8),
-    color,
-  );
+  for (const stroke of FLEURON_STROKES)
+    taperedStroke(
+      c,
+      stroke.points.map(([dx, dy]) => [x + direction * dx, y + dy] as Point),
+      penWidth(stroke.width),
+      color,
+    );
 }
 
 /**
