@@ -17,7 +17,8 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 | Élément | Couleur |
 |---|---|
 | Mer profonde / côtière | `#2f8e9e` / `#6cc6c6` |
-| Prairies | dégradé `#dcb45a` (sèches) → `#bdb85a` → `#86a94a` (verdoyantes) |
+| Prairies | dégradé `#d8b15c` (sèches) → `#b7ad62` → `#8a9f56` (verdoyantes) |
+| Taïga | vert bleuté `#6f9070` |
 | Désert | `#e4c47a` |
 | Collines | `#c99a52` |
 | Montagnes (éclairé / ombre) | `#c98a5c` / `#7a3f28` |
@@ -33,9 +34,14 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 - **Relief :** ombrage du relief très léger (0,3) : ce sont les montagnes peintes qui portent les ombres, pas le terrain.
 - **Montagnes :** tapis de sommets peints très serrés (deux ou trois par case), sans contour noir : versant éclairé en dégradé rose-ocre avec reflets, versant à l'ombre brun-rouge avec ravines sombres, ombre portée au pied. Plus hauts au cœur des massifs ; neige en franges sur les grands sommets (`paintedPeak` dans `dnd-decor.ts`).
 - **Collines :** petits reliefs bruns, en groupes séparés de vides, de tailles variées.
-- **Prairies en dégradé :** de l'ocre sec (`#dcb45a`) au vert verdoyant (`#86a94a`) en passant par un vert-jaune. Elles verdissent près de l'eau, des forêts et des marais, avec de grandes nappes irrégulières ; quelques buissons dans les zones vertes. Réglage `meadow` du thème, calcul dans `meadowWetness()` (`terrain-render.service.ts`). Pas d'herbe dessinée, seulement un léger grain de peinture.
+- **Prairies nuancées :** de l'ocre sec (`#d8b15c`) au vert (`#8a9f56`) en passant par un vert-jaune, des tons
+  volontairement peu saturés. La teinte suit l'eau et le relief : les prairies verdissent au bord de la mer, des lacs,
+  des marais et des rivières (un peu aussi au bord des bois), et sèchent en ocre au pied des collines et des montagnes ;
+  deux bruits fixes cassent les cercles. Par-dessus, des touches de pinceau allongées un peu plus sèches ou plus vertes,
+  puis un grain de toile léger. Réglage `meadow` du thème ; fichiers dans `drawing/meadow/` (`meadow-wetness.ts` pour
+  l'humidité, `meadow-dabs.ts` pour les touches, `canvas-weave.ts` pour la toile). Pas d'herbe dessinée.
 - **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
-- **Taïga :** conifères vert sombre.
+- **Taïga :** fond vert bleuté de conifères, sapins vert sombre.
 - **Villes :** point noir cerclé de blanc, double cercle pour les grandes villes. Les autres lieux (temples, ruines…) gardent leur icône peinte.
 - **Noms de lieux :** « Almendra » gras, blanc cerné de brun ; titres et capitales en « Almendra SC », mers et reliefs en « Almendra » italique.
 - **Royaumes :** lavis léger ; nom en grandes capitales blanches, orienté et légèrement courbé.
@@ -57,4 +63,4 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 - Dégradé de profondeur plus marqué dans les mers (turquoise près des côtes, bleu profond au large).
 - Oasis, obélisques et monuments peints comme points d'intérêt.
 - Rivières plus larges et sinueuses, bleu clair cerné.
-- Texture de toile ou de papier légèrement visible.
+- Texture de toile légèrement visible sur les autres terrains (elle n'est posée que sur les prairies).

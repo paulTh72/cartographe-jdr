@@ -7,7 +7,7 @@ import { activeMapStyle, useStyle, worldTerrainColor } from '../core/render-styl
 import { WORLD_TERRAINS } from '../models/terrain.model.js';
 import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
-import { fractalNoise, randomAt } from '../core/utils/math.util.js';
+import { randomAt } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
@@ -18,6 +18,10 @@ import { toolOptions } from '../models/editor.model.js';
 import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
+import { meadowWetness } from '../drawing/meadow/meadow-wetness.js';
+import { MeadowColoring, mixMeadowTone, readMeadowTones } from '../drawing/meadow/meadow-tones.js';
+import { paintMeadowDabs } from '../drawing/meadow/meadow-dabs.js';
+import { paintCanvasWeave } from '../drawing/meadow/canvas-weave.js';
 
 const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
@@ -39,82 +43,25 @@ function tcol(ch) {
 
 /** Terrains qui prennent le dégradé des prairies (la toundra a ses plaques de neige, voir tundra-ground). */
 const MEADOW = 'pcs';
-/** Terrains qui font verdir les prairies voisines : bois et marais. */
-const WOODS_AND_MARSHES = 'fjwt' + SINGLE_SPECIES_FORESTS.join('');
-
-/**
- * Humidité apparente des prairies (0 sec … 1 verdoyant) : proche de l'eau, des forêts
- * et des marais on verdit ; de grandes nappes de bruit varient le reste.
- */
-function meadowWetness() {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    C = appState.currentMap.cells,
-    f = Math.max(1, Math.round(16 / appState.cellSize)),
-    d = new Int16Array(W * H).fill(-1),
-    q: number[] = [];
-  for (let i = 0; i < W * H; i++)
-    if (isWater(C[i]) || WOODS_AND_MARSHES.includes(C[i])) {
-      d[i] = 0;
-      q.push(i);
-    }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      x = i % W,
-      y = (i / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (d[j] < 0) {
-        d[j] = d[i] + 1;
-        q.push(j);
-      }
-    }
-  }
-  const wet = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) {
-    const x = i % W,
-      y = (i / W) | 0,
-      near = d[i] < 0 ? 0 : Math.max(0, 1 - d[i] / (7 * f)),
-      n = fractalNoise(x / (14 * f), y / (14 * f), 404) - 0.5,
-      n2 = fractalNoise(x / (5 * f) + 9, y / (5 * f), 405) - 0.5;
-    wet[i] = Math.max(0, Math.min(1, 0.32 + near * 0.6 + n * 1.1 + n2 * 0.35));
-  }
-  return wet;
-}
-
-function updateTiny() {
+/** Peint une case par pixel dans `tiny`. `meadow` : humidité et tons des prairies en dégradé (DnD peint). */
+function updateTiny(meadow: MeadowColoring | null) {
   const W = appState.currentMap.w,
     H = appState.currentMap.h,
     id = tc.createImageData(W, H),
     d = id.data,
     C = appState.currentMap.cells,
-    MD = activeMapStyle.current.meadow,
-    wet = MD ? meadowWetness() : null,
-    dry = MD ? hexToRgb(MD.dry) : null,
-    mid = MD ? hexToRgb(MD.mid) : null,
-    lush = MD ? hexToRgb(MD.lush) : null,
     DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
     // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
-    TUNDRA_TONES = MD ? [mid, lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
+    TUNDRA_TONES = meadow ? [meadow.tones.mid, meadow.tones.lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
   updateTundraSnowCover();
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         ch = C[i];
       let col = tcol(ch);
-      if (MD && MEADOW.includes(ch)) {
-        // dégradé sec → verdoyant, en passant par un vert-jaune
-        const t = wet[i],
-          [A, B, u] = t < 0.5 ? [dry, mid, t * 2] : [mid, lush, (t - 0.5) * 2];
-        col = A.map((v, k2) => v + (B[k2] - v) * u);
+      if (meadow && MEADOW.includes(ch)) {
+        // dégradé sec → verdoyant selon l'eau et le relief (voir meadow-wetness)
+        col = mixMeadowTone(meadow.tones, meadow.wetness[i]);
         if (ch === 'c') col = col.map((v, k2) => v + (tcol('c')[k2] - v) * 0.4);
       }
       if (ch === 'u') col = tundraGroundColor(i, TUNDRA_TONES[0], TUNDRA_TONES[1], TUNDRA_TONES[2]);
@@ -313,7 +260,9 @@ export function renderRegion(x0, y0, x1, y1) {
   appState.terrainCtx.rect(x0 * appState.cellSize, y0 * appState.cellSize, (x1 - x0 + 1) * appState.cellSize, (y1 - y0 + 1) * appState.cellSize);
   appState.terrainCtx.clip();
   if (appState.currentMap.kind === 'world') {
-    updateTiny();
+    const styleMeadow = activeMapStyle.current.meadow,
+      meadow = styleMeadow ? { wetness: meadowWetness(), tones: readMeadowTones(styleMeadow) } : null;
+    updateTiny(meadow);
     appState.terrainCtx.imageSmoothingEnabled = true;
     appState.terrainCtx.imageSmoothingQuality = 'high';
     appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
@@ -322,6 +271,7 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
     }
+    if (meadow) paintMeadowTexture(meadow, [x0, y0, x1, y1]);
     if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
@@ -523,6 +473,13 @@ function heightField() {
       o[y * W + x] = s / n;
     }
   return boxSmooth(o, W, H);
+}
+
+/** Touches de pinceau puis grain de toile sur les prairies en dégradé (DnD peint). */
+function paintMeadowTexture(meadow: MeadowColoring, cellBox: number[]) {
+  const isMeadow = (terrain: string) => MEADOW.includes(terrain);
+  paintMeadowDabs(appState.terrainCtx, isMeadow, meadow.wetness, meadow.tones, cellBox);
+  paintCanvasWeave(appState.terrainCtx, isMeadow, cellBox);
 }
 
 /** Second lissage 3×3 : adoucit les marches entre cases (ombrage moins « taché »). */

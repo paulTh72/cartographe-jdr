@@ -225,7 +225,7 @@ export const STYLES: Record<string, MapStyle> = {
       s: '#dcb664',
       u: '#b9b07a',
       f: '#8aa54a',
-      t: '#6f8a50',
+      t: '#6f9070',
       j: '#5f9a3e',
       h: '#cfa458',
       m: '#9c5a38',
@@ -250,7 +250,7 @@ export const STYLES: Record<string, MapStyle> = {
     swatch: ['#2f8e9e', '#d6b25e', '#a86a42', '#8aa54a'],
     dots: true,
     decor: 'dnd',
-    meadow: { dry: '#dcb45a', mid: '#bdb85a', lush: '#86a94a' },
+    meadow: { dry: '#d8b15c', mid: '#b7ad62', lush: '#8a9f56' },
     textLight: true,
   },
 };
