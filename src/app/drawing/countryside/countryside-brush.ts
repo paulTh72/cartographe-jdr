@@ -110,3 +110,18 @@ export function drawGroundShadow(
   c.ellipse(x + radius * 0.2, y + 0.3, radius, radius * 0.3, 0, 0, TAU);
   c.fill();
 }
+
+/** Ellipse pleine (moyeu, galet, tache d'eau). */
+export function fillEllipse(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+  color: string,
+) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.ellipse(x, y, radiusX, radiusY, 0, 0, TAU);
+  c.fill();
+}

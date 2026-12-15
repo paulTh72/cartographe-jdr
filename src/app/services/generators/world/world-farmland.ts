@@ -5,14 +5,16 @@
  *  1. listFieldCorridors   cases au bord d'une rivière ou d'une route, où l'on cultive d'abord
  *     chooseDependentTowns environ une ville sur dix ne cultive rien : la plus proche cultive pour elle
  *  2. claimFieldsAround    pour chaque lieu, du plus peuplé au moins peuplé, les champs gagnés de proche en proche
- *  3. placeFarms           des fermes dans les champs de chaque lieu, à l'écart du bourg et des routes
- * La forme des champs suit un bruit fixé par la graine (randomAt, fractalNoise) : seules les fermes tirent au hasard.
+ *  3. placeMill            un moulin pour les lieux qui cultivent assez, à eau ou à vent (world-mills)
+ *  4. placeFarms           des fermes dans les champs de chaque lieu, à l'écart du bourg et des routes
+ * La forme des champs suit un bruit fixé par la graine (randomAt, fractalNoise) : seuls les moulins et les fermes tirent au hasard.
  */
 import { fractalNoise, newUniqueId, randomAt } from '../../../core/utils/math.util.js';
 import { TOWN_RANK } from '../../../models/asset.model.js';
 import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { cellCenter } from './world-context.js';
+import { placeMill } from './world-mills.js';
 import type { GridCell, WorldGen } from './world-context.js';
 
 /** Champs cultivés : la lettre de terrain enregistrée dans les cartes (ne pas changer). */
@@ -66,7 +68,7 @@ interface FarmlandGen {
 const RIVER_SIDE = 1;
 const ROAD_SIDE = 2;
 
-/** 19. Champs cultivés autour des lieux habités, puis fermes dans ces champs. */
+/** 19. Champs cultivés autour des lieux habités, puis moulins et fermes dans ces champs. */
 export function sowFarmland(c: WorldGen) {
   const towns = c.worldMap.objs
     .filter((item) => item.t in TOWN_RANK)
@@ -82,7 +84,10 @@ export function sowFarmland(c: WorldGen) {
   for (const town of towns)
     if (!farmland.dependentTowns.has(town))
       farmland.fieldsByTown.set(town, claimFieldsAround(farmland, town, wantedByTown.get(town)));
-  for (const [town, fields] of farmland.fieldsByTown) placeFarms(farmland, town, fields);
+  for (const [town, fields] of farmland.fieldsByTown) {
+    placeMill(c, fields, farmland.corridors);
+    placeFarms(farmland, town, fields);
+  }
 }
 
 /** Les lieux qui ne cultivent rien : environ un sur dix, choisis par un bruit fixé par la graine. */

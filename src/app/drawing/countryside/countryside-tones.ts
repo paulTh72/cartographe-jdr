@@ -1,6 +1,6 @@
 /**
  * countryside-tones
- * Couleurs des petits lieux de la campagne (les fermes) selon le style de la carte :
+ * Couleurs des petits lieux de la campagne (fermes et moulins) selon le style de la carte :
  * aquarelle, atlas peint, encre brune du pirate, encre noire des autres encres, noir et blanc de la brigandine.
  * Chaque matière a trois tons : clair (rehaut, côté éclairé), moyen (aplat) et foncé (côté à l'ombre).
  */
@@ -23,6 +23,7 @@ export interface CountrysideTones {
   stone: MaterialTones;
   wheat: MaterialTones;
   meadow: MaterialTones;
+  water: MaterialTones;
   /** Poutres, jambes, perches et piquets dessinés d'un seul trait. */
   beam: string;
   /** Contour à la plume, hachures, ouvertures (portes, fenêtres). */
@@ -43,6 +44,7 @@ const WASH_TONES: CountrysideTones = {
   stone: ['#e4dccb', '#c2b49a', '#8c7d66'],
   wheat: ['#ecd998', '#d6bb6a', '#a88b45'],
   meadow: ['#c4d494', '#9db571', '#6f8b4c'],
+  water: ['#eaf4f6', '#a9cbd6', '#6f9cad'],
   beam: '#5c3f28',
   ink: '#4a3524',
   hatch: 'rgba(74,53,36,.55)',
@@ -71,6 +73,7 @@ const PIRATE_TONES: CountrysideTones = {
   stone: ['#f0e4c4', '#ddcca2', '#bba67a'],
   wheat: ['#efe2bc', '#e0cd9c', '#c4ad7c'],
   meadow: ['#ece0bc', '#dccb9e', '#bfaa7c'],
+  water: ['#f4ead0', '#dccdaa', '#b49e74'],
   beam: '#4a2e18',
   ink: '#3a2414',
   hatch: 'rgba(58,36,20,.62)',
@@ -101,6 +104,7 @@ const MONO_TONES: CountrysideTones = {
   stone: ['#e2e2df', '#c2c2be', '#8e8e8a'],
   wheat: ['#e4e4e0', '#cacac6', '#a0a09c'],
   meadow: ['#dadad6', '#bcbcb8', '#929290'],
+  water: ['#f4f4f4', '#cfcfcf', '#9a9a9a'],
   beam: '#3a3a3a',
   ink: '#262626',
   hatch: 'rgba(38,38,38,.55)',
