@@ -54,6 +54,8 @@ export interface MapItem {
   role?: string;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
+  /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */
+  monsterStyle?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
   /** Sorte d'un pont du monde (pierre, bois, corde…), voir bridge.model. Absente sur les ponts d'avant. */

@@ -2,7 +2,8 @@
  * monster-assets
  * Les monstres marins gravés de la carte du monde, comme éléments à poser sur la mer, à la manière des
  * cartes du XVIe siècle. Ils prennent la couleur de la mer sous eux, comme les grandes vagues, et
- * regardent à gauche ou à droite selon le nombre tiré à la pose.
+ * regardent à gauche ou à droite selon le nombre tiré à la pose. Leur style de dessin (voir monster-styles)
+ * est celui choisi sur le monstre, sinon celui de la carte.
  */
 import { waveTonesAt } from '../sea-waves/wave-tones.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
@@ -17,6 +18,8 @@ import { drawDorado } from './fishes.js';
 import { drawHeraldicDolphin } from './dolphin.js';
 import { drawGiantOctopus } from './octopus.js';
 import { drawSeaSerpentCoils } from './serpents.js';
+import { currentMapLayout } from '../../models/layout.model.js';
+import { MonsterStyle, monsterStyleOf, styledMonsterDrawing } from './monster-styles.js';
 
 /** Les dessins sont faits petits ; ils sont agrandis d'autant pour être à la taille d'une île. */
 const MONSTER_DRAWING_SCALE = 2.8;
@@ -27,17 +30,24 @@ const FACING_LEFT_BELOW = 0.5;
 
 type MonsterDrawing = (c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) => void;
 
-/** Un élément « monstre » qui dessine `drawing` aux couleurs de la mer sous lui. */
-function monsterAsset(name: string, drawing: MonsterDrawing) {
+/** Le style de dessin d'un monstre : le sien s'il en a un, sinon celui de la carte. */
+export function monsterStyleOfItem(item: Partial<MapItem>): MonsterStyle {
+  return monsterStyleOf(item.monsterStyle || currentMapLayout().monsterStyle);
+}
+
+/** Un élément « monstre » qui dessine `naiveDrawing` (ou son dessin dans le style choisi) aux couleurs de la mer. */
+function monsterAsset(key: string, name: string, naiveDrawing: MonsterDrawing) {
   return {
     n: name,
     r: MONSTER_RADIUS,
     d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
       const tones = waveTonesAt(item.x, item.y),
-        facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1;
+        facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1,
+        styledDrawing = styledMonsterDrawing(key, monsterStyleOfItem(item));
       c.save();
       c.scale(MONSTER_DRAWING_SCALE * facing, MONSTER_DRAWING_SCALE);
-      drawing(c, tones, moodOf(item.mood));
+      if (styledDrawing) styledDrawing(c, tones);
+      else naiveDrawing(c, tones, moodOf(item.mood));
       c.restore();
     },
   };
@@ -45,14 +55,14 @@ function monsterAsset(name: string, drawing: MonsterDrawing) {
 
 /** Les monstres marins ; leurs clés sont enregistrées dans les cartes et ne changent plus. */
 export const MONSTER_ASSETS = {
-  baleinesouffle: monsterAsset('Baleine qui souffle', drawSpoutingWhale),
-  monstregueule: monsterAsset('Monstre à gueule ouverte', drawGapingMonster),
-  serpentanneaux: monsterAsset('Serpent de mer', drawSeaSerpentCoils),
-  pieuvre: monsterAsset('Pieuvre géante', drawGiantOctopus),
-  dauphin: monsterAsset('Dauphin des cartes', drawHeraldicDolphin),
-  dorade: monsterAsset('Dorade', drawDorado),
-  tortue: monsterAsset('Tortue géante', drawGiantTurtle),
-  crabe: monsterAsset('Crabe géant', drawGiantCrab),
+  baleinesouffle: monsterAsset('baleinesouffle', 'Baleine qui souffle', drawSpoutingWhale),
+  monstregueule: monsterAsset('monstregueule', 'Monstre à gueule ouverte', drawGapingMonster),
+  serpentanneaux: monsterAsset('serpentanneaux', 'Serpent de mer', drawSeaSerpentCoils),
+  pieuvre: monsterAsset('pieuvre', 'Pieuvre géante', drawGiantOctopus),
+  dauphin: monsterAsset('dauphin', 'Dauphin des cartes', drawHeraldicDolphin),
+  dorade: monsterAsset('dorade', 'Dorade', drawDorado),
+  tortue: monsterAsset('tortue', 'Tortue géante', drawGiantTurtle),
+  crabe: monsterAsset('crabe', 'Crabe géant', drawGiantCrab),
 };
 
 /** Clés des monstres marins, dans l'ordre du panneau. */

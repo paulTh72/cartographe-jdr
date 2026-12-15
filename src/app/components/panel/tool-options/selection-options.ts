@@ -12,12 +12,36 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { harborOf } from '../../../services/harbor.service.js';
-import { MONSTER_ASSETS } from '../../../drawing/sea-monsters/monster-assets.js';
+import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
 import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
+import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
+import type { MapItem } from '../../../models/map.model.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
 import type { PathShapeEdit } from '../../../services/path-shape/path-shape-edit.service.js';
+
+/**
+ * Réglages d'un monstre marin : son style de dessin (le premier choix suit celui de la carte), puis son humeur,
+ * qui ne se voit que sur le dessin naïf.
+ */
+function monsterOptionsHtml(monster: MapItem) {
+  const styleChoices: [string, string][] = [['', 'Comme la carte'], ...MONSTER_STYLE_CHOICES],
+    styleHtml = hasStyledDrawings(monster.t)
+      ? blockHtml(
+          'Style',
+          segmentedHtml('o-monster-style', styleChoices, monster.monsterStyle || '').replace(
+            'class="seg"',
+            'class="seg wrap"',
+          ),
+        )
+      : '',
+    moodHtml =
+      monsterStyleOfItem(monster) === 'naif' || !hasStyledDrawings(monster.t)
+        ? blockHtml('Humeur', segmentedHtml('o-mood', MOOD_CHOICES, monster.mood || ''))
+        : '';
+  return styleHtml + moodHtml;
+}
 
 /** Ce que la détection d'eau a trouvé autour d'une ville. */
 function portHelp(o, d) {
@@ -152,7 +176,7 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
               segmentedHtml('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'),
             )
           : '') +
-        (o.t in MONSTER_ASSETS ? blockHtml('Humeur', segmentedHtml('o-mood', MOOD_CHOICES, o.mood || '')) : '') +
+        (o.t in MONSTER_ASSETS ? monsterOptionsHtml(o) : '') +
         blockHtml(
           'Notes',
           `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(o.note || '')}</textarea>`,

@@ -21,6 +21,8 @@ const DEFAULT_LAYOUT = {
   paper: 'clair',
   /** Usure du papier qui a vécu (voir drawing/worn-paper) : `aucune`, `legere` ou `forte`. */
   paperWear: 'aucune',
+  /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
+  monsterStyle: 'naif',
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
