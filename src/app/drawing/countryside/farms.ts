@@ -17,7 +17,18 @@ const FIELDS_SEED = 7303;
 /** La longère. */
 function drawLonghouse(c: CanvasRenderingContext2D, tones: CountrysideTones) {
   const random = createVariantRandom(LONGHOUSE_SEED);
-  drawField(c, tones, [[1, 0.5], [11, 0.5], [13, -3], [3.5, -3]], tones.wheat, 6);
+  drawField(
+    c,
+    tones,
+    [
+      [1, 0.5],
+      [11, 0.5],
+      [13, -3],
+      [3.5, -3],
+    ],
+    tones.wheat,
+    6,
+  );
   drawFarmTree(c, 'oak', -10.5, 3.5, 3);
   drawBuilding(c, tones, random, {
     x: -7,
@@ -75,9 +86,42 @@ function drawCourtyard(c: CanvasRenderingContext2D, tones: CountrysideTones) {
 /** La ferme aux champs. */
 function drawFieldFarm(c: CanvasRenderingContext2D, tones: CountrysideTones) {
   const random = createVariantRandom(FIELDS_SEED);
-  drawField(c, tones, [[-13, -1], [-5, -1], [-3, -5], [-10.5, -5]], tones.meadow, 5);
-  drawField(c, tones, [[-4.5, -1], [4, -1], [6, -5], [-2.5, -5]], tones.wheat, 6);
-  drawField(c, tones, [[4.5, -1], [12, -1], [13.5, -5], [6.5, -5]], tones.wood, 7);
+  drawField(
+    c,
+    tones,
+    [
+      [-13, -1],
+      [-5, -1],
+      [-3, -5],
+      [-10.5, -5],
+    ],
+    tones.meadow,
+    5,
+  );
+  drawField(
+    c,
+    tones,
+    [
+      [-4.5, -1],
+      [4, -1],
+      [6, -5],
+      [-2.5, -5],
+    ],
+    tones.wheat,
+    6,
+  );
+  drawField(
+    c,
+    tones,
+    [
+      [4.5, -1],
+      [12, -1],
+      [13.5, -5],
+      [6.5, -5],
+    ],
+    tones.wood,
+    7,
+  );
   drawBuilding(c, tones, random, {
     x: -4,
     y: 5,

@@ -83,7 +83,12 @@ function buildingPoints(shape: BuildingShape): BuildingPoints {
 }
 
 /** Dessine une maison ou une grange, en couches. */
-export function drawBuilding(c: CanvasRenderingContext2D, tones: CountrysideTones, random: VariantRandom, shape: BuildingShape) {
+export function drawBuilding(
+  c: CanvasRenderingContext2D,
+  tones: CountrysideTones,
+  random: VariantRandom,
+  shape: BuildingShape,
+) {
   const points = buildingPoints(shape);
   drawGroundShadow(c, tones, shape.x + shape.length * 0.6, shape.y, shape.length * 0.75);
   paintGable(c, tones, shape, points.gable);
@@ -101,7 +106,8 @@ function paintGable(c: CanvasRenderingContext2D, tones: CountrysideTones, shape:
   fillFace(c, tones, gable, shape.walls[2]);
   insidePolygon(c, gable, () => {
     const lines: number[][] = [];
-    for (let x = gable[0][0] + 0.5; x < gable[1][0]; x += 0.7) lines.push([x, shape.y + 1, x, shape.y - shape.wallHeight * 2.5]);
+    for (let x = gable[0][0] + 0.5; x < gable[1][0]; x += 0.7)
+      lines.push([x, shape.y + 1, x, shape.y - shape.wallHeight * 2.5]);
     drawHatches(c, lines, HATCH_WIDTH, tones.hatch);
   });
 }
@@ -151,7 +157,12 @@ function drawCottageDoor(c: CanvasRenderingContext2D, tones: CountrysideTones, s
   c.beginPath();
   c.moveTo(doorX, shape.y);
   c.lineTo(doorX, shape.y - doorHeight + doorWidth / 2);
-  c.quadraticCurveTo(doorX + doorWidth / 2, shape.y - doorHeight - doorWidth * 0.2, doorX + doorWidth, shape.y - doorHeight + doorWidth / 2);
+  c.quadraticCurveTo(
+    doorX + doorWidth / 2,
+    shape.y - doorHeight - doorWidth * 0.2,
+    doorX + doorWidth,
+    shape.y - doorHeight + doorWidth / 2,
+  );
   c.lineTo(doorX + doorWidth, shape.y);
   c.fill();
   penStroke(c, [doorX - 0.3, shape.y + 0.05], [doorX + doorWidth + 0.3, shape.y + 0.05], 0.3, tones.stone[0]);
@@ -191,12 +202,24 @@ function drawWindows(c: CanvasRenderingContext2D, tones: CountrysideTones, shape
     if (windowX + size > shape.x + shape.length - 0.4) break;
     c.fillStyle = tones.opening;
     c.fillRect(windowX, windowY, size, size);
-    penStroke(c, [windowX - 0.15, windowY + size + 0.1], [windowX + size + 0.15, windowY + size + 0.1], 0.25, tones.stone[0]);
+    penStroke(
+      c,
+      [windowX - 0.15, windowY + size + 0.1],
+      [windowX + size + 0.15, windowY + size + 0.1],
+      0.25,
+      tones.stone[0],
+    );
   }
 }
 
 /** Pan de toit : aplat, chaume en brins ou tuiles en rangs, ombre près du faîte, rehaut, rive du pignon. */
-function paintRoof(c: CanvasRenderingContext2D, tones: CountrysideTones, random: VariantRandom, shape: BuildingShape, points: BuildingPoints) {
+function paintRoof(
+  c: CanvasRenderingContext2D,
+  tones: CountrysideTones,
+  random: VariantRandom,
+  shape: BuildingShape,
+  points: BuildingPoints,
+) {
   const roof = points.roof;
   fillFace(c, tones, roof, shape.roof[1]);
   insidePolygon(c, roof, () => {
@@ -208,7 +231,13 @@ function paintRoof(c: CanvasRenderingContext2D, tones: CountrysideTones, random:
     c.fillRect(roof[0][0] + (roof[1][0] - roof[0][0]) * 0.72, roof[3][1] - 1, shape.length, shape.roofHeight + 3);
     c.globalAlpha = 1;
   });
-  penStroke(c, [roof[3][0] + 0.3, roof[3][1] + 0.35], [roof[3][0] + (roof[2][0] - roof[3][0]) * 0.55, roof[2][1] + 0.35], 0.45, shape.roof[0]);
+  penStroke(
+    c,
+    [roof[3][0] + 0.3, roof[3][1] + 0.35],
+    [roof[3][0] + (roof[2][0] - roof[3][0]) * 0.55, roof[2][1] + 0.35],
+    0.45,
+    shape.roof[0],
+  );
   penStroke(c, points.ridgeEnd, points.backEave, 0.9, shape.roof[2]);
 }
 
@@ -222,7 +251,12 @@ function drawThatch(c: CanvasRenderingContext2D, random: VariantRandom, shape: B
     const startShare = randomBetween(random, 0.05, 0.35),
       endShare = randomBetween(random, 0.55, 0.98);
     const baseX = eaveLeft[0] + along;
-    lines.push([baseX + slopeX * startShare, eaveLeft[1] + slopeY * startShare, baseX + slopeX * endShare, eaveLeft[1] + slopeY * endShare]);
+    lines.push([
+      baseX + slopeX * startShare,
+      eaveLeft[1] + slopeY * startShare,
+      baseX + slopeX * endShare,
+      eaveLeft[1] + slopeY * endShare,
+    ]);
   }
   drawHatches(c, lines, HATCH_WIDTH, shape.roof[2]);
   penStroke(c, [eaveLeft[0], eaveLeft[1] - 0.25], [eaveRight[0], eaveRight[1] - 0.25], 0.5, shape.roof[2]);
@@ -257,12 +291,31 @@ function drawChimney(c: CanvasRenderingContext2D, tones: CountrysideTones, roof:
       [baseX, baseY - 1.8],
     ];
   fillFace(c, tones, chimney, tones.stone[1]);
-  insidePolygon(c, chimney, () => fillFace(c, tones, [[baseX + 0.6, baseY + 1], [baseX + 1.2, baseY + 1], [baseX + 1.2, baseY - 2], [baseX + 0.6, baseY - 2]], tones.stone[2]));
+  insidePolygon(c, chimney, () =>
+    fillFace(
+      c,
+      tones,
+      [
+        [baseX + 0.6, baseY + 1],
+        [baseX + 1.2, baseY + 1],
+        [baseX + 1.2, baseY - 2],
+        [baseX + 0.6, baseY - 2],
+      ],
+      tones.stone[2],
+    ),
+  );
   penOutline(c, tones, chimney, OUTLINE_WIDTH * 0.8);
 }
 
 /** Botte de foin en dôme : aplat doré, ombre à droite, brins qui tombent, rehaut en haut à gauche. */
-export function drawHaystack(c: CanvasRenderingContext2D, tones: CountrysideTones, random: VariantRandom, x: number, y: number, size: number) {
+export function drawHaystack(
+  c: CanvasRenderingContext2D,
+  tones: CountrysideTones,
+  random: VariantRandom,
+  x: number,
+  y: number,
+  size: number,
+) {
   const outline: Point[] = [];
   for (let i = 0; i <= 10; i++) {
     const angle = Math.PI + (i / 10) * Math.PI;
@@ -271,12 +324,22 @@ export function drawHaystack(c: CanvasRenderingContext2D, tones: CountrysideTone
   drawGroundShadow(c, tones, x + size * 0.3, y, size * 1.3);
   fillFace(c, tones, outline, tones.wheat[1]);
   insidePolygon(c, outline, () => {
-    fillFace(c, tones, outline.map(([pointX, pointY]) => [pointX + size * 0.55, pointY + size * 0.1] as Point), tones.wheat[2]);
+    fillFace(
+      c,
+      tones,
+      outline.map(([pointX, pointY]) => [pointX + size * 0.55, pointY + size * 0.1] as Point),
+      tones.wheat[2],
+    );
     const straws: number[][] = [];
     for (let i = 0; i < 9; i++) {
       const strawX = x - size * 0.85 + (i / 8) * size * 1.7,
         lean = (strawX - x) * 0.25;
-      straws.push([strawX - lean, y - size * randomBetween(random, 0.75, 1.05), strawX + lean, y - size * randomBetween(random, 0.05, 0.3)]);
+      straws.push([
+        strawX - lean,
+        y - size * randomBetween(random, 0.75, 1.05),
+        strawX + lean,
+        y - size * randomBetween(random, 0.05, 0.3),
+      ]);
     }
     drawHatches(c, straws, HATCH_WIDTH, tones.hatch);
   });
@@ -288,7 +351,13 @@ export function drawHaystack(c: CanvasRenderingContext2D, tones: CountrysideTone
 }
 
 /** Champ en losange vu de biais, rayé de sillons ; `furrowColor` foncé sur fond `fieldColor`. */
-export function drawField(c: CanvasRenderingContext2D, tones: CountrysideTones, field: Point[], colors: MaterialTones, furrows: number) {
+export function drawField(
+  c: CanvasRenderingContext2D,
+  tones: CountrysideTones,
+  field: Point[],
+  colors: MaterialTones,
+  furrows: number,
+) {
   fillFace(c, tones, field, colors[1]);
   const [start, end, , before] = field,
     lines: number[][] = [];

@@ -80,7 +80,8 @@ export function sowFarmland(c: WorldGen) {
   };
   const wantedByTown = shareOutFieldNeeds(farmland, towns);
   for (const town of towns)
-    if (!farmland.dependentTowns.has(town)) farmland.fieldsByTown.set(town, claimFieldsAround(farmland, town, wantedByTown.get(town)));
+    if (!farmland.dependentTowns.has(town))
+      farmland.fieldsByTown.set(town, claimFieldsAround(farmland, town, wantedByTown.get(town)));
   for (const [town, fields] of farmland.fieldsByTown) placeFarms(farmland, town, fields);
 }
 
@@ -98,7 +99,10 @@ function shareOutFieldNeeds(farmland: FarmlandGen, towns: MapItem[]): Map<MapIte
   const feeders = towns.filter((town) => !farmland.dependentTowns.has(town));
   for (const town of farmland.dependentTowns) {
     const distance = (other: MapItem) => Math.hypot(other.x - town.x, other.y - town.y),
-      feeder = feeders.reduce((best, other) => (!best || distance(other) < distance(best) ? other : best), null as MapItem);
+      feeder = feeders.reduce(
+        (best, other) => (!best || distance(other) < distance(best) ? other : best),
+        null as MapItem,
+      );
     if (feeder) wantedByTown.set(feeder, wantedByTown.get(feeder) + wantedByTown.get(town));
   }
   return wantedByTown;
@@ -127,7 +131,8 @@ function listFieldCorridors(c: WorldGen): Uint8Array {
 /** Les cases du marais posé par les rivières à leur embouchure. */
 function listEstuaryMarshes(c: WorldGen): Set<number> {
   const marshes = new Set<number>();
-  for (const path of c.worldMap.paths) if (Array.isArray(path.marsh)) for (const [index] of path.marsh) marshes.add(index);
+  for (const path of c.worldMap.paths)
+    if (Array.isArray(path.marsh)) for (const [index] of path.marsh) marshes.add(index);
   return marshes;
 }
 
@@ -156,7 +161,8 @@ function stepCost(farmland: FarmlandGen, x: number, y: number): number {
     terrain = cells[y * width + x];
   if (terrain === FIELDS) return 1 / scale;
   const terrainCost = FIELD_COST_BY_TERRAIN[terrain];
-  if (!terrainCost || farmland.estuaryMarshes.has(y * width + x) || isNearDependentTown(farmland, x, y)) return Infinity;
+  if (!terrainCost || farmland.estuaryMarshes.has(y * width + x) || isNearDependentTown(farmland, x, y))
+    return Infinity;
   const corridor = farmland.corridors[y * width + x],
     discount = corridor === RIVER_SIDE ? RIVERSIDE_DISCOUNT : corridor === ROAD_SIDE ? ROADSIDE_DISCOUNT : 1,
     noiseScale = FIELD_NOISE_SCALE * scale,
@@ -267,7 +273,16 @@ function placeFarms(farmland: FarmlandGen, town: MapItem, fields: GridCell[]) {
     const [pixelX, pixelY] = cellCenter(x, y);
     if (Math.hypot(pixelX - town.x, pixelY - town.y) < FARM_DISTANCE_FROM_TOWN * c.scale * c.cellSize) continue;
     if (!isFarFromItems(c, pixelX, pixelY, FARM_SPACING)) continue;
-    c.worldMap.objs.push({ id: newUniqueId(), t: 'ferme', x: pixelX, y: pixelY, r: 0, s: FARM_SIZE, v: c.random(), label: '' });
+    c.worldMap.objs.push({
+      id: newUniqueId(),
+      t: 'ferme',
+      x: pixelX,
+      y: pixelY,
+      r: 0,
+      s: FARM_SIZE,
+      v: c.random(),
+      label: '',
+    });
     placed++;
   }
 }

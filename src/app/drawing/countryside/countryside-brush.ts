@@ -1,6 +1,6 @@
 /**
  * countryside-brush
- * Outils de dessin des petits lieux de la campagne : aplat d'une face (lavis ou aplat selon le style), trait de
+ * Outils de dessin des petits lieux de la campagne (les fermes) : aplat d'une face (lavis ou aplat selon le style), trait de
  * plume effilé, contour, hachures dans une forme, ombre au sol. La lumière vient d'en haut à gauche.
  */
 import { TAU } from '../../core/constants.js';
@@ -98,17 +98,15 @@ export function insidePolygon(c: CanvasRenderingContext2D, points: Point[], work
 }
 
 /** Ombre douce au sol, décalée vers la droite. */
-export function drawGroundShadow(c: CanvasRenderingContext2D, tones: CountrysideTones, x: number, y: number, radius: number) {
+export function drawGroundShadow(
+  c: CanvasRenderingContext2D,
+  tones: CountrysideTones,
+  x: number,
+  y: number,
+  radius: number,
+) {
   c.fillStyle = tones.groundShadow;
   c.beginPath();
   c.ellipse(x + radius * 0.2, y + 0.3, radius, radius * 0.3, 0, 0, TAU);
-  c.fill();
-}
-
-/** Ellipse pleine (pierre, botte de foin, tache). */
-export function fillEllipse(c: CanvasRenderingContext2D, x: number, y: number, radiusX: number, radiusY: number, color: string) {
-  c.fillStyle = color;
-  c.beginPath();
-  c.ellipse(x, y, radiusX, radiusY, 0, 0, TAU);
   c.fill();
 }
