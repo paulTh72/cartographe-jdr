@@ -13,6 +13,7 @@
  *  - paint : atlas peint (modelé ombre / lumière, contour fin).
  */
 import type { InkMountainShape } from '../drawing/ink-mountains.js';
+import { BOLD_NAME_COLORS, SUBTLE_NAME_COLORS, type NameColorPalette } from './name-colors.model.js';
 
 export type IconMode = 'wash' | 'ink' | 'cel' | 'paint';
 
@@ -33,6 +34,8 @@ export interface MapStyle {
   shade: number;
   /** Étiquettes des lieux. */
   label: { place: string; cap: string; col: string; halo: string; haloW: number; plate?: { fill: string; stroke: string } };
+  /** Couleur des noms selon ce qu'ils désignent (mer, forêt, montagnes…) ; sans elle, les noms gardent leur couleur. */
+  nameColors?: NameColorPalette;
   /** Teintes d'aperçu pour le sélecteur. */
   swatch: string[];
   /** Couleur des routes et trajets maritimes (sinon : selon le mode d'icône). */
@@ -84,6 +87,7 @@ export const STYLES: Record<string, MapStyle> = {
       halo: 'rgba(250,244,230,.9)',
       haloW: 3.2,
     },
+    nameColors: BOLD_NAME_COLORS,
     swatch: ['#5c8da6', '#b3cc84', '#8aaa6c', '#b6aa91'],
   },
   brigandine: {
@@ -128,6 +132,7 @@ export const STYLES: Record<string, MapStyle> = {
       halo: 'rgba(24,24,24,.92)',
       haloW: 3.4,
     },
+    nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#f4f4f2', '#a3a3a0', '#2a2a2a', '#ffffff'],
     mono: true,
     stars: true,
@@ -194,6 +199,7 @@ export const STYLES: Record<string, MapStyle> = {
       halo: 'rgba(244,234,208,.92)',
       haloW: 3,
     },
+    nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#cfd2c4', '#ece0bf', '#241a12', '#e2d3ae'],
     mountains: 'engraving',
   },
@@ -239,6 +245,7 @@ export const STYLES: Record<string, MapStyle> = {
       halo: 'rgba(52,34,20,.9)',
       haloW: 3.4,
     },
+    nameColors: BOLD_NAME_COLORS,
     swatch: ['#2f8e9e', '#d6b25e', '#a86a42', '#8aa54a'],
     dots: true,
     decor: 'dnd',
@@ -289,6 +296,7 @@ STYLES.pirate = {
     halo: 'rgba(240,224,180,.85)',
     haloW: 3,
   },
+  nameColors: SUBTLE_NAME_COLORS,
   swatch: ['#c9bb8a', '#e2cf96', '#3a2414', '#a8322a'],
   accent: '#a8322a',
   vignette: { col: 'rgba(92,52,18,', size: 0.16 },

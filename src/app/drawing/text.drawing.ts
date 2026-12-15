@@ -1,6 +1,8 @@
 /**
  * text.drawing
  * Textes (courbés) et étiquettes des lieux.
+ * Un nom prend la couleur de ce qu'il désigne (mer, forêt, montagnes…) selon la palette du style
+ * (drawing/name-colors).
  * La taille du nom d'un lieu dit son rang : de la capitale, en lettres espacées, au hameau.
  * Les mesures des noms servent aussi à la mise en page qui les empêche de se chevaucher (drawing/labels/).
  */
@@ -10,6 +12,7 @@ import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 import type { MapItem } from '../models/map.model.js';
+import { placeNameKind, styleNameColor, textNameKind } from './name-colors.js';
 
 export const fontFor = (o) =>
   o.font === 'titre' ? `600 ${o.size}px Cinzel, serif` : `italic ${o.size}px "IM Fell English", serif`;
@@ -78,7 +81,7 @@ export function placeLabelY(place: MapItem, iconRadius: number, kind: string, sc
 }
 
 /** Écrit le nom sur une plaque arrondie (style jeu de stratégie). */
-function writeOnPlate(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
+function writeOnPlate(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string) {
   const label = activeMapStyle.current.label,
     width = c.measureText(text).width + size * 0.9,
     height = size * 1.35;
@@ -89,17 +92,17 @@ function writeOnPlate(c: CanvasRenderingContext2D, text: string, x: number, y: n
   c.strokeStyle = label.plate.stroke;
   c.lineWidth = Math.max(0.6, size * 0.08);
   c.stroke();
-  c.fillStyle = label.col;
+  c.fillStyle = color;
   c.fillText(text, x, y + size * 0.04);
 }
 
 /** Écrit le nom cerné d'un halo qui le détache du fond. */
-function writeWithHalo(c: CanvasRenderingContext2D, text: string, x: number, y: number) {
+function writeWithHalo(c: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
   const label = activeMapStyle.current.label;
   c.strokeStyle = label.halo;
   c.lineWidth = label.haloW;
   c.strokeText(text, x, y);
-  c.fillStyle = label.col;
+  c.fillStyle = color;
   c.fillText(text, x, y);
 }
 
@@ -145,8 +148,8 @@ export function measurePlaceLabel(
 }
 
 /**
- * Écrit le nom d'un lieu à une taille qui dit son rang : sous son icône, ou à `position` (centre du nom)
- * quand la mise en page des noms l'a déplacé vers une place libre.
+ * Écrit le nom d'un lieu à une taille qui dit son rang, dans la couleur de son type : sous son icône,
+ * ou à `position` (centre du nom) quand la mise en page des noms l'a déplacé vers une place libre.
  */
 export function drawLabel(
   c: CanvasRenderingContext2D,
@@ -167,8 +170,10 @@ export function drawLabel(
   c.lineJoin = 'round';
   const x = position ? position.x : place.x,
     y = position ? position.y : placeLabelY(place, definition.r, kind, scale, size);
-  if (label.plate) writeOnPlate(c, place.label, x, y, size);
-  else writeWithHalo(c, place.label, x, y);
+  // les lieux d'intérêt et le relief prennent la couleur de leur type ; les villes gardent l'encre du style
+  const color = styleNameColor(placeNameKind(place, kind), isLight(label.col)) ?? label.col;
+  if (label.plate) writeOnPlate(c, place.label, x, y, size, color);
+  else writeWithHalo(c, place.label, x, y, color);
   c.restore();
 }
 
@@ -235,10 +240,11 @@ export function drawText(c: CanvasRenderingContext2D, o: MapItem) {
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   const glyphs = layOutTextGlyphs(c, o);
-  // noir et blanc : titres (royaumes) en blanc cerné de noir, écritures à la plume (mers…) en noir
+  // un nom généré prend la couleur de son type dans la palette du style ;
+  // sinon, en noir et blanc : titres (royaumes) en blanc cerné de noir, écritures à la plume (mers…) en noir
   const light = activeMapStyle.current.textLight && o.font === 'titre',
     dark = activeMapStyle.current.textLight && o.font !== 'titre';
-  const col = light ? '#ffffff' : dark ? '#1e1e1e' : o.col || INK;
+  const col = styleNameColor(textNameKind(o), light) ?? (light ? '#ffffff' : dark ? '#1e1e1e' : o.col || INK);
   c.strokeStyle = light
     ? 'rgba(24,24,24,.9)'
     : dark

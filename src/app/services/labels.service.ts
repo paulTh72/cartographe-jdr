@@ -7,6 +7,7 @@
 import { appState } from '../core/state.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { randomName } from './names.service.js';
+import { GENERATED_RANGE_COLOR } from '../models/name-colors.model.js';
 
 /** Axe principal d'un ensemble de cases : centre, angle (lisible) et allongement. */
 export function zoneMainAxis(cells: number[]) {
@@ -142,9 +143,10 @@ export function nameRanges() {
       text: name,
       size: Math.round(size),
       font: 'titre',
-      col: '#4a3c30',
+      col: GENERATED_RANGE_COLOR,
       curve: labelCurveFor(A.elong),
       auto: 'range',
+      nameKind: 'relief',
       ...(prev ? { hand: true } : {}),
     });
     n++;
