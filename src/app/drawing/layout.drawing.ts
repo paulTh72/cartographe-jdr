@@ -2,13 +2,13 @@
  * layout.drawing
  * Papier, cadre, cartouche, échelle, légende et styles.
  */
-import { activeMapStyle } from '../core/render-style.js';
-import { ribbonTitle } from './brigandine-extras.drawing.js';
-import { INK, TAU } from '../core/constants.js';
+import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { currentMapLayout, legendIsShown } from '../models/layout.model.js';
 import { drawMapLegend } from './legend/legend.drawing.js';
+import { drawScaleBar } from './cartouche/scale-bar.js';
+import { drawTitleCartouche } from './cartouche/title-cartouche.js';
 
 export function paperNight(c, Wu, Hu) {
   if (currentMapLayout().paper !== 'nuit') return;
@@ -39,14 +39,7 @@ export function paperOld(c, Wu, Hu) {
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
   }
-  const v = c.createRadialGradient(
-    Wu / 2,
-    Hu / 2,
-    Math.min(Wu, Hu) * 0.35,
-    Wu / 2,
-    Hu / 2,
-    Math.hypot(Wu, Hu) * 0.6,
-  );
+  const v = c.createRadialGradient(Wu / 2, Hu / 2, Math.min(Wu, Hu) * 0.35, Wu / 2, Hu / 2, Math.hypot(Wu, Hu) * 0.6);
   v.addColorStop(0, 'rgba(255,255,255,0)');
   v.addColorStop(1, L.paper === 'nuit' ? 'rgba(10,15,35,.6)' : 'rgba(120,85,40,.45)');
   c.fillStyle = v;
@@ -61,14 +54,20 @@ export function paperOld(c, Wu, Hu) {
 export function layoutMetrics(Wu: number, Hu: number) {
   const L = currentMapLayout(),
     k = Math.max(1, Math.min(Wu, Hu) / 900),
-    B = L.border === 'deco' ? Math.round(16 * k) : L.border === 'damier' ? Math.round(14 * k) : L.border === 'rouge' ? Math.round(18 * k) : 0;
+    B =
+      L.border === 'deco'
+        ? Math.round(16 * k)
+        : L.border === 'damier'
+          ? Math.round(14 * k)
+          : L.border === 'rouge'
+            ? Math.round(18 * k)
+            : 0;
   return { scale: k, border: B, margin: B + 18 * k };
 }
 
 export function drawLayout(c, Wu, Hu) {
   const L = currentMapLayout(),
-    { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu),
-    P = '#f3e7c8';
+    { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu);
   if (L.border === 'deco') {
     c.save();
     c.fillStyle = '#e9d9b4';
@@ -171,86 +170,17 @@ export function drawLayout(c, Wu, Hu) {
       c.strokeRect(5, 5, Wu - 10, Hu - 10);
     }
   }
-  if (L.cart && activeMapStyle.current.ribbon)
-    ribbonTitle(c, L.title || appState.currentMap.name, L.sub, k, Wu, Hu, B, legendIsShown());
-  else if (L.cart) {
-    const T = Math.round(24 * k),
-      title = L.title || appState.currentMap.name,
-      sub = L.sub;
-    c.save();
-    c.font = `600 ${T}px Cinzel, serif`;
-    const tw = c.measureText(title).width * 1.1;
-    c.font = `italic ${T * 0.55}px "IM Fell English", serif`;
-    const sw2 = sub ? c.measureText(sub).width : 0;
-    const w = Math.max(tw, sw2) + T * 2.6,
-      h = T * (sub ? 2.4 : 1.8),
-      x = m,
-      y = m;
-    c.fillStyle = 'rgba(30,20,10,.18)';
-    c.fillRect(x + 4 * k, y + 4 * k, w, h);
-    c.fillStyle = P;
-    c.fillRect(x, y, w, h);
-    c.strokeStyle = INK;
-    c.lineWidth = 1.2 * k;
-    c.strokeRect(x, y, w, h);
-    c.lineWidth = 0.6 * k;
-    c.strokeRect(x + 4 * k, y + 4 * k, w - 8 * k, h - 8 * k);
-    for (const ex of [x, x + w]) {
-      c.fillStyle = '#e2cfa2';
-      c.beginPath();
-      c.ellipse(ex, y + h / 2, T * 0.35, h / 2 + T * 0.12, 0, 0, TAU);
-      c.fill();
-      c.stroke();
-      c.beginPath();
-      c.ellipse(ex, y + h / 2, T * 0.14, h / 2 - T * 0.1, 0, 0, TAU);
-      c.stroke();
-    }
-    c.fillStyle = INK;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = `600 ${T}px Cinzel, serif`;
-    if ('letterSpacing' in c) c.letterSpacing = T * 0.1 + 'px';
-    c.fillText(title, x + w / 2, y + (sub ? h * 0.38 : h / 2));
-    if ('letterSpacing' in c) c.letterSpacing = '0px';
-    if (sub) {
-      c.font = `italic ${T * 0.55}px "IM Fell English", serif`;
-      c.fillStyle = '#4a3a30';
-      c.fillText(sub, x + w / 2, y + h * 0.74);
-    }
-    c.restore();
-  }
-  if (L.scale) {
-    const per = Math.max(0.01, +L.per || 10),
-      nice = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
-    let N = nice[0];
-    for (const n of nice) {
-      N = n;
-      if ((n / per) * 16 >= Wu * 0.12) break;
-    }
-    const len = (N / per) * 16,
-      x = m + 6 * k,
-      y = Hu - m - 10 * k,
-      h = 5 * k;
-    c.save();
-    c.fillStyle = 'rgba(243,231,200,.85)';
-    c.fillRect(x - 8 * k, y - 18 * k, len + 16 * k + 40 * k, 32 * k);
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = i % 2 ? P : INK;
-      c.fillRect(x + (i * len) / 4, y, len / 4, h);
-    }
-    c.strokeStyle = INK;
-    c.lineWidth = 0.8 * k;
-    c.strokeRect(x, y, len, h);
-    c.fillStyle = INK;
-    c.font = `italic ${11 * k}px "IM Fell English", serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'bottom';
-    c.fillText('0', x, y - 2 * k);
-    c.fillText(String(N / 2), x + len / 2, y - 2 * k);
-    c.textAlign = 'left';
-    c.fillText(N + ' ' + L.unit, x + len - 4 * k, y - 2 * k);
-    c.restore();
-  }
+  const placement = {
+    width: Wu,
+    height: Hu,
+    scale: k,
+    margin: m,
+    border: B,
+    legendShown: legendIsShown(),
+    scaleShown: !!L.scale,
+  };
+  if (L.cart) drawTitleCartouche(c, L.title || appState.currentMap.name, L.sub, placement);
+  if (L.scale) drawScaleBar(c, Math.max(0.01, +L.per || 10), L.unit, placement);
   if (legendIsShown()) drawMapLegend(c, Wu, Hu, k, m);
 }
 

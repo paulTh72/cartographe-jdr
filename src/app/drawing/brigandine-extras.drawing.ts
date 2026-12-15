@@ -4,6 +4,7 @@
  * navires dessinés dans les grandes mers, grain de papier.
  */
 import { appState } from '../core/state.js';
+import type { Lettering } from '../models/lettering.model.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { isWater } from '../models/terrain.model.js';
 import { coastKey } from '../services/contour.service.js';
@@ -13,8 +14,9 @@ const INK = '#161616';
 /* ---- bandeau de titre en ruban ------------------------------------- */
 
 /**
- * Ruban de titre (style Brigandine), posé à gauche, avec la rose des vents à son extrémité.
- * `leaveBottomRightFree` : le coin bas droit est pris par la légende, le ruban va ailleurs.
+ * Ruban de titre (style Brigandine), posé à gauche, avec la rose des vents à son extrémité,
+ * écrit dans l'écriture des noms de la carte.
+ * `freeCorners` : les coins bas pris par la légende (à droite) ou l'échelle (à gauche), où le ruban ne va pas.
  */
 export function ribbonTitle(
   c,
@@ -24,12 +26,13 @@ export function ribbonTitle(
   Wu: number,
   Hu: number,
   B: number,
-  leaveBottomRightFree = false,
+  freeCorners: { bottomLeft: boolean; bottomRight: boolean },
+  lettering: Lettering,
 ) {
   let T = Math.round(34 * k);
   c.save();
   const measure = () => {
-    c.font = `700 ${T}px Cinzel, serif`;
+    c.font = lettering.title.replace('{s}', String(T));
     if ('letterSpacing' in c) c.letterSpacing = T * 0.18 + 'px';
     return c.measureText(title).width;
   };
@@ -50,12 +53,16 @@ export function ribbonTitle(
       [pad, B + T * 2.4],
       [Wu - pad - w, Hu - B - h * 1.6 - T * 1.6],
       [Wu - pad - w, B + T * 2.4],
-    ].filter((spot, index) => !(leaveBottomRightFree && index === 2));
+    ].filter((spot, index) => !(freeCorners.bottomLeft && index === 0) && !(freeCorners.bottomRight && index === 2));
   const land = ([sx, sy]: number[]) => {
     let n = 0;
     const CS = appState.cellSize,
       W = appState.currentMap.w;
-    for (let yy = Math.max(0, Math.floor((sy - T * 2) / CS)); yy < Math.min(appState.currentMap.h, Math.ceil((sy + h * 1.6) / CS)); yy++)
+    for (
+      let yy = Math.max(0, Math.floor((sy - T * 2) / CS));
+      yy < Math.min(appState.currentMap.h, Math.ceil((sy + h * 1.6) / CS));
+      yy++
+    )
       for (let xx = Math.max(0, Math.floor((sx - tail) / CS)); xx < Math.min(W, Math.ceil((sx + w + tail) / CS)); xx++)
         if (!isWater(appState.currentMap.cells[yy * W + xx])) n++;
     return n;
@@ -105,7 +112,15 @@ export function ribbonTitle(
   for (let i = 0; i < 40; i++) {
     c.fillStyle = `rgba(${randomAt(i, 1, 5) < 0.5 ? '255,255,255' : '40,40,40'},${0.05 + randomAt(i, 2, 5) * 0.1})`;
     c.beginPath();
-    c.ellipse(x + randomAt(i, 3, 5) * w, y + randomAt(i, 4, 5) * h, T * (0.2 + randomAt(i, 5, 5) * 0.6), T * 0.12, 0, 0, Math.PI * 2);
+    c.ellipse(
+      x + randomAt(i, 3, 5) * w,
+      y + randomAt(i, 4, 5) * h,
+      T * (0.2 + randomAt(i, 5, 5) * 0.6),
+      T * 0.12,
+      0,
+      0,
+      Math.PI * 2,
+    );
     c.fill();
   }
   c.fillStyle = 'rgba(30,30,30,.25)';
@@ -133,7 +148,7 @@ export function ribbonTitle(
   c.fillText(title, x + w / 2 + T * 0.09, y + h / 2 + T * 0.04);
   if ('letterSpacing' in c) c.letterSpacing = '0px';
   if (sub) {
-    c.font = `italic ${Math.round(T * 0.5)}px "IM Fell English", serif`;
+    c.font = lettering.place.replace('{s}', String(Math.round(T * 0.5)));
     c.fillStyle = INK;
     c.fillText(sub, x + w / 2, y + h + T * 0.75);
   }

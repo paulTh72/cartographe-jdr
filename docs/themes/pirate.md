@@ -24,6 +24,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 
 ## Éléments
 
+- **Cartouche et échelle** (`drawing/cartouche/`) : parchemin déchiré et roussi entre deux rouleaux hachurés, titre en rouge ; l'échelle est une règle hachurée avec un compas à pointes sèches.
 - **Formes :** encre brune sur parchemin (mode `ink`).
 - **Côtes :** trait brun et trois lignes d'eau.
 - **Montagnes :** crêtes dentelées (`mountains: 'jaggedCrests'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, contour fermé, versant à l'ombre teinté et hachuré le long de la pente.
