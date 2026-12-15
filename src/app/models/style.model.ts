@@ -69,6 +69,8 @@ export interface MapStyle {
   ribbon?: boolean;
   ships?: boolean;
   grain?: boolean;
+  /** Relief peint au lavis par flaques et touches de pinceau, au lieu de l'ombrage flou. */
+  paintedWash?: boolean;
 }
 
 export const STYLES: Record<string, MapStyle> = {
@@ -142,6 +144,7 @@ export const STYLES: Record<string, MapStyle> = {
     ribbon: true,
     ships: true,
     grain: true,
+    paintedWash: true,
   },
   dnd_encre: {
     id: 'dnd_encre',
