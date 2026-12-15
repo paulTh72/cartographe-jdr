@@ -8,7 +8,7 @@
  */
 import { appState } from '../core/state.js';
 import { newUniqueId, round1 } from '../core/utils/math.util.js';
-import { RIVER_OUTLINE_WIDTH } from '../drawing/paths.drawing.js';
+import { RIVER_OUTLINE_WIDTH } from '../drawing/rivers/river-shape.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { BRIDGE_UNIT_LENGTH, BridgeKind } from '../models/bridge.model.js';
 import type { MapItem, MapPath } from '../models/map.model.js';
