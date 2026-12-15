@@ -13,7 +13,7 @@
 - **Carte de région** : un cadre tracé sur le monde en fait une carte détaillée, liée à la carte du monde.
 - **Royaumes** peints sur la carte, avec leurs frontières et leurs noms ; **annotations MJ** privées ; **règle de voyage** (distances et temps de trajet).
 - **Fiche de chaque lieu** (notes, plan de la ville), **mode présentation** plein écran pour montrer la carte aux joueurs, **recherche d'un lieu**.
-- **Monstres marins gravés** à poser sur la mer (baleine, serpent de mer, pieuvre, dauphin, crabe, tortue…), à la manière des cartes du XVIe siècle, avec une humeur au choix : féroce, joyeux ou triste.
+- **Monstres marins gravés** à poser sur la mer (baleine, serpent de mer, pieuvre, dauphin, crabe, tortue…), à la manière des cartes du XVIe siècle, avec une humeur au choix : féroce, joyeux ou triste. Le serpent, la pieuvre et la baleine se dessinent aussi dans d'autres styles : détaillé, encre de Chine, horrifique, bestiaire enluminé ou ombre sous l'eau. Le style se règle pour toute la carte dans la mise en page, et chaque monstre peut en prendre un autre quand on le sélectionne.
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), chacun avec sa propre écriture des noms, qu'on peut remplacer par une autre dans la fenêtre *Style* (13 écritures, polices livrées avec le site, utilisables hors ligne), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
 - **Noms affichés au choix** (bouton *Noms* en haut de l'écran, sur la carte du monde) : mers, golfes et détroits, fleuves, forêts, montagnes, royaumes, villes, autres lieux. On masque une famille pour une carte moins chargée ; le choix est gardé avec la carte, à l'export et à l'impression.
 - **Cartouche de titre et échelle graduée** (fenêtre *Mise en page*), dessinés selon le style : rouleau lavé pour l'aquarelle, ruban pour la brigandine, cadre gravé pour l'encre, plaque de bois dorée pour le peint, parchemin roussi et règle au compas pour le pirate. Ils sont écrits dans l'écriture des noms de la carte.
@@ -123,7 +123,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | Pour…                                   | Regardez                                     |
 |-----------------------------------------|----------------------------------------------|
 | ajouter un terrain                      | `models/terrain.model.ts`                    |
-| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin), `sea-waves/` (grandes vagues), `sea-monsters/` (monstres marins gravés) ou `city-assets.ts` |
+| ajouter un type de lieu / icône         | `models/asset.model.ts`, `drawing/world-assets.ts`, `sea-assets.ts` (marin), `sea-waves/` (grandes vagues), `sea-monsters/` (monstres marins gravés ; leurs autres styles dans `sea-monsters/styles/`, choisis par `monster-styles.ts`) ou `city-assets.ts` |
 | ajouter un type de tracé (canal, courant…) | `models/path.model.ts`, `drawing/paths.drawing.ts` |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies et marais | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |

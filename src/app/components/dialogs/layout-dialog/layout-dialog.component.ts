@@ -8,6 +8,7 @@ import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
 import { setLegendShown } from '../../../services/legend.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
+import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
 
 export function openLayoutDialog() {
   const L = currentMapLayout();
@@ -50,6 +51,12 @@ export function openLayoutDialog() {
      ['forte', 'Forte'],
    ],
    L.paperWear,
+ )}
+ <p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S(
+   'monsterStyle',
+   MONSTER_STYLE_CHOICES,
+   L.monsterStyle,
+   'seg wrap',
  )}
  <label class="chk"><input type="checkbox" data-l="cart" ${L.cart ? 'checked' : ''}>Cartouche de titre</label>
  <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${escapeHtml(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${escapeHtml(L.sub)}" maxlength="80">
