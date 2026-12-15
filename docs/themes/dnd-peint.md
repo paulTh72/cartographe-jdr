@@ -35,7 +35,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 - **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Taïga :** conifères vert sombre.
 - **Villes :** point noir cerclé de blanc, double cercle pour les grandes villes. Les autres lieux (temples, ruines…) gardent leur icône peinte.
-- **Noms de lieux :** Cinzel, blanc cerné de brun.
+- **Noms de lieux :** « Almendra » gras, blanc cerné de brun ; titres et capitales en « Almendra SC », mers et reliefs en « Almendra » italique.
 - **Royaumes :** lavis léger ; nom en grandes capitales blanches, orienté et légèrement courbé.
 - **Mise en page :** bordure rouge sombre filetée d'or (réglée en choisissant le thème).
 

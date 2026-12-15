@@ -14,8 +14,11 @@ import { hexToRgb } from '../core/utils/color.util.js';
 import type { MapItem } from '../models/map.model.js';
 import { placeNameKind, styleNameColor, textNameKind } from './name-colors.js';
 
-export const fontFor = (o) =>
-  o.font === 'titre' ? `600 ${o.size}px Cinzel, serif` : `italic ${o.size}px "IM Fell English", serif`;
+/** Police d'un texte libre dans le style de la carte : titre (royaume) ou écriture à la plume. */
+export function fontFor(text: MapItem): string {
+  const label = activeMapStyle.current.label;
+  return (text.font === 'titre' ? label.title : label.script).replace('{s}', String(text.size));
+}
 
 const isLight = (h) => {
   const [r, g, b] = hexToRgb(h);

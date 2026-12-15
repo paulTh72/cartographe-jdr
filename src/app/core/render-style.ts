@@ -13,6 +13,20 @@ export function useStyle(id?: string) {
   activeMapStyle.current = STYLES[id || 'aquarelle'] || STYLES.aquarelle;
 }
 
+/**
+ * Exécute `work` avec le style d'identifiant `id`, puis remet le style courant. Sert à la génération :
+ * une carte générée ne dépend pas du style de la carte ouverte avant elle.
+ */
+export function withStyle(id: string | undefined, work: () => void) {
+  const previousStyle = activeMapStyle.current;
+  useStyle(id);
+  try {
+    work();
+  } finally {
+    activeMapStyle.current = previousStyle;
+  }
+}
+
 /** Couleur d'un terrain du monde dans le style courant. */
 export function worldTerrainColor(ch: string, base: string) {
   const styleColors = activeMapStyle.current.world;

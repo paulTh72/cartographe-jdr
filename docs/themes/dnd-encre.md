@@ -29,7 +29,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 - **Forêts et jungles :** arbres de profil cernés d'encre, hachurés à droite, aux essences variées regroupées en bosquets (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Routes et rivières :** à l'encre, rivières en double trait.
 - **Blasons :** en encre, les couleurs deviennent les hachures héraldiques (gueules verticales, azur horizontales…).
-- **Noms :** « IM Fell English » italique, encre sur halo parchemin.
+- **Noms :** lettres gravées : titres et capitales en « Playfair Display SC » gras, lieux, mers et reliefs en « Playfair Display » italique, encre sur halo parchemin.
 
 ## À garder
 

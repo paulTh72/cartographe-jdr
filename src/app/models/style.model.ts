@@ -32,8 +32,21 @@ export interface MapStyle {
   realm: [number, number];
   /** Force de l'ombrage du relief (0 à 1). */
   shade: number;
-  /** Étiquettes des lieux. */
-  label: { place: string; cap: string; col: string; halo: string; haloW: number; plate?: { fill: string; stroke: string } };
+  /**
+   * Étiquettes des lieux et polices des noms, écrites « poids {s}px famille » ({s} : la taille) :
+   * `place` pour les lieux, `cap` pour les capitales, `title` pour les titres (royaumes),
+   * `script` pour les écritures à la plume (mers, fleuves, forêts, montagnes).
+   */
+  label: {
+    place: string;
+    cap: string;
+    title: string;
+    script: string;
+    col: string;
+    halo: string;
+    haloW: number;
+    plate?: { fill: string; stroke: string };
+  };
   /** Couleur des noms selon ce qu'ils désignent (mer, forêt, montagnes…) ; sans elle, les noms gardent leur couleur. */
   nameColors?: NameColorPalette;
   /** Teintes d'aperçu pour le sélecteur. */
@@ -83,6 +96,8 @@ export const STYLES: Record<string, MapStyle> = {
     label: {
       place: 'italic {s}px "IM Fell English", serif',
       cap: '700 {s}px Cinzel, serif',
+      title: '600 {s}px Cinzel, serif',
+      script: 'italic {s}px "IM Fell English", serif',
       col: '#3a2c22',
       halo: 'rgba(250,244,230,.9)',
       haloW: 3.2,
@@ -126,8 +141,10 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [0, 40],
     shade: 1,
     label: {
-      place: '700 {s}px Cinzel, serif',
-      cap: '700 {s}px Cinzel, serif',
+      place: '700 {s}px "Spectral SC", serif',
+      cap: '700 {s}px "Spectral SC", serif',
+      title: '700 {s}px "Spectral SC", serif',
+      script: 'italic {s}px "IM Fell English", serif',
       col: '#ffffff',
       halo: 'rgba(24,24,24,.92)',
       haloW: 3.4,
@@ -193,8 +210,10 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [26, 90],
     shade: 0.3,
     label: {
-      place: 'italic {s}px "IM Fell English", serif',
-      cap: '{s}px "IM Fell English", serif',
+      place: 'italic {s}px "Playfair Display", serif',
+      cap: '700 {s}px "Playfair Display SC", serif',
+      title: '700 {s}px "Playfair Display SC", serif',
+      script: 'italic {s}px "Playfair Display", serif',
       col: '#1e150e',
       halo: 'rgba(244,234,208,.92)',
       haloW: 3,
@@ -239,8 +258,10 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [34, 120],
     shade: 0.3,
     label: {
-      place: '600 {s}px Cinzel, serif',
-      cap: '700 {s}px Cinzel, serif',
+      place: '700 {s}px Almendra, serif',
+      cap: '{s}px "Almendra SC", serif',
+      title: '{s}px "Almendra SC", serif',
+      script: 'italic {s}px Almendra, serif',
       col: '#fffaf0',
       halo: 'rgba(52,34,20,.9)',
       haloW: 3.4,
@@ -290,8 +311,10 @@ STYLES.pirate = {
   realm: [24, 90],
   shade: 0.35,
   label: {
-    place: 'italic {s}px "IM Fell English", serif',
-    cap: '{s}px "IM Fell English", serif',
+    place: 'italic {s}px Fondamento, serif',
+    cap: '{s}px "Pirata One", serif',
+    title: '{s}px "Pirata One", serif',
+    script: 'italic {s}px Fondamento, serif',
     col: '#3a2414',
     halo: 'rgba(240,224,180,.85)',
     haloW: 3,

@@ -9,6 +9,7 @@
  * d'abord ; 3. pour chacun, le plus petit déplacement qui le dégage, sinon celui qui le dégage le mieux.
  * Aucun tirage au hasard : l'étape ne change pas les autres tirages de la génération.
  */
+import { withStyle } from '../core/render-style.js';
 import { appState } from '../core/state.js';
 import { round1 } from '../core/utils/math.util.js';
 import type { MapData, MapItem } from '../models/map.model.js';
@@ -35,20 +36,26 @@ const MAX_STEPS_ACROSS = 4;
 /** Un pas en travers du texte compte comme tant de pas le long : un nom de fleuve glisse le long de son cours. */
 const ACROSS_STEP_COST = 2;
 
-/** Écarte chaque texte de la carte `map`, monde ou ville, de ce qu'il recouvre. */
+/**
+ * Écarte chaque texte de la carte `map`, monde ou ville, de ce qu'il recouvre.
+ * Les textes sont mesurés dans le style de `map`, dont dépend l'écriture des noms.
+ */
 export function spreadNamesApart(map: MapData) {
-  withTemporaryMap(map, () => {
-    const measuring = document.createElement('canvas').getContext('2d'),
-      obstacles = [...symbolBoxes(map.kind), ...plannedPlaceLabelBoxes(map.kind)],
-      width = map.w * appState.cellSize,
-      height = map.h * appState.cellSize,
-      mapBox = boxAround(width / 2, height / 2, width, height);
-    const texts = map.objs.filter((item) => item.t === 'text').sort((first, second) => second.size - first.size);
-    for (const text of texts) {
-      moveTextToFreeSpot(measuring, text, obstacles, mapBox);
-      obstacles.push(...widestTextBoxes(measuring, text));
-    }
-  });
+  withTemporaryMap(map, () => withStyle(map.style, () => spreadTextsOfCurrentMap(map)));
+}
+
+/** Les étapes 1 à 3 sur la carte en cours de génération. */
+function spreadTextsOfCurrentMap(map: MapData) {
+  const measuring = document.createElement('canvas').getContext('2d'),
+    obstacles = [...symbolBoxes(map.kind), ...plannedPlaceLabelBoxes(map.kind)],
+    width = map.w * appState.cellSize,
+    height = map.h * appState.cellSize,
+    mapBox = boxAround(width / 2, height / 2, width, height);
+  const texts = map.objs.filter((item) => item.t === 'text').sort((first, second) => second.size - first.size);
+  for (const text of texts) {
+    moveTextToFreeSpot(measuring, text, obstacles, mapBox);
+    obstacles.push(...widestTextBoxes(measuring, text));
+  }
 }
 
 /**

@@ -21,7 +21,7 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 | `coast` | Trait de côte : liseré, trait, lignes d'eau parallèles (`ripples`) | `coast()` ; les côtes lissées viennent de `services/contour.service.ts` |
 | `realm` | Opacité du lavis des royaumes `[intérieur, bord]` sur 255 | `updateRealmTint()` |
 | `shade` | Force de l'ombrage du relief (0 à 1) | `renderRegion()` |
-| `label` | Police, couleur, halo et plaque des noms de lieux | `drawLabel()` dans `drawing/text.drawing.ts` |
+| `label` | Polices des noms (lieux, capitales, titres, écritures à la plume), couleur, halo et plaque des noms de lieux. Les polices propres à un style sont livrées dans `src/assets/fonts/` et chargées par `core/map-fonts.ts` | `drawLabel()` dans `drawing/text.drawing.ts` |
 | `nameColors` | Couleur des noms selon ce qu'ils désignent (mers et fleuves, forêts, montagnes, royaume, lieux d'intérêt) : `BOLD_NAME_COLORS` (franches) ou `SUBTLE_NAME_COLORS` (discrètes), dans `models/name-colors.model.ts`. Les villes gardent l'encre du style, un nom recoloré à la main garde sa couleur | `drawLabel()`, `drawText()`, via `drawing/name-colors.ts` |
 | `meadow` | Prairies en dégradé sec → verdoyant (près de l'eau et des forêts) | `updateTiny()` |
 | `decor` | Décor de terrain propre au thème (`brigandine`, `dnd`) | `wDecor()` → `brigandine-decor.ts`, `dnd-decor.ts` |

@@ -30,7 +30,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
 - **Villes :** étoile noire à six branches cernée de blanc, taille selon le rang ; capitale cerclée.
-- **Noms de lieux :** Cinzel gras, blanc cerné de noir, sous l'étoile.
+- **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'étoile (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
 - **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.
 - **Mise en page :** cadre en damier noir et blanc, ruban de titre gris avec la rose des vents, grain de papier.
