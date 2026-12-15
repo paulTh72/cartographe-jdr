@@ -17,6 +17,7 @@ import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
 import { DISTRICTS, TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
+import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 
 const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
@@ -329,7 +330,9 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.filter = 'none';
       appState.terrainCtx.restore();
     }
-    if (appState.currentMap.shade !== false) {
+    if (appState.currentMap.shade !== false && activeMapStyle.current.paintedWash) {
+      paintPaintedWash(appState.terrainCtx, heightField(), paintedWashBox(x0, y0, x1, y1));
+    } else if (appState.currentMap.shade !== false) {
       updateShade();
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
@@ -540,6 +543,20 @@ function boxSmooth(h: Float32Array, W: number, H: number) {
       o[y * W + x] = s / n;
     }
   return o;
+}
+
+/** Les touches du lavis peint débordent de leur case : on peint un peu au-delà de la zone redessinée. */
+const PAINTED_WASH_MARGIN = 40;
+
+/** Rectangle à peindre au lavis (unités de carte) pour les cases de x0, y0 à x1, y1. */
+function paintedWashBox(x0: number, y0: number, x1: number, y1: number) {
+  const size = appState.cellSize;
+  return [
+    x0 * size - PAINTED_WASH_MARGIN,
+    y0 * size - PAINTED_WASH_MARGIN,
+    (x1 + 1) * size + PAINTED_WASH_MARGIN,
+    (y1 + 1) * size + PAINTED_WASH_MARGIN,
+  ];
 }
 
 const shadeC = document.createElement('canvas'),

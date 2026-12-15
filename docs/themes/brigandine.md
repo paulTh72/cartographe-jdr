@@ -27,6 +27,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : le ruban gris, qui ne se pose pas sur le coin de l'échelle ni sur celui de la légende ; échelle en damier noir et blanc sur deux lignes, dans un cadre noir épais.
 - **Rose des vents** (`drawing/compass/`) : huit branches grises dans une couronne en damier (par défaut), quatre branches sur un cercle gradué, ou disque à moitié hachuré. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
+- **Relief des terres :** lavis peint (`drawing/painted-wash/`) au lieu de l'ombrage flou : flaques de gris par paliers, au bord irrégulier et plus foncé là où le lavis a séché, puis touches de pinceau légères qui suivent les courbes du relief (grises à l'ombre, blanches au soleil, lumière en haut à gauche).
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
@@ -43,6 +44,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - Décor : `drawing/brigandine-decor.ts` (`range`, `cypress`, `spruce`, `palm`, `hill`).
 - Ruban, navires, grain : `drawing/brigandine-extras.drawing.ts`.
 - Étoiles : `townStar()` dans `services/scene.service.ts`.
+- Lavis peint du relief : `drawing/painted-wash/` (`relief.ts`, `wash-puddles.ts`, `brush-strokes.ts`), activé par `paintedWash` dans la palette.
 
 ## À garder
 
@@ -54,4 +56,3 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - Montagnes encore plus serrées et chevauchantes dans les grands massifs.
 - Navires et monstres marins plus variés ; petites îles avec palmiers automatiques.
 - Barre d'échelle graduée « 100 km … 400 km » comme sur Thalios.
-- Lavis gris irrégulier, plus « peint », sur les terres.
