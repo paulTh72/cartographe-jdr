@@ -12,6 +12,7 @@ import { appState } from '../core/state.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
+import { drawFlagstones } from './city-ground/city-flagstones.js';
 import { HillPlacement, placeHill } from './hill-placement.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
@@ -683,7 +684,8 @@ export function drawCityCell(c, ch, x, y) {
     q = randomAt(x, y, 2),
     // sous les champs : de l'herbe, les parcelles apportent leurs propres couleurs
     T = ch === 'f' ? CITY_TERRAINS.g : CITY_TERRAINS[ch] || CITY_TERRAINS.g;
-  c.fillStyle = lightenOrDarken(cityTerrainColor(ch === 'f' ? 'g' : ch in CITY_TERRAINS ? ch : 'g', T.c), (randomAt(x, y, 3) - 0.5) * 0.07);
+  // une teinte unie, la même pour toutes les cases d'un terrain : les nuances viennent du lavis (city-grass-wash)
+  c.fillStyle = cityTerrainColor(ch === 'f' ? 'g' : ch in CITY_TERRAINS ? ch : 'g', T.c);
   c.fillRect(X, Y, CS + 0.4, CS + 0.4);
   c.lineWidth = 0.6;
   switch (ch) {
@@ -702,14 +704,7 @@ export function drawCityCell(c, ch, x, y) {
       c.stroke();
       break;
     case 'q':
-      c.strokeStyle = 'rgba(90,80,60,.25)';
-      for (const [a, b] of [
-        [0, 0],
-        [8, 0],
-        [0, 8],
-        [8, 8],
-      ])
-        c.strokeRect(X + a + 0.3, Y + b + 0.3, 7.7, 7.7);
+      drawFlagstones(c, x, y, CS);
       break;
     case 'e':
       if (r < 0.18) {
