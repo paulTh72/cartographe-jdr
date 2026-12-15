@@ -8,6 +8,7 @@ import { generateInfrastructure } from '../placement.service.js';
 import { randomName } from '../names.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { isWater } from '../../models/terrain.model.js';
+import { GENERATED_RIVER_COLOR } from '../../models/name-colors.model.js';
 import { ALT, isSea } from './river-terrain.js';
 import type { RiverGen } from './river-context.js';
 import { crossesGeneratedRivers } from './river-crossings.js';
@@ -143,9 +144,10 @@ export function nameGreatRivers(c: RiverGen) {
       text: prev ? prev.text : randomName(2),
       size,
       font: 'plume',
-      col: '#2f5f7a',
+      col: GENERATED_RIVER_COLOR,
       curve: 0,
       auto: 'rivername',
+      nameKind: 'water',
       ...(prev ? { hand: true } : {}),
     });
     namedCount++;

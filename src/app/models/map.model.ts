@@ -2,6 +2,7 @@
  * map.model
  * Modèle de carte : création, sérialisation et validation.
  */
+import type { NameKind } from './name-colors.model.js';
 import { STYLES } from './style.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
@@ -40,6 +41,8 @@ export interface MapItem {
   size?: number;
   col?: string;
   curve?: number;
+  /** Ce que désigne un nom généré (mer, forêt…) : il prend alors la couleur que le style donne à ce type. */
+  nameKind?: NameKind;
   /** Port : '' automatique, 'oui' ou 'non'. */
   port?: string;
   /** Vocation d'une ville (place forte, cité sainte, cité minière…). */

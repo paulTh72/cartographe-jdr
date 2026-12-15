@@ -4,6 +4,7 @@
  * et la rose des vents.
  */
 import { INK } from '../../../core/constants.js';
+import { GENERATED_KINGDOM_COLOR, GENERATED_SEA_COLOR, type NameKind } from '../../../models/name-colors.model.js';
 import { appState } from '../../../core/state.js';
 import { newUniqueId, pickRandom, round1 } from '../../../core/utils/math.util.js';
 import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
@@ -11,9 +12,6 @@ import { nameWithDe, randomName } from '../../names.service.js';
 import type { WorldGen } from './world-context.js';
 import { connectedCells, shapeAlongChain } from './world-label-shapes.js';
 
-/** Couleurs des noms du royaume et de la mer. */
-const KINGDOM_COLOR = '#5a2a22';
-const SEA_COLOR = '#284f7a';
 /** Taille des noms : largeur de la carte (en cases de référence) divisée par ce nombre. */
 const KINGDOM_SIZE_DIVISOR = 3.4;
 const SEA_SIZE_DIVISOR = 4.5;
@@ -31,9 +29,19 @@ const RANGE_NAME_SIZE = 15;
 /** Distance de la rose des vents au coin bas droit, en pixels. */
 export const COMPASS_ROSE_INSET = 96;
 
-/** Écrit un texte sur la carte. */
-function addLabel(c: WorldGen, text: string, x: number, y: number, size: number, font: string, color?: string) {
-  c.items.push({ id: newUniqueId(), t: 'text', x: round1(x), y: round1(y), r: 0, text, size, font, col: color || INK });
+/** Écrit sur la carte le nom de ce que désigne `nameKind` : il prendra la couleur que le style donne à ce type. */
+function addLabel(
+  c: WorldGen,
+  nameKind: NameKind,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  font: string,
+  color?: string,
+) {
+  const position = { x: round1(x), y: round1(y), r: 0 };
+  c.items.push({ id: newUniqueId(), t: 'text', ...position, text, size, font, col: color || INK, nameKind });
 }
 
 /** Centre d'une case, en pixels (sans arrondi). */
@@ -54,12 +62,13 @@ export function writeKingdomName(c: WorldGen) {
   if (count)
     addLabel(
       c,
+      'kingdom',
       c.kingdom.toUpperCase(),
       (sumX / count + 0.5) * appState.cellSize,
       (sumY / count - 4 * scale) * appState.cellSize,
       Math.round(width / scale / KINGDOM_SIZE_DIVISOR),
       'titre',
-      KINGDOM_COLOR,
+      GENERATED_KINGDOM_COLOR,
     );
 }
 
@@ -80,12 +89,13 @@ export function writeSeaName(c: WorldGen) {
   if (farthest >= 0 && farthestDistance > SEA_LABEL_MIN_OPEN_WATER * scale)
     addLabel(
       c,
+      'water',
       'Mer ' + nameWithDe(randomName(2)),
       cellCenterX(c, farthest),
       cellCenterY(c, farthest),
       Math.round(width / scale / SEA_SIZE_DIVISOR),
       'plume',
-      SEA_COLOR,
+      GENERATED_SEA_COLOR,
     );
   // le nom de la mer s'arrondit, comme écrit à la plume sur la houle
   if (farthest >= 0 && farthestDistance > SEA_LABEL_MIN_OPEN_WATER * scale) c.items[c.items.length - 1].curve = SEA_NAME_CURVE;
@@ -145,7 +155,7 @@ export function writeMountainRangeName(c: WorldGen) {
   const i = pickRandom(mountainCells),
     name = 'Monts ' + randomName(2),
     shape = shapeAlongChain(c, connectedCells(c, i, MOUNTAIN_LETTERS), name.length, RANGE_NAME_SIZE);
-  addLabel(c, name, shape.x, shape.y, RANGE_NAME_SIZE, 'plume');
+  addLabel(c, 'relief', name, shape.x, shape.y, RANGE_NAME_SIZE, 'plume');
   const label = c.items[c.items.length - 1];
   // le nom suit l'axe de la chaîne et se courbe avec elle
   label.r = round1(shape.angle * 100) / 100;
@@ -159,7 +169,7 @@ export function writeForestName(c: WorldGen) {
   const forestCells = findCellsAmong(c, 'f', (isSame) => NEIGHBORS_8.every(([dx, dy]) => isSame(dx, dy)));
   if (!forestCells.length) return;
   const i = pickRandom(forestCells);
-  addLabel(c, 'Forêt ' + nameWithDe(randomName(2)), cellCenterX(c, i), cellCenterY(c, i), 14, 'plume');
+  addLabel(c, 'forest', 'Forêt ' + nameWithDe(randomName(2)), cellCenterX(c, i), cellCenterY(c, i), 14, 'plume');
 }
 
 /** 14. La rose des vents, dans le coin en bas à droite. */
