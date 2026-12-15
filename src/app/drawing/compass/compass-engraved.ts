@@ -19,6 +19,7 @@ import {
   strokeCircle,
   type BranchLook,
 } from './compass-brush.js';
+import type { CompassRoseDesign } from './compass-design.js';
 
 const R = COMPASS_RADIUS;
 /** Nombre de rayons du petit soleil au cœur de la rose à 32 pointes. */
@@ -26,7 +27,7 @@ const SUN_RAYS = 16;
 /** Nombre de lignes de rhumb qui partent de la rose de pirate. */
 const RHUMB_LINES = 16;
 /** Longueur des lignes de rhumb, en part du rayon : au-delà, elles chargent la mer. */
-const RHUMB_REACH = 1.4;
+const RHUMB_REACH = 1.2;
 /** Couches du roussi autour de la rose de pirate. */
 const SCORCH_LAYERS = 5;
 
@@ -227,7 +228,15 @@ function drawPirateScorchedStar(c: CanvasRenderingContext2D, look: CartoucheLook
   drawNorthLetter(c, -R - 3, R * 0.34, look.titleInk);
 }
 
-/** Les trois roses de DnD encre. */
-export const INK_ROSES = [drawInkSixteenPoints, drawInkThirtyTwoPoints, drawInkLilyRose];
-/** Les trois roses du pirate. */
-export const PIRATE_ROSES = [drawPiratePortolanRose, drawPirateRhumbRose, drawPirateScorchedStar];
+/** Les trois roses de DnD encre ; la première est celle par défaut. */
+export const INK_ROSES: CompassRoseDesign[] = [
+  { name: 'Seize pointes', draw: drawInkSixteenPoints },
+  { name: 'Trente-deux pointes', draw: drawInkThirtyTwoPoints },
+  { name: 'Fleur de lys', draw: drawInkLilyRose },
+];
+/** Les trois roses du pirate ; la première est celle par défaut. */
+export const PIRATE_ROSES: CompassRoseDesign[] = [
+  { name: 'Portulan', draw: drawPiratePortolanRose },
+  { name: 'Lignes de rhumb', draw: drawPirateRhumbRose },
+  { name: 'Parchemin roussi', draw: drawPirateScorchedStar },
+];

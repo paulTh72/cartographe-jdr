@@ -18,6 +18,7 @@ import {
   strokeCircle,
   type BranchLook,
 } from './compass-brush.js';
+import type { CompassRoseDesign } from './compass-design.js';
 
 const R = COMPASS_RADIUS;
 /** Lavis bleu passé des branches secondaires de l'aquarelle. */
@@ -169,7 +170,15 @@ function drawBrigandineShadedDisc(c: CanvasRenderingContext2D, look: CartoucheLo
   drawNorthLetter(c, -R - 3, R * 0.3, look.ink);
 }
 
-/** Les trois roses de l'aquarelle. */
-export const WATERCOLOR_ROSES = [drawWatercolorEightWinds, drawWatercolorSixteenWinds, drawWatercolorLilyStar];
-/** Les trois roses de la brigandine. */
-export const BRIGANDINE_ROSES = [drawBrigandineCheckerRose, drawBrigandineGraduatedRose, drawBrigandineShadedDisc];
+/** Les trois roses de l'aquarelle ; la première est celle par défaut. */
+export const WATERCOLOR_ROSES: CompassRoseDesign[] = [
+  { name: 'Huit vents lavés', draw: drawWatercolorEightWinds },
+  { name: 'Seize vents', draw: drawWatercolorSixteenWinds },
+  { name: 'Fleur de lys', draw: drawWatercolorLilyStar },
+];
+/** Les trois roses de la brigandine ; la première est celle par défaut. */
+export const BRIGANDINE_ROSES: CompassRoseDesign[] = [
+  { name: 'Damier', draw: drawBrigandineCheckerRose },
+  { name: 'Cercle gradué', draw: drawBrigandineGraduatedRose },
+  { name: 'Disque ombré', draw: drawBrigandineShadedDisc },
+];

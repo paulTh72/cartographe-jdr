@@ -17,6 +17,7 @@ import {
   type BranchLook,
   type StarTier,
 } from './compass-brush.js';
+import type { CompassRoseDesign } from './compass-design.js';
 
 const R = COMPASS_RADIUS;
 /** Rouge sombre et bleu nuit des branches peintes. */
@@ -149,5 +150,9 @@ function drawPaintedGoldStar(c: CanvasRenderingContext2D, look: CartoucheLook) {
   drawNorthLetter(c, -R - 3, R * 0.32, look.ink);
 }
 
-/** Les trois roses de DnD peint. */
-export const PAINTED_ROSES = [drawPaintedWoodRose, drawPaintedBrassRose, drawPaintedGoldStar];
+/** Les trois roses de DnD peint ; la première est celle par défaut. */
+export const PAINTED_ROSES: CompassRoseDesign[] = [
+  { name: 'Bois et or', draw: drawPaintedWoodRose },
+  { name: 'Disque de laiton', draw: drawPaintedBrassRose },
+  { name: 'Étoile d’or', draw: drawPaintedGoldStar },
+];
