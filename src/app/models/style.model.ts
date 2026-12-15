@@ -32,8 +32,10 @@ export interface MapStyle {
   realm: [number, number];
   /** Force de l'ombrage du relief (0 à 1). */
   shade: number;
-  /** Étiquettes des lieux. */
-  label: { place: string; cap: string; col: string; halo: string; haloW: number; plate?: { fill: string; stroke: string } };
+  /** Étiquettes des lieux : couleur, halo et plaque. */
+  label: { col: string; halo: string; haloW: number; plate?: { fill: string; stroke: string } };
+  /** Écriture des noms par défaut (voir models/lettering.model.ts) ; une carte peut en choisir une autre. */
+  lettering: string;
   /** Couleur des noms selon ce qu'ils désignent (mer, forêt, montagnes…) ; sans elle, les noms gardent leur couleur. */
   nameColors?: NameColorPalette;
   /** Teintes d'aperçu pour le sélecteur. */
@@ -81,12 +83,11 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [50, 140],
     shade: 0.7,
     label: {
-      place: 'italic {s}px "IM Fell English", serif',
-      cap: '700 {s}px Cinzel, serif',
       col: '#3a2c22',
       halo: 'rgba(250,244,230,.9)',
       haloW: 3.2,
     },
+    lettering: 'classique',
     nameColors: BOLD_NAME_COLORS,
     swatch: ['#5c8da6', '#b3cc84', '#8aaa6c', '#b6aa91'],
   },
@@ -126,12 +127,11 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [0, 40],
     shade: 1,
     label: {
-      place: '700 {s}px Cinzel, serif',
-      cap: '700 {s}px Cinzel, serif',
       col: '#ffffff',
       halo: 'rgba(24,24,24,.92)',
       haloW: 3.4,
     },
+    lettering: 'monumentale',
     nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#f4f4f2', '#a3a3a0', '#2a2a2a', '#ffffff'],
     mono: true,
@@ -193,12 +193,11 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [26, 90],
     shade: 0.3,
     label: {
-      place: 'italic {s}px "IM Fell English", serif',
-      cap: '{s}px "IM Fell English", serif',
       col: '#1e150e',
       halo: 'rgba(244,234,208,.92)',
       haloW: 3,
     },
+    lettering: 'gravure',
     nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#cfd2c4', '#ece0bf', '#241a12', '#e2d3ae'],
     mountains: 'engraving',
@@ -239,12 +238,11 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [34, 120],
     shade: 0.3,
     label: {
-      place: '600 {s}px Cinzel, serif',
-      cap: '700 {s}px Cinzel, serif',
       col: '#fffaf0',
       halo: 'rgba(52,34,20,.9)',
       haloW: 3.4,
     },
+    lettering: 'legende',
     nameColors: BOLD_NAME_COLORS,
     swatch: ['#2f8e9e', '#d6b25e', '#a86a42', '#8aa54a'],
     dots: true,
@@ -290,12 +288,11 @@ STYLES.pirate = {
   realm: [24, 90],
   shade: 0.35,
   label: {
-    place: 'italic {s}px "IM Fell English", serif',
-    cap: '{s}px "IM Fell English", serif',
     col: '#3a2414',
     halo: 'rgba(240,224,180,.85)',
     haloW: 3,
   },
+  lettering: 'plume',
   nameColors: SUBTLE_NAME_COLORS,
   swatch: ['#c9bb8a', '#e2cf96', '#3a2414', '#a8322a'],
   accent: '#a8322a',

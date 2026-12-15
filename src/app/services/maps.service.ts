@@ -2,6 +2,8 @@
  * maps.service
  * Ouverture d’une carte.
  */
+import { loadLetteringFonts } from '../core/map-fonts.js';
+import { LETTERINGS } from '../models/lettering.model.js';
 import { hideFiche } from '../components/fiche/fiche.component.js';
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
@@ -40,6 +42,7 @@ export function openMap(m) {
   $('#mapName').textContent = m.name;
   renderOptionsPanel();
   requestMapRedraw();
+  if (LETTERINGS[m.lettering]) loadLetteringFonts([LETTERINGS[m.lettering]]).then(requestMapRedraw);
   try {
     localStorage.setItem(STORAGE_KEY + '.last', m.id);
   } catch (_) {}

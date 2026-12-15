@@ -3,6 +3,7 @@
  * Modèle de carte : création, sérialisation et validation.
  */
 import type { NameKind } from './name-colors.model.js';
+import { LETTERINGS } from './lettering.model.js';
 import { STYLES } from './style.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
@@ -143,6 +144,8 @@ export interface MapData {
   versions?: { id: string; name: string; at: number; data: string }[];
   /** Style de rendu (voir models/style.model.ts) ; aquarelle par défaut. */
   style?: string;
+  /** Écriture des noms choisie (voir models/lettering.model.ts) ; sans elle, celle du style. */
+  lettering?: string;
   /** Icônes des lieux : illustrées ('') ou en blason ('blason'). */
   icons?: string;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
@@ -192,6 +195,7 @@ export const toPlain = (m) => ({
   shade: m.shade !== false,
   lay: m.lay || null,
   style: m.style || '',
+  ...(m.lettering ? { lettering: m.lettering } : {}),
   icons: m.icons || '',
   relief: m.relief || '',
   versions: m.versions || [],
@@ -299,6 +303,7 @@ export function fromPlain(d) {
     updated: +d.updated || Date.now(),
     sample: !!d.sample,
     style: STYLES[d.style] ? d.style : '',
+    ...(LETTERINGS[d.lettering] ? { lettering: d.lettering } : {}),
     icons: d.icons === 'blason' ? 'blason' : '',
     relief: d.relief === 'plat' ? 'plat' : '',
     versions: (Array.isArray(d.versions) ? d.versions : [])

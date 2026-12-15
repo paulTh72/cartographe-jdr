@@ -4,6 +4,8 @@
  */
 import { appState } from '../core/state.js';
 import { useStyle } from '../core/render-style.js';
+import { loadLetteringFonts } from '../core/map-fonts.js';
+import { LETTERINGS } from '../models/lettering.model.js';
 import { STYLES } from '../models/style.model.js';
 import { pushUndo } from './history.service.js';
 import { renderRegion } from './terrain-render.service.js';
@@ -40,4 +42,18 @@ export function setStyle(id: string) {
   markMapModified();
   requestMapRedraw();
   toast('Style : ' + STYLES[id].name);
+}
+
+/** Choisit l'écriture des noms de la carte ouverte ; '' reprend celle de son style. */
+export function setLettering(id: string) {
+  const map = appState.currentMap;
+  if (!map || (id && !LETTERINGS[id]) || (map.lettering || '') === id) return;
+  pushUndo();
+  if (id) map.lettering = id;
+  else delete map.lettering;
+  markMapModified();
+  requestMapRedraw();
+  // la carte est redessinée une seconde fois quand les polices de l'écriture sont arrivées
+  if (id) loadLetteringFonts([LETTERINGS[id]]).then(requestMapRedraw);
+  toast('Écriture : ' + (id ? LETTERINGS[id].name : 'celle du style'));
 }

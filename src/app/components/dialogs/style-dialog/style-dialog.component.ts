@@ -17,7 +17,9 @@ import { drawWithEveryHill } from '../../../drawing/hill-placement.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
 import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
-import { setIcons, setStyle, styleOf } from '../../../services/style.service.js';
+import { setIcons, setLettering, setStyle, styleOf } from '../../../services/style.service.js';
+import { loadLetteringFonts } from '../../../core/map-fonts.js';
+import { LETTERINGS, LETTERING_LIST } from '../../../models/lettering.model.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
 function previewCell(x: number, y: number): string {
@@ -142,6 +144,36 @@ function preview(cv: HTMLCanvasElement, id: string) {
   activeMapStyle.current = prev;
 }
 
+/** Taille de l'échantillon écrit sur chaque bouton du choix de l'écriture. */
+const LETTERING_SAMPLE_SIZE = 19;
+
+/**
+ * Remplit le choix de l'écriture des noms : « celle du style », puis chaque écriture,
+ * avec un nom de royaume et un nom de mer écrits dans ses polices.
+ */
+function renderLetteringChoices() {
+  const chosen = appState.currentMap.lettering || '',
+    styleLettering = LETTERINGS[STYLES[styleOf()].lettering],
+    choices = [{ id: '', name: 'Celle du style : ' + styleLettering.name, lettering: styleLettering }].concat(
+      LETTERING_LIST.map((lettering) => ({ id: lettering.id, name: lettering.name, lettering })),
+    );
+  const list: HTMLElement = $('#letteringList');
+  list.innerHTML = choices
+    .map(
+      (choice) => `<button class="ltcard${choice.id === chosen ? ' on' : ''}" data-lettering="${choice.id}">
+      <span class="lttitle">Selsil</span> <span class="ltscript">Mer de Falca</span><small>${choice.name}</small></button>`,
+    )
+    .join('');
+  list.querySelectorAll<HTMLElement>('.ltcard').forEach((button, i) => {
+    const fonts = choices[i].lettering,
+      size = String(LETTERING_SAMPLE_SIZE);
+    button.querySelector<HTMLElement>('.lttitle').style.font = fonts.cap.replace('{s}', size);
+    button.querySelector<HTMLElement>('.ltscript').style.font = fonts.script.replace('{s}', size);
+  });
+  // les échantillons s'affichent dans leur police dès qu'elle est arrivée
+  loadLetteringFonts(LETTERING_LIST);
+}
+
 export function openStyles() {
   const cur = styleOf();
   const list = $('#styleList');
@@ -152,6 +184,7 @@ export function openStyles() {
   ).join('');
   document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (appState.currentMap.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
+  renderLetteringChoices();
   $('#dStyle').hidden = false;
 }
 
@@ -167,6 +200,9 @@ export const StyleDialogComponent: ComponentDef = {
     <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
     <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
     <p class="help">En blason : un écu aux couleurs du royaume, chargé de la silhouette du lieu, couronné pour les grandes villes. Fonctionne avec tous les styles (en encre, les couleurs deviennent des hachures héraldiques).</p>
+    <p class="lab" style="margin-top:14px">Écriture des noms</p>
+    <div class="ltlist" id="letteringList"></div>
+    <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; Ctrl+Z revient à la précédente.</p>
   </div>
 </div>
 `,
@@ -176,6 +212,10 @@ export const StyleDialogComponent: ComponentDef = {
 .stcard canvas{width:100%;height:auto;aspect-ratio:168/96;border-radius:8px;display:block}
 .stcard b{font-weight:700;margin-top:2px}.stcard small{color:var(--mut);font-size:12.5px;line-height:1.3}
 .stcard.on{border-color:var(--acc);background:var(--chip2)}
+.ltlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.ltcard{background:#efe6cf;color:#2b231e;border:2px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;line-height:1.25;white-space:nowrap;overflow:hidden}
+.ltcard small{display:block;font:12px 'Alegreya Sans',sans-serif;color:#6b5d50;margin-top:2px;white-space:normal}
+.ltcard.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 @media(max-width:480px){.stlist{gap:8px}.stcard small{font-size:12px}}
 `,
   init(): void {
@@ -191,6 +231,12 @@ export const StyleDialogComponent: ComponentDef = {
       setStyle(b.dataset.style);
       $('#dStyle').hidden = true;
       renderOptionsPanel();
+    });
+    $('#letteringList').addEventListener('click', (event: MouseEvent) => {
+      const button = (event.target as HTMLElement).closest<HTMLElement>('.ltcard');
+      if (!button) return;
+      setLettering(button.dataset.lettering);
+      renderLetteringChoices();
     });
   },
 };

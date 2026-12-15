@@ -5,6 +5,9 @@
 import { swatchPreviewCache } from './app/components/panel/chips.js';
 import { renderOptionsPanel } from './app/components/panel/panel.component.js';
 import { STORAGE_KEY } from './app/core/constants.js';
+import { loadLetteringFonts } from './app/core/map-fonts.js';
+import { LETTERINGS } from './app/models/lettering.model.js';
+import { STYLES } from './app/models/style.model.js';
 import { appState } from './app/core/state.js';
 import { fromPlain } from './app/models/map.model.js';
 import { genCity } from './app/services/generators/city-generator.service.js';
@@ -53,8 +56,10 @@ try {
 } catch (_) {}
 resize();
 openMap(appState.savedMaps.find((m) => m.id === last) || appState.savedMaps[0]);
+// les écritures par défaut des styles se chargent avant que document.fonts.ready ne redessine la carte
+const mapFontsLoaded = loadLetteringFonts(Object.values(STYLES).map((style) => LETTERINGS[style.lettering]));
 if (document.fonts && document.fonts.ready)
-  document.fonts.ready.then(() => {
+  Promise.all([mapFontsLoaded, document.fonts.ready]).then(() => {
     for (const k in swatchPreviewCache) if (k[0] === 'a') delete swatchPreviewCache[k];
     renderOptionsPanel();
     requestMapRedraw();

@@ -39,6 +39,7 @@ export function restoreFromHistory(str) {
     paths: d.paths,
     name: d.name,
     style: d.style,
+    lettering: d.lettering,
     icons: d.icons,
     relief: d.relief,
     lay: d.lay,
