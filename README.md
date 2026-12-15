@@ -7,7 +7,7 @@
 ## Ce que fait l'application
 
 - **Cartes du monde**, construites en trois étapes : *Forme* (terres et mer, au pinceau ou au lasso), *Terrain* (forêts, montagnes, déserts…, rivières automatiques, fonds marins) et *Détails* (villes, villages, routes, textes). Chaque étape a un bouton de génération automatique.
-- **Campagne générée** autour des lieux habités : des champs cultivés en proportion de la taille de chaque lieu, et des fermes dans ces champs. Environ un lieu sur dix ne cultive rien et dépend de son voisin, qui a plus de champs.
+- **Campagne générée** autour des lieux habités : des champs cultivés en proportion de la taille de chaque lieu, des moulins (à eau au bord d'une rivière, à vent sinon) et des fermes dans ces champs. Environ un lieu sur dix ne cultive rien et dépend de son voisin, qui a plus de champs.
 - **Plans de ville** générés (forme organique ou ronde, au bord d'une rivière, de la mer ou d'un lac) puis modifiables : quartiers, rues, bâtiments, port.
 - **Tracés remodelables** : une rivière, une route ou une rue sélectionnée se remodèle en tirant ses points (bouton *Modifier la forme*), avec plus ou moins de points selon la finesse voulue ; ses affluents, ses ponts et les routes raccordées suivent.
 - **Carte de région** : un cadre tracé sur le monde en fait une carte détaillée, liée à la carte du monde.
