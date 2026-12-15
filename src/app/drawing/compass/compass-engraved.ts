@@ -19,7 +19,7 @@ import {
   strokeCircle,
   type BranchLook,
 } from './compass-brush.js';
-import type { CompassRoseDesign } from './compass-design.js';
+import type { CompassRoseDrawing } from './compass-design.js';
 
 const R = COMPASS_RADIUS;
 /** Nombre de rayons du petit soleil au cœur de la rose à 32 pointes. */
@@ -229,14 +229,6 @@ function drawPirateScorchedStar(c: CanvasRenderingContext2D, look: CartoucheLook
 }
 
 /** Les trois roses de DnD encre ; la première est celle par défaut. */
-export const INK_ROSES: CompassRoseDesign[] = [
-  { name: 'Seize pointes', draw: drawInkSixteenPoints },
-  { name: 'Trente-deux pointes', draw: drawInkThirtyTwoPoints },
-  { name: 'Fleur de lys', draw: drawInkLilyRose },
-];
+export const INK_ROSES: CompassRoseDrawing[] = [drawInkSixteenPoints, drawInkThirtyTwoPoints, drawInkLilyRose];
 /** Les trois roses du pirate ; la première est celle par défaut. */
-export const PIRATE_ROSES: CompassRoseDesign[] = [
-  { name: 'Portulan', draw: drawPiratePortolanRose },
-  { name: 'Lignes de rhumb', draw: drawPirateRhumbRose },
-  { name: 'Parchemin roussi', draw: drawPirateScorchedStar },
-];
+export const PIRATE_ROSES: CompassRoseDrawing[] = [drawPiratePortolanRose, drawPirateRhumbRose, drawPirateScorchedStar];

@@ -4,7 +4,6 @@
  */
 import { TAU } from '../core/constants.js';
 import { activeMapStyle } from '../core/render-style.js';
-import { currentMapLayout } from '../models/layout.model.js';
 import { drawCompassRose } from './compass/compass-rose.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
@@ -625,8 +624,8 @@ export const WORLD_ASSETS = {
   rose: {
     n: 'Rose des vents',
     r: 40,
-    d(c) {
-      drawCompassRose(c, activeMapStyle.current.id, Number(currentMapLayout().compassRose) || 0);
+    d(c, o) {
+      drawCompassRose(c, activeMapStyle.current.id, o?.compassDesign || 0);
     },
   },
   ...SEA_ASSETS,

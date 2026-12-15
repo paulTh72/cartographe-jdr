@@ -19,8 +19,6 @@ const DEFAULT_LAYOUT = {
   /** Familles de noms masquées sur la carte (voir name-groups.model, comme `waters`, `forests`). */
   hiddenNames: [] as string[],
   paper: 'clair',
-  /** Rose des vents choisie parmi les trois du style : '0' (celle par défaut), '1' ou '2'. */
-  compassRose: '0',
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});

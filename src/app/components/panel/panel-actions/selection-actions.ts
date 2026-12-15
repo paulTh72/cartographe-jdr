@@ -23,6 +23,7 @@ import {
 } from '../../../services/path-shape/path-shape-mode.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
+import { changeItemAspect } from '../../../services/item-aspect.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 
@@ -210,7 +211,7 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       editSelectedItem((p) => (p.taper = p.taper === false));
       return true;
     case 'o-reroll':
-      editSelectedItem((o) => (o.v = Math.random()));
+      editSelectedItem(changeItemAspect);
       return false;
     case 'o-mk':
       cityMapOf(appState.selectedItem.item);

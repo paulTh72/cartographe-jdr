@@ -7,17 +7,6 @@ import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
 import { setLegendShown } from '../../../services/legend.service.js';
-import { activeMapStyle } from '../../../core/render-style.js';
-import { compassRosesOf } from '../../../drawing/compass/compass-rose.js';
-
-/** Boutons du choix de la rose des vents, parmi les trois du style de la carte. */
-function compassRoseChoiceHtml(chosenRose: string): string {
-  const buttons = compassRosesOf(activeMapStyle.current.id).map(
-    (rose, index) =>
-      `<button data-l="compassRose" data-v="${index}" class="${String(index) === chosenRose ? 'on' : ''}">${escapeHtml(rose.name)}</button>`,
-  );
-  return `<p class="lab">Rose des vents (selon le style de la carte)</p><div class="seg">${buttons.join('')}</div>`;
-}
 
 export function openLayoutDialog() {
   const L = currentMapLayout();
@@ -64,8 +53,7 @@ export function openLayoutDialog() {
    ],
    L.unit,
  )}</div></div>
- <label class="chk"><input type="checkbox" data-l="legend" ${L.legend ? 'checked' : ''}>Légende en bas à droite (terrains, tracés et lieux)</label>
- ${compassRoseChoiceHtml(L.compassRose)}</div>`;
+ <label class="chk"><input type="checkbox" data-l="legend" ${L.legend ? 'checked' : ''}>Légende en bas à droite (terrains, tracés et lieux)</label></div>`;
   $('#dLay').hidden = false;
 }
 
