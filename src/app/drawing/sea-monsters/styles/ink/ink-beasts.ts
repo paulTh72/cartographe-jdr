@@ -5,7 +5,7 @@
  * blanches striées. Pour chacun : nageoires de derrière, corps, tête, nageoires de devant, traits de la mer.
  * Tournés vers la droite, ligne d'eau en y = 8.
  */
-import { Point, fillClosedCurve, thinLine } from '../../../sea-waves/wave-brush.js';
+import { Point, fillClosedCurve, smoothCurve, thinLine } from '../../../sea-waves/wave-brush.js';
 import type { WaveTones } from '../../../sea-waves/wave-tones.js';
 import { flickLine } from '../../engraving-brush.js';
 import { DOLPHIN_BODY, DORADO_BODY, GAPING_HEAD, GAPING_MOUTH, GAPING_NECK, GAPING_TAIL } from '../beast-poses.js';
@@ -91,12 +91,29 @@ const DOLPHIN_DORSAL_TIPS: Point[] = [
   [-1.5, -28.5],
   [4, -21],
 ];
+/** Largeur du cadre qui entoure la bête quand on dessine tout sauf une forme. */
+const OUTSIDE_FRAME_HALF_WIDTH = 100;
+
+/** Dessine seulement hors de la forme : le corps ne transparaît pas sous la tête posée par-dessus. */
+function drawOutside(c: CanvasRenderingContext2D, shape: Point[], draw: () => void) {
+  c.save();
+  c.beginPath();
+  c.rect(-OUTSIDE_FRAME_HALF_WIDTH, -OUTSIDE_FRAME_HALF_WIDTH, 2 * OUTSIDE_FRAME_HALF_WIDTH, 2 * OUTSIDE_FRAME_HALF_WIDTH);
+  smoothCurve(shape, 10).forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
+  c.closePath();
+  c.clip('evenodd');
+  draw();
+  c.restore();
+}
+
 /** Dauphin des cartes à l'encre noire : corps écailleux au ventre à plaques, front bombé et long bec, queue en éventail. */
 export function drawInkDolphin(c: CanvasRenderingContext2D, tones: WaveTones) {
   const ink = inkTones(tones);
   drawStripedFin(c, ink, [-24, -12.5], DOLPHIN_TAIL_TIPS, 12);
   drawStripedFin(c, ink, [-3, -15.5], DOLPHIN_DORSAL_TIPS, 9);
-  drawBlackBody(c, ink, DOLPHIN_BODY, (t) => 6 + 11.5 * t ** 0.45, { belly: [0.3, 0.9], scales: true, spines: true });
+  drawOutside(c, DOLPHIN_HEAD, () =>
+    drawBlackBody(c, ink, DOLPHIN_BODY, (t) => 6 + 11.5 * t ** 0.45, { belly: [0.3, 0.9], scales: true, spines: true }),
+  );
   fillClosedCurve(c, DOLPHIN_HEAD, ink.black);
   thinLine(c, DOLPHIN_SMILE, 0.35, ink.paper, 1);
   drawReservedEye(c, ink, [21, -5.5], 1.2);
