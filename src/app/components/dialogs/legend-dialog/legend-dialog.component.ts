@@ -1,6 +1,6 @@
 /**
  * legend-dialog.component
- * Fenêtre de la légende, ouverte par le bouton « Légende » en haut de l'écran :
+ * Fenêtre de la légende, ouverte par le bouton « Légende » de la fenêtre « Style de la carte » :
  * l'afficher ou non, et choisir ses lignes (par partie entière ou une à une).
  */
 import { ComponentDef } from '../../../core/component.js';

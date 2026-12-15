@@ -5,7 +5,6 @@
 import { ComponentDef } from '../../../core/component.js';
 import { openPrint } from '../print-dialog/print-dialog.component.js';
 import { openVersions } from '../versions-dialog/versions-dialog.component.js';
-import { openLayoutDialog } from '../layout-dialog/layout-dialog.component.js';
 import { showOutputDialog } from '../output-dialog/output-dialog.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
@@ -31,7 +30,6 @@ export const ExportDialogComponent: ComponentDef = {
       <button class="btn pri" id="exJson2"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Sauvegarder la carte (.json)</button>
       <button class="btn" id="impBtn2"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Charger une carte (.json)</button>
       <button class="btn" id="verBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 101.7-5.1M3 4v4h4"/></svg>Versions de la carte (avant / après…)</button>
-      <button class="btn" id="layBtn"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM6 6h7v4H6zM6 17h6M15 14h3v4h-3"/></svg>Mise en page : cadre, titre, échelle, légende, papier</button>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="exLegend">Images avec la légende</label>
       <button class="btn" id="exPng"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4"/></svg>Image PNG (écran, partage)</button>
       <button class="btn" id="exPngHD"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9v6M8 12h3M11 9v6M14 9h1.5a3 3 0 010 6H14z"/></svg>Image PNG haute définition (impression A3 et plus)</button>
@@ -80,10 +78,6 @@ export const ExportDialogComponent: ComponentDef = {
     $('#verBtn').onclick = () => {
       $('#dMore').hidden = true;
       openVersions();
-    };
-    $('#layBtn').onclick = () => {
-      $('#dMore').hidden = true;
-      openLayoutDialog();
     };
     $('#exPngHD').onclick = () => exportPNG(true, exportWithLegend());
     $('#gridM').onclick = () => {

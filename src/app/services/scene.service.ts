@@ -11,7 +11,7 @@ import { drawMeasure } from '../drawing/measure.drawing.js';
 import { useStyle } from '../core/render-style.js';
 import { activePointers } from '../components/map-canvas/gestures/pointers.js';
 import { updateSelectionBar } from '../components/selection-bar/selection-bar.component.js';
-import { syncLegendButton, syncNamesButton } from '../components/header/header.component.js';
+import { syncNamesButton } from '../components/header/header.component.js';
 import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
@@ -291,7 +291,6 @@ export function drawScene(c, exp, vis) {
 export function renderFrame() {
   appState.redrawPending = false;
   updateSelectionBar();
-  syncLegendButton();
   syncNamesButton();
   if (appState.currentMap) {
     useStyle(appState.currentMap.style);
