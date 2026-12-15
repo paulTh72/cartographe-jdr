@@ -41,6 +41,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 15 | `addSeaDepths` | `world-finishing.ts` | Les fonds marins : haute mer et abysses au large. |
 | 16 | `addSeaWaves` | `world-waves.ts` | Quelques grandes vagues au large, loin des côtes, du bord et des autres éléments. Une seule famille par carte (gravées ou peintes), comme un même dessinateur ; on peut en poser d'autres à la main. |
 | 17 | `addSeaMonsters` | `world-monsters.ts` | Sur les cartes aux vagues gravées seulement : deux ou trois monstres marins gravés d'espèces différentes, au grand large, loin des côtes, du bord et des autres éléments. |
+| 18 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms écrits (royaume, mer, montagnes, forêt, fleuves) s'écartent des icônes, de la place des noms de lieux et des autres noms, du plus petit pas possible, de préférence le long de leur axe. Sans tirage au hasard. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.
@@ -76,6 +77,12 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
 | 21 bis | `turnTowardWater` | `city-orientation.ts` | À la place de l'étape 21 pour un plan créé depuis la carte du monde : le plan tourne pour que la mer, le lac ou la rivière soient dans la même direction que sur le monde, puis il est découpé à la taille de la carte. |
+| 22 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms des quartiers, des faubourgs et du marché s'écartent des lieux nommés, de leurs noms et des autres noms, comme sur le monde. |
+
+Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
+(`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou
+une icône, il passe à la place libre la plus proche (dessus, à côté, en biais, puis un peu plus loin). Les plus grands
+noms se placent d'abord. Rien n'est enregistré : les cartes d'avant en profitent aussi.
 
 **Plan d'un lieu de la carte du monde** (bouton « Générer le plan de cette ville », `cityMapOf` dans
 `services/region.service.ts`) : le type du lieu choisit un profil dans `city/city-profiles.ts`.
