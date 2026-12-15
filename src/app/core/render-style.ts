@@ -28,7 +28,8 @@ export function cityTerrainColor(ch: string, base: string) {
 
 /* ---- conversions de couleur pour les modes d'icônes ---------------- */
 
-const toRGB = (h: string): number[] => {
+/** Composantes rouge, vert, bleu d'une couleur écrite « #rrggbb », « #rgb » ou « rgb(…) ». */
+export const toRGB = (h: string): number[] => {
   if (h.startsWith('rgb')) return h.match(/[\d.]+/g)!.slice(0, 3).map(Number);
   const x = h.length === 4 ? h.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : h;
   return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));

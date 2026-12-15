@@ -17,7 +17,7 @@ import { appState } from '../core/state.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { drawLayout, fillHatching, paperNight, paperOld } from '../drawing/layout.drawing.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
-import { drawPath, tracePolyline } from '../drawing/paths.drawing.js';
+import { PATH_PASS_COUNT, drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
 import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
 import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
@@ -180,12 +180,12 @@ export function drawScene(c, exp, vis) {
   c.rect(0, 0, Wu, Hu);
   c.clip();
   const ps = appState.currentMap.paths.filter(visPath).sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
-  // par couche : tous les dessous (berges, bas-côtés), puis tous les dessus, pour des raccords propres
+  // par couche : tous les dessous (berges, bas-côtés), puis tous les dessus, puis l'eau
+  // profonde des rivières, bande par bande, pour des raccords propres
   for (let i = 0; i < ps.length; ) {
     let j = i;
     while (j < ps.length && (PATH_LAYER[ps[j].t] || 0) === (PATH_LAYER[ps[i].t] || 0)) j++;
-    for (let k = i; k < j; k++) drawPath(c, ps[k], kind, 0);
-    for (let k = i; k < j; k++) drawPath(c, ps[k], kind, 1);
+    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPath(c, ps[k], kind, pass);
     i = j;
   }
   if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth }, kind);
