@@ -11,6 +11,13 @@ import { penLine } from '../../engraving-brush.js';
 import { DORADO_BODY, GAPING_NECK, GAPING_TAIL } from '../beast-poses.js';
 import { WATERLINE, drawAboveWater, drawInside, fillDisc, fillPolygon, fixedSequence } from '../style-brush.js';
 import { HorrorTones, drawDarkBody, drawDrool, drawMilkyEye, drawNeedleTeeth, horrorTones } from './horror-brush.js';
+import {
+  DOLPHIN_RAW_FLESH,
+  DORADO_MOUTH_GAP,
+  DORADO_RAW_FLESH,
+  DORADO_TAIL_TIPS,
+  GAPING_RAW_FLESH,
+} from './horror-beast-shapes.js';
 
 /** Tête du monstre : crâne bas et mâchoire du bas énorme, ouverts vers le ciel. */
 const GAPING_SKULL: Point[] = [
@@ -43,22 +50,51 @@ const GAPING_MAW: Point[] = [
   [19, -23],
 ];
 
+/** Les yeux laiteux du monstre à gueule ouverte : centre et rayon, le plus gros d'abord. */
+const GAPING_MILKY_EYES: [Point, number][] = [
+  [[1.5, -22], 1.4],
+  [[4.5, -26.5], 0.8],
+  [[-0.8, -17.5], 0.7],
+];
+/** La bave qui pend de la gueule : départ et longueur de chaque filet. */
+const GAPING_DROOLS: [Point, number][] = [
+  [[12, -19.5], 5],
+  [[16, -21.8], 7],
+];
+
 /** Monstre des abysses à la gueule béante, yeux en grappe. */
 export function drawHorrorGapingMonster(c: CanvasRenderingContext2D, tones: WaveTones) {
   const horror = horrorTones(tones);
-  drawAboveWater(c, () => drawDarkBody(c, horror, GAPING_TAIL, (t) => 4.6 * (1 - t) + 0.6, (t) => (t < 0.8 ? 1.6 : 0), 11));
-  drawAboveWater(c, () => drawDarkBody(c, horror, GAPING_NECK, (t) => 9.5 - t * 2, (t) => (t > 0.15 ? 3 : 0), 12));
+  drawAboveWater(c, () =>
+    drawDarkBody(
+      c,
+      horror,
+      GAPING_TAIL,
+      (t) => 4.6 * (1 - t) + 0.6,
+      (t) => (t < 0.8 ? 1.6 : 0),
+      11,
+    ),
+  );
+  drawAboveWater(c, () =>
+    drawDarkBody(
+      c,
+      horror,
+      GAPING_NECK,
+      (t) => 9.5 - t * 2,
+      (t) => (t > 0.15 ? 3 : 0),
+      12,
+    ),
+  );
   fillPolygon(c, smoothCurve(GAPING_MAW, 3), horror.gore);
   drawNeedleTeeth(c, horror, [13, -32], [5, -20], 9, 3.2, 1, 13);
   drawNeedleTeeth(c, horror, [5, -15.5], [19, -23], 10, 3.4, -1, 14);
   fillClosedCurve(c, GAPING_JAW, horror.dark);
   penLine(c, GAPING_JAW.slice(2, 6), 0.6, horror.ink);
   fillClosedCurve(c, GAPING_SKULL, horror.dark);
-  drawInside(c, GAPING_SKULL, () => fillClosedCurve(c, [[-3, -20], [0, -26], [6, -30], [3, -22], [0, -15]], horror.flesh));
+  drawInside(c, GAPING_SKULL, () => fillClosedCurve(c, GAPING_RAW_FLESH, horror.flesh));
   penLine(c, GAPING_SKULL.slice(0, 6), 0.6, horror.ink);
-  for (const [center, radius] of [[[1.5, -22], 1.4], [[4.5, -26.5], 0.8], [[-0.8, -17.5], 0.7]] as [Point, number][])
-    drawMilkyEye(c, horror, center, radius);
-  for (const [start, length] of [[[12, -19.5], 5], [[16, -21.8], 7]] as [Point, number][]) drawDrool(c, horror, start, length);
+  for (const [center, radius] of GAPING_MILKY_EYES) drawMilkyEye(c, horror, center, radius);
+  for (const [start, length] of GAPING_DROOLS) drawDrool(c, horror, start, length);
   for (const x of [-30, -4]) drawEntryWater(c, tones, x, WATERLINE, 7);
   drawSwirlingWater(c, tones, 34, WATERLINE);
 }
@@ -106,9 +142,16 @@ const DOLPHIN_FLUKES: Point[] = [
 export function drawHorrorDolphin(c: CanvasRenderingContext2D, tones: WaveTones) {
   const horror = horrorTones(tones);
   fillPolygon(c, DOLPHIN_FLUKES, horror.dark);
-  drawDarkBody(c, horror, DOLPHIN_SPINE, (t) => 2.4 + 10 * t ** 1.2, (t) => (t > 0.45 && t < 0.75 ? 4 : 0), 15);
+  drawDarkBody(
+    c,
+    horror,
+    DOLPHIN_SPINE,
+    (t) => 2.4 + 10 * t ** 1.2,
+    (t) => (t > 0.45 && t < 0.75 ? 4 : 0),
+    15,
+  );
   fillClosedCurve(c, DOLPHIN_HEAD, horror.dark);
-  drawInside(c, DOLPHIN_HEAD, () => fillClosedCurve(c, [[9, -8.5], [15, -10.5], [21, -7.5], [16, -5], [11, -2]], horror.flesh));
+  drawInside(c, DOLPHIN_HEAD, () => fillClosedCurve(c, DOLPHIN_RAW_FLESH, horror.flesh));
   fillPolygon(c, DOLPHIN_GRIN, horror.gore);
   drawNeedleTeeth(c, horror, [28.5, 4.1], [18, 3.1], 10, 1.6, 1, 16);
   drawNeedleTeeth(c, horror, [17.5, 4.8], [27.5, 5.2], 8, 1.3, -1, 17);
@@ -122,8 +165,27 @@ export function drawHorrorDolphin(c: CanvasRenderingContext2D, tones: WaveTones)
 
 /** Un hameçon rouillé planté dans le dos, sa ligne cassée qui pend. */
 function drawFishHook(c: CanvasRenderingContext2D, horror: HorrorTones, [x, y]: Point) {
-  penLine(c, [[x, y + 2], [x, y - 2.5], [x + 1.6, y - 3.4], [x + 2.4, y - 2]], 0.5, horror.bone);
-  thinLine(c, [[x, y - 2.5], [x - 3, y - 9], [x - 7, y - 12]], 0.18, horror.vein);
+  penLine(
+    c,
+    [
+      [x, y + 2],
+      [x, y - 2.5],
+      [x + 1.6, y - 3.4],
+      [x + 2.4, y - 2],
+    ],
+    0.5,
+    horror.bone,
+  );
+  thinLine(
+    c,
+    [
+      [x, y - 2.5],
+      [x - 3, y - 9],
+      [x - 7, y - 12],
+    ],
+    0.18,
+    horror.vein,
+  );
 }
 
 /** Tête de poisson-vipère : crâne court, crocs si longs qu'ils sortent de la gueule. */
@@ -171,8 +233,15 @@ const PHOTOPHORES = 9;
 export function drawHorrorDorado(c: CanvasRenderingContext2D, tones: WaveTones) {
   const horror = horrorTones(tones);
   fillPolygon(c, DORADO_TAIL, horror.dark);
-  for (const tip of [[-31, -7], [-30, 14]] as Point[]) taperedStroke(c, [[-19, 3.5], tip], (s) => 0.6 * (1 - s), horror.bone);
-  drawDarkBody(c, horror, DORADO_BODY, (t) => 2.5 + 9.5 * t ** 0.8, (t) => (t > 0.15 && t < 0.85 ? 3.5 : 0), 18);
+  for (const tip of DORADO_TAIL_TIPS as Point[]) taperedStroke(c, [[-19, 3.5], tip], (s) => 0.6 * (1 - s), horror.bone);
+  drawDarkBody(
+    c,
+    horror,
+    DORADO_BODY,
+    (t) => 2.5 + 9.5 * t ** 0.8,
+    (t) => (t > 0.15 && t < 0.85 ? 3.5 : 0),
+    18,
+  );
   const lights = fixedSequence(19);
   for (let light = 0; light < PHOTOPHORES; light++) {
     const x = -14 + light * 3.4,
@@ -181,8 +250,8 @@ export function drawHorrorDorado(c: CanvasRenderingContext2D, tones: WaveTones) 
     fillDisc(c, x, y, 0.35, horror.glow);
   }
   fillClosedCurve(c, VIPER_HEAD, horror.dark);
-  drawInside(c, VIPER_HEAD, () => fillClosedCurve(c, [[11, -11.5], [17, -14], [22.5, -12], [18, -8], [12, -5]], horror.flesh));
-  fillPolygon(c, [[26, -4], [21.5, -1], [25.5, 3.2]], horror.gore);
+  drawInside(c, VIPER_HEAD, () => fillClosedCurve(c, DORADO_RAW_FLESH, horror.flesh));
+  fillPolygon(c, DORADO_MOUTH_GAP, horror.gore);
   for (const [root, tip] of VIPER_FANGS) taperedStroke(c, [root, tip], (s) => 0.8 * (1 - s) + 0.05, horror.bone);
   penLine(c, VIPER_HEAD.slice(0, 5), 0.6, horror.ink);
   drawMilkyEye(c, horror, [19, -7], 1.8);

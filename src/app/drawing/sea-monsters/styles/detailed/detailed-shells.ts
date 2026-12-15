@@ -33,6 +33,22 @@ import {
   drawWetGlints,
   hatchInside,
 } from './detailed-brush.js';
+import {
+  CRAB_CARAPACE_GLINT,
+  CRAB_CARAPACE_HATCH_GUIDE,
+  CRAB_CARAPACE_SHADOW,
+  CRAB_CLAW_HATCH_GUIDE,
+  CRAB_LOWER_MOUTH,
+  CRAB_UPPER_MOUTH,
+  TURTLE_BEAK,
+  TURTLE_FLIPPER_HATCH_GUIDE,
+  TURTLE_HEAD_PLATE_SPOTS,
+  TURTLE_JAW_HATCH_GUIDE,
+  TURTLE_NECK_HATCH_GUIDE,
+  TURTLE_SHELL_GLINT,
+  TURTLE_SHELL_HATCH_GUIDE,
+  TURTLE_SHELL_SHADOW,
+} from './detailed-beast-shapes.js';
 
 /** Séparations des écailles de la carapace : entre la rangée du haut et celle du milieu, puis avec la bordure. */
 const UPPER_SEAM = (x: number) => -1.5 + 0.011 * x * x;
@@ -55,7 +71,7 @@ const TURTLE_FLIPPER: Point[] = [
 export function drawDetailedTurtle(c: CanvasRenderingContext2D, waveTones: WaveTones) {
   const tones = detailedTones(waveTones);
   engraveShape(c, TURTLE_FLIPPER, tones, 0.6);
-  hatchInside(c, TURTLE_FLIPPER, [[14, 9], [24, 11]], [0, -0.5], 7, tones.shade, 0.3, 0.1);
+  hatchInside(c, TURTLE_FLIPPER, TURTLE_FLIPPER_HATCH_GUIDE, [0, -0.5], 7, tones.shade, 0.3, 0.1);
   drawTurtleHead(c, tones);
   drawShell(c, tones);
   drawSwirlingWater(c, tones, 34, WATERLINE);
@@ -95,12 +111,21 @@ function drawShell(c: CanvasRenderingContext2D, tones: DetailedTones) {
     for (let i = 1; i < MIDDLE_SCUTES.length; i++)
       scutes.push(scuteShape(MIDDLE_SCUTES[i - 1], MIDDLE_SCUTES[i], UPPER_SEAM, LOWER_SEAM));
     for (const scute of scutes) drawScute(c, tones, scute);
-    for (let x = -22; x < 22; x += 3.2) penLine(c, [[x, LOWER_SEAM(x)], [x * 1.04, 11]], 0.4, tones.ink);
-    hatchInside(c, TURTLE_SHELL, [[-23, 9.5], [0, 10.5], [23, 9.5]], [0, -0.6], 9, tones.shade, 0.35, 0.1);
+    for (let x = -22; x < 22; x += 3.2)
+      penLine(
+        c,
+        [
+          [x, LOWER_SEAM(x)],
+          [x * 1.04, 11],
+        ],
+        0.4,
+        tones.ink,
+      );
+    hatchInside(c, TURTLE_SHELL, TURTLE_SHELL_HATCH_GUIDE, [0, -0.6], 9, tones.shade, 0.35, 0.1);
   });
-  crossHatch(c, TURTLE_SHELL, [[-23, 5], [23, 5], [23, 11], [-23, 11]], 0.5, 0.6, tones.deepShade, 0.13);
+  crossHatch(c, TURTLE_SHELL, TURTLE_SHELL_SHADOW, 0.5, 0.6, tones.deepShade, 0.13);
   penLine(c, TURTLE_SHELL.slice(0, 7), 0.9, tones.ink);
-  drawWetGlints(c, tones, [[-12, -5.4], [0, -7.8], [11, -5.6]]);
+  drawWetGlints(c, tones, TURTLE_SHELL_GLINT);
 }
 
 /** Une écaille : son contour à l'encre et ses stries de croissance plus fines. */
@@ -118,14 +143,26 @@ function drawScute(c: CanvasRenderingContext2D, tones: DetailedTones, scute: Poi
 function drawTurtleHead(c: CanvasRenderingContext2D, tones: DetailedTones) {
   const neck = tubeOutline(TURTLE_NECK, () => 6);
   engraveShape(c, neck, tones, 0.6);
-  hatchInside(c, neck, [[16, 7], [26, 3]], [0, -0.6], 6, tones.shade, 0.3, 0.1);
+  hatchInside(c, neck, TURTLE_NECK_HATCH_GUIDE, [0, -0.6], 6, tones.shade, 0.3, 0.1);
   engraveShape(c, TURTLE_HEAD, tones, 0.75);
   drawInside(c, TURTLE_HEAD, () => {
-    for (const [x, y] of [[27, -2.8], [30, -3.8], [33, -3], [28.5, -0.9], [31.5, -1.4]])
-      thinLine(c, [[x - 1.2, y + 0.5], [x, y - 0.6], [x + 1.2, y + 0.5], [x, y + 1.2], [x - 1.2, y + 0.5]], 0.2, tones.hatch, 1);
+    for (const [x, y] of TURTLE_HEAD_PLATE_SPOTS)
+      thinLine(
+        c,
+        [
+          [x - 1.2, y + 0.5],
+          [x, y - 0.6],
+          [x + 1.2, y + 0.5],
+          [x, y + 1.2],
+          [x - 1.2, y + 0.5],
+        ],
+        0.2,
+        tones.hatch,
+        1,
+      );
   });
-  hatchInside(c, TURTLE_HEAD, [[24, 4.5], [36, 3.5]], [0, -0.55], 5, tones.shade, 0.3, 0.1);
-  penLine(c, [[35.5, -0.5], [34.6, 1.4], [32.5, 0.8], [29.5, 0.6]], 0.55, tones.ink);
+  hatchInside(c, TURTLE_HEAD, TURTLE_JAW_HATCH_GUIDE, [0, -0.55], 5, tones.shade, 0.3, 0.1);
+  penLine(c, TURTLE_BEAK, 0.55, tones.ink);
   drawDetailedEye(c, tones, [30.5, -1.6], 0.75, false);
 }
 
@@ -161,8 +198,24 @@ function drawLeg(c: CanvasRenderingContext2D, tones: DetailedTones, points: Poin
   engraveShape(c, outline, tones, 0.55);
   hatchInside(c, outline, shiftPoints(points, 0, 0.6), [0, 0.35], 4, tones.shade, 0.3, 0.1);
   for (const [x, y] of points.slice(1, -1)) {
-    thinLine(c, [[x - 1.4, y - 0.4], [x + 1.4, y + 0.4]], 0.35, tones.ink);
-    thinLine(c, [[x, y - 1.2], [x - 0.6, y - 2.2]], 0.12, tones.ink);
+    thinLine(
+      c,
+      [
+        [x - 1.4, y - 0.4],
+        [x + 1.4, y + 0.4],
+      ],
+      0.35,
+      tones.ink,
+    );
+    thinLine(
+      c,
+      [
+        [x, y - 1.2],
+        [x - 0.6, y - 2.2],
+      ],
+      0.12,
+      tones.ink,
+    );
   }
 }
 
@@ -170,14 +223,23 @@ function drawLeg(c: CanvasRenderingContext2D, tones: DetailedTones, points: Poin
 function drawClaw(c: CanvasRenderingContext2D, tones: DetailedTones, side: 1 | -1) {
   const place = (points: Point[]) => (side === 1 ? points : mirroredPoints(points));
   drawLeg(c, tones, place(CRAB_ARM), (t) => 5 - t * 1.5);
-  for (const [finger, width] of [[CRAB_FIXED_FINGER, 3.4], [CRAB_BITING_FINGER, 3]] as [Point[], number][]) {
+  for (const [finger, width] of [
+    [CRAB_FIXED_FINGER, 3.4],
+    [CRAB_BITING_FINGER, 3],
+  ] as [Point[], number][]) {
     const outline = tubeOutline(place(finger), (t) => width * (1 - t) + 0.4);
     engraveShape(c, outline, tones, 0.55);
-    drawInside(c, outline, () => fillClosedCurve(c, tubeOutline(place(finger).slice(1), (t) => width * 0.6 * (1 - t) + 0.4), tones.shade));
+    drawInside(c, outline, () =>
+      fillClosedCurve(
+        c,
+        tubeOutline(place(finger).slice(1), (t) => width * 0.6 * (1 - t) + 0.4),
+        tones.shade,
+      ),
+    );
   }
   const hand = place(CRAB_CLAW_HAND);
   engraveShape(c, hand, tones, 0.75);
-  hatchInside(c, hand, place([[-26.5, -15], [-24, -25]]), [side * 0.55, 0], 8, tones.shade, 0.32, 0.1);
+  hatchInside(c, hand, place(CRAB_CLAW_HATCH_GUIDE), [side * 0.55, 0], 8, tones.shade, 0.32, 0.1);
   const grains = fixedSequence(side === 1 ? 56 : 57);
   drawInside(c, hand, () => {
     for (let grain = 0; grain < 14; grain++)
@@ -192,15 +254,24 @@ function drawCarapace(c: CanvasRenderingContext2D, tones: DetailedTones) {
   drawInside(c, CRAB_CARAPACE, () => {
     for (let grain = 0; grain < CARAPACE_GRAINS; grain++)
       fillDisc(c, -15 + grains() * 30, -6 + grains() * 13, 0.15 + grains() * 0.25, tones.hatch);
-    hatchInside(c, CRAB_CARAPACE, [[-16, 8], [0, 9], [16, 8]], [0, -0.55], 10, tones.shade, 0.35, 0.1);
+    hatchInside(c, CRAB_CARAPACE, CRAB_CARAPACE_HATCH_GUIDE, [0, -0.55], 10, tones.shade, 0.35, 0.1);
   });
-  crossHatch(c, CRAB_CARAPACE, [[-16, 3], [16, 3], [16, 9], [-16, 9]], 0.5, 0.6, tones.deepShade, 0.13);
+  crossHatch(c, CRAB_CARAPACE, CRAB_CARAPACE_SHADOW, 0.5, 0.6, tones.deepShade, 0.13);
   for (let tooth = -4; tooth <= 4; tooth++) {
     const x = tooth * 3.4,
       y = -6.4 + 0.022 * x * x;
-    penLine(c, [[x - 1.2, y + 0.3], [x, y - 1], [x + 1.2, y + 0.3]], 0.4, tones.ink);
+    penLine(
+      c,
+      [
+        [x - 1.2, y + 0.3],
+        [x, y - 1],
+        [x + 1.2, y + 0.3],
+      ],
+      0.4,
+      tones.ink,
+    );
   }
-  penLine(c, [[-3, -1], [0, 0.5], [3, -1]], 0.45, tones.ink);
-  penLine(c, [[-2, 1.5], [0, 2.4], [2, 1.5]], 0.3, tones.hatch);
-  drawWetGlints(c, tones, [[-9, -4], [0, -5.6], [9, -4]]);
+  penLine(c, CRAB_UPPER_MOUTH, 0.45, tones.ink);
+  penLine(c, CRAB_LOWER_MOUTH, 0.3, tones.hatch);
+  drawWetGlints(c, tones, CRAB_CARAPACE_GLINT);
 }

@@ -7,7 +7,16 @@
  */
 import { Point, fillClosedCurve, smoothCurve, spiralPoints, thinLine } from '../../../sea-waves/wave-brush.js';
 import type { WaveTones } from '../../../sea-waves/wave-tones.js';
-import { DOLPHIN_BODY, DOLPHIN_HEAD, DORADO_BODY, DORADO_HEAD, GAPING_HEAD, GAPING_MOUTH, GAPING_NECK, GAPING_TAIL } from '../beast-poses.js';
+import {
+  DOLPHIN_BODY,
+  DOLPHIN_HEAD,
+  DORADO_BODY,
+  DORADO_HEAD,
+  GAPING_HEAD,
+  GAPING_MOUTH,
+  GAPING_NECK,
+  GAPING_TAIL,
+} from '../beast-poses.js';
 import {
   WidthAt,
   bodyBand,
@@ -31,6 +40,26 @@ import {
   illuminatedTones,
   outlineShape,
 } from './illuminated-brush.js';
+import {
+  DOLPHIN_BELLY,
+  DOLPHIN_DORSAL_FIN_TIPS,
+  DOLPHIN_EYE,
+  DOLPHIN_FLIPPER_TIPS,
+  DOLPHIN_GOLDEN_BROW,
+  DOLPHIN_MOUTH,
+  DORADO_BELLY_FIN_TIPS,
+  DORADO_EYE,
+  DORADO_GILL_COVER,
+  DORADO_GILL_EDGE,
+  DORADO_MOUTH,
+  DORADO_TAIL_FIN_TIPS,
+  GAPING_BACK_FIN_TIPS,
+  GAPING_BROW,
+  GAPING_EYE,
+  GAPING_GOLDEN_CREST,
+  GAPING_HORN,
+  GAPING_THROAT_SHADE,
+} from './illuminated-beast-shapes.js';
 
 /** Les couleurs d'un corps : aplat, écailles sombres, ventre. */
 interface BodyColors {
@@ -86,7 +115,14 @@ function drawFanFin(c: CanvasRenderingContext2D, tones: IlluminatedTones, base: 
 }
 
 /** Dents blanches cernées d'encre, de `from` à `to` ; `direction` 1 vers le bas. */
-function drawWhiteTeeth(c: CanvasRenderingContext2D, tones: IlluminatedTones, from: Point, to: Point, count: number, direction: number) {
+function drawWhiteTeeth(
+  c: CanvasRenderingContext2D,
+  tones: IlluminatedTones,
+  from: Point,
+  to: Point,
+  count: number,
+  direction: number,
+) {
   for (let i = 0; i < count; i++) {
     const t0 = i / count,
       t1 = (i + 1) / count,
@@ -98,30 +134,52 @@ function drawWhiteTeeth(c: CanvasRenderingContext2D, tones: IlluminatedTones, fr
   }
 }
 
+/** Le cou et la queue rouges du monstre à gueule ouverte, la queue finie en feuille d'acanthe. */
+function drawGapingBody(c: CanvasRenderingContext2D, tones: IlluminatedTones) {
+  drawAboveWater(c, () =>
+    drawIlluminatedBody(c, tones, GAPING_NECK, (t) => 9.5 - t * 2, {
+      body: tones.red,
+      dark: tones.redDark,
+      belly: tones.gold,
+    }),
+  );
+  drawAboveWater(c, () =>
+    drawIlluminatedBody(c, tones, GAPING_TAIL, (t) => 4.6 * (1 - t) + 1, {
+      body: tones.red,
+      dark: tones.redDark,
+      belly: tones.gold,
+    }),
+  );
+  drawAcanthusTail(c, tones, [-22.5, -1.5], 2.2, 0.9);
+}
+
 /** Monstre à gueule ouverte de bestiaire : cou rouge à ventre d'or, queue en acanthe, gueule rouge. */
 export function drawIlluminatedGapingMonster(c: CanvasRenderingContext2D, waveTones: WaveTones) {
   const tones = illuminatedTones(waveTones);
-  drawFanFin(c, tones, [-1, -19], [[-10, -25], [-11.5, -20], [-10.5, -14.5], [-6.5, -10.5]], 31);
-  drawAboveWater(c, () =>
-    drawIlluminatedBody(c, tones, GAPING_NECK, (t) => 9.5 - t * 2, { body: tones.red, dark: tones.redDark, belly: tones.gold }),
-  );
-  drawAboveWater(c, () =>
-    drawIlluminatedBody(c, tones, GAPING_TAIL, (t) => 4.6 * (1 - t) + 1, { body: tones.red, dark: tones.redDark, belly: tones.gold }),
-  );
-  drawAcanthusTail(c, tones, [-22.5, -1.5], 2.2, 0.9);
+  drawFanFin(c, tones, [-1, -19], GAPING_BACK_FIN_TIPS, 31);
+  drawGapingBody(c, tones);
   fillClosedCurve(c, GAPING_HEAD, tones.red);
-  drawInside(c, GAPING_HEAD, () => fillClosedCurve(c, [[3, -10], [10.5, -12.5], [15.5, -18], [16.5, -24.5], [9, -17]], tones.redDark));
+  drawInside(c, GAPING_HEAD, () => fillClosedCurve(c, GAPING_THROAT_SHADE, tones.redDark));
   outlineShape(c, tones, GAPING_HEAD, 0.75);
   const [upper, corner, lower] = GAPING_MOUTH;
   fillPolygon(c, GAPING_MOUTH, tones.redDark);
   drawWhiteTeeth(c, tones, upper, corner, 5, 1);
   drawWhiteTeeth(c, tones, corner, lower, 4, -1);
-  thinLine(c, [[7, -21.5], [10, -24.5], [11.5, -27], [10.5, -29]], 0.6, tones.rose);
-  drawGilded(c, tones, [[0, -24], [3.5, -27], [8, -27], [4.5, -25.5]], 32);
-  drawAlmondEye(c, tones, [[2.5, -22.5], [5, -24.2], [7.4, -22.6], [5, -21.3]], [5.2, -22.8], [0.75, 0.4]);
-  fillClosedCurve(c, [[1, -25], [-3.5, -32], [-0.5, -30.5], [0.5, -34], [3.5, -27]], tones.green);
-  outlineShape(c, tones, [[1, -25], [-3.5, -32], [-0.5, -30.5], [0.5, -34], [3.5, -27]], 0.45);
-  for (let i = 0; i < 4; i++) thinLine(c, [[-1 + i * 2.4, -15.5 + i * 0.4], [0 + i * 2.4, -13.8 + i * 0.4]], 0.3, tones.white);
+  thinLine(c, GAPING_BROW, 0.6, tones.rose);
+  drawGilded(c, tones, GAPING_GOLDEN_CREST, 32);
+  drawAlmondEye(c, tones, GAPING_EYE, [5.2, -22.8], [0.75, 0.4]);
+  fillClosedCurve(c, GAPING_HORN, tones.green);
+  outlineShape(c, tones, GAPING_HORN, 0.45);
+  for (let i = 0; i < 4; i++)
+    thinLine(
+      c,
+      [
+        [-1 + i * 2.4, -15.5 + i * 0.4],
+        [0 + i * 2.4, -13.8 + i * 0.4],
+      ],
+      0.3,
+      tones.white,
+    );
   drawIlluminatedWaves(c, tones, 38);
 }
 
@@ -137,7 +195,7 @@ const DOLPHIN_TAIL_TIPS: Point[] = [
 export function drawIlluminatedDolphin(c: CanvasRenderingContext2D, waveTones: WaveTones) {
   const tones = illuminatedTones(waveTones);
   drawFanFin(c, tones, [-24, -13], DOLPHIN_TAIL_TIPS, 33);
-  drawFanFin(c, tones, [1, -15], [[-3, -22], [-6.5, -20.5], [-9, -15.5]], 34);
+  drawFanFin(c, tones, [1, -15], DOLPHIN_DORSAL_FIN_TIPS, 34);
   drawIlluminatedBody(c, tones, DOLPHIN_BODY, (t) => 2 + 10 * t ** 1.3, {
     body: tones.azure,
     dark: tones.azureDark,
@@ -145,15 +203,24 @@ export function drawIlluminatedDolphin(c: CanvasRenderingContext2D, waveTones: W
   });
   fillClosedCurve(c, DOLPHIN_HEAD, tones.azure);
   drawInside(c, DOLPHIN_HEAD, () => {
-    fillClosedCurve(c, [[10.5, 3], [16, 6.5], [22, 6.5], [28.5, 5], [23.5, 2], [15, 2]], tones.white);
-    for (let i = 0; i < 5; i++) thinLine(c, [[11 + i * 2.4, -8.8 + i * 0.2], [11.8 + i * 2.4, -7.6 + i * 0.2]], 0.3, tones.white);
+    fillClosedCurve(c, DOLPHIN_BELLY, tones.white);
+    for (let i = 0; i < 5; i++)
+      thinLine(
+        c,
+        [
+          [11 + i * 2.4, -8.8 + i * 0.2],
+          [11.8 + i * 2.4, -7.6 + i * 0.2],
+        ],
+        0.3,
+        tones.white,
+      );
   });
   outlineShape(c, tones, DOLPHIN_HEAD, 0.8);
-  thinLine(c, [[27.5, 4.6], [22, 3.2], [17.5, 3.6]], 0.45, tones.line);
+  thinLine(c, DOLPHIN_MOUTH, 0.45, tones.line);
   thinLine(c, spiralPoints(26.5, 1, 1, 0, 1.2, 1, 0.7, 12), 0.3, tones.line);
-  drawGilded(c, tones, [[15, -3.2], [18, -5], [21, -3.6], [18, -4]], 35);
-  drawAlmondEye(c, tones, [[15.8, -1.8], [18, -3.3], [20.2, -1.9], [18, -0.7]], [18.2, -2], [0.7, 0.38]);
-  drawFanFin(c, tones, [12, 3], [[8, 10], [11, 11], [14, 9.5]], 36);
+  drawGilded(c, tones, DOLPHIN_GOLDEN_BROW, 35);
+  drawAlmondEye(c, tones, DOLPHIN_EYE, [18.2, -2], [0.7, 0.38]);
+  drawFanFin(c, tones, [12, 3], DOLPHIN_FLIPPER_TIPS, 36);
   drawIlluminatedWaves(c, tones, 38);
 }
 
@@ -162,7 +229,7 @@ export function drawIlluminatedDorado(c: CanvasRenderingContext2D, waveTones: Wa
   const tones = illuminatedTones(waveTones),
     widthAt = (t: number) => 2.5 + 9.5 * t ** 0.8,
     curve = smoothCenterline(DORADO_BODY, 8);
-  drawRedFin(c, tones, [-19, 3.5], [[-29, -4], [-26, 0], [-25, 4], [-27, 12.5]]);
+  drawRedFin(c, tones, [-19, 3.5], DORADO_TAIL_FIN_TIPS);
   for (let i = 4; i < curve.length - 4; i += 4) {
     const base = offsetPoint(curve, widthAt, i, -0.9),
       tip = offsetPoint(curve, (t) => widthAt(t) + 9, i - 2, -1),
@@ -172,13 +239,13 @@ export function drawIlluminatedDorado(c: CanvasRenderingContext2D, waveTones: Wa
   }
   drawIlluminatedBody(c, tones, DORADO_BODY, widthAt, { body: tones.gold, dark: tones.goldDark, belly: tones.white });
   fillClosedCurve(c, DORADO_HEAD, tones.gold);
-  drawInside(c, DORADO_HEAD, () => fillClosedCurve(c, [[15.5, -9], [13.5, -4], [15, 1.5], [11, 2], [11, -10]], tones.azure));
+  drawInside(c, DORADO_HEAD, () => fillClosedCurve(c, DORADO_GILL_COVER, tones.azure));
   outlineShape(c, tones, DORADO_HEAD, 0.8);
-  thinLine(c, [[15.5, -9], [13.5, -4], [15, 1.5]], 0.45, tones.line);
-  thinLine(c, [[25.2, -1.2], [22, -0.2]], 0.45, tones.line);
+  thinLine(c, DORADO_GILL_EDGE, 0.45, tones.line);
+  thinLine(c, DORADO_MOUTH, 0.45, tones.line);
   fillDisc(c, 20, -6, 2, tones.azure);
-  drawAlmondEye(c, tones, [[18.4, -6], [20, -7.3], [21.6, -6], [20, -4.9]], [20.1, -6.1], [0.65, 0.35]);
-  drawRedFin(c, tones, [5, -5.5], [[1, 0.5], [4, 1.5], [7, 0.5]]);
+  drawAlmondEye(c, tones, DORADO_EYE, [20.1, -6.1], [0.65, 0.35]);
+  drawRedFin(c, tones, [5, -5.5], DORADO_BELLY_FIN_TIPS);
   drawIlluminatedWaves(c, tones, 34);
 }
 

@@ -11,6 +11,7 @@ import { penLine, tubeOutline } from '../../engraving-brush.js';
 import { CRAB_CARAPACE, TURTLE_NECK, TURTLE_SHELL, mirroredPoints } from '../beast-poses.js';
 import { WATERLINE, drawInside, fillDisc, fillPolygon, fixedSequence } from '../style-brush.js';
 import { HorrorTones, drawMilkyEye, drawNeedleTeeth, horrorTones } from './horror-brush.js';
+import { CRAB_RAW_FLESH, TURTLE_JAW, TURTLE_RAW_FLESH } from './horror-beast-shapes.js';
 
 /** Pointes d'os sur le dos de la carapace : position et hauteur. */
 const SHELL_SPIKES: [number, number][] = [
@@ -49,11 +50,15 @@ const ALGAE_STRANDS = 8;
 /** Tortue morte qui nage encore. */
 export function drawHorrorTurtle(c: CanvasRenderingContext2D, tones: WaveTones) {
   const horror = horrorTones(tones);
-  fillClosedCurve(c, tubeOutline(TURTLE_NECK, () => 5), horror.flesh);
+  fillClosedCurve(
+    c,
+    tubeOutline(TURTLE_NECK, () => 5),
+    horror.flesh,
+  );
   drawSkullHead(c, horror);
   fillClosedCurve(c, TURTLE_SHELL, horror.dark);
   drawInside(c, TURTLE_SHELL, () => {
-    fillClosedCurve(c, [[-20, 1], [-12, -6.5], [0, -9], [-2, -3], [-14, 2]], horror.flesh);
+    fillClosedCurve(c, TURTLE_RAW_FLESH, horror.flesh);
     for (const crack of SHELL_CRACKS) {
       penLine(c, crack, 1, horror.halo);
       penLine(c, crack, 0.4, horror.glow);
@@ -62,7 +67,15 @@ export function drawHorrorTurtle(c: CanvasRenderingContext2D, tones: WaveTones) 
   penLine(c, TURTLE_SHELL.slice(0, 7), 0.7, horror.ink);
   for (const [x, height] of SHELL_SPIKES) {
     const baseY = shellTopAt(x);
-    fillPolygon(c, [[x - 1.6, baseY + 1], [x + 0.4, baseY - height], [x + 1.6, baseY + 1]], horror.bone);
+    fillPolygon(
+      c,
+      [
+        [x - 1.6, baseY + 1],
+        [x + 0.4, baseY - height],
+        [x + 1.6, baseY + 1],
+      ],
+      horror.bone,
+    );
   }
   drawAlgae(c, horror);
   drawSwirlingWater(c, tones, 34, WATERLINE);
@@ -81,7 +94,7 @@ function drawSkullHead(c: CanvasRenderingContext2D, horror: HorrorTones) {
   fillDisc(c, 30, -1.8, 1.4, horror.dark);
   fillDisc(c, 30.2, -1.8, 0.4, horror.glow);
   fillDisc(c, 34.6, -1.6, 0.4, horror.dark);
-  thinLine(c, [[27, 0], [29, 1], [33, 0.6], [36, -0.5]], 0.3, horror.dark);
+  thinLine(c, TURTLE_JAW, 0.3, horror.dark);
   drawNeedleTeeth(c, horror, [35.5, 0], [29, 1.2], 6, 1.2, 1, 21);
 }
 
@@ -93,7 +106,16 @@ function drawAlgae(c: CanvasRenderingContext2D, horror: HorrorTones) {
       top = shellTopAt(x) + 0.5,
       length = 5 + random() * 6;
     // Les algues pendent par-dessus la carapace : elles semblent avoir poussé dessus.
-    taperedStroke(c, [[x, top], [x + 0.8, top + length * 0.5], [x - 0.4, top + length]], (s) => 0.8 * (1 - s) + 0.1, horror.vein);
+    taperedStroke(
+      c,
+      [
+        [x, top],
+        [x + 0.8, top + length * 0.5],
+        [x - 0.4, top + length],
+      ],
+      (s) => 0.8 * (1 - s) + 0.1,
+      horror.vein,
+    );
   }
 }
 
@@ -150,7 +172,7 @@ export function drawHorrorCrab(c: CanvasRenderingContext2D, tones: WaveTones) {
   for (const leg of SPIDER_LEGS) for (const side of [leg, mirroredPoints(leg)]) drawSpinyLeg(c, horror, side);
   for (const side of [1, -1]) drawJaggedClaw(c, horror, side);
   fillClosedCurve(c, CRAB_CARAPACE, horror.dark);
-  drawInside(c, CRAB_CARAPACE, () => fillClosedCurve(c, [[-16, 1], [-11, -4.5], [0, -6.5], [-2, -1], [-12, 3]], horror.flesh));
+  drawInside(c, CRAB_CARAPACE, () => fillClosedCurve(c, CRAB_RAW_FLESH, horror.flesh));
   penLine(c, CRAB_CARAPACE.slice(0, 6), 0.6, horror.ink);
   for (const [center, radius] of CARAPACE_EYES) drawMilkyEye(c, horror, center, radius);
   drawNeedleTeeth(c, horror, [-3, 4], [3, 4], 6, 1.4, 1, 23);
@@ -163,8 +185,24 @@ export function drawHorrorCrab(c: CanvasRenderingContext2D, tones: WaveTones) {
 function drawSpinyLeg(c: CanvasRenderingContext2D, horror: HorrorTones, points: Point[]) {
   taperedStroke(c, points, (t) => 1.8 * (1 - t) + 0.25, horror.dark, 6);
   for (const [x, y] of points.slice(1, -1)) {
-    taperedStroke(c, [[x, y], [x, y - 2.2]], (s) => 0.6 * (1 - s), horror.bone);
-    taperedStroke(c, [[x, y], [x + 1.4, y - 1.6]], (s) => 0.5 * (1 - s), horror.bone);
+    taperedStroke(
+      c,
+      [
+        [x, y],
+        [x, y - 2.2],
+      ],
+      (s) => 0.6 * (1 - s),
+      horror.bone,
+    );
+    taperedStroke(
+      c,
+      [
+        [x, y],
+        [x + 1.4, y - 1.6],
+      ],
+      (s) => 0.5 * (1 - s),
+      horror.bone,
+    );
   }
 }
 

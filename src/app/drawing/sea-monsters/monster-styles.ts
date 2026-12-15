@@ -10,7 +10,11 @@ import { drawDetailedOctopus } from './styles/detailed/detailed-octopus.js';
 import { drawDetailedSerpent } from './styles/detailed/detailed-serpent.js';
 import { drawDetailedWhale } from './styles/detailed/detailed-whale.js';
 import { drawDetailedCrab, drawDetailedTurtle } from './styles/detailed/detailed-shells.js';
-import { drawDetailedDolphin, drawDetailedDorado, drawDetailedGapingMonster } from './styles/detailed/detailed-swimmers.js';
+import {
+  drawDetailedDolphin,
+  drawDetailedDorado,
+  drawDetailedGapingMonster,
+} from './styles/detailed/detailed-swimmers.js';
 import { drawHorrorCrab, drawHorrorTurtle } from './styles/horror/horror-shells.js';
 import { drawHorrorDolphin, drawHorrorDorado, drawHorrorGapingMonster } from './styles/horror/horror-swimmers.js';
 import { drawHorrorOctopus } from './styles/horror/horror-octopus.js';

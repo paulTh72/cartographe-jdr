@@ -12,16 +12,54 @@ import { DOLPHIN_BODY, DORADO_BODY, GAPING_HEAD, GAPING_MOUTH, GAPING_NECK, GAPI
 import { drawAboveWater, fillDisc, fillPolygon } from '../style-brush.js';
 import { InkTones, inkTones } from './ink-brush.js';
 import { drawBlackBody, drawSeaLines, drawStripedFin } from './ink-line-brush.js';
+import {
+  DOLPHIN_BEAK_SHINE,
+  DOLPHIN_FLIPPER_TIPS,
+  DOLPHIN_FOREHEAD_SHINE,
+  DORADO_BELLY_FIN_TIPS,
+  DORADO_DORSAL_FIN_TIPS,
+  DORADO_GILL_EDGE,
+  DORADO_MOUTH,
+  GAPING_BACK_FIN_TIPS,
+  GAPING_BROW,
+  GAPING_CREST_TIPS,
+  GAPING_FLIPPER_TIPS,
+} from './ink-beast-shapes.js';
 
 /** Œil blanc en réserve dans le noir, pupille noire, et un trait blanc de sourcil. */
 export function drawReservedEye(c: CanvasRenderingContext2D, ink: InkTones, [x, y]: Point, radius: number) {
-  fillClosedCurve(c, [[x - radius * 1.5, y], [x, y - radius], [x + radius * 1.5, y], [x, y + radius * 0.8]], ink.paper);
+  fillClosedCurve(
+    c,
+    [
+      [x - radius * 1.5, y],
+      [x, y - radius],
+      [x + radius * 1.5, y],
+      [x, y + radius * 0.8],
+    ],
+    ink.paper,
+  );
   fillDisc(c, x + radius * 0.2, y, radius * 0.55, ink.black);
-  flickLine(c, [[x - radius * 1.6, y - radius * 1.3], [x, y - radius * 2], [x + radius * 1.6, y - radius * 1.4]], 0.3, ink.paper);
+  flickLine(
+    c,
+    [
+      [x - radius * 1.6, y - radius * 1.3],
+      [x, y - radius * 2],
+      [x + radius * 1.6, y - radius * 1.4],
+    ],
+    0.3,
+    ink.paper,
+  );
 }
 
 /** Dents blanches en réserve, de `from` à `to` ; `direction` 1 vers le bas. */
-function drawReservedTeeth(c: CanvasRenderingContext2D, ink: InkTones, from: Point, to: Point, count: number, direction: number) {
+function drawReservedTeeth(
+  c: CanvasRenderingContext2D,
+  ink: InkTones,
+  from: Point,
+  to: Point,
+  count: number,
+  direction: number,
+) {
   for (let i = 0; i < count; i++) {
     const t0 = i / count,
       t1 = (i + 1) / count,
@@ -34,7 +72,7 @@ function drawReservedTeeth(c: CanvasRenderingContext2D, ink: InkTones, from: Poi
 /** Monstre à gueule ouverte à l'encre noire. */
 export function drawInkGapingMonster(c: CanvasRenderingContext2D, tones: WaveTones) {
   const ink = inkTones(tones);
-  drawStripedFin(c, ink, [-1, -19], [[-10, -25], [-11.5, -20], [-10.5, -14.5], [-6.5, -10.5]], 8);
+  drawStripedFin(c, ink, [-1, -19], GAPING_BACK_FIN_TIPS, 8);
   drawAboveWater(c, () => {
     drawBlackBody(c, ink, GAPING_TAIL, (t) => 4.6 * (1 - t) + 0.8, { belly: [0.3, 0.9], scales: true, spines: true });
     drawBlackBody(c, ink, GAPING_NECK, (t) => 9.5 - t * 2, { belly: [0.25, 0.88], scales: true, spines: true });
@@ -45,12 +83,21 @@ export function drawInkGapingMonster(c: CanvasRenderingContext2D, tones: WaveTon
   thinLine(c, [upper, corner, lower], 0.3, ink.paper, 1);
   drawReservedTeeth(c, ink, upper, corner, 5, 1);
   drawReservedTeeth(c, ink, corner, lower, 4, -1);
-  flickLine(c, [[7.5, -21.5], [10, -24.5], [11.5, -27.5]], 0.5, ink.paper);
+  flickLine(c, GAPING_BROW, 0.5, ink.paper);
   drawReservedEye(c, ink, [4.5, -23], 1.2);
   for (let fold = 0; fold < 3; fold++)
-    flickLine(c, [[-0.5 + fold * 1.5, -19.5], [0.8 + fold * 1.6, -16], [2 + fold * 1.6, -13]], 0.3, ink.paper);
-  drawStripedFin(c, ink, [1, -25], [[-4, -32], [-0.5, -35], [3.5, -32.5]], 6);
-  drawStripedFin(c, ink, [-0.5, 0], [[6, 5], [7.5, 0.5], [6.5, -4]], 6);
+    flickLine(
+      c,
+      [
+        [-0.5 + fold * 1.5, -19.5],
+        [0.8 + fold * 1.6, -16],
+        [2 + fold * 1.6, -13],
+      ],
+      0.3,
+      ink.paper,
+    );
+  drawStripedFin(c, ink, [1, -25], GAPING_CREST_TIPS, 6);
+  drawStripedFin(c, ink, [-0.5, 0], GAPING_FLIPPER_TIPS, 6);
   drawSeaLines(c, ink, 38);
 }
 
@@ -98,7 +145,12 @@ const OUTSIDE_FRAME_HALF_WIDTH = 100;
 function drawOutside(c: CanvasRenderingContext2D, shape: Point[], draw: () => void) {
   c.save();
   c.beginPath();
-  c.rect(-OUTSIDE_FRAME_HALF_WIDTH, -OUTSIDE_FRAME_HALF_WIDTH, 2 * OUTSIDE_FRAME_HALF_WIDTH, 2 * OUTSIDE_FRAME_HALF_WIDTH);
+  c.rect(
+    -OUTSIDE_FRAME_HALF_WIDTH,
+    -OUTSIDE_FRAME_HALF_WIDTH,
+    2 * OUTSIDE_FRAME_HALF_WIDTH,
+    2 * OUTSIDE_FRAME_HALF_WIDTH,
+  );
   smoothCurve(shape, 10).forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
   c.closePath();
   c.clip('evenodd');
@@ -117,9 +169,9 @@ export function drawInkDolphin(c: CanvasRenderingContext2D, tones: WaveTones) {
   fillClosedCurve(c, DOLPHIN_HEAD, ink.black);
   thinLine(c, DOLPHIN_SMILE, 0.35, ink.paper, 1);
   drawReservedEye(c, ink, [21, -5.5], 1.2);
-  flickLine(c, [[14, -12], [19.5, -12.2], [23.5, -9]], 0.3, ink.paper);
-  flickLine(c, [[27.5, -3.6], [32, -2.6], [35.5, -1.9]], 0.25, ink.paper);
-  drawStripedFin(c, ink, [12, 3], [[9.5, 8], [7.5, 12], [15, 6.5]], 6);
+  flickLine(c, DOLPHIN_FOREHEAD_SHINE, 0.3, ink.paper);
+  flickLine(c, DOLPHIN_BEAK_SHINE, 0.25, ink.paper);
+  drawStripedFin(c, ink, [12, 3], DOLPHIN_FLIPPER_TIPS, 6);
   drawSeaLines(c, ink, 38);
 }
 
@@ -146,12 +198,12 @@ const DORADO_TAIL_TIPS: Point[] = [
 export function drawInkDorado(c: CanvasRenderingContext2D, tones: WaveTones) {
   const ink = inkTones(tones);
   drawStripedFin(c, ink, [-19, 3.5], DORADO_TAIL_TIPS, 10);
-  drawStripedFin(c, ink, [-11, -6], [[-13, -11], [-4, -16], [6, -16.5], [14, -12]], 14);
+  drawStripedFin(c, ink, [-11, -6], DORADO_DORSAL_FIN_TIPS, 14);
   drawBlackBody(c, ink, DORADO_BODY, (t) => 2.5 + 9.5 * t ** 0.8, { belly: [0.45, 0.92], scales: true });
   fillClosedCurve(c, DORADO_HEAD, ink.black);
-  flickLine(c, [[15.5, -9], [13.5, -4], [15, 1.5]], 0.45, ink.paper);
-  flickLine(c, [[25.3, -1.2], [22, -0.2], [21, 0.4]], 0.4, ink.paper);
+  flickLine(c, DORADO_GILL_EDGE, 0.45, ink.paper);
+  flickLine(c, DORADO_MOUTH, 0.4, ink.paper);
   drawReservedEye(c, ink, [20, -6], 1.4);
-  drawStripedFin(c, ink, [5, -5.5], [[1, 0.5], [3, 2], [5.5, 2], [7.5, 0.5]], 5);
+  drawStripedFin(c, ink, [5, -5.5], DORADO_BELLY_FIN_TIPS, 5);
   drawSeaLines(c, ink, 34);
 }

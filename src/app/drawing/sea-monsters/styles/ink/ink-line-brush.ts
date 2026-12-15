@@ -76,17 +76,25 @@ export function drawBlackBody(
 ) {
   const curve = smoothCurve(points, 10);
   taperedStroke(c, points, widthAt, ink.black, 10);
-  drawInside(c, bodyOutline(curve, (t) => widthAt(t) * 0.98), () => {
-    if (options.belly) {
-      const [from, to] = options.belly;
-      fillClosedCurve(c, bodyBand(curve, widthAt, from, to), ink.paper);
-      for (let i = 2; i < curve.length - 1; i += BELLY_PLATE_EVERY) {
-        const plate = [offsetPoint(curve, widthAt, i, from), offsetPoint(curve, widthAt, i + 1, (from + to) / 2), offsetPoint(curve, widthAt, i, to)];
-        thinLine(c, plate, 0.22, ink.black, 3);
+  drawInside(
+    c,
+    bodyOutline(curve, (t) => widthAt(t) * 0.98),
+    () => {
+      if (options.belly) {
+        const [from, to] = options.belly;
+        fillClosedCurve(c, bodyBand(curve, widthAt, from, to), ink.paper);
+        for (let i = 2; i < curve.length - 1; i += BELLY_PLATE_EVERY) {
+          const plate = [
+            offsetPoint(curve, widthAt, i, from),
+            offsetPoint(curve, widthAt, i + 1, (from + to) / 2),
+            offsetPoint(curve, widthAt, i, to),
+          ];
+          thinLine(c, plate, 0.22, ink.black, 3);
+        }
       }
-    }
-    if (options.scales) drawReservedScales(c, ink, curve, widthAt);
-  });
+      if (options.scales) drawReservedScales(c, ink, curve, widthAt);
+    },
+  );
   if (options.spines) drawSpines(c, ink, curve, widthAt);
 }
 
