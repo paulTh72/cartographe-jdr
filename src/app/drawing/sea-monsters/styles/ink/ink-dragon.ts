@@ -31,6 +31,7 @@ import {
 } from '../style-brush.js';
 import { InkTones, inkTones } from './ink-brush.js';
 import { drawDragonHead } from './ink-dragon-head.js';
+import { drawSeaLines, drawStripedFin } from './ink-line-brush.js';
 
 /** La queue s'enroule en crosse, plonge, ressort et monte en S jusqu'à la tête. */
 const TAIL_CURL = spiralPoints(-36, -8, 3.2, Math.PI * 0.2, 0.85, -1, 0.7, 10).reverse();
@@ -122,22 +123,6 @@ function drawFins(c: CanvasRenderingContext2D, ink: InkTones, curve: Point[]) {
   );
 }
 
-/** Une nageoire : fond clair, rayons fins qui partent de la base, contour noir. */
-function drawStripedFin(c: CanvasRenderingContext2D, ink: InkTones, base: Point, tips: Point[], rays: number) {
-  const shape = smoothCurve([base, ...tips, base], 6);
-  fillClosedCurve(c, shape, ink.paper);
-  for (let ray = 0; ray <= rays; ray++) {
-    const along = (ray / rays) * (tips.length - 1),
-      index = Math.min(tips.length - 2, Math.floor(along)),
-      part = along - index,
-      [startX, startY] = tips[index],
-      [endX, endY] = tips[index + 1],
-      end: Point = [startX + (endX - startX) * part, startY + (endY - startY) * part];
-    flickLine(c, [base, [(base[0] * 2 + end[0]) / 3 + 0.3, (base[1] * 2 + end[1]) / 3], end], 0.28, ink.black);
-  }
-  thinLine(c, shape, 0.4, ink.black, 1);
-}
-
 /** Le corps : noir plein, ventre blanc à plaques, écailles en petits croissants blancs, épines noires. */
 function drawBody(c: CanvasRenderingContext2D, ink: InkTones, curve: Point[], widthAt: WidthAt) {
   taperedStroke(c, PATH, widthAt, ink.black, 10);
@@ -214,26 +199,6 @@ function drawClaws(c: CanvasRenderingContext2D, ink: InkTones, curve: Point[]) {
         0.4,
         ink.black,
       );
-  }
-}
-
-/** La mer : quelques longs traits fins couchés sous la bête, de plus en plus courts. */
-function drawSeaLines(c: CanvasRenderingContext2D, ink: InkTones) {
-  const halfWidth = 42,
-    lines = 4;
-  for (let line = 0; line < lines; line++) {
-    const reach = halfWidth * (0.9 - line * 0.15),
-      y = WATERLINE + 1 + line * 1.3;
-    flickLine(
-      c,
-      [
-        [-reach, y],
-        [0, y - 0.4],
-        [reach, y + 0.2],
-      ],
-      0.4 - line * 0.06,
-      ink.black,
-    );
   }
 }
 
