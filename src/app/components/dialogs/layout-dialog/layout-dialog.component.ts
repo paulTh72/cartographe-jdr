@@ -7,11 +7,12 @@ import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
 import { setLegendShown } from '../../../services/legend.service.js';
+import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
 
 export function openLayoutDialog() {
   const L = currentMapLayout();
-  const S = (id, items, cur) =>
-    `<div class="seg">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const S = (id, items, cur, segClass = 'seg') =>
+    `<div class="${segClass}">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   $('#layBody').innerHTML = `<div class="stack"><p class="lab">Style de la carte</p>${S(
     'style',
     [
@@ -31,6 +32,7 @@ export function openLayoutDialog() {
     ],
     L.border,
   )}
+ <p class="lab">Cadres dessinés</p>${S('border', MAP_FRAME_CHOICES, L.border, 'seg wrap')}
  <p class="lab">Papier</p>${S(
    'paper',
    [
@@ -84,7 +86,10 @@ export const LayoutDialogComponent: ComponentDef = {
       const b = e.target.closest('button[data-l]');
       if (!b) return;
       setLayoutOption(b.dataset.l, b.dataset.v);
-      b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      // les cadres sont sur deux rangées de boutons : on rallume dans toutes celles du même réglage
+      $('#layBody')
+        .querySelectorAll(`button[data-l="${b.dataset.l}"]`)
+        .forEach((x) => x.classList.toggle('on', x === b));
     });
     $('#layBody').addEventListener('change', (e) => {
       const t = e.target,
