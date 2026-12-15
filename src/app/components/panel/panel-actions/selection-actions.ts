@@ -137,7 +137,8 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       // un nom recoloré à la main garde sa couleur au lieu de celle que le style donne à son type
       editSelectedItem((o) => {
         o.col = v;
-        delete o.nameKind;
+        // le type reste connu : le nom obéit toujours au choix des noms affichés
+        o.handColor = true;
       });
       return true;
     case 'o-dup':

@@ -11,6 +11,7 @@
 import { appState } from '../../core/state.js';
 import type { MapItem } from '../../models/map.model.js';
 import { assetDefinition, iconScale } from '../assets.js';
+import { isNameShown } from '../name-groups.js';
 import { measurePlaceLabel, placeLabelY, type PlaceLabelMetrics } from '../text.drawing.js';
 import {
   allFreeTextBoxes,
@@ -72,7 +73,7 @@ export function layOutPlaceLabels(
 function listLabelsBySize(c: CanvasRenderingContext2D, kind: string, exported: boolean): PendingLabel[] {
   const pending: PendingLabel[] = [];
   for (const place of appState.currentMap.objs) {
-    if (place.t === 'text' || !place.label || !assetDefinition(place.t)) continue;
+    if (place.t === 'text' || !place.label || !assetDefinition(place.t) || !isNameShown(place)) continue;
     const metrics = measurePlaceLabel(c, place, kind, exported);
     if (metrics) pending.push({ place, metrics });
   }

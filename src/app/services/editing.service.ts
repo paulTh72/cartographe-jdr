@@ -14,6 +14,7 @@ import { keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
 import { requestMapRedraw, textBounds } from './scene.service.js';
+import { isNameShown } from '../drawing/name-groups.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { wetAt } from './harbor.service.js';
@@ -507,7 +508,9 @@ export function eraseAt(w, mode?: string) {
   }
 }
 
-export const isItemVisible = (o) => (o.t === 'text' ? !toolOptions.hiddenLayers.textes : !toolOptions.hiddenLayers.lieux),
+// un nom d'une famille masquée (bouton « Noms ») ne se sélectionne plus, comme s'il n'était pas sur la carte
+export const isItemVisible = (o) =>
+    o.t === 'text' ? !toolOptions.hiddenLayers.textes && isNameShown(o) : !toolOptions.hiddenLayers.lieux,
   visPath = (p) => (WATER_PATHS.includes(p.t) || SEA_PATHS.includes(p.t) ? !toolOptions.hiddenLayers.rivieres : !toolOptions.hiddenLayers.routes);
 
 export function itemAt(w) {

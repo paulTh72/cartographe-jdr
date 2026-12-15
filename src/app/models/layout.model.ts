@@ -16,6 +16,8 @@ const DEFAULT_LAYOUT = {
   legend: false,
   /** Lignes masquées de la légende (clés comme `terrain:f`, `path:route`, `place:ville`). */
   legendHidden: [] as string[],
+  /** Familles de noms masquées sur la carte (voir name-groups.model, comme `waters`, `forests`). */
+  hiddenNames: [] as string[],
   paper: 'clair',
 };
 
