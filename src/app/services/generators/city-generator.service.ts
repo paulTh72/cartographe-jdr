@@ -5,7 +5,8 @@
  * La ville se construit en étapes, dans cet ordre (chacune dans city/) :
  * l'eau, les grandes rues, le contour et le rempart, les rues, les monuments,
  * le port, les maisons, les faubourgs, la campagne, puis les quartiers et les noms.
- * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde.
+ * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde,
+ * et les noms écrits s'écartent des lieux nommés et des autres noms (label-spacing, sans tirage).
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et changer l'ordre
  * changerait toutes les villes générées (le test « npm run test:rendu » le vérifie).
@@ -19,6 +20,7 @@ import { definePlacementRules, placeGatesAndTowers, placeHouses, placeLandmarks 
 import { addBoatsAndCrates, addBridgesAndRiverBoats, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
+import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
 
@@ -56,6 +58,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   // L'eau du côté où elle est sur la carte du monde, sinon à l'est ou à l'ouest au hasard.
   if (c.turn) turnTowardWater(c);
   else maybeMirror(c);
+  spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;
   return c.cityMap;

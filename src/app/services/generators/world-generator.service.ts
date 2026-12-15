@@ -17,6 +17,7 @@
  * 15. addSeaDepths           fonds marins
  * 16. addSeaWaves            grandes vagues au large, d'une seule famille
  * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
+ * 18. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -36,6 +37,7 @@ import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-te
 import { addSeaWaves } from './world/world-waves.js';
 import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
+import { spreadNamesApart } from '../label-spacing.service.js';
 import type { WorldGen } from './world/world-context.js';
 
 /** Taille d'une case par défaut, en pixels. */
@@ -70,6 +72,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   addSeaDepths(c);
   addSeaWaves(c);
   addSeaMonsters(c);
+  spreadNamesApart(c.worldMap);
   appState.cellSize = openMapCellSize;
   return c.worldMap;
 }

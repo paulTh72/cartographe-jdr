@@ -20,6 +20,7 @@ import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
 import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
+import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
 import { seedIconRandom } from '../drawing/watercolor.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
@@ -249,12 +250,14 @@ export function drawScene(c, exp, vis) {
       }
       c.restore();
     }
-  if (!toolOptions.hiddenLayers.lieux)
-    for (const o of appState.currentMap.objs) {
-      if (o.t === 'text' || !o.label) continue;
+  if (!toolOptions.hiddenLayers.lieux) {
+    // les noms se rangent sur toute la carte, pas seulement à l'écran : ils ne bougent pas quand on la fait glisser
+    const labelPositions = layOutPlaceLabels(c, kind, exp, !toolOptions.hiddenLayers.textes);
+    for (const [o, position] of labelPositions) {
       const d = assetDefinition(o.t);
-      if (d && inV(o, d.r * iconScale(o, d, exp) + 90)) drawLabel(c, o, d, kind, iconScale(o, d, exp), exp);
+      if (inV(position, d.r * iconScale(o, d, exp) + 90)) drawLabel(c, o, d, kind, iconScale(o, d, exp), exp, position);
     }
+  }
   if (!toolOptions.hiddenLayers.textes) for (const o of appState.currentMap.objs) if (o.t === 'text') drawText(c, o);
   drawNotes(c, exp);
   if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annotationType, pts: appState.pointerGesture.pts, col: toolOptions.annotationColor });
