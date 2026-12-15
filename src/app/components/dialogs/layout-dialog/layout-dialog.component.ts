@@ -42,6 +42,15 @@ export function openLayoutDialog() {
    ],
    L.paper,
  )}
+ <p class="lab">Usure du papier (taches, plis, bord rongé)</p>${S(
+   'paperWear',
+   [
+     ['aucune', 'Aucune'],
+     ['legere', 'Légère'],
+     ['forte', 'Forte'],
+   ],
+   L.paperWear,
+ )}
  <label class="chk"><input type="checkbox" data-l="cart" ${L.cart ? 'checked' : ''}>Cartouche de titre</label>
  <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${escapeHtml(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${escapeHtml(L.sub)}" maxlength="80">
  <label class="chk"><input type="checkbox" data-l="scale" ${L.scale ? 'checked' : ''}>Échelle graphique</label>

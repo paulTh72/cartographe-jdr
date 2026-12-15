@@ -16,6 +16,7 @@ import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { drawLayout, fillHatching, paperNight, paperOld } from '../drawing/layout.drawing.js';
+import { drawWornPaper } from '../drawing/worn-paper/worn-paper.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { PATH_PASS_COUNT, drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
@@ -283,6 +284,8 @@ export function drawScene(c, exp, vis) {
   c.restore();
   paperOld(c, Wu, Hu);
   drawLayout(c, Wu, Hu);
+  // en dernier : les plis et les taches passent aussi sur le cadre et le cartouche, imprimés sur la même feuille
+  drawWornPaper(c, Wu, Hu, currentMapLayout().paperWear, appState.currentMap.style || 'aquarelle', appState.currentMap.id);
 }
 
 export function renderFrame() {
