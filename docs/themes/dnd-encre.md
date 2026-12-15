@@ -24,6 +24,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 ## Éléments
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : cadre gravé (bande hachurée entre deux filets, coins carrés, volutes et fronton), ombre hachurée ; échelle en damier gravé, le premier segment coupé en cinq.
+- **Rose des vents** (`drawing/compass/`) : seize pointes gravées, faces à l'ombre hachurées (par défaut), trente-deux pointes autour d'un soleil, ou fleur de lys dans une couronne hachurée. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
 - **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `fillShapeInMapStyle()`).
 - **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
 - **Montagnes :** gravure ancienne (`mountains: 'engraving'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, seule la crête est encrée, des contreforts en descendent, hachures courtes et serrées côté ombre, pied ouvert.

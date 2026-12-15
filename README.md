@@ -17,6 +17,7 @@
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), chacun avec sa propre écriture des noms, qu'on peut remplacer par une autre dans la fenêtre *Style* (13 écritures, polices livrées avec le site, utilisables hors ligne), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
 - **Noms affichés au choix** (bouton *Noms* en haut de l'écran, sur la carte du monde) : mers, golfes et détroits, fleuves, forêts, montagnes, royaumes, villes, autres lieux. On masque une famille pour une carte moins chargée ; le choix est gardé avec la carte, à l'export et à l'impression.
 - **Cartouche de titre et échelle graduée** (fenêtre *Mise en page*), dessinés selon le style : rouleau lavé pour l'aquarelle, ruban pour la brigandine, cadre gravé pour l'encre, plaque de bois dorée pour le peint, parchemin roussi et règle au compas pour le pirate. Ils sont écrits dans l'écriture des noms de la carte.
+- **Rose des vents selon le style** : trois roses dessinées pour chaque style (lavée pour l'aquarelle, en damier pour la brigandine, gravée pour l'encre, bois et or pour le peint, portulan pour le pirate). La première est mise par défaut ; le bouton *Autre aspect* de la rose sélectionnée passe à la suivante.
 - **Légende** en bas à droite de la carte (bouton *Légende* en haut de l'écran) : terrains, tracés et lieux présents, dessinés dans le style de la carte. On choisit ses lignes (une partie entière ou ligne par ligne) ; la rose des vents passe dans le coin bas gauche. À l'export en image et à l'impression, on choisit avec ou sans légende.
 
 Comment les mondes, les villes et les rivières sont générés, étape par étape : [docs/generation.md](docs/generation.md).
@@ -81,6 +82,7 @@ src/
     drawing/             fonctions de dessin Canvas (aquarelle, icônes,
                          textes, cartouche…)
       cartouche/         cartouche de titre et échelle graduée, selon le style
+      compass/           roses des vents, trois par style
     components/          un dossier par composant d'interface
       header/  toolbar/  selection-bar/  fiche/
       map-canvas/        la carte : gestures/ (doigt posé, glissé, levé),

@@ -2,8 +2,9 @@
  * world-assets
  * Icônes de la carte du monde.
  */
-import { INK, TAU } from '../core/constants.js';
-import { circlePath, fillStroke, polygonPath } from './primitives.js';
+import { TAU } from '../core/constants.js';
+import { activeMapStyle } from '../core/render-style.js';
+import { drawCompassRose } from './compass/compass-rose.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { COUNTRYSIDE_ASSETS } from './countryside/countryside-assets.js';
@@ -623,29 +624,8 @@ export const WORLD_ASSETS = {
   rose: {
     n: 'Rose des vents',
     r: 40,
-    d(c) {
-      const R = 38;
-      circlePath(c, 0, 0, R * 0.62);
-      fillStroke(c, 'rgba(246,239,222,.5)', INK, 0.8);
-      circlePath(c, 0, 0, R * 0.7);
-      fillStroke(c, null, INK, 0.5);
-      const pt = (a, len, wid) => {
-        const tx = Math.cos(a) * len,
-          ty = Math.sin(a) * len,
-          lx = Math.cos(a - Math.PI / 2) * wid,
-          ly = Math.sin(a - Math.PI / 2) * wid;
-        polygonPath(c, [0, 0, tx, ty, lx, ly]);
-        fillStroke(c, '#3a302a', INK, 0.6);
-        polygonPath(c, [0, 0, tx, ty, -lx, -ly]);
-        fillStroke(c, '#f1e8d2', INK, 0.6);
-      };
-      for (let k = 0; k < 4; k++) pt(Math.PI / 4 + (k * Math.PI) / 2, R * 0.55, R * 0.1);
-      for (let k = 0; k < 4; k++) pt((k * Math.PI) / 2 - Math.PI / 2, R, R * 0.15);
-      c.fillStyle = INK;
-      c.font = `700 ${R * 0.3}px Cinzel,serif`;
-      c.textAlign = 'center';
-      c.textBaseline = 'alphabetic';
-      c.fillText('N', 0, -R - 3);
+    d(c, o) {
+      drawCompassRose(c, activeMapStyle.current.id, o?.compassDesign || 0);
     },
   },
   ...SEA_ASSETS,

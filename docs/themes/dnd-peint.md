@@ -28,6 +28,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 ## Éléments
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : plaque de papier peint dans un cadre de bois fileté d'or, clous dorés aux coins ; échelle aux segments bois et or.
+- **Rose des vents** (`drawing/compass/`) : branches d'or et de rouge sur un disque de bois cerclé d'or (par défaut), étoile bleu nuit sur un disque de laiton, ou étoile d'or à pointe rouge. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
 - **Côtes :** large halo turquoise clair (eau peu profonde) et trait bleu-vert sombre ; côtes lissées.
 - **Relief :** ombrage du relief très léger (0,3) : ce sont les montagnes peintes qui portent les ombres, pas le terrain.
 - **Montagnes :** tapis de sommets peints très serrés (deux ou trois par case), sans contour noir : versant éclairé en dégradé rose-ocre avec reflets, versant à l'ombre brun-rouge avec ravines sombres, ombre portée au pied. Plus hauts au cœur des massifs ; neige en franges sur les grands sommets (`paintedPeak` dans `dnd-decor.ts`).

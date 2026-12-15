@@ -14,6 +14,7 @@ import { markMapModified } from '../../services/storage.service.js';
 import { SETTLE } from '../../models/asset.model.js';
 import { cityMapOf } from '../../services/region.service.js';
 import { openMap } from '../../services/maps.service.js';
+import { changeItemAspect } from '../../services/item-aspect.service.js';
 
 export function updateSelectionBar() {
   const on = !!(appState.selectedItem && !appState.presentationMode && appState.currentMap);
@@ -64,12 +65,12 @@ export const SelectionBarComponent: ComponentDef = {
     $('#sbVar').onclick = () => {
       if (appState.selectedItem && appState.selectedItem.kind === 'obj' && appState.selectedItem.item.t !== 'text') {
         pushUndo();
-        appState.selectedItem.item.v = Math.random();
+        changeItemAspect(appState.selectedItem.item);
         markMapModified();
         requestMapRedraw();
       } else if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
         pushUndo();
-        for (const o of appState.selectedItem.items) if (o.t !== 'text') o.v = Math.random();
+        for (const o of appState.selectedItem.items) changeItemAspect(o);
         markMapModified();
         requestMapRedraw();
       }

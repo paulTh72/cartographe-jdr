@@ -60,6 +60,8 @@ export interface MapItem {
   bridgeKind?: string;
   /** Élément posé automatiquement : true, ou le générateur qui l'a posé ('realm', 'range', 'rivername'…). */
   auto?: boolean | string;
+  /** Rose des vents : laquelle des trois roses du style (0 ou absent : celle par défaut). */
+  compassDesign?: number;
   [key: string]: any;
 }
 
