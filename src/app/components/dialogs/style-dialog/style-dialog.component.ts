@@ -20,6 +20,8 @@ import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { setIcons, setLettering, setStyle, styleOf } from '../../../services/style.service.js';
 import { loadLetteringFonts } from '../../../core/map-fonts.js';
 import { LETTERINGS, LETTERING_LIST } from '../../../models/lettering.model.js';
+import { openLayoutDialog } from '../layout-dialog/layout-dialog.component.js';
+import { openLegendDialog } from '../legend-dialog/legend-dialog.component.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
 function previewCell(x: number, y: number): string {
@@ -196,6 +198,8 @@ export const StyleDialogComponent: ComponentDef = {
   <div class="dlg" role="dialog" aria-label="Style de la carte">
     <div class="dh"><h2>Style de la carte</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; Ctrl+Z revient au précédent.</p>
+    <button class="btn" id="layBtn" style="margin-top:10px;width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM6 6h7v4H6zM6 17h6M15 14h3v4h-3"/></svg>Mise en page : cadre, titre, échelle, légende, papier et son usure</button>
+    <button class="btn" id="styleLegendBtn" style="margin-top:6px;width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M6 8.5h3M6 12h3M6 15.5h3M11.5 8.5h6M11.5 12h6M11.5 15.5h6"/></svg>Légende : l'afficher et choisir ses lignes</button>
     <div class="stlist" id="styleList"></div>
     <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
     <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
@@ -219,6 +223,14 @@ export const StyleDialogComponent: ComponentDef = {
 @media(max-width:480px){.stlist{gap:8px}.stcard small{font-size:12px}}
 `,
   init(): void {
+    $('#layBtn').onclick = () => {
+      $('#dStyle').hidden = true;
+      openLayoutDialog();
+    };
+    $('#styleLegendBtn').onclick = () => {
+      $('#dStyle').hidden = true;
+      openLegendDialog();
+    };
     $('#iconSet').addEventListener('click', (e: any) => {
       const b = e.target.closest('button[data-v]');
       if (!b) return;
