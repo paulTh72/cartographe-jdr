@@ -10,6 +10,7 @@ import { MONSTER_KEYS } from '../drawing/sea-monsters/monster-assets.js';
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
+  ['Campagne', ['ferme']],
   ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
   ['Relief remarquable', ['pic', 'massif', 'volcan']],
   ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'ilot', 'arche']],
