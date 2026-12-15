@@ -9,6 +9,7 @@ import { currentMapLayout, legendIsShown } from '../models/layout.model.js';
 import { drawMapLegend } from './legend/legend.drawing.js';
 import { drawScaleBar } from './cartouche/scale-bar.js';
 import { drawTitleCartouche } from './cartouche/title-cartouche.js';
+import { drawMapFrame, mapFrameWidth } from './map-frames/map-frame.js';
 
 export function paperNight(c, Wu, Hu) {
   if (currentMapLayout().paper !== 'nuit') return;
@@ -55,20 +56,23 @@ export function layoutMetrics(Wu: number, Hu: number) {
   const L = currentMapLayout(),
     k = Math.max(1, Math.min(Wu, Hu) / 900),
     B =
-      L.border === 'deco'
+      mapFrameWidth(L.border, k) ??
+      (L.border === 'deco'
         ? Math.round(16 * k)
         : L.border === 'damier'
           ? Math.round(14 * k)
           : L.border === 'rouge'
             ? Math.round(18 * k)
-            : 0;
+            : 0);
   return { scale: k, border: B, margin: B + 18 * k };
 }
 
 export function drawLayout(c, Wu, Hu) {
   const L = currentMapLayout(),
     { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu);
-  if (L.border === 'deco') {
+  if (drawMapFrame(c, L.border, Wu, Hu, k)) {
+    // cadre propre à un style
+  } else if (L.border === 'deco') {
     c.save();
     c.fillStyle = '#e9d9b4';
     c.fillRect(0, 0, Wu, B);
