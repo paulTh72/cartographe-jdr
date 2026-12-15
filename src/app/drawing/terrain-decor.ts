@@ -15,6 +15,7 @@ import { tuft } from './primitives.js';
 import { HillPlacement, placeHill } from './hill-placement.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
+import { drawFieldParcel } from './field-parcels.js';
 import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 import {
@@ -291,95 +292,6 @@ export function wMountain(c, cx, b, hw, h, snowy, variant: MountainVariant = CLA
 }
 
 /* ------------------------------------------------------------------ */
-/* Champs : parcelles irrégulières                                     */
-/* ------------------------------------------------------------------ */
-
-/** Écart maximal des sommets du maillage des parcelles (unités de décor : une case = 16). */
-const FJ = 5.5;
-
-/** Sommet (i, j) du maillage des parcelles, décalé au hasard mais partagé entre voisins. */
-function fieldV(i, j): [number, number] {
-  return [i * 16 + (randomAt(i, j, 61) - 0.5) * 2 * FJ, j * 16 + (randomAt(i, j, 62) - 0.5) * 2 * FJ];
-}
-
-const FIELD_COLS = ['#d7c67c', '#c9b462', '#b9c27a', '#dcb866', '#cfc98a', '#a9bf78', '#c7a86a', '#e0cf8a'];
-
-/**
- * Dessine la parcelle (bx, by) : un quadrilatère irrégulier qui partage ses bords avec
- * ses voisines (pas d'interstice), arrondi en bordure de zone cultivée,
- * avec sillons dans une direction propre, haie et quelques arbres.
- */
-function fieldParcel(c, bx, by, isField: (i: number, j: number) => boolean) {
-  const P = [fieldV(bx, by), fieldV(bx + 1, by), fieldV(bx + 1, by + 1), fieldV(bx, by + 1)];
-  // un sommet est « intérieur » si les quatre parcelles qui le touchent sont des champs
-  // nombre de parcelles cultivées qui touchent le sommet (i, j) : 4 = intérieur, 1 = coin saillant
-  const touch = (i, j) => +isField(i - 1, j - 1) + +isField(i, j - 1) + +isField(i - 1, j) + +isField(i, j);
-  const TN = [touch(bx, by), touch(bx + 1, by), touch(bx + 1, by + 1), touch(bx, by + 1)];
-  const IN = TN.map((n) => n >= 2);
-  const cx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4,
-    cy = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4;
-  // en bordure, on rentre un peu les coins pour casser l'effet d'escalier
-  const Q = P.map(([x, y], k) => (TN[k] >= 3 ? [x, y] : [x + (cx - x) * (TN[k] === 1 ? 0.2 : 0.1), y + (cy - y) * (TN[k] === 1 ? 0.2 : 0.1)]));
-  const path = () => {
-    c.beginPath();
-    const M = (k) => [(Q[k][0] + Q[(k + 1) % 4][0]) / 2, (Q[k][1] + Q[(k + 1) % 4][1]) / 2];
-    const m3 = M(3);
-    c.moveTo(m3[0], m3[1]);
-    for (let k = 0; k < 4; k++) {
-      const m = M(k);
-      if (IN[k]) {
-        c.lineTo(Q[k][0], Q[k][1]);
-        c.lineTo(m[0], m[1]);
-      } else c.quadraticCurveTo(Q[k][0], Q[k][1], m[0], m[1]);
-    }
-    c.closePath();
-  };
-  const r = randomAt(bx, by, 63),
-    col = FIELD_COLS[(r * FIELD_COLS.length) | 0],
-    pasture = randomAt(bx, by, 64) < 0.18;
-  c.globalAlpha = 0.78;
-  c.fillStyle = pasture ? '#a9c27e' : col;
-  path();
-  c.fill();
-  c.globalAlpha = 1;
-  // sillons, parallèles à l'un des bords de la parcelle
-  c.save();
-  path();
-  c.clip();
-  if (!pasture) {
-    const e = randomAt(bx, by, 65) < 0.5 ? 0 : 1,
-      a = Math.atan2(P[e + 1][1] - P[e][1], P[e + 1][0] - P[e][0]),
-      ux = Math.cos(a),
-      uy = Math.sin(a),
-      gap = 2.4 + randomAt(bx, by, 66) * 1.2;
-    c.globalAlpha = 0.5;
-    c.strokeStyle = lightenOrDarken(col, -0.32);
-    c.lineWidth = 0.55;
-    c.beginPath();
-    for (let o = -15; o <= 15; o += gap) {
-      const px = cx - uy * o,
-        py = cy + ux * o;
-      c.moveTo(px - ux * 16, py - uy * 16);
-      c.lineTo(px + ux * 16, py + uy * 16);
-    }
-    c.stroke();
-  } else {
-    c.fillStyle = 'rgba(90,120,60,.45)';
-    for (let k = 0; k < 4; k++) c.fillRect(cx + (randomAt(bx, by, 70 + k) - 0.5) * 12, cy + (randomAt(bx, by, 80 + k) - 0.5) * 12, 1, 1);
-  }
-  c.restore();
-  // haie
-  c.globalAlpha = 0.55;
-  c.strokeStyle = '#6b8a4a';
-  c.lineWidth = 0.9;
-  path();
-  c.stroke();
-  c.globalAlpha = 1;
-  // arbres de haie, posés sur les sommets (chacun dessiné une seule fois)
-  if (TN[0] === 4 && randomAt(bx, by, 67) < 0.16) wTree(c, P[0][0], P[0][1], 2.2 + randomAt(bx, by, 68), ['#5f8f4c', '#6e9c55', '#4f7f45'][(randomAt(bx, by, 69) * 3) | 0]);
-}
-
-/* ------------------------------------------------------------------ */
 /* Hauteur des montagnes selon la chaîne                               */
 /* ------------------------------------------------------------------ */
 
@@ -519,7 +431,7 @@ export function drawFieldParcels(c: CanvasRenderingContext2D, firstColumn: numbe
     for (let i = firstColumn; i < firstColumn + columns; i++) drawCityCell(c, 'g', i, j);
   // Une rangée de plus autour : les parcelles débordent de leur case, le bord de la vignette reste couvert.
   for (let j = firstRow - 1; j <= firstRow + rows; j++)
-    for (let i = firstColumn - 1; i <= firstColumn + columns; i++) fieldParcel(c, i, j, isField);
+    for (let i = firstColumn - 1; i <= firstColumn + columns; i++) drawFieldParcel(c, i, j, isField);
 }
 
 function cityFieldCell(i, j) {
@@ -659,7 +571,7 @@ export function drawWorldCellDecor(c, ch, x, y) {
       }
       break;
     case 'c':
-      fieldParcel(c, x, y, worldFieldBlock);
+      drawFieldParcel(c, x, y, worldFieldBlock);
       break;
     case 'w':
       c.globalAlpha = 0.45;
@@ -819,7 +731,7 @@ export function drawCityCell(c, ch, x, y) {
       c.rect(X, Y, CS + 0.4, CS + 0.4);
       c.clip();
       for (let j = y - 1; j <= y + 1; j++)
-        for (let i = x - 1; i <= x + 1; i++) if (cityFieldCell(i, j)) fieldParcel(c, i, j, cityFieldCell);
+        for (let i = x - 1; i <= x + 1; i++) if (cityFieldCell(i, j)) drawFieldParcel(c, i, j, cityFieldCell);
       c.restore();
       break;
     }

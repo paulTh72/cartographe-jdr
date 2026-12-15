@@ -18,7 +18,8 @@
  * 16. addSeaWaves            grandes vagues au large, d'une seule famille
  * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
  * 18. writeWaterNames        une seconde mer, les golfes, les détroits et les grands lacs (world-water-names)
- * 19. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
+ * 19. sowFarmland            champs cultivés autour des lieux habités selon leur population, et fermes (world-farmland)
+ * 20. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -33,6 +34,7 @@ import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-te
 import { addSeaWaves } from './world/world-waves.js';
 import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
+import { sowFarmland } from './world/world-farmland.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import type { WorldGen } from './world/world-context.js';
 
@@ -69,6 +71,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   addSeaWaves(c);
   addSeaMonsters(c);
   writeWaterNames(c);
+  sowFarmland(c);
   spreadNamesApart(c.worldMap);
   appState.cellSize = openMapCellSize;
   return c.worldMap;

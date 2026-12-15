@@ -6,6 +6,7 @@ import { INK, TAU } from '../core/constants.js';
 import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
+import { COUNTRYSIDE_ASSETS } from './countryside/countryside-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
 import { WAVE_ASSETS } from './sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
@@ -652,4 +653,5 @@ export const WORLD_ASSETS = {
   ...MONSTER_ASSETS,
   ...LANDMARKS,
   ...RUINS_CAMPS,
+  ...COUNTRYSIDE_ASSETS,
 };
