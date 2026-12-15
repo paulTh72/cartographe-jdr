@@ -1,6 +1,6 @@
 /**
  * map-frame
- * Cadres dessinés autour de toute la carte, propres à chaque style.
+ * Cadres dessinés autour de toute la carte, au choix dans la fenêtre « Mise en page » ; chacun prend les tons d'un style.
  * Les noms des cadres sont enregistrés dans les cartes (`lay.border`) : ils ne se renomment jamais.
  */
 import { cartoucheLookFor, type CartoucheLook } from '../cartouche/cartouche-looks.js';
@@ -40,13 +40,27 @@ const MAP_FRAMES: Record<string, MapFrameDrawing> = {
   cordage: { width: ROPE_FRAME_WIDTH, lookStyle: 'pirate', draw: drawRopeFrame },
 };
 
+/** Cadres dessinés proposés dans la fenêtre « Mise en page » : nom enregistré et texte du bouton. */
+export const MAP_FRAME_CHOICES: [string, string][] = [
+  ['frise', 'Frise lavée'],
+  ['filetLave', 'Filet et laurier'],
+  ['damierGradue', 'Damier gradué'],
+  ['hachure', 'Filet hachuré'],
+  ['gradue', 'Gradué gravé'],
+  ['torsade', 'Torsade'],
+  ['baguette', 'Baguette de bois'],
+  ['rougeOr', 'Rouge et or à fleurons'],
+  ['brule', 'Bords brûlés'],
+  ['cordage', 'Cordage'],
+];
+
 /** Largeur du cadre `frameName` pour l'agrandissement `scale`, ou `null` si ce n'est pas un cadre dessiné ici. */
 export function mapFrameWidth(frameName: string, scale: number): number | null {
   const frame = MAP_FRAMES[frameName];
   return frame ? Math.round(frame.width * scale) : null;
 }
 
-/** Dessine le cadre `frameName` autour d'une carte de `width` × `height` ; rend faux si ce cadre n'existe pas ici. */
+/** Dessine le cadre `frameName` autour d'une carte de `width` × `height` ; ne fait rien si ce cadre n'est pas dessiné ici. */
 export function drawMapFrame(
   c: CanvasRenderingContext2D,
   frameName: string,
@@ -55,10 +69,9 @@ export function drawMapFrame(
   scale: number,
 ) {
   const frame = MAP_FRAMES[frameName];
-  if (!frame) return false;
+  if (!frame) return;
   c.save();
   c.scale(scale, scale);
   frame.draw(c, cartoucheLookFor(frame.lookStyle), width / scale, height / scale);
   c.restore();
-  return true;
 }

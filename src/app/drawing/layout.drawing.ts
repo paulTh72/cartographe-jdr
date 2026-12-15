@@ -70,9 +70,9 @@ export function layoutMetrics(Wu: number, Hu: number) {
 export function drawLayout(c, Wu, Hu) {
   const L = currentMapLayout(),
     { scale: k, border: B, margin: m } = layoutMetrics(Wu, Hu);
-  if (drawMapFrame(c, L.border, Wu, Hu, k)) {
-    // cadre propre à un style
-  } else if (L.border === 'deco') {
+  // les cadres dessinés ont leurs propres noms : aucun des cadres ci-dessous ne s'y ajoute
+  drawMapFrame(c, L.border, Wu, Hu, k);
+  if (L.border === 'deco') {
     c.save();
     c.fillStyle = '#e9d9b4';
     c.fillRect(0, 0, Wu, B);
