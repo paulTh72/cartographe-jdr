@@ -1,10 +1,12 @@
 /**
  * map-fonts
- * Polices des noms propres à chaque style de carte (pirate, encre, peint, brigandine).
- * Elles sont livrées avec le site (src/assets/fonts, licence SIL OFL) pour que les cartes
- * gardent leur écriture hors ligne. L'aquarelle et l'interface utilisent encore Cinzel,
- * IM Fell English et Alegreya Sans, chargées depuis Google Fonts dans index.html.
+ * Polices des écritures des noms (models/lettering.model.ts). Elles sont livrées avec le site
+ * (src/assets/fonts, licence SIL OFL) pour que les cartes gardent leur écriture hors ligne.
+ * Cinzel et IM Fell English (écriture « classique ») et Alegreya Sans (interface) viennent encore
+ * de Google Fonts, chargées par index.html.
+ * Une police n'est téléchargée que quand une écriture qui s'en sert est utilisée.
  */
+import type { Lettering } from '../models/lettering.model.js';
 
 /** Dossier des polices, par rapport à la page. */
 const MAP_FONTS_FOLDER = 'src/assets/fonts/';
@@ -17,36 +19,64 @@ interface MapFontFile {
   style?: 'normal' | 'italic';
 }
 
-/** Les polices des noms, style par style. */
 const MAP_FONT_FILES: MapFontFile[] = [
-  // carte de pirate : titres à la plume, lieux en écriture calligraphiée
   { family: 'Pirata One', file: 'PirataOne-400.woff2' },
   { family: 'Fondamento', file: 'Fondamento-400i.woff2', style: 'italic' },
-  // DnD · encre : lettres gravées à fort contraste
+  { family: 'Eagle Lake', file: 'EagleLake-400.woff2' },
+  { family: 'Felipa', file: 'Felipa-400.woff2' },
+  { family: 'Pinyon Script', file: 'PinyonScript-400.woff2' },
   { family: 'Playfair Display SC', file: 'PlayfairDisplaySC-700.woff2', weight: '700' },
   { family: 'Playfair Display', file: 'PlayfairDisplay-400i.woff2', style: 'italic' },
-  // DnD · peint : écriture de légende médiévale
+  { family: 'Cormorant SC', file: 'CormorantSC-700.woff2', weight: '700' },
+  { family: 'Cormorant Garamond', file: 'CormorantGaramond-600i.woff2', weight: '600', style: 'italic' },
+  { family: 'IM Fell English SC', file: 'IMFellEnglishSC-400.woff2' },
+  { family: 'Old Standard TT', file: 'OldStandardTT-400i.woff2', style: 'italic' },
   { family: 'Almendra SC', file: 'AlmendraSC-400.woff2' },
   { family: 'Almendra', file: 'Almendra-700.woff2', weight: '700' },
   { family: 'Almendra', file: 'Almendra-400i.woff2', style: 'italic' },
-  // brigandine : capitales monumentales
+  { family: 'Alegreya SC', file: 'AlegreyaSC-700.woff2', weight: '700' },
+  { family: 'Alegreya SC', file: 'AlegreyaSC-800.woff2', weight: '800' },
+  { family: 'Uncial Antiqua', file: 'UncialAntiqua-400.woff2' },
   { family: 'Spectral SC', file: 'SpectralSC-700.woff2', weight: '700' },
+  { family: 'Marcellus SC', file: 'MarcellusSC-400.woff2' },
 ];
 
+/** Chargement de chaque fichier déjà demandé, pour ne le demander qu'une fois. */
+const loadingByFile = new Map<string, Promise<unknown>>();
+
+/** Vrai si la police `font` (« poids {s}px famille ») est de la famille du fichier. */
+function usesFontFile(font: string, fontFile: MapFontFile): boolean {
+  const family = font
+    .replace(/^.*\{s\}px\s*/, '')
+    .split(',')[0]
+    .replace(/"/g, '')
+    .trim();
+  return family === fontFile.family;
+}
+
+/** Télécharge un fichier de police et l'ajoute à la page. */
+function loadFontFile(fontFile: MapFontFile): Promise<unknown> {
+  if (!loadingByFile.has(fontFile.file)) {
+    const face = new FontFace(fontFile.family, `url(${MAP_FONTS_FOLDER}${fontFile.file}) format('woff2')`, {
+      weight: fontFile.weight ?? '400',
+      style: fontFile.style ?? 'normal',
+    });
+    document.fonts.add(face);
+    loadingByFile.set(
+      fontFile.file,
+      face.load().catch(() => null),
+    );
+  }
+  return loadingByFile.get(fontFile.file);
+}
+
 /**
- * Charge les polices des noms. Le rendu qui les attend (document.fonts.ready) redessine la carte
- * une fois qu'elles sont prêtes ; une police qui ne se charge pas laisse la police de secours.
+ * Charge les polices des écritures `letterings`. Une police qui ne se charge pas laisse la police
+ * de secours ; la promesse se résout quand même, une fois tous les chargements finis.
  */
-export function loadMapFonts(): Promise<unknown> {
+export function loadLetteringFonts(letterings: Lettering[]): Promise<unknown> {
   if (typeof FontFace === 'undefined' || !document.fonts) return Promise.resolve();
-  return Promise.allSettled(
-    MAP_FONT_FILES.map((font) => {
-      const face = new FontFace(font.family, `url(${MAP_FONTS_FOLDER}${font.file}) format('woff2')`, {
-        weight: font.weight ?? '400',
-        style: font.style ?? 'normal',
-      });
-      document.fonts.add(face);
-      return face.load();
-    }),
-  );
+  const fonts = letterings.flatMap((lettering) => [lettering.place, lettering.cap, lettering.title, lettering.script]);
+  const needed = MAP_FONT_FILES.filter((fontFile) => fonts.some((font) => usesFontFile(font, fontFile)));
+  return Promise.all(needed.map(loadFontFile));
 }

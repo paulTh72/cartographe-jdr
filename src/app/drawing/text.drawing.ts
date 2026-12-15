@@ -11,13 +11,19 @@ import { activeMapStyle } from '../core/render-style.js';
 import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
+import { LETTERINGS, type Lettering } from '../models/lettering.model.js';
 import type { MapItem } from '../models/map.model.js';
 import { placeNameKind, styleNameColor, textNameKind } from './name-colors.js';
 
-/** Police d'un texte libre dans le style de la carte : titre (royaume) ou écriture à la plume. */
+/** Écriture des noms de la carte en cours : celle qu'elle a choisie, sinon celle de son style. */
+export function activeLettering(): Lettering {
+  return LETTERINGS[appState.currentMap?.lettering] ?? LETTERINGS[activeMapStyle.current.lettering];
+}
+
+/** Police d'un texte libre dans l'écriture de la carte : titre (royaume) ou écriture à la plume. */
 export function fontFor(text: MapItem): string {
-  const label = activeMapStyle.current.label;
-  return (text.font === 'titre' ? label.title : label.script).replace('{s}', String(text.size));
+  const lettering = activeLettering();
+  return (text.font === 'titre' ? lettering.title : lettering.script).replace('{s}', String(text.size));
 }
 
 const isLight = (h) => {
@@ -124,9 +130,9 @@ export interface PlaceLabelMetrics {
 
 /** Choisit sur `c` la police du nom d'un lieu, et l'espacement des lettres des capitales. */
 function usePlaceLabelFont(c: CanvasRenderingContext2D, place: MapItem, kind: string, size: number) {
-  const label = activeMapStyle.current.label,
+  const lettering = activeLettering(),
     capital = place.t === 'capitale';
-  c.font = (capital ? label.cap : label.place).replace('{s}', String(size));
+  c.font = (capital ? lettering.cap : lettering.place).replace('{s}', String(size));
   // les capitales s'écrivent en lettres espacées, comme sur les cartes anciennes
   if ('letterSpacing' in c)
     c.letterSpacing = kind === 'world' && capital ? size * CAPITAL_LETTER_SPACING + 'px' : '0px';
