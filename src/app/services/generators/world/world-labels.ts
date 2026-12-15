@@ -1,27 +1,20 @@
 /**
  * world-labels
- * Génération du monde, les noms écrits sur la carte : royaume, mer, chaîne de montagnes, forêt,
- * et la rose des vents.
+ * Génération du monde, les noms écrits sur la carte : royaume, chaîne de montagnes, forêt,
+ * et la rose des vents. Les noms de l'eau (mers, golfes, détroits, lacs) sont dans world-water-names.
  */
 import { INK } from '../../../core/constants.js';
-import { GENERATED_KINGDOM_COLOR, GENERATED_SEA_COLOR, type NameKind } from '../../../models/name-colors.model.js';
+import { GENERATED_KINGDOM_COLOR, type NameKind } from '../../../models/name-colors.model.js';
 import { appState } from '../../../core/state.js';
 import { newUniqueId, pickRandom, round1 } from '../../../core/utils/math.util.js';
-import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
+import type { MapItem } from '../../../models/map.model.js';
+import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { WorldGen } from './world-context.js';
 import { connectedCells, shapeAlongChain } from './world-label-shapes.js';
 
 /** Taille des noms : largeur de la carte (en cases de référence) divisée par ce nombre. */
 const KINGDOM_SIZE_DIVISOR = 3.4;
-const SEA_SIZE_DIVISOR = 4.5;
-/** Le nom de la mer se cherche à distance des bords (en cases de référence : haut / bas, puis gauche / droite). */
-const SEA_LABEL_MARGIN_Y = 4;
-const SEA_LABEL_MARGIN_X = 8;
-/** La mer n'est nommée que si elle s'étend à plus de tant de cases de référence de la terre. */
-const SEA_LABEL_MIN_OPEN_WATER = 3;
-/** Courbure des noms de mer (en arc bombé vers le haut, de 0 à 100). */
-const SEA_NAME_CURVE = 22;
 /** Terrains qui forment une chaîne de montagnes (montagnes et sommets enneigés). */
 const MOUNTAIN_LETTERS = 'ma';
 /** Taille du nom d'une chaîne de montagnes. */
@@ -30,7 +23,7 @@ const RANGE_NAME_SIZE = 15;
 export const COMPASS_ROSE_INSET = 96;
 
 /** Écrit sur la carte le nom de ce que désigne `nameKind` : il prendra la couleur que le style donne à ce type. */
-function addLabel(
+export function addLabel(
   c: WorldGen,
   nameKind: NameKind,
   text: string,
@@ -40,13 +33,16 @@ function addLabel(
   font: string,
   color?: string,
 ) {
-  const position = { x: round1(x), y: round1(y), r: 0 };
-  c.items.push({ id: newUniqueId(), t: 'text', ...position, text, size, font, col: color || INK, nameKind });
+  const position = { x: round1(x), y: round1(y), r: 0 },
+    label: MapItem = { id: newUniqueId(), t: 'text', ...position, text, size, font, col: color || INK, nameKind };
+  // la carte elle-même : les rivières remplacent le tableau de ses éléments, que `c.items` ne suit plus
+  c.worldMap.objs.push(label);
+  return label;
 }
 
 /** Centre d'une case, en pixels (sans arrondi). */
-const cellCenterX = (c: WorldGen, i: number) => ((i % c.width) + 0.5) * appState.cellSize;
-const cellCenterY = (c: WorldGen, i: number) => (((i / c.width) | 0) + 0.5) * appState.cellSize;
+export const cellCenterX = (c: WorldGen, i: number) => ((i % c.width) + 0.5) * appState.cellSize;
+export const cellCenterY = (c: WorldGen, i: number) => (((i / c.width) | 0) + 0.5) * appState.cellSize;
 
 /** 10. Le nom du royaume, en grand, un peu au-dessus du centre des terres. */
 export function writeKingdomName(c: WorldGen) {
@@ -70,68 +66,6 @@ export function writeKingdomName(c: WorldGen) {
       'titre',
       GENERATED_KINGDOM_COLOR,
     );
-}
-
-/** 11. Le nom de la mer, au point d'eau le plus loin de toute terre. */
-export function writeSeaName(c: WorldGen) {
-  const { width, height, scale, cells } = c;
-  const distanceToLand = measureDistanceToLand(c);
-  let farthest = -1,
-    farthestDistance = 0;
-  for (let y = SEA_LABEL_MARGIN_Y * scale; y < height - SEA_LABEL_MARGIN_Y * scale; y++)
-    for (let x = SEA_LABEL_MARGIN_X * scale; x < width - SEA_LABEL_MARGIN_X * scale; x++) {
-      const i = y * width + x;
-      if (isWater(cells[i]) && distanceToLand[i] > farthestDistance) {
-        farthestDistance = distanceToLand[i];
-        farthest = i;
-      }
-    }
-  if (farthest >= 0 && farthestDistance > SEA_LABEL_MIN_OPEN_WATER * scale)
-    addLabel(
-      c,
-      'water',
-      'Mer ' + nameWithDe(randomName(2)),
-      cellCenterX(c, farthest),
-      cellCenterY(c, farthest),
-      Math.round(width / scale / SEA_SIZE_DIVISOR),
-      'plume',
-      GENERATED_SEA_COLOR,
-    );
-  // le nom de la mer s'arrondit, comme écrit à la plume sur la houle
-  if (farthest >= 0 && farthestDistance > SEA_LABEL_MIN_OPEN_WATER * scale) c.items[c.items.length - 1].curve = SEA_NAME_CURVE;
-}
-
-/** Pour chaque case, le nombre de pas (sans diagonale) jusqu'à la terre la plus proche. */
-function measureDistanceToLand(c: WorldGen): Int32Array {
-  const { width, height, cells } = c;
-  const distance = new Int32Array(width * height).fill(-1),
-    queue = [];
-  for (let i = 0; i < width * height; i++)
-    if (!isWater(cells[i])) {
-      distance[i] = 0;
-      queue.push(i);
-    }
-  for (let k = 0; k < queue.length; k++) {
-    const i = queue[k],
-      x = i % width,
-      y = (i / width) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-      const j = ny * width + nx;
-      if (distance[j] < 0) {
-        distance[j] = distance[i] + 1;
-        queue.push(j);
-      }
-    }
-  }
-  return distance;
 }
 
 /** Les cases de terrain `letter` (loin des bords) dont les voisines, à une case de référence, vérifient `neighborsOk`. */

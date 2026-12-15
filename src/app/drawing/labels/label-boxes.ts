@@ -4,6 +4,7 @@
  * s'en sert pour savoir si un nom en touche un autre ou recouvre un symbole.
  * Un texte libre tourné ou courbé est couvert par un petit carré par lettre, qui suit sa forme.
  */
+import { isNameShown } from '../name-groups.js';
 import { appState } from '../../core/state.js';
 import type { MapItem } from '../../models/map.model.js';
 import { TOWN_RANK } from '../../models/asset.model.js';
@@ -85,8 +86,10 @@ export function freeTextBoxes(c: CanvasRenderingContext2D, text: MapItem, titleS
   );
 }
 
-/** Les carrés de tous les textes libres de la carte, si la couche des textes est affichée. */
+/** Les carrés des textes libres affichés sur la carte, si la couche des textes est affichée. */
 export function allFreeTextBoxes(c: CanvasRenderingContext2D, textsShown: boolean): LabelBox[] {
   if (!textsShown) return [];
-  return appState.currentMap.objs.filter((item) => item.t === 'text').flatMap((text) => freeTextBoxes(c, text));
+  return appState.currentMap.objs
+    .filter((item) => item.t === 'text' && isNameShown(item))
+    .flatMap((text) => freeTextBoxes(c, text));
 }

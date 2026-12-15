@@ -24,6 +24,7 @@ import { PlacesDialogComponent } from './app/components/dialogs/places-dialog/pl
 import { ExportDialogComponent } from './app/components/dialogs/export-dialog/export-dialog.component.js';
 import { LayoutDialogComponent } from './app/components/dialogs/layout-dialog/layout-dialog.component.js';
 import { LegendDialogComponent } from './app/components/dialogs/legend-dialog/legend-dialog.component.js';
+import { NamesDialogComponent } from './app/components/dialogs/names-dialog/names-dialog.component.js';
 import { OutputDialogComponent } from './app/components/dialogs/output-dialog/output-dialog.component.js';
 import { VersionsDialogComponent } from './app/components/dialogs/versions-dialog/versions-dialog.component.js';
 import { PrintDialogComponent } from './app/components/dialogs/print-dialog/print-dialog.component.js';
@@ -31,7 +32,7 @@ import { StyleDialogComponent } from './app/components/dialogs/style-dialog/styl
 import { bootstrap } from './app/core/component.js';
 import { AppComponent } from './app/app.component.js';
 
-bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, ExportDialogComponent, LayoutDialogComponent, LegendDialogComponent, OutputDialogComponent, StyleDialogComponent, VersionsDialogComponent, PrintDialogComponent]);
+bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, ExportDialogComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, StyleDialogComponent, VersionsDialogComponent, PrintDialogComponent]);
 
 try {
   const raw = localStorage.getItem(STORAGE_KEY);

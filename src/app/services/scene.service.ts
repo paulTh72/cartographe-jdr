@@ -11,7 +11,7 @@ import { drawMeasure } from '../drawing/measure.drawing.js';
 import { useStyle } from '../core/render-style.js';
 import { activePointers } from '../components/map-canvas/gestures/pointers.js';
 import { updateSelectionBar } from '../components/selection-bar/selection-bar.component.js';
-import { syncLegendButton } from '../components/header/header.component.js';
+import { syncLegendButton, syncNamesButton } from '../components/header/header.component.js';
 import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
@@ -21,6 +21,7 @@ import { drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
 import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
 import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
+import { isNameShown } from '../drawing/name-groups.js';
 import { seedIconRandom } from '../drawing/watercolor.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
@@ -258,7 +259,8 @@ export function drawScene(c, exp, vis) {
       if (inV(position, d.r * iconScale(o, d, exp) + 90)) drawLabel(c, o, d, kind, iconScale(o, d, exp), exp, position);
     }
   }
-  if (!toolOptions.hiddenLayers.textes) for (const o of appState.currentMap.objs) if (o.t === 'text') drawText(c, o);
+  if (!toolOptions.hiddenLayers.textes)
+    for (const o of appState.currentMap.objs) if (o.t === 'text' && isNameShown(o)) drawText(c, o);
   drawNotes(c, exp);
   if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annotationType, pts: appState.pointerGesture.pts, col: toolOptions.annotationColor });
   if (appState.pointerGesture && appState.pointerGesture.type === 'acirc' && appState.pointerGesture.r > 0)
@@ -287,6 +289,7 @@ export function renderFrame() {
   appState.redrawPending = false;
   updateSelectionBar();
   syncLegendButton();
+  syncNamesButton();
   if (appState.currentMap) {
     useStyle(appState.currentMap.style);
     const sf = [STYLEF[currentMapLayout().style] || '', activeMapStyle.current.mono ? 'grayscale(1)' : ''].filter(Boolean).join(' ');
@@ -431,7 +434,9 @@ export const requestMapRedraw = () => {
 export function textBounds(o) {
   appState.canvasCtx.save();
   appState.canvasCtx.font = fontFor(o);
-  const w = appState.canvasCtx.measureText(o.text || '').width * (o.font === 'titre' ? 1.12 : 1);
+  const w =
+    appState.canvasCtx.measureText(o.text || '').width * (o.font === 'titre' ? 1.12 : 1) +
+    (o.text || '').length * o.size * (o.font === 'titre' ? 0 : o.letterSpacing || 0);
   appState.canvasCtx.restore();
   return { w, h: o.size };
 }

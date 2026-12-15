@@ -33,7 +33,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes (avec un navire si elles sont au bord de l'eau), puis les villages, espacés. |
 | 8 | `placeLandmarks` | `world-places.ts` | Château, ruines, tour, antre, temple et campement, chacun sur son terrain. |
 | 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres. |
-| 10 | `writeSeaName` | `world-labels.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre. |
+| 10 | `writeSeaName` | `world-water-names.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre (il passe au large à l'étape 18). |
 | 11 | `writeMountainRangeName` | `world-labels.ts` | Le nom d'une chaîne de montagnes. |
 | 12 | `writeForestName` | `world-labels.ts` | Le nom d'une forêt, au cœur d'un bois. |
 | 13 | `addCompassRose` | `world-labels.ts` | La rose des vents, en bas à droite. |
@@ -41,7 +41,8 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 15 | `addSeaDepths` | `world-finishing.ts` | Les fonds marins : haute mer et abysses au large. |
 | 16 | `addSeaWaves` | `world-waves.ts` | Quelques grandes vagues au large, loin des côtes, du bord et des autres éléments. Une seule famille par carte (gravées ou peintes), comme un même dessinateur ; on peut en poser d'autres à la main. |
 | 17 | `addSeaMonsters` | `world-monsters.ts` | Sur les cartes aux vagues gravées seulement : deux ou trois monstres marins gravés d'espèces différentes, au grand large, loin des côtes, du bord et des autres éléments. |
-| 18 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms écrits (royaume, mer, montagnes, forêt, fleuves) s'écartent des icônes, de la place des noms de lieux et des autres noms, du plus petit pas possible, de préférence le long de leur axe. Sans tirage au hasard. |
+| 18 | `writeWaterNames` | `world-water-names.ts` | Les noms de l'eau : le nom de la mer passe au milieu du large (ni collé à la côte, ni dans un coin) ; une seconde mer s'il reste une grande étendue loin de la première ; jusqu'à deux détroits (passage étroit entre deux terres plus grandes qu'un îlot, nom le long du chenal) et deux golfes ou baies (eau que la terre ferme presque tout autour), en lettres espacées. Un nom n'est écrit que s'il tient tout entier sur l'eau. Ses tirages viennent après tous les autres : le reste de la carte ne change pas. |
+| 19 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms écrits (royaume, mers, golfes, détroits, montagnes, forêt, fleuves) s'écartent des icônes, de la place des noms de lieux et des autres noms, du plus petit pas possible, de préférence le long de leur axe. Sans tirage au hasard. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.

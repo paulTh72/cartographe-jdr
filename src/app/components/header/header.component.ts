@@ -10,6 +10,7 @@ import { $ } from '../../core/utils/dom.util.js';
 import { toolOptions } from '../../models/editor.model.js';
 import { currentMapLayout } from '../../models/layout.model.js';
 import { openLegendDialog } from '../dialogs/legend-dialog/legend-dialog.component.js';
+import { openNamesDialog } from '../dialogs/names-dialog/names-dialog.component.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
@@ -20,6 +21,13 @@ export function syncLegendButton() {
   const pressed = String(!!(appState.currentMap && currentMapLayout().legend));
   const button = $('#legendBtn');
   if (button && button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+}
+
+/** Montre le bouton des noms affichés sur une carte du monde seulement : un plan de ville n'a pas ces familles de noms. */
+export function syncNamesButton() {
+  const hidden = !appState.currentMap || appState.currentMap.kind !== 'world';
+  const button = $('#namesBtn');
+  if (button && button.hidden !== hidden) button.hidden = hidden;
 }
 
 export function setPresent(on) {
@@ -47,6 +55,7 @@ export const HeaderComponent: ComponentDef = {
   <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
   <button class="ib" id="gridBtn" title="Afficher la grille" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg></button>
   <button class="ib" id="legendBtn" title="Légende de la carte" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M6 8.5h3M6 12h3M6 15.5h3M11.5 8.5h6M11.5 12h6M11.5 15.5h6"/></svg></button>
+  <button class="ib" id="namesBtn" title="Noms affichés sur la carte"><svg class="i" viewBox="0 0 24 24"><path d="M3 18L8 5l5 13M5 13.5h6"/><path d="M15 11.5a3 3 0 015.5 1.2V18M20.5 14.5h-3a2 2 0 000 4c1.6 0 3-1 3-2.5"/></svg></button>
   <button class="ib" id="styleBtn" title="Style de la carte"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 005-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
   <button class="ib" id="presBtn" title="Présenter la carte"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <button class="ib" id="moreBtn" title="Sauvegarder, charger, exporter"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -73,6 +82,7 @@ export const HeaderComponent: ComponentDef = {
       requestMapRedraw();
     };
     $('#legendBtn').onclick = () => openLegendDialog();
+    $('#namesBtn').onclick = () => openNamesDialog();
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openStyles();
     $('#backBtn').onclick = () => {

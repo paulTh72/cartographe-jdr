@@ -195,11 +195,12 @@ export const WIDE_TITLE_LETTER_SPACING = 0.38;
 
 /**
  * Place chaque lettre d'un texte libre, droit ou courbé. La police du texte doit être déjà choisie sur `c`.
- * `titleSpacing` force l'écart des lettres d'un titre, au lieu de celui du style de la carte.
+ * `titleSpacing` force l'écart des lettres d'un titre, au lieu de celui du style de la carte ;
+ * un texte à la plume s'écrit en lettres espacées s'il a un `letterSpacing` (golfes, détroits).
  */
 export function layOutTextGlyphs(c: CanvasRenderingContext2D, text: MapItem, titleSpacing?: number): GlyphPlace[] {
   const styleTitleSpacing = activeMapStyle.current.textLight ? WIDE_TITLE_LETTER_SPACING : TITLE_LETTER_SPACING,
-    spacing = text.font === 'titre' ? text.size * (titleSpacing ?? styleTitleSpacing) : 0,
+    spacing = text.size * (text.font === 'titre' ? (titleSpacing ?? styleTitleSpacing) : text.letterSpacing || 0),
     characters = [...text.text],
     advances = characters.map((character) => c.measureText(character).width + spacing),
     totalWidth = advances.reduce((sum, advance) => sum + advance, 0) - spacing,

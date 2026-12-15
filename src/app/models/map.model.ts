@@ -41,6 +41,10 @@ export interface MapItem {
   size?: number;
   col?: string;
   curve?: number;
+  /** Écart entre les lettres d'un texte à la plume, en part de sa taille (noms de golfes et de détroits). */
+  letterSpacing?: number;
+  /** Texte recoloré à la main : il garde sa couleur au lieu de celle que le style donne à son type. */
+  handColor?: boolean;
   /** Ce que désigne un nom généré (mer, forêt…) : il prend alors la couleur que le style donne à ce type. */
   nameKind?: NameKind;
   /** Port : '' automatique, 'oui' ou 'non'. */

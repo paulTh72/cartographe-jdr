@@ -16,6 +16,7 @@ export const AppComponent: ComponentDef = {
     <app-export-dialog></app-export-dialog>
     <app-layout-dialog></app-layout-dialog>
     <app-legend-dialog></app-legend-dialog>
+    <app-names-dialog></app-names-dialog>
     <app-output-dialog></app-output-dialog>
     <app-style-dialog></app-style-dialog>
     <app-versions-dialog></app-versions-dialog>

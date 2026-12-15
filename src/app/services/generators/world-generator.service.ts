@@ -17,7 +17,8 @@
  * 15. addSeaDepths           fonds marins
  * 16. addSeaWaves            grandes vagues au large, d'une seule famille
  * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
- * 18. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
+ * 18. writeWaterNames        une seconde mer, les golfes, les détroits et les grands lacs (world-water-names)
+ * 19. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -25,13 +26,8 @@ import { appState } from '../../core/state.js';
 import { newMap } from '../../models/map.model.js';
 import { nameWithDe, randomName } from '../names.service.js';
 import { addSeaDepths, addRiversAndRoads } from './world/world-finishing.js';
-import {
-  addCompassRose,
-  writeForestName,
-  writeKingdomName,
-  writeMountainRangeName,
-  writeSeaName,
-} from './world/world-labels.js';
+import { addCompassRose, writeForestName, writeKingdomName, writeMountainRangeName } from './world/world-labels.js';
+import { writeSeaName, writeWaterNames } from './world/world-water-names.js';
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
 import { addSeaWaves } from './world/world-waves.js';
@@ -72,6 +68,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
   addSeaDepths(c);
   addSeaWaves(c);
   addSeaMonsters(c);
+  writeWaterNames(c);
   spreadNamesApart(c.worldMap);
   appState.cellSize = openMapCellSize;
   return c.worldMap;

@@ -23,6 +23,7 @@ const LANDMARK_PLACES = ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple',
  * d'origine dans une carte d'avant les palettes. Null pour un texte posé ou recoloré à la main.
  */
 export function textNameKind(text: MapItem): NameKind | null {
+  if (text.handColor) return null;
   if (text.nameKind) return text.nameKind;
   if (text.auto === 'rivername' && text.col === GENERATED_RIVER_COLOR) return 'water';
   if (text.auto === 'range' && text.col === GENERATED_RANGE_COLOR) return 'relief';
