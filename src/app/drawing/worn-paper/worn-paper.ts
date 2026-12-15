@@ -66,6 +66,16 @@ function seedFromMapId(mapId: string): number {
   return hash & 0xffff;
 }
 
+/**
+ * Place la tache `index` sur `count` dans sa propre bande de la largeur : tirées librement, les taches
+ * pourraient toutes tomber du même côté ; les bandes sont mélangées pour que l'ordre ne se voie pas.
+ */
+function spreadAcross(index: number, count: number, length: number, salt: number, seed: number): number {
+  const band = (index + Math.floor(randomAt(0, salt + 20, seed) * count)) % count,
+    usable = 1 - STAIN_MARGIN * 2;
+  return length * (STAIN_MARGIN + ((band + randomAt(index, salt, seed)) / count) * usable);
+}
+
 /** Pose les taches d'eau et les amas de piqûres. */
 function drawStains(
   context: CanvasRenderingContext2D,
@@ -76,15 +86,15 @@ function drawStains(
   tones: WornPaperTones,
   seed: number,
 ) {
-  const placeX = (i: number, salt: number) => width * (STAIN_MARGIN + randomAt(i, salt, seed) * (1 - STAIN_MARGIN * 2)),
-    placeY = (i: number, salt: number) => height * (STAIN_MARGIN + randomAt(i, salt, seed) * (1 - STAIN_MARGIN * 2));
+  const placeY = (i: number, salt: number) =>
+    height * (STAIN_MARGIN + randomAt(i, salt, seed) * (1 - STAIN_MARGIN * 2));
   for (let i = 0; i < recipe.stainCount; i++) {
     const radius = (recipe.stainRadius[0] + randomAt(i, 3, seed) * recipe.stainRadius[1]) * scale,
       variant = Math.floor(randomAt(i, 4, seed) * STAIN_VARIANT_COUNT);
     drawStain(
       context,
       variant,
-      placeX(i, 1),
+      spreadAcross(i, recipe.stainCount, width, 1, seed),
       placeY(i, 2),
       radius,
       randomAt(i, 5, seed) * Math.PI * 2,
@@ -95,7 +105,7 @@ function drawStains(
   for (let i = 0; i < recipe.foxingClusterCount; i++)
     drawFoxingCluster(
       context,
-      placeX(i, 7),
+      spreadAcross(i, recipe.foxingClusterCount, width, 7, seed),
       placeY(i, 8),
       scale * (0.6 + randomAt(i, 9, seed)),
       tones.foxing,

@@ -19,6 +19,8 @@ const DEFAULT_LAYOUT = {
   /** Familles de noms masquées sur la carte (voir name-groups.model, comme `waters`, `forests`). */
   hiddenNames: [] as string[],
   paper: 'clair',
+  /** Usure du papier qui a vécu (voir drawing/worn-paper) : `aucune`, `legere` ou `forte`. */
+  paperWear: 'aucune',
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
