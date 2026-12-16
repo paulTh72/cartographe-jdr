@@ -11,9 +11,9 @@ import { randomAt } from '../core/utils/math.util.js';
 import { drawDeco } from '../drawing/deco.drawing.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
-import { paintCityGrassWash } from '../drawing/city-ground/city-grass-wash.js';
+import { paintCityGround } from '../drawing/city-ground/city-ground.js';
 import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
-import { drawCityCell, updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
+import { updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
@@ -29,7 +29,10 @@ const tiny = document.createElement('canvas'),
   tc = tiny.getContext('2d');
 
 export function setupTerrainCanvas() {
-  appState.terrainScale = Math.min(2, 4096 / (Math.max(appState.currentMap.w, appState.currentMap.h) * appState.cellSize));
+  appState.terrainScale = Math.min(
+    2,
+    4096 / (Math.max(appState.currentMap.w, appState.currentMap.h) * appState.cellSize),
+  );
   appState.terrainCanvas.width = Math.round(appState.currentMap.w * appState.cellSize * appState.terrainScale);
   appState.terrainCanvas.height = Math.round(appState.currentMap.h * appState.cellSize * appState.terrainScale);
   tiny.width = appState.currentMap.w;
@@ -118,7 +121,13 @@ function updateTiny(meadow: MeadowColoring | null) {
  * les royaumes peints, tant qu'aucune frontière n'a été tracée à la main.
  */
 function autoBorders(c) {
-  if (!activeMapStyle.current.dottedBorders || toolOptions.hiddenLayers.royaumes || !appState.currentMap.realm || appState.currentMap.paths.some((p) => p.t === 'frontiere')) return;
+  if (
+    !activeMapStyle.current.dottedBorders ||
+    toolOptions.hiddenLayers.royaumes ||
+    !appState.currentMap.realm ||
+    appState.currentMap.paths.some((p) => p.t === 'frontiere')
+  )
+    return;
   const lines = realmLines();
   if (!lines.length) return;
   c.save();
@@ -159,7 +168,12 @@ export function paintCoast(c, x0, y0, x1, y1) {
     // lignes d'eau parallèles à la côte, côté mer seulement (la terre est retirée du masque)
     c.save();
     c.beginPath();
-    c.rect(-1e4, -1e4, 2e4 + appState.currentMap.w * appState.cellSize, 2e4 + appState.currentMap.h * appState.cellSize);
+    c.rect(
+      -1e4,
+      -1e4,
+      2e4 + appState.currentMap.w * appState.cellSize,
+      2e4 + appState.currentMap.h * appState.cellSize,
+    );
     tracePath(c, lines);
     c.clip('evenodd');
     for (let k = S.ripples.n; k >= 1; k--) {
@@ -259,7 +273,12 @@ export function renderRegion(x0, y0, x1, y1) {
   appState.terrainCtx.save();
   appState.terrainCtx.setTransform(appState.terrainScale, 0, 0, appState.terrainScale, 0, 0);
   appState.terrainCtx.beginPath();
-  appState.terrainCtx.rect(x0 * appState.cellSize, y0 * appState.cellSize, (x1 - x0 + 1) * appState.cellSize, (y1 - y0 + 1) * appState.cellSize);
+  appState.terrainCtx.rect(
+    x0 * appState.cellSize,
+    y0 * appState.cellSize,
+    (x1 - x0 + 1) * appState.cellSize,
+    (y1 - y0 + 1) * appState.cellSize,
+  );
   appState.terrainCtx.clip();
   if (appState.currentMap.kind === 'world') {
     const styleMeadow = activeMapStyle.current.meadow,
@@ -277,7 +296,8 @@ export function renderRegion(x0, y0, x1, y1) {
     if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
-      if ('filter' in appState.terrainCtx) appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.45).toFixed(1)}px)`;
+      if ('filter' in appState.terrainCtx)
+        appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.45).toFixed(1)}px)`;
       appState.terrainCtx.drawImage(realmTint, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
       appState.terrainCtx.restore();
@@ -288,7 +308,8 @@ export function renderRegion(x0, y0, x1, y1) {
       updateShade();
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
-      if ('filter' in appState.terrainCtx) appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.7).toFixed(1)}px)`;
+      if ('filter' in appState.terrainCtx)
+        appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.7).toFixed(1)}px)`;
       appState.terrainCtx.globalAlpha = activeMapStyle.current.shade;
       appState.terrainCtx.drawImage(shadeC, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.globalAlpha = 1;
@@ -347,35 +368,7 @@ export function renderRegion(x0, y0, x1, y1) {
         }
     }
   } else {
-    const C = appState.currentMap.cells;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawCityCell(appState.terrainCtx, C[y * W + x], x, y);
-    paintCityGrassWash(appState.terrainCtx);
-    appState.terrainCtx.strokeStyle = '#4b7a8c';
-    appState.terrainCtx.lineWidth = 1.2;
-    appState.terrainCtx.beginPath();
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
-        if (C[y * W + x] !== 'e') continue;
-        const X = x * appState.cellSize,
-          Y = y * appState.cellSize;
-        if (y > 0 && C[(y - 1) * W + x] !== 'e') {
-          appState.terrainCtx.moveTo(X, Y);
-          appState.terrainCtx.lineTo(X + appState.cellSize, Y);
-        }
-        if (y < H - 1 && C[(y + 1) * W + x] !== 'e') {
-          appState.terrainCtx.moveTo(X, Y + appState.cellSize);
-          appState.terrainCtx.lineTo(X + appState.cellSize, Y + appState.cellSize);
-        }
-        if (x > 0 && C[y * W + x - 1] !== 'e') {
-          appState.terrainCtx.moveTo(X, Y);
-          appState.terrainCtx.lineTo(X, Y + appState.cellSize);
-        }
-        if (x < W - 1 && C[y * W + x + 1] !== 'e') {
-          appState.terrainCtx.moveTo(X + appState.cellSize, Y);
-          appState.terrainCtx.lineTo(X + appState.cellSize, Y + appState.cellSize);
-        }
-      }
-    appState.terrainCtx.stroke();
+    paintCityGround(appState.terrainCtx, x0, y0, x1, y1);
     if (!toolOptions.hiddenLayers.quartiers) paintCityDistricts(appState.terrainCtx);
   }
   renderDeco(appState.terrainCtx, x0, y0, x1, y1);
