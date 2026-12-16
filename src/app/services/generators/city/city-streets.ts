@@ -9,6 +9,9 @@ import type { CityGen } from './city-context.js';
 import { isNearMapEdge } from './city-orientation.js';
 import { stopAtShore, traceOrganicStreets } from './city-street-network.js';
 
+/** Ville ronde : les maisons débordent du rempart jusqu'à cette part du rayon en plus, le long des rues. */
+const ROUND_CITY_SPRAWL = 0.45;
+
 /** Directions des grandes rues qui partent du centre (une descend toujours vers la mer ou le lac). */
 export function chooseMainAxes(c: CityGen) {
   const { centerX, centerY, lake, organic, rand, water } = c;
@@ -68,10 +71,13 @@ export function shapeOutline(c: CityGen) {
   const outerRadius = organic
     ? (a) => {
         let f = outlineFactor(a);
-        axes.forEach((b, i) => (f += faubourgBulges[i] * Math.exp(-((angleDiff(a, b) / 0.16) ** 2))));
+        axes.forEach(
+          (b, i) =>
+            (f += faubourgBulges[i] * c.population.roadsideSprawlFactor * Math.exp(-((angleDiff(a, b) / 0.16) ** 2))),
+        );
         return radius * f;
       }
-    : () => radius * 1.45;
+    : () => radius * (1 + ROUND_CITY_SPRAWL * c.population.roadsideSprawlFactor);
   const angleFromCenter = (x, y) => Math.atan2(y - centerY, x - centerX);
   const insideWalls = (x, y, margin = 0) =>
     Math.hypot(x - centerX, y - centerY) < wallRadius(angleFromCenter(x, y)) - margin;

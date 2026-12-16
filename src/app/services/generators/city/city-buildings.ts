@@ -7,12 +7,13 @@ import { appState } from '../../../core/state.js';
 import { densify, distToPolyline, pickRandom } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
+import type { PopulationSettings } from './city-population.js';
 import { furnishPlaza } from './city-plaza.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 
 /** Règles de pose : une place libre pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
-  const { W, cityMap, footprints, heightPx, paths, plaza, pond, shoreDistance, squareCells, widthPx } = c;
+  const { W, cityMap, footprints, heightPx, paths, plaza, pond, population, shoreDistance, squareCells, widthPx } = c;
   const STREET_HALF_WIDTH = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, quai: 7, ponton: 4.5 };
   const isFree = (x, y, r) => {
     if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
@@ -28,7 +29,8 @@ export function definePlacementRules(c: CityGen) {
       if (p.t === 'riviere') continue;
       if (distToPolyline(x, y, p.pts) < (STREET_HALF_WIDTH[p.t] || 4) * (p.w || 1) + r * 0.72) return false;
     }
-    for (const c of footprints) if (Math.hypot(x - c[0], y - c[1]) < (c[2] + r) * 0.8) return false;
+    for (const c of footprints)
+      if (Math.hypot(x - c[0], y - c[1]) < (c[2] + r) * 0.8 * population.houseGapFactor) return false;
     return true;
   };
   const districtAt = (x: number, y: number) => findDistrict(c, x, y);
@@ -203,6 +205,7 @@ export function placeHouses(c: CityGen) {
     isFree,
     organic,
     outerRadius,
+    population,
     radius,
     rand,
     streets,
@@ -216,7 +219,7 @@ export function placeHouses(c: CityGen) {
         ang = Math.atan2(b[1] - a[1], b[0] - a[0]),
         nx = -Math.sin(ang),
         ny = Math.cos(ang);
-      for (let t = 11; t < L; t += 21) {
+      for (let t = 11; t < L; t += population.streetHouseSpacing) {
         const px = a[0] + ((b[0] - a[0]) * t) / L,
           py = a[1] + ((b[1] - a[1]) * t) / L;
         for (const side of [-1, 1]) {
@@ -247,7 +250,8 @@ export function placeHouses(c: CityGen) {
             dc = Math.hypot(x - centerX, y - centerY),
             ac = angleFromCenter(x, y);
           if (dc > wallRadius(ac) - 16) {
-            if (dc > outerRadius(ac) || rand() < (organic ? (s.t === 'rue' ? 0.3 : 1) : 0.7)) continue;
+            const skipChance = outsideWallsSkipChance(organic ? (s.t === 'rue' ? 0.3 : 1) : 0.7, population);
+            if (dc > outerRadius(ac) || rand() < skipChance) continue;
           }
           if (isFree(x, y, rad))
             addItem(
@@ -266,7 +270,8 @@ export function placeHouses(c: CityGen) {
       }
     }
   }
-  for (let t = 0; t < c.profile.houseFillAttempts; t++) {
+  const fillAttempts = Math.round(c.profile.houseFillAttempts * population.houseFillFactor);
+  for (let t = 0; t < fillAttempts; t++) {
     const a = rand() * TAU,
       d = Math.sqrt(rand()) * (wallRadius(a) - 18),
       x = centerX + Math.cos(a) * d,
@@ -275,4 +280,13 @@ export function placeHouses(c: CityGen) {
       rad = type === 'maison' ? 12 : 15;
     if (isFree(x, y, rad)) addItem(type, x, y, a + Math.PI / 2 + (rand() - 0.5) * 0.2, 1, rad);
   }
+}
+
+/**
+ * Chance de ne pas bâtir une maison le long d'une rue, hors des murs : plus faible dans une ville peuplée.
+ * Population normale : la chance de base telle quelle (un calcul l'arrondirait autrement, et changerait les villes).
+ */
+function outsideWallsSkipChance(baseChance: number, population: PopulationSettings) {
+  if (population.outsideWallsHouseFactor === 1) return baseChance;
+  return 1 - Math.min(1, (1 - baseChance) * population.outsideWallsHouseFactor);
 }

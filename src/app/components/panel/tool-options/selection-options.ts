@@ -13,6 +13,7 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { harborOf } from '../../../services/harbor.service.js';
+import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
 import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
 import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
@@ -179,6 +180,16 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
                 o.t,
               ).replace('class="seg"', 'class="seg wrap"'),
             ) +
+            (lk
+              ? ''
+              : blockHtml(
+                  'Population',
+                  segmentedHtml('o-population', POPULATION_CHOICES, o.population || 'normale').replace(
+                    'class="seg"',
+                    'class="seg wrap"',
+                  ),
+                ) +
+                `<p class="help">Plus la ville est peuplée, plus ses maisons sont serrées et plus elle déborde de ses murs, en faubourgs, quand on génère son plan.</p>`) +
             blockHtml('Port', segmentedHtml('o-port', PORT_MODES, o.port || '')) +
             `<p class="help">${portHelp(o, d)}</p>` +
             blockHtml(

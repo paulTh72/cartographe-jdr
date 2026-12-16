@@ -31,7 +31,8 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 - **Rose des vents** (`drawing/compass/`) : huit vents lavés de sépia et de bleu (par défaut), seize vents sur une couronne graduée, ou étoile à fleur de lys et croix à l'est. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
 - **Terrain :** lavis flou entre les cases, ombrage du relief à pleine force.
 - **Côtes :** liseré blanc translucide et trait gris-bleu.
-- **Montagnes :** triangles aquarellés, sommet enneigé pour les hauts pics ; hauteur selon la chaîne.
+- **Montagnes :** triangles aquarellés ; hauteur selon la chaîne. Les pics enneigés sont de roche grise sous un manteau de neige dessiné, qui descend en doigts dans les ravines : blanc au soleil, bleuté à l'ombre, bord mouillé plus foncé (`drawing/mountains/watercolor-snow.ts`). Les grands pics de roche ont la même neige, en petite calotte.
+- **Neige au sol :** congères dessinées (trois formes : ombre bleutée, crête effilée, rehaut, rides du vent) sur le lavis blanc (`drawing/snow-field/`).
 - **Forêts et jungles :** arbres vus de profil, en lavis sans trait d'encre (bord mouillé), sur un voile vert léger. Essences regroupées en bosquets : chênes, pins, bouleaux, peupliers ; en jungle, grands feuillus, fromagers, palmiers et fougères arborescentes (`drawing/forest/`). La chênaie, la pinède, la boulaie et la peupleraie n'ont qu'une essence.
 - **Champs :** parcelles irrégulières avec sillons et haies.
 - **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons.

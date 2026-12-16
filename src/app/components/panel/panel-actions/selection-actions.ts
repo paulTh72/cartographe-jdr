@@ -179,6 +179,9 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'o-type':
       editSelectedItem((o) => (o.t = v));
       return true;
+    case 'o-population':
+      editSelectedItem((o) => (v && v !== 'normale' ? (o.population = v) : delete o.population));
+      return true;
     case 'o-port':
       editSelectedItem((o) => (v ? (o.port = v) : delete o.port));
       return true;

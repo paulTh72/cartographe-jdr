@@ -2,18 +2,13 @@
  * watercolor-mountain
  * Montagne du style aquarelle, dessinée sur une des silhouettes fixes, en couches :
  * ombre portée au pied, lavis du massif, versant à l'ombre et facettes des sommets secondaires,
- * calotte de neige sur les grands pics, ravines et hachures, crête à la plume effilée, rehauts clairs.
+ * ravines et hachures, neige dessinée (voir watercolor-snow), crête à la plume effilée, rehauts clairs.
+ * Les pics enneigés sont de roche plus froide sous un manteau de neige ; les grands pics de roche ont une calotte.
  */
 import { TAU } from '../../core/constants.js';
 import { taperedStroke } from '../sea-waves/wave-brush.js';
-import {
-  MountainOutline,
-  Point,
-  secondaryFacet,
-  traceCrest,
-  traceMassif,
-  traceShadowSide,
-} from './mountain-silhouettes.js';
+import { MountainOutline, Point, secondaryFacet, traceMassif, traceShadowSide } from './mountain-silhouettes.js';
+import { paintSnowMantle } from './watercolor-snow.js';
 
 /** Tons de la roche et de la neige : rehaut, lavis clair, lavis du pied, ombre, ombre du pied, trait. */
 interface WashTones {
@@ -36,22 +31,24 @@ const ROCK_TONES: WashTones = {
   hatch: 'rgba(70,52,36,.3)',
 };
 
-const SNOW_TONES: WashTones = {
+/** Roche des pics enneigés, plus froide et plus grise : elle se voit sous la neige. */
+export const HIGH_ROCK_TONES: WashTones = {
   highlight: 'rgba(255,255,255,.9)',
-  top: '#fbfcfd',
-  foot: '#d9dee3',
-  shadowTop: '#a9b7c6',
-  shadowFoot: '#c5d0db',
-  ravine: 'rgba(120,135,150,.55)',
-  hatch: 'rgba(80,95,115,.3)',
+  top: '#e2dccf',
+  foot: '#c4b69c',
+  shadowTop: '#988b7a',
+  shadowFoot: '#b0a28c',
+  ravine: 'rgba(104,88,70,.55)',
+  hatch: 'rgba(64,50,38,.32)',
 };
 
 /** Encre de la crête : celle des icônes aquarelle, un peu plus franche. */
 const CREST_INK = 'rgba(72,48,32,.78)';
 /** Au-dessus de cette hauteur, un pic de roche porte une calotte de neige. */
-const SNOW_CAP_MIN_HEIGHT = 15;
-/** La calotte descend jusqu'à cette part de la hauteur sous le sommet. */
-const SNOW_CAP_DEPTH = 0.26;
+export const SNOW_CAP_MIN_HEIGHT = 15;
+/** Limite de la neige, en part de la hauteur sous le sommet : calotte des grands pics, manteau des pics enneigés. */
+export const SNOW_CAP_DEPTH = 0.3;
+export const SNOW_MANTLE_DEPTH = 0.52;
 /** Écart entre deux hachures du versant à l'ombre, en unités de décor. */
 const HATCH_GAP = 1.6;
 /** Longueur des hachures successives, en part de la hauteur sous le sommet : elles ne vont pas toutes au pied. */
@@ -62,12 +59,13 @@ const SPINE_WIDTH = 0.6;
 
 /** Dessine une montagne aquarelle sur la silhouette `outline`. */
 export function drawWatercolorMountain(c: CanvasRenderingContext2D, outline: MountainOutline, snowy: boolean) {
-  const tones = snowy ? SNOW_TONES : ROCK_TONES;
+  const tones = snowy ? HIGH_ROCK_TONES : ROCK_TONES;
   drawFootShadow(c, outline);
   washMassif(c, outline, tones);
-  if (!snowy && outline.height > SNOW_CAP_MIN_HEIGHT) paintSnowCap(c, outline);
   drawRavines(c, outline, tones);
   hatchShadowSide(c, outline, tones);
+  if (snowy) paintSnowMantle(c, outline, SNOW_MANTLE_DEPTH);
+  else if (outline.height > SNOW_CAP_MIN_HEIGHT) paintSnowMantle(c, outline, SNOW_CAP_DEPTH);
   inkCrest(c, outline);
   drawHighlights(c, outline, tones);
 }
@@ -106,25 +104,6 @@ function washMassif(c: CanvasRenderingContext2D, outline: MountainOutline, tones
     c.fill();
   }
   c.globalAlpha = 1;
-}
-
-/** Calotte de neige : suit la crête autour du sommet, bord inférieur en dents. */
-function paintSnowCap(c: CanvasRenderingContext2D, outline: MountainOutline) {
-  const { points, peakIndex, height, halfWidth } = outline,
-    capBottom = points[peakIndex][1] + height * SNOW_CAP_DEPTH,
-    capPoints = points.filter(([, y], i) => y <= capBottom && Math.abs(i - peakIndex) <= 3);
-  if (capPoints.length < 3) return;
-  const first = capPoints[0],
-    last = capPoints[capPoints.length - 1];
-  c.fillStyle = 'rgba(250,251,252,.95)';
-  c.beginPath();
-  traceCrest(c, capPoints);
-  c.lineTo(last[0] - halfWidth * 0.06, capBottom - height * 0.04);
-  c.lineTo((first[0] + last[0]) / 2 + halfWidth * 0.04, capBottom - height * 0.1);
-  c.lineTo((first[0] + last[0]) / 2 - halfWidth * 0.06, capBottom);
-  c.lineTo(first[0] + halfWidth * 0.05, capBottom - height * 0.06);
-  c.closePath();
-  c.fill();
 }
 
 /** Ravines du versant éclairé : un trait courbe sous chaque creux et sous les sommets de gauche. */

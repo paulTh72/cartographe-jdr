@@ -21,11 +21,21 @@ import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, 
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 import {
   CLASSIC_MOUNTAIN,
+  MountainOutline,
   MountainVariant,
+  Point,
   buildMountainOutline,
   chooseMountainVariant,
 } from './mountains/mountain-silhouettes.js';
-import { drawWatercolorMountain } from './mountains/watercolor-mountain.js';
+import {
+  HIGH_ROCK_TONES,
+  SNOW_CAP_DEPTH,
+  SNOW_CAP_MIN_HEIGHT,
+  SNOW_MANTLE_DEPTH,
+  drawWatercolorMountain,
+} from './mountains/watercolor-mountain.js';
+import { paintSnowMantle } from './mountains/watercolor-snow.js';
+import { drawSnowDrift } from './snow-field/snow-drifts.js';
 
 /** Les montagnes aquarelle débordent un peu de la place prévue : leur pied se fond dans le lavis. */
 const WASH_WIDTH_FACTOR = 1.12;
@@ -116,6 +126,13 @@ export function wPine(c, x, y, h, col) {
   wline(c, '#5b4128', 0.8, 0.8, [[x, y - h * 0.2, x, y + 0.6]]);
 }
 
+/** Part des blocs de neige qui portent une marque (congère en aquarelle, trait ailleurs). */
+const SNOW_MARK_SHARE = 0.3;
+
+/** Sommet et petit sommet de droite dans la crête du pic classique (`P` dans aquaPeak). */
+const CLASSIC_PEAK_INDEX = 3;
+const CLASSIC_SECOND_SUMMIT_INDEX = 5;
+
 /**
  * Pic « aquarelle » : même facture que les icônes (lavis en dégradé, face éclairée
  * à gauche, face à l'ombre à droite, trait d'encre sur la crête seulement),
@@ -134,7 +151,7 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
       [cx + hw * (0.68 + j(10) * 0.08), b - h * (0.34 + j(11) * 0.1)],
       [cx + hw, b],
     ],
-    pk = P[3],
+    pk = P[CLASSIC_PEAK_INDEX],
     foot = cx + hw * (0.12 + j(12) * 0.1);
   // ombre portée douce au pied
   c.fillStyle = 'rgba(92,72,52,.16)';
@@ -148,15 +165,15 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   };
   // face éclairée (tout le massif) puis face à l'ombre par-dessus
   let g = c.createLinearGradient(0, b - h, 0, b);
-  g.addColorStop(0, snowy ? '#fbfcfd' : '#f1e7d0');
-  g.addColorStop(1, snowy ? '#d9dee3' : '#d6c4a0');
+  g.addColorStop(0, snowy ? HIGH_ROCK_TONES.top : '#f1e7d0');
+  g.addColorStop(1, snowy ? HIGH_ROCK_TONES.foot : '#d6c4a0');
   c.fillStyle = g;
   c.beginPath();
   ridge();
   c.fill();
   g = c.createLinearGradient(pk[0], 0, cx + hw, 0);
-  g.addColorStop(0, snowy ? '#a9b7c6' : '#a89275');
-  g.addColorStop(1, snowy ? '#c5d0db' : '#bfa985');
+  g.addColorStop(0, snowy ? HIGH_ROCK_TONES.shadowTop : '#a89275');
+  g.addColorStop(1, snowy ? HIGH_ROCK_TONES.shadowFoot : '#bfa985');
   c.fillStyle = g;
   c.beginPath();
   c.moveTo(pk[0], pk[1]);
@@ -164,24 +181,9 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   c.quadraticCurveTo((cx + hw + foot) / 2, b + 1, foot, b + 0.6);
   c.quadraticCurveTo(pk[0] + (foot - pk[0]) * 0.45 + 1.2, pk[1] + (b - pk[1]) * 0.5, pk[0], pk[1]);
   c.fill();
-  // calotte de neige sur les grands pics
-  if (!snowy && h > 15) {
-    c.fillStyle = 'rgba(250,251,252,.95)';
-    c.beginPath();
-    c.moveTo(pk[0], pk[1]);
-    const a = P[2],
-      e = P[4],
-      t = 0.32;
-    c.lineTo(pk[0] + (a[0] - pk[0]) * t, pk[1] + (a[1] - pk[1]) * t);
-    c.lineTo(pk[0] - hw * 0.06, pk[1] + h * 0.2);
-    c.lineTo(pk[0] + hw * 0.05, pk[1] + h * 0.14);
-    c.lineTo(pk[0] + (e[0] - pk[0]) * t, pk[1] + (e[1] - pk[1]) * t);
-    c.closePath();
-    c.fill();
-  }
   // ravines sur la face éclairée, hachures légères à l'ombre
   c.lineCap = 'round';
-  c.strokeStyle = snowy ? 'rgba(120,135,150,.55)' : 'rgba(118,96,70,.55)';
+  c.strokeStyle = snowy ? HIGH_ROCK_TONES.ravine : 'rgba(118,96,70,.55)';
   c.lineWidth = 0.5;
   c.beginPath();
   for (const k of [1, 2]) {
@@ -192,7 +194,7 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   c.moveTo(pk[0] - 0.4, pk[1] + h * 0.18);
   c.lineTo(pk[0] - hw * 0.12, pk[1] + h * 0.55);
   c.stroke();
-  c.strokeStyle = snowy ? 'rgba(80,95,115,.4)' : 'rgba(70,52,36,.38)';
+  c.strokeStyle = snowy ? HIGH_ROCK_TONES.hatch : 'rgba(70,52,36,.38)';
   c.beginPath();
   const n = Math.max(2, Math.round(h / 5));
   for (let k = 1; k <= n; k++) {
@@ -203,6 +205,9 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
     c.lineTo(x0 - hw * 0.08, y0 + h * 0.28);
   }
   c.stroke();
+  // neige dessinée : manteau des pics enneigés, calotte des grands pics
+  if (snowy || h > SNOW_CAP_MIN_HEIGHT)
+    paintSnowMantle(c, classicPeakOutline(P, foot, cx, b, hw, h), snowy ? SNOW_MANTLE_DEPTH : SNOW_CAP_DEPTH);
   // encre : la crête seulement (le pied se fond dans le lavis)
   c.strokeStyle = W_INK;
   c.lineWidth = 0.8;
@@ -216,6 +221,30 @@ function aquaPeak(c, cx, b, hw, h, snowy) {
   c.moveTo(pk[0], pk[1]);
   c.quadraticCurveTo(pk[0] + (foot - pk[0]) * 0.45 + 1.2, pk[1] + (b - pk[1]) * 0.5, foot, b - h * 0.12);
   c.stroke();
+}
+
+/** Le pic classique décrit comme une silhouette (crête, sommet, arête d'ombre), pour y poser la neige. */
+function classicPeakOutline(
+  crest: Point[],
+  foot: number,
+  centerX: number,
+  base: number,
+  halfWidth: number,
+  height: number,
+): MountainOutline {
+  const peak = crest[CLASSIC_PEAK_INDEX],
+    bend: Point = [peak[0] + (foot - peak[0]) * 0.45 + 1.2, peak[1] + (base - peak[1]) * 0.5];
+  return {
+    points: crest,
+    peakIndex: CLASSIC_PEAK_INDEX,
+    summitIndices: [CLASSIC_SECOND_SUMMIT_INDEX],
+    valleyIndices: [CLASSIC_SECOND_SUMMIT_INDEX - 1],
+    spine: [peak, bend, [foot, base]],
+    centerX,
+    base,
+    halfWidth,
+    height,
+  };
 }
 
 /**
@@ -605,7 +634,10 @@ export function drawWorldCellDecor(c, ch, x, y) {
       c.fillRect(X + q * 14, Y + r * 12 + 2, 1.2, 1.2);
       break;
     case 'n':
-      if (r < 0.3) wline(c, '#b9c8d2', 0.7, 0.8, [[X + 4 + q * 6, Y + 8, X + 9 + q * 6, Y + 8]]);
+      // aquarelle : une congère dessinée ; les autres styles gardent leur trait de neige
+      if (r >= SNOW_MARK_SHARE) break;
+      if (activeMapStyle.current.icon === 'wash') drawSnowDrift(c, X + 4 + q * 8, Y + 5 + (r / SNOW_MARK_SHARE) * 6);
+      else wline(c, '#b9c8d2', 0.7, 0.8, [[X + 4 + q * 6, Y + 8, X + 9 + q * 6, Y + 8]]);
       break;
     case 'r':
       for (let k = 0; k < 3; k++) {
