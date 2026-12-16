@@ -14,8 +14,14 @@ import { CITY_TERRAINS } from '../../models/terrain.model.js';
 const GRASS = 'g';
 const GARDEN = 'k';
 const FIELDS = 'f';
-/** Terrains de ville qui reçoivent le lavis : l'herbe, les jardins, et l'herbe sous les champs. */
-const WASHED_TERRAINS = new Set([GRASS, GARDEN, FIELDS]);
+const BEATEN_EARTH = 'd';
+const SAND = 's';
+const WATER = 'e';
+/**
+ * Terrains de ville qui reçoivent le lavis : l'herbe, les jardins, l'herbe sous les champs, et l'herbe peinte
+ * d'abord sous la terre battue, le sable et l'eau (city-ground), là où leur contour lisse laisse voir la case.
+ */
+const WASHED_TERRAINS = new Set([GRASS, GARDEN, FIELDS, BEATEN_EARTH, SAND, WATER]);
 /** Largeur des taches du lavis, en cases : plus grand, des nappes plus larges. */
 const WASH_SPOT_SIZE_IN_CELLS = 9;
 /** Opacité du lavis au plus fort de ses taches claires ou sombres. */
