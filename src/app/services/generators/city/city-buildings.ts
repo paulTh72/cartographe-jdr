@@ -9,7 +9,7 @@ import type { CityGen } from './city-context.js';
 import { furnishPlaza } from './city-plaza.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 import { distanceToRectangle, rectanglesTouch, rectanglesTouchPaths } from './city-building-footprints.js';
-import type { MapPath } from '../../../models/map.model.js';
+import type { MapItem, MapPath } from '../../../models/map.model.js';
 
 /** Demi-largeur de chaque type de tracé, pour garder les bâtiments hors des rues. */
 const STREET_HALF_WIDTH: Record<string, number> = {
@@ -176,20 +176,14 @@ function placeChurch(c: CityGen) {
         [plaza.x0 - 40 * scale, plaza.y0 - 32 * scale],
         [plaza.x1 + 40 * scale, plaza.y1 + 32 * scale],
       ];
-  for (const [x, y] of spots)
-    if (isFree(x, y, 28 * scale)) {
-      addItem(
-        'eglise',
-        x,
-        y,
-        0,
-        scale,
-        30 * scale,
-        (scale > 1 ? 'Cathédrale Saint-' : 'Église Saint-') + randomName(2),
-      );
-      if (isFree(x + 60 * scale, y, 12)) addItem('tombes', x + 60 * scale, y, 0, 1, 12);
-      break;
-    }
+  const church = placeLandmarkOffStreets(c, 'eglise', scale, (attempt) => {
+    const spot = spots[attempt];
+    if (!spot || !isFree(spot[0], spot[1], 28 * scale)) return null;
+    const name = (scale > 1 ? 'Cathédrale Saint-' : 'Église Saint-') + randomName(2);
+    return { x: spot[0], y: spot[1], angle: 0, footprint: 30 * scale, name };
+  });
+  if (church && isFree(church.x + 60 * scale, church.y, 12))
+    addItem('tombes', church.x + 60 * scale, church.y, 0, 1, 12);
 }
 
 /** Essais pour poser le château ou le temple : les rues de la ville organique laissent peu de grandes places libres. */
@@ -203,32 +197,63 @@ function landmarkSpread(attempt: number, firstSpread: number): number {
   return firstSpread + Math.max(0, attempt - LANDMARK_FIRST_ATTEMPTS) * LANDMARK_SPREAD_GROWTH;
 }
 
+/** Une place essayée pour un monument : centre, orientation, rayon d'emprise et nom. */
+interface LandmarkSpot {
+  x: number;
+  y: number;
+  angle: number;
+  footprint: number;
+  name: string;
+}
+
+/**
+ * Pose un monument à la première place essayée où il ne couvre aucune rue ; s'il n'y en a pas, à la première
+ * place libre (il couvre alors une rue, comme avant), pour qu'une ville garde toujours son château ou son temple.
+ */
+function placeLandmarkOffStreets(
+  c: CityGen,
+  type: string,
+  scale: number,
+  spotAt: (attempt: number) => LandmarkSpot | null,
+): MapItem | null {
+  let fallback: LandmarkSpot | null = null;
+  for (let attempt = 0; attempt < LANDMARK_ATTEMPTS; attempt++) {
+    const spot = spotAt(attempt);
+    if (!spot) continue;
+    const placed = c.tryPlaceBuilding(type, spot.x, spot.y, spot.angle, scale, spot.footprint, spot.name);
+    if (placed) return placed;
+    fallback ??= spot;
+  }
+  if (!fallback) return null;
+  return c.tryPlaceLandmark(type, fallback.x, fallback.y, fallback.angle, scale, fallback.footprint, fallback.name);
+}
+
 /** Le château (un palais, plus grand, dans une capitale), au nord-ouest près de l'enceinte. */
 function placeCastle(c: CityGen) {
-  const { centerX, centerY, isFree, profile, rand, tryPlaceLandmark, wallRadius } = c;
+  const { centerX, centerY, isFree, profile, rand, wallRadius } = c;
   const scale = profile.landmarkScale;
-  for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
-    const a = -2.3 + (rand() - 0.5) * landmarkSpread(t, 0.5),
+  placeLandmarkOffStreets(c, 'chateau', scale, (attempt) => {
+    const a = -2.3 + (rand() - 0.5) * landmarkSpread(attempt, 0.5),
       d = wallRadius(a) * (0.72 + rand() * 0.06),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
-    if (isFree(x, y, 28 * scale)) {
-      const name = scale > 1 ? 'Palais ' + nameWithDe(randomName(2)) : 'Château ' + nameWithDe(randomName(2));
-      if (tryPlaceLandmark('chateau', x, y, a + Math.PI / 2, scale, 30 * scale, name)) break;
-    }
-  }
+    if (!isFree(x, y, 28 * scale)) return null;
+    const name = scale > 1 ? 'Palais ' + nameWithDe(randomName(2)) : 'Château ' + nameWithDe(randomName(2));
+    return { x, y, angle: a + Math.PI / 2, footprint: 30 * scale, name };
+  });
 }
 
 /** Le temple, au sud-ouest, entre la place et l'enceinte. */
 function placeTemple(c: CityGen) {
-  const { centerX, centerY, isFree, rand, tryPlaceLandmark, wallRadius } = c;
-  for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
-    const a = 2.3 + (rand() - 0.5) * landmarkSpread(t, 0.6),
+  const { centerX, centerY, isFree, rand, wallRadius } = c;
+  placeLandmarkOffStreets(c, 'temple', 1, (attempt) => {
+    const a = 2.3 + (rand() - 0.5) * landmarkSpread(attempt, 0.6),
       d = wallRadius(a) * (0.32 + rand() * 0.1),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
-    if (isFree(x, y, 26) && tryPlaceLandmark('temple', x, y, a, 1, 27, 'Temple ' + nameWithDe(randomName(2)))) break;
-  }
+    if (!isFree(x, y, 26)) return null;
+    return { x, y, angle: a, footprint: 27, name: 'Temple ' + nameWithDe(randomName(2)) };
+  });
 }
 
 /** Portes là où les grandes rues franchissent le rempart, et tours le long du rempart. */
