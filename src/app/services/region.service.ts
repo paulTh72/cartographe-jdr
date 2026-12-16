@@ -252,6 +252,7 @@ export function cityMapOf(o) {
     shape: appState.newCityShape ? appState.newCityShape() : 'organique',
     water,
     settlement,
+    population: o.population,
     waterAngle: waterDirection(o, water),
   });
   c.parent = appState.currentMap.id;

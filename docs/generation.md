@@ -102,6 +102,21 @@ L'eau du plan vient de la carte du monde : rivière qui passe à moins de 6 case
 sinon « sans eau ». Sa direction (moyenne des cases d'eau proches, ou côté et sens de la rivière) donne l'angle
 dont le plan est tourné. Le plan d'une ville créée depuis « Nouvelle carte » ne change pas (profil « ville »).
 
+**Population** (`city/city-population.ts`) : en plus de sa taille, on choisit à quel point la ville est peuplée,
+dans la fiche du lieu (gardé avec le lieu, champ `population`) ou dans « Nouvelle carte ». La population change :
+
+| Population | Maisons dans les murs | Hors des murs |
+|---|---|---|
+| Dépeuplée | un cinquième des essais, très espacées | rien le long des routes, aucun faubourg |
+| Clairsemée | moitié moins, espacées | peu de maisons le long des routes, un faubourg de moins, plus petits |
+| Normale | comme avant | comme avant |
+| Peuplée | trois fois plus d'essais, serrées | maisons le long des routes, deux faubourgs de plus, une fois et demie plus grands |
+| Surpeuplée | encore plus serrées | faubourgs sur presque toutes les routes, deux fois plus grands, et même autour d'un village |
+
+Un grand faubourg qui ne tient pas (bord de la carte, eau, nom de la ville, autre faubourg) rapetisse jusqu'à la
+taille normale avant d'être abandonné. « Normale » donne exactement les villes d'avant ; les autres niveaux tirent
+plus ou moins de nombres, donc la place des faubourgs peut changer d'un niveau à l'autre.
+
 ## Les rivières automatiques
 
 Chef d'orchestre : `autoRivers` dans `services/rivers.service.ts` (son en-tête liste les règles suivies).

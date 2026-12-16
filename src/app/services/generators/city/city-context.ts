@@ -10,6 +10,7 @@ import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
 import type { CityTurn } from './city-orientation.js';
 import type { CitySquare } from './city-squares.js';
 import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
+import { POPULATION_SETTINGS, type CityPopulation, type PopulationSettings } from './city-population.js';
 
 /** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
 export type CityShape = 'organique' | 'ronde';
@@ -21,6 +22,8 @@ export interface CityOptions {
   water?: CityWater | 'hasard';
   /** Type du lieu sur la carte du monde (hameau… capitale) : une ville ordinaire si on ne le sait pas. */
   settlement?: SettlementType;
+  /** À quel point la ville est peuplée : normale si on ne l'a pas choisi. */
+  population?: CityPopulation;
   /** Direction de l'eau vue du lieu sur la carte du monde (radians, 0 = est, π/2 = sud) : sinon à l'est ou à l'ouest, au hasard. */
   waterAngle?: number;
 }
@@ -46,6 +49,8 @@ export interface CityGen {
   opts: CityOptions;
   /** Réglages selon le type du lieu : taille, enceinte, monuments, quartiers… */
   profile: SettlementProfile;
+  /** Réglages selon la population : maisons plus ou moins serrées, faubourgs plus ou moins grands. */
+  population: PopulationSettings;
   /** Ville organique (vrai) ou ronde (faux). */
   organic: boolean;
   /** Eau qui borde la ville. */
@@ -121,6 +126,7 @@ export interface CityGen {
 export function chooseCityBasics(c: CityGen) {
   const { opts } = c;
   const profile = SETTLEMENT_PROFILES[opts.settlement || 'ville'];
+  const population = POPULATION_SETTINGS[opts.population || 'normale'] || POPULATION_SETTINGS.normale;
   const organic = opts.shape !== 'ronde';
   const water: CityWater =
     opts.water && opts.water !== 'hasard'
@@ -129,7 +135,7 @@ export function chooseCityBasics(c: CityGen) {
           const r = Math.random();
           return r < 0.45 ? 'riviere' : r < 0.65 ? 'mer' : r < 0.82 ? 'lac' : 'aucune';
         })();
-  Object.assign(c, { profile, organic, water });
+  Object.assign(c, { profile, population, organic, water });
 }
 
 /** Carte vide, nom de la ville, outil de pose des éléments et grande place près du centre. */

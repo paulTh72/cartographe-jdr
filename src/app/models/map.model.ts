@@ -2,6 +2,7 @@
  * map.model
  * Modèle de carte : création, sérialisation et validation.
  */
+import type { CityPopulation } from '../services/generators/city/city-population.js';
 import type { NameKind } from './name-colors.model.js';
 import { LETTERINGS } from './lettering.model.js';
 import { STYLES } from './style.model.js';
@@ -52,6 +53,8 @@ export interface MapItem {
   port?: string;
   /** Vocation d'une ville (place forte, cité sainte, cité minière…). */
   role?: string;
+  /** Population d'un lieu habité, pour générer son plan ('peuplee'…) ; absente, elle est normale. */
+  population?: CityPopulation;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
   /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */

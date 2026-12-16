@@ -8,6 +8,7 @@ import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
 import { newMap, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
+import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
@@ -47,6 +48,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg" id="nSize"><button data-v="0">Petite</button><button data-v="1" class="on">Moyenne</button><button data-v="2">Grande</button></div>
       <div class="seg" id="nShape" hidden><button data-v="organique" class="on" title="Contour irrégulier qui suit la rivière, le relief et les routes">Ville organique</button><button data-v="ronde" title="Ville circulaire, rempart rond">Ville ronde</button></div>
       <div class="seg wrap" id="nWater" hidden><button data-v="hasard" class="on">Eau au hasard</button><button data-v="riviere">Rivière</button><button data-v="mer">Bord de mer</button><button data-v="lac">Grand lac</button><button data-v="aucune">Sans eau</button></div>
+      <div class="seg wrap" id="nPopulation" hidden>${POPULATION_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'normale' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
@@ -89,8 +91,12 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     appState.newMapGenerate = segPick('#nGen');
     appState.newCityShape = segPick('#nShape');
     appState.newCityWater = segPick('#nWater');
+    appState.newCityPopulation = segPick('#nPopulation');
     const shapeVis = () =>
-      ($('#nShape').hidden = $('#nWater').hidden = appState.newMapKind() !== 'city' || appState.newMapGenerate() !== '1');
+      ($('#nShape').hidden =
+        $('#nWater').hidden =
+        $('#nPopulation').hidden =
+          appState.newMapKind() !== 'city' || appState.newMapGenerate() !== '1');
     $('#nKind').addEventListener('click', shapeVis);
     $('#nGen').addEventListener('click', shapeVis);
     $('#mapBtn').onclick = () => {
@@ -122,7 +128,11 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       const m = gen
         ? kind === 'world'
           ? genWorld(W, H, 8)
-          : genCity(W, H, undefined, { shape: appState.newCityShape(), water: appState.newCityWater() })
+          : genCity(W, H, undefined, {
+              shape: appState.newCityShape(),
+              water: appState.newCityWater(),
+              population: appState.newCityPopulation(),
+            })
         : newMap(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
       const nm = $('#nName').value.trim();
       if (nm) m.name = nm.slice(0, 80);
