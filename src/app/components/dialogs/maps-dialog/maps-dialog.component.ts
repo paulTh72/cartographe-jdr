@@ -10,6 +10,7 @@ import { newMap, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { CITY_TERRAIN_CHOICES } from '../../../models/city-relief.model.js';
+import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layouts.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
@@ -47,7 +48,7 @@ export const MapsDialogComponent: ComponentDef = {
     <div class="stack">
       <div class="seg" id="nKind"><button data-v="world" class="on">Carte du monde</button><button data-v="city">Plan de ville</button></div>
       <div class="seg" id="nSize"><button data-v="0">Petite</button><button data-v="1" class="on">Moyenne</button><button data-v="2">Grande</button></div>
-      <div class="seg" id="nShape" hidden><button data-v="organique" class="on" title="Contour irrégulier qui suit la rivière, le relief et les routes">Ville organique</button><button data-v="ronde" title="Ville circulaire, rempart rond">Ville ronde</button></div>
+      <div class="seg wrap" id="nShape" hidden>${CITY_SHAPE_CHOICES.map(([value, label, hint]) => `<button data-v="${value}" title="${hint}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg wrap" id="nWater" hidden><button data-v="hasard" class="on">Eau au hasard</button><button data-v="riviere">Rivière</button><button data-v="mer">Bord de mer</button><button data-v="lac">Grand lac</button><button data-v="aucune">Sans eau</button></div>
       <div class="seg wrap" id="nPopulation" hidden>${POPULATION_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'normale' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>

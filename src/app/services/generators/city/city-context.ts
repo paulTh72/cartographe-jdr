@@ -9,13 +9,17 @@ import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
 import type { CityRelief, CityTerrainChoice } from '../../../models/city-relief.model.js';
 import type { CityTurn } from './city-orientation.js';
+import { chooseLayout, ORGANIC_BLOB as ORGANIC_LAYOUT, type CityLayout, type CitySides } from './city-layouts.js';
 import type { CitySquare } from './city-squares.js';
 import { buildingRectanglesOf, type OrientedRectangle } from './city-building-footprints.js';
 import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
 import { POPULATION_SETTINGS, type CityPopulation, type PopulationSettings } from './city-population.js';
 
-/** Forme générale d'une ville générée : organique (par défaut) ou ronde (ancienne forme). */
-export type CityShape = 'organique' | 'ronde';
+/**
+ * Forme générale d'une ville générée : organique (par défaut), ronde (ancienne forme), un des plans de
+ * city-layouts (ville-rue, deux rives, croissant, débordée), ou au hasard parmi eux.
+ */
+export type CityShape = 'organique' | 'ronde' | 'hasard' | CityLayout;
 /** Eau qui borde la ville : rivière, bord de mer, grand lac, ou aucune. */
 export type CityWater = 'riviere' | 'mer' | 'lac' | 'aucune';
 /** Choix de la fenêtre « Nouvelle carte » pour une ville, ou ce que la carte du monde dit du lieu. */
@@ -57,6 +61,10 @@ export interface CityGen {
   population: PopulationSettings;
   /** Ville organique (vrai) ou ronde (faux). */
   organic: boolean;
+  /** Plan de la ville organique : tache, ville-rue, deux rives, croissant, débordée (city-layouts). */
+  layout: CityLayout;
+  /** Côtés de la ville : direction du château, du temple, de l'eau et des quartiers. */
+  sides: CitySides;
   /** Eau qui borde la ville. */
   water: CityWater;
   /** Plan tourné vers l'eau du monde (W et H sont alors ceux de la carte de travail, plus grande), ou null. */
@@ -151,14 +159,19 @@ export function chooseCityBasics(c: CityGen) {
   const profile = SETTLEMENT_PROFILES[opts.settlement || 'ville'];
   const population = POPULATION_SETTINGS[opts.population || 'normale'] || POPULATION_SETTINGS.normale;
   const organic = opts.shape !== 'ronde';
-  const water: CityWater =
+  const randomWater: CityWater =
     opts.water && opts.water !== 'hasard'
       ? opts.water
       : (() => {
           const r = Math.random();
           return r < 0.45 ? 'riviere' : r < 0.65 ? 'mer' : r < 0.82 ? 'lac' : 'aucune';
         })();
-  Object.assign(c, { profile, population, organic, water });
+  // Un plan au hasard se tire parmi ceux qui vont avec l'eau demandée ; un plan qui demande une eau la prend.
+  const { layout, water: layoutWater } = organic
+    ? chooseLayout(opts.shape, opts.water, randomWater, Math.random)
+    : { layout: ORGANIC_LAYOUT, water: null };
+  const water = layoutWater || randomWater;
+  Object.assign(c, { profile, population, organic, layout, water });
 }
 
 /** Carte vide, nom de la ville, outil de pose des éléments et grande place près du centre. */

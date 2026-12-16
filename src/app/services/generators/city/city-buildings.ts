@@ -7,6 +7,7 @@ import { densify, distToPolyline } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
 import { furnishPlaza } from './city-plaza.js';
+import { districtOfPoint, OVERFLOWED } from './city-layouts.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 import { distanceToRectangle, rectanglesTouch, rectanglesTouchPaths } from './city-building-footprints.js';
 import type { MapItem, MapPath } from '../../../models/map.model.js';
@@ -35,6 +36,9 @@ const TERRACED_GAP_FACTOR = 0.76;
 const ROOF_STREET_GAP = 1;
 /** Un élément reste loin de la paroi d'une falaise ou du bord d'un ravin d'au moins cette part de son rayon. */
 const RELIEF_OBSTACLE_MARGIN_SHARE = 0.8;
+/** Le château est à cette part du rayon de l'enceinte, ou plus près du centre, dans la vieille ville, si elle a débordé. */
+const CASTLE_NEAR_WALL = 0.72;
+const CASTLE_IN_OLD_TOWN = 0.4;
 
 /** Règles de pose : une place libre pour un élément rond ou pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
@@ -59,7 +63,7 @@ export function definePlacementRules(c: CityGen) {
   // Les monuments, posés après les rues, peuvent encore en couvrir une : ils évitent seulement les autres bâtiments.
   const tryPlaceBuilding = placeIfItFits(true),
     tryPlaceLandmark = placeIfItFits(false);
-  const districtAt = (x: number, y: number) => findDistrict(c, x, y);
+  const districtAt = (x: number, y: number) => districtOfPoint(c, x, y);
   Object.assign(c, { STREET_HALF_WIDTH, isFree, tryPlaceBuilding, tryPlaceLandmark, districtAt });
 }
 
@@ -131,20 +135,6 @@ function isOnSquare(c: CityGen, x: number, y: number, r: number): boolean {
   ].some(([px, py]) =>
     c.squareCells.has(Math.floor(py / appState.cellSize) * c.W + Math.floor(px / appState.cellSize)),
   );
-}
-
-/** Quartier d'un point : celui du centre près de la place, sinon celui du quart (est, sud, ouest, nord) où il se trouve. */
-function findDistrict(c: CityGen, x: number, y: number): string {
-  const { centerX, centerY, profile, wallRadius, water } = c;
-  const layout = profile.districts;
-  if (!layout) return '';
-  const d = Math.hypot(x - centerX, y - centerY);
-  const a = Math.atan2(y - centerY, x - centerX);
-  if (d < wallRadius(a) * layout.centerShare) return layout.center;
-  if (Math.abs(a) < Math.PI / 4) return water === 'aucune' ? layout.eastWithoutWater : layout.east;
-  if (a >= Math.PI / 4 && a <= (3 * Math.PI) / 4) return layout.south;
-  if (Math.abs(a) > (3 * Math.PI) / 4) return layout.west;
-  return layout.north;
 }
 
 /** Monuments : fontaine, marché, statue et puits sur la place, église, château et temple, selon le type de lieu. */
@@ -233,13 +223,13 @@ function placeLandmarkOffStreets(
   return c.tryPlaceLandmark(type, fallback.x, fallback.y, fallback.angle, scale, fallback.footprint, fallback.name);
 }
 
-/** Le château (un palais, plus grand, dans une capitale), au nord-ouest près de l'enceinte. */
+/** Le château (un palais, plus grand, dans une capitale), du côté choisi pour lui, près de l'enceinte. */
 function placeCastle(c: CityGen) {
   const { centerX, centerY, isFree, profile, rand, wallRadius } = c;
   const scale = profile.landmarkScale;
   placeLandmarkOffStreets(c, 'chateau', scale, (attempt) => {
-    const a = -2.3 + (rand() - 0.5) * landmarkSpread(attempt, 0.5),
-      d = wallRadius(a) * (0.72 + rand() * 0.06),
+    const a = c.sides.castle + (rand() - 0.5) * landmarkSpread(attempt, 0.5),
+      d = wallRadius(a) * ((c.layout === OVERFLOWED ? CASTLE_IN_OLD_TOWN : CASTLE_NEAR_WALL) + rand() * 0.06),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
     if (!isFree(x, y, 28 * scale)) return null;
@@ -248,11 +238,11 @@ function placeCastle(c: CityGen) {
   });
 }
 
-/** Le temple, au sud-ouest, entre la place et l'enceinte. */
+/** Le temple, du côté choisi pour lui (city-layouts), entre la place et l'enceinte. */
 function placeTemple(c: CityGen) {
   const { centerX, centerY, isFree, rand, wallRadius } = c;
   placeLandmarkOffStreets(c, 'temple', 1, (attempt) => {
-    const a = 2.3 + (rand() - 0.5) * landmarkSpread(attempt, 0.6),
+    const a = c.sides.temple + (rand() - 0.5) * landmarkSpread(attempt, 0.6),
       d = wallRadius(a) * (0.32 + rand() * 0.1),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;

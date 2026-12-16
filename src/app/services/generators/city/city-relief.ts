@@ -19,7 +19,6 @@ import { bridgeRavineCrossings, RAVINE_WIDTH, smoothLine } from './city-ravine.j
 /** Part des villes qui restent plates quand le terrain est tiré au hasard. */
 const FLAT_SHARE = 1 / 3;
 /** Colline : le sommet est du côté du château, à cette part du rayon ; rayon de la colline (part du rayon). */
-const HILL_SUMMIT_ANGLE = -2.3;
 const HILL_SUMMIT_DISTANCE = 0.55;
 const HILL_SIZE = 0.9;
 /** Pente : elle s'étend sur cette part du rayon de chaque côté du centre, et tourne au plus de cet angle. */
@@ -78,8 +77,8 @@ function hillRelief(c: CityGen): CityRelief {
     kind: HILL,
     line: [
       [
-        round1(c.centerX + Math.cos(HILL_SUMMIT_ANGLE) * distance),
-        round1(c.centerY + Math.sin(HILL_SUMMIT_ANGLE) * distance),
+        round1(c.centerX + Math.cos(c.sides.castle) * distance),
+        round1(c.centerY + Math.sin(c.sides.castle) * distance),
       ],
     ],
     size: round1(c.radius * HILL_SIZE),

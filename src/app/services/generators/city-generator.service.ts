@@ -27,6 +27,8 @@ import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
 import { assignTrades } from './city/city-trades.js';
+import { chooseSides } from './city/city-layouts.js';
+import { buildOldWall } from './city/city-old-wall.js';
 import { chooseRelief, finishRelief } from './city/city-relief.js';
 import { cutStreetsAtCliff } from './city/city-cliff-streets.js';
 import { openWallAlongRavine, traceRavine } from './city/city-ravine.js';
@@ -45,6 +47,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   startCityMap(c);
   layOutWater(c);
   chooseMainAxes(c);
+  chooseSides(c);
   addPond(c);
   chooseRelief(c);
   shapeOutline(c);
@@ -52,6 +55,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   traceRavine(c);
   traceStreets(c);
   cutStreetsAtCliff(c);
+  buildOldWall(c);
   definePlacementRules(c);
   addSquares(c);
   placeLandmarks(c);

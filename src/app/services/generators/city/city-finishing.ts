@@ -69,15 +69,15 @@ function addDistrictLabels(
   c: CityGen,
   addLabel: (text: string, x: number, y: number, size: number, font: string) => void,
 ) {
-  const { centerX, centerY, organic, profile, wallRadius, water } = c;
+  const { centerX, centerY, organic, profile, sides, wallRadius, water } = c;
   const layout = profile.districts;
   const east = water === 'aucune' ? layout.eastWithoutWater : layout.east;
-  // Angle et distance au centre (en part du rayon de l'enceinte) de chaque nom.
+  // Angle et distance au centre (en part du rayon de l'enceinte) de chaque nom, du côté de son quartier.
   const spots: [string, number, number][] = [
-    [layout.north, -1.71, 0.73],
-    [east, 0.15, organic ? 0.68 : 0.81],
-    [layout.south, Math.PI / 2, 0.74],
-    [layout.west, Math.PI - 0.07, 0.74],
+    [layout.north, sides.castle, 0.73],
+    [east, sides.water, organic ? 0.68 : 0.81],
+    [layout.south, sides.south, 0.74],
+    [layout.west, sides.west, 0.74],
   ];
   const timesUsed: Record<string, number> = {};
   for (const [code, a, k] of spots) {
