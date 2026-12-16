@@ -7,6 +7,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
+import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 
 function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
@@ -257,9 +258,7 @@ export const CITY_ASSETS = {
     n: 'Tour',
     r: 11,
     d(c) {
-      circlePath(c, 0, 0, 11);
-      fillStroke(c, '#a39a8c', INK, 0.9);
-      cone(c, 0, 0, 8.5, '#5b656d');
+      drawRoundTower(c);
     },
   },
   chateau: {
@@ -294,13 +293,9 @@ export const CITY_ASSETS = {
   },
   porte: {
     n: 'Porte de ville',
-    r: 16,
+    r: 22,
     d(c) {
-      c.save();
-      hip(c, 14, 16, '#5b656d');
-      c.restore();
-      cone(c, -12, 0, 7.5, '#5b656d');
-      cone(c, 12, 0, 7.5, '#5b656d');
+      drawGate(c);
     },
   },
   pont: {
