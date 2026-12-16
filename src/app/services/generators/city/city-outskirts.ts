@@ -5,6 +5,7 @@
 import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { densify, round1, newUniqueId, shuffle } from '../../../core/utils/math.util.js';
+import { distanceToRectangle } from './city-building-footprints.js';
 import type { CityGen } from './city-context.js';
 
 /** Essais pour poser les masures d'un faubourg, et nombre de masures au plus (faubourg de taille normale). */
@@ -153,7 +154,27 @@ function paintFaubourgGround(c: CityGen, site: FaubourgSite) {
     }
 }
 
-/** Venelles de terre qui partent de la route. */
+/** Longueur d'un pas d'une venelle de faubourg, en unités de dessin. */
+const LANE_STEP = 18;
+/** Une venelle s'arrête à cette distance d'un toit (sa demi-largeur et un petit écart). */
+const LANE_CLEARANCE_FROM_ROOFS = 4.5;
+/** Écart entre deux points testés le long d'un pas de venelle. */
+const LANE_TEST_SPACING = 3;
+
+/** Le pas de venelle de (x0, y0) à (x1, y1) passerait-il sur un bâtiment déjà posé (maison bâtie le long de la route) ? */
+function laneHitsBuilding(c: CityGen, x0: number, y0: number, x1: number, y1: number): boolean {
+  const tests = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / LANE_TEST_SPACING);
+  for (let i = 1; i <= tests; i++) {
+    const x = x0 + ((x1 - x0) * i) / tests,
+      y = y0 + ((y1 - y0) * i) / tests;
+    for (const rectangles of c.footprintRectangles)
+      if (rectangles?.some((rectangle) => distanceToRectangle(rectangle, x, y) < LANE_CLEARANCE_FROM_ROOFS))
+        return true;
+  }
+  return false;
+}
+
+/** Venelles de terre qui partent de la route : elles s'arrêtent avant une maison. */
 function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
   const { paths, rand } = c,
     { road, exitIndex, contains } = site,
@@ -168,9 +189,11 @@ function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
     const pts = [[round1(x), round1(y)]];
     for (let step = 0; step < 8; step++) {
       heading += (rand() - 0.5) * 0.5;
-      x += Math.cos(heading) * 18;
-      y += Math.sin(heading) * 18;
-      if (!contains(x, y, 6)) break;
+      const nextX = x + Math.cos(heading) * LANE_STEP,
+        nextY = y + Math.sin(heading) * LANE_STEP;
+      if (!contains(nextX, nextY, 6) || laneHitsBuilding(c, x, y, nextX, nextY)) break;
+      x = nextX;
+      y = nextY;
       pts.push([round1(x), round1(y)]);
     }
     if (pts.length > 2) paths.push({ id: newUniqueId(), t: 'ruelle', pts, w: 0.75 });
@@ -179,7 +202,7 @@ function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
 
 /** Masures serrées, orientées au hasard autour de la route (plus nombreuses dans un grand faubourg), puis un puits. */
 function placeHovelsAndWell(c: CityGen, site: FaubourgSite) {
-  const { addItem, isFree, rand } = c,
+  const { addItem, isFree, rand, tryPlaceBuilding } = c,
     { faubourg: f, contains } = site;
   // Le nombre de masures suit la surface du faubourg, comparée à celle d'un faubourg de taille normale.
   const areaFactor = site.sizeScale ** 2,
@@ -195,8 +218,7 @@ function placeHovelsAndWell(c: CityGen, site: FaubourgSite) {
       footprint = type === 'masure' ? 8 : 11;
     if (!isFree(x, y, footprint)) continue;
     const rotation = f.a + (rand() < 0.5 ? 0 : Math.PI / 2) + (rand() - 0.5) * 0.6;
-    addItem(type, x, y, rotation, type === 'maison' ? 0.8 : 1, footprint);
-    n++;
+    if (tryPlaceBuilding(type, x, y, rotation, type === 'maison' ? 0.8 : 1, footprint)) n++;
   }
   for (let t = 0; t < 20; t++) {
     const x = f.x + (rand() - 0.5) * f.r,
@@ -253,7 +275,7 @@ export function addFieldsAndTrees(c: CityGen) {
       const gx = (fx - 1) * appState.cellSize,
         gy = (fy + fh / 2) * appState.cellSize;
       if (isFree(gx, gy, 20) && Math.hypot(gx - centerX, gy - centerY) > wallRadius(angleFromCenter(gx, gy)) + 20)
-        addItem('grange', gx, gy, Math.PI / 2, 1, 20);
+        c.tryPlaceBuilding('grange', gx, gy, Math.PI / 2, 1, 20);
     }
   }
   const isGrassAt = (x, y) => {

@@ -9,6 +9,7 @@ import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
 import type { CityTurn } from './city-orientation.js';
 import type { CitySquare } from './city-squares.js';
+import { buildingRectanglesOf, type OrientedRectangle } from './city-building-footprints.js';
 import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
 import { POPULATION_SETTINGS, type CityPopulation, type PopulationSettings } from './city-population.js';
 
@@ -74,6 +75,8 @@ export interface CityGen {
   paths: MapPath[];
   /** Emprise des éléments déjà posés [x, y, rayon], pour ne pas les superposer. */
   footprints: number[][];
+  /** Pour chaque emprise, dans le même ordre : les rectangles du dessin d'un bâtiment, ou null (arbre, bateau…). */
+  footprintRectangles: (OrientedRectangle[] | null)[];
   /** Pose un élément (bâtiment, arbre, bateau…) et note son emprise. */
   addItem: (t: string, x: number, y: number, r: number, s: number, footprint: number, label?: string) => MapItem;
   /** Rectangle de la grande place, en unités de dessin. */
@@ -116,6 +119,21 @@ export interface CityGen {
   STREET_HALF_WIDTH: Record<string, number>;
   /** La place est-elle libre pour un élément de ce rayon (hors de l'eau, des rues et des autres bâtiments) ? */
   isFree: (x: number, y: number, r: number) => boolean;
+  /**
+   * Pose un bâtiment s'il ne touche ni l'eau, ni une rue, ni un autre bâtiment, d'après la vraie forme de son
+   * dessin (et non un cercle). Renvoie le bâtiment posé, ou null.
+   */
+  tryPlaceBuilding: (
+    t: string,
+    x: number,
+    y: number,
+    r: number,
+    s: number,
+    footprint: number,
+    label?: string,
+  ) => MapItem | null;
+  /** Pose un monument (église, château, temple) s'il ne touche aucun autre bâtiment ; il peut couvrir une rue. */
+  tryPlaceLandmark: CityGen['tryPlaceBuilding'];
   /** Quartier d'un point de la ville intérieure (code de DISTRICTS). */
   districtAt: (x: number, y: number) => string;
   /** Faubourgs posés (centre, rayon, direction de la route), pour placer leurs noms. */
@@ -151,19 +169,11 @@ export function startCityMap(c: CityGen) {
     radius =
       (c.turn ? Math.min(c.turn.width, c.turn.height) * appState.cellSize : Math.min(widthPx, heightPx)) *
       profile.radiusRatio,
-    items = cityMap.objs,
-    paths = cityMap.paths,
-    footprints = [];
+    paths = cityMap.paths;
   cityMap.name =
     name ||
     randomName(2) +
       pickRandom(['', 'bourg', 'ville', 'mont', water === 'aucune' ? 'bourg' : 'port', 'castel', 'val', '']);
-  const addItem = (t, x, y, r, s, rr, label?) => {
-    const o = { id: newUniqueId(), t, x: round1(x), y: round1(y), r: r || 0, s: s || 1, v: rand(), label: label || '' };
-    items.push(o);
-    footprints.push([x, y, rr]);
-    return o;
-  };
   const plaza = stampPlaza(c, cityMap, rand, { centerX, centerY, radius });
   Object.assign(c, {
     cityMap,
@@ -173,13 +183,35 @@ export function startCityMap(c: CityGen) {
     centerX,
     centerY,
     radius,
-    items,
     paths,
-    footprints,
-    addItem,
     plaza,
     squareCells: new Set<number>(),
   });
+  prepareItemPlacing(c);
+}
+
+/** L'outil de pose des éléments : chaque élément posé note son emprise (cercle, et rectangles d'un bâtiment). */
+function prepareItemPlacing(c: CityGen) {
+  const items = c.cityMap.objs,
+    footprints: number[][] = [],
+    footprintRectangles: (OrientedRectangle[] | null)[] = [];
+  const addItem = (t: string, x: number, y: number, r: number, s: number, footprint: number, label?: string) => {
+    const item = {
+      id: newUniqueId(),
+      t,
+      x: round1(x),
+      y: round1(y),
+      r: r || 0,
+      s: s || 1,
+      v: c.rand(),
+      label: label || '',
+    };
+    items.push(item);
+    footprints.push([x, y, footprint]);
+    footprintRectangles.push(buildingRectanglesOf(item));
+    return item;
+  };
+  Object.assign(c, { items, footprints, footprintRectangles, addItem });
 }
 
 /** Ville organique : la grande place n'est pas tout à fait au centre (plutôt du côté opposé à l'eau, à l'est). */

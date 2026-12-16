@@ -64,7 +64,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 6 | `shapeOutline` | `city-streets.ts` | Le contour : rayon du rempart et des faubourgs selon la direction. |
 | 7 | `buildRamparts` | `city-streets.ts` | Le rempart autour de la ville. |
 | 8 | `traceStreets` | `city-streets.ts`, `city-street-network.ts` | Ville organique : grandes routes sinueuses en fourches, puis rues secondaires qui poussent en branches et se raccordent entre elles. Ville ronde : grandes rues droites, rue circulaire et ruelles. |
-| 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre, et à quel quartier appartient un point. |
+| 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre (d'après la vraie forme de son dessin, rectangles tournés de `city-building-footprints.ts` : aucun toit sur un autre ni sur une rue), et à quel quartier appartient un point. |
 | 9 bis | `addSquares` | `city-squares.ts` | Ville organique : parvis de l'église, autres grandes places et petites places de quartier, aux carrefours, chacune avec sa forme et son aménagement (marché, statue, fontaine, puits, arbre). |
 | 10 | `placeLandmarks` | `city-buildings.ts` | Les monuments : fontaine, marché, statue et puits sur la place, église, château et temple. |
 | 11 | `placeGatesAndTowers` | `city-buildings.ts` | Les portes là où les grandes rues franchissent le rempart, et les tours. |
@@ -72,7 +72,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 13 | `buildHarbor` | `city-harbor.ts` | Le port : quai de pierre, pontons, navires et entrepôts (petit port fluvial, port lacustre ou grand port de mer). |
 | 14 | `addBoatsAndCrates` | `city-harbor.ts` | Les barques au mouillage et les caisses de marchandises près de l'eau. |
 | 15 | `placeMill` | `city-outskirts.ts` | Un moulin hors les murs, du côté opposé à l'eau. |
-| 16 | `placeHouses` | `city-buildings.ts` | Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. |
+| 16 | `placeHouses` | `city-houses.ts` | Maisons, tavernes, forges et demeures le long des rues (en long, sinon pignon sur rue), puis maisons pour remplir les îlots. |
 | 17 | `buildFaubourgs` | `city-outskirts.ts` | Les faubourgs hors les murs : masures devant les portes, le long des routes. |
 | 18 | `addFieldsAndTrees` | `city-outskirts.ts` | Champs, jardins et granges autour de la ville, et les arbres. |
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |

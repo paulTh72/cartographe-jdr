@@ -1,40 +1,117 @@
 /**
  * city-buildings
- * Génération d'une ville : règles de pose, monuments, portes, tours et maisons.
+ * Génération d'une ville : règles de pose, monuments, portes et tours (les maisons : city-houses).
  */
-import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
-import { densify, distToPolyline, pickRandom } from '../../../core/utils/math.util.js';
+import { densify, distToPolyline } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
-import type { PopulationSettings } from './city-population.js';
 import { furnishPlaza } from './city-plaza.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
+import { distanceToRectangle, rectanglesTouch, rectanglesTouchPaths } from './city-building-footprints.js';
+import type { MapPath } from '../../../models/map.model.js';
 
-/** Règles de pose : une place libre pour un bâtiment, et le quartier d'un point. */
+/** Demi-largeur de chaque type de tracé, pour garder les bâtiments hors des rues. */
+const STREET_HALF_WIDTH: Record<string, number> = {
+  rue: 8.5,
+  ruelle: 4.5,
+  rempart: 6,
+  palissade: 2,
+  quai: 7,
+  ponton: 4.5,
+};
+/** Demi-largeur des autres tracés (routes, chemins…). */
+const OTHER_PATH_HALF_WIDTH = 4;
+/** Un élément rond peut mordre un peu sur son voisin : son emprise compte pour cette part. */
+const ROUND_FOOTPRINT_SHARE = 0.8;
+/** Les bâtiments touchent les rues jusqu'à cette part de leur rayon (élément rond). */
+const ROUND_FOOTPRINT_STREET_SHARE = 0.72;
+/** Écart gardé entre deux toits dans une ville de population normale, en unités de dessin. */
+const ROOF_GAP = 2;
+/** Facteur d'écart (houseGapFactor) où les toits se touchent, maisons mitoyennes : jamais superposés. */
+const TERRACED_GAP_FACTOR = 0.76;
+/** Écart gardé entre un toit et le bord d'une rue. */
+const ROOF_STREET_GAP = 1;
+
+/** Règles de pose : une place libre pour un élément rond ou pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
-  const { W, cityMap, footprints, heightPx, paths, plaza, pond, population, shoreDistance, squareCells, widthPx } = c;
-  const STREET_HALF_WIDTH = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, quai: 7, ponton: 4.5 };
-  const isFree = (x, y, r) => {
-    if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
-    if (x > plaza.x0 - r * 0.7 && x < plaza.x1 + r * 0.7 && y > plaza.y0 - r * 0.7 && y < plaza.y1 + r * 0.7)
-      return false;
-    if (shoreDistance(x, y) < r) return false;
-    if (squareCells.size && isOnSquare(c, x, y, r)) return false;
-    if (pond) {
-      const ci = Math.floor(y / appState.cellSize) * W + Math.floor(x / appState.cellSize);
-      if (cityMap.cells[ci] === pond.code || Math.hypot(x - pond.x, y - pond.y) < pond.r * 0.9 + r) return false;
-    }
-    for (const p of paths) {
-      if (p.t === 'riviere') continue;
-      if (distToPolyline(x, y, p.pts) < (STREET_HALF_WIDTH[p.t] || 4) * (p.w || 1) + r * 0.72) return false;
-    }
-    for (const c of footprints)
-      if (Math.hypot(x - c[0], y - c[1]) < (c[2] + r) * 0.8 * population.houseGapFactor) return false;
-    return true;
-  };
+  const isFree = (x: number, y: number, r: number) =>
+    isInBuildableArea(c, x, y, r) &&
+    c.paths.every(
+      (path) =>
+        path.t === 'riviere' || distToPolyline(x, y, path.pts) >= halfWidthOf(path) + r * ROUND_FOOTPRINT_STREET_SHARE,
+    ) &&
+    !touchesFootprints(c, x, y, r);
+  const placeIfItFits =
+    (avoidStreets: boolean) =>
+    (t: string, x: number, y: number, r: number, s: number, footprint: number, label = '') => {
+      if (!isInBuildableArea(c, x, y, footprint)) return null;
+      const building = c.addItem(t, x, y, r, s, footprint, label);
+      if (buildingFits(c, avoidStreets)) return building;
+      c.items.pop();
+      c.footprints.pop();
+      c.footprintRectangles.pop();
+      return null;
+    };
+  // Les monuments, posés après les rues, peuvent encore en couvrir une : ils évitent seulement les autres bâtiments.
+  const tryPlaceBuilding = placeIfItFits(true),
+    tryPlaceLandmark = placeIfItFits(false);
   const districtAt = (x: number, y: number) => findDistrict(c, x, y);
-  Object.assign(c, { STREET_HALF_WIDTH, isFree, districtAt });
+  Object.assign(c, { STREET_HALF_WIDTH, isFree, tryPlaceBuilding, tryPlaceLandmark, districtAt });
+}
+
+/** Demi-largeur dessinée d'un tracé (rue, rempart…), selon son épaisseur. */
+function halfWidthOf(path: MapPath): number {
+  return (STREET_HALF_WIDTH[path.t] || OTHER_PATH_HALF_WIDTH) * (path.w || 1);
+}
+
+/** Le point est-il constructible pour un élément de ce rayon : dans la carte, hors de la place, de l'eau et de l'étang ? */
+function isInBuildableArea(c: CityGen, x: number, y: number, r: number): boolean {
+  const { W, cityMap, heightPx, plaza, pond, shoreDistance, squareCells, widthPx } = c;
+  if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
+  if (x > plaza.x0 - r * 0.7 && x < plaza.x1 + r * 0.7 && y > plaza.y0 - r * 0.7 && y < plaza.y1 + r * 0.7)
+    return false;
+  if (shoreDistance(x, y) < r) return false;
+  if (squareCells.size && isOnSquare(c, x, y, r)) return false;
+  if (pond) {
+    const cell = Math.floor(y / appState.cellSize) * W + Math.floor(x / appState.cellSize);
+    if (cityMap.cells[cell] === pond.code || Math.hypot(x - pond.x, y - pond.y) < pond.r * 0.9 + r) return false;
+  }
+  return true;
+}
+
+/** Un élément rond de ce rayon toucherait-il un élément déjà posé (son cercle, ou le dessin d'un bâtiment) ? */
+function touchesFootprints(c: CityGen, x: number, y: number, r: number): boolean {
+  const share = ROUND_FOOTPRINT_SHARE * c.population.houseGapFactor;
+  return c.footprints.some(([fx, fy, fr], i) => {
+    const rectangles = c.footprintRectangles[i];
+    if (!rectangles) return Math.hypot(x - fx, y - fy) < (fr + r) * share;
+    return rectangles.some((rectangle) => distanceToRectangle(rectangle, x, y) < r * share);
+  });
+}
+
+/** Le dernier bâtiment posé ne touche-t-il ni une rue (si `avoidStreets`), ni un autre élément, d'après la forme de son dessin ? */
+function buildingFits(c: CityGen, avoidStreets: boolean): boolean {
+  const last = c.footprints.length - 1,
+    rectangles = c.footprintRectangles[last],
+    [x, y, radius] = c.footprints[last];
+  if (!rectangles) return !touchesFootprints(c, x, y, radius);
+  const streets = c.paths.filter((path) => path.t !== 'riviere');
+  if (avoidStreets && rectanglesTouchPaths(rectangles, streets, halfWidthOf, ROOF_STREET_GAP)) return false;
+  const roofGap =
+      ROOF_GAP *
+      Math.max(0, Math.min(1, (c.population.houseGapFactor - TERRACED_GAP_FACTOR) / (1 - TERRACED_GAP_FACTOR))),
+    share = ROUND_FOOTPRINT_SHARE * c.population.houseGapFactor;
+  for (let i = 0; i < last; i++) {
+    const [otherX, otherY, otherRadius] = c.footprints[i],
+      others = c.footprintRectangles[i];
+    if (Math.hypot(otherX - x, otherY - y) > 2 * (radius + otherRadius) + 60) continue;
+    const touches = others
+      ? rectangles.some((rectangle) => others.some((other) => rectanglesTouch(rectangle, other, roofGap)))
+      : rectangles.some((rectangle) => distanceToRectangle(rectangle, otherX, otherY) < otherRadius * share);
+    if (touches) return false;
+  }
+  return true;
 }
 
 /** Une des autres places (parvis, petites places…) touche-t-elle un élément de ce rayon ? */
@@ -128,7 +205,7 @@ function landmarkSpread(attempt: number, firstSpread: number): number {
 
 /** Le château (un palais, plus grand, dans une capitale), au nord-ouest près de l'enceinte. */
 function placeCastle(c: CityGen) {
-  const { addItem, centerX, centerY, isFree, profile, rand, wallRadius } = c;
+  const { centerX, centerY, isFree, profile, rand, tryPlaceLandmark, wallRadius } = c;
   const scale = profile.landmarkScale;
   for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
     const a = -2.3 + (rand() - 0.5) * landmarkSpread(t, 0.5),
@@ -137,24 +214,20 @@ function placeCastle(c: CityGen) {
       y = centerY + Math.sin(a) * d;
     if (isFree(x, y, 28 * scale)) {
       const name = scale > 1 ? 'Palais ' + nameWithDe(randomName(2)) : 'Château ' + nameWithDe(randomName(2));
-      addItem('chateau', x, y, a + Math.PI / 2, scale, 30 * scale, name);
-      break;
+      if (tryPlaceLandmark('chateau', x, y, a + Math.PI / 2, scale, 30 * scale, name)) break;
     }
   }
 }
 
 /** Le temple, au sud-ouest, entre la place et l'enceinte. */
 function placeTemple(c: CityGen) {
-  const { addItem, centerX, centerY, isFree, rand, wallRadius } = c;
+  const { centerX, centerY, isFree, rand, tryPlaceLandmark, wallRadius } = c;
   for (let t = 0; t < LANDMARK_ATTEMPTS; t++) {
     const a = 2.3 + (rand() - 0.5) * landmarkSpread(t, 0.6),
       d = wallRadius(a) * (0.32 + rand() * 0.1),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
-    if (isFree(x, y, 26)) {
-      addItem('temple', x, y, a, 1, 27, 'Temple ' + nameWithDe(randomName(2)));
-      break;
-    }
+    if (isFree(x, y, 26) && tryPlaceLandmark('temple', x, y, a, 1, 27, 'Temple ' + nameWithDe(randomName(2)))) break;
   }
 }
 
@@ -191,102 +264,4 @@ export function placeGatesAndTowers(c: CityGen) {
     )
       addItem('tour', q[0], q[1], 0, 0.85, 10);
   });
-}
-
-/** Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. */
-export function placeHouses(c: CityGen) {
-  const {
-    STREET_HALF_WIDTH,
-    addItem,
-    angleFromCenter,
-    centerX,
-    centerY,
-    districtAt,
-    isFree,
-    organic,
-    outerRadius,
-    population,
-    radius,
-    rand,
-    streets,
-    wallRadius,
-  } = c;
-  for (const s of streets) {
-    for (let i = 1; i < s.pts.length; i++) {
-      const a = s.pts[i - 1],
-        b = s.pts[i],
-        L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        ang = Math.atan2(b[1] - a[1], b[0] - a[0]),
-        nx = -Math.sin(ang),
-        ny = Math.cos(ang);
-      for (let t = 11; t < L; t += population.streetHouseSpacing) {
-        const px = a[0] + ((b[0] - a[0]) * t) / L,
-          py = a[1] + ((b[1] - a[1]) * t) / L;
-        for (const side of [-1, 1]) {
-          const dc0 = Math.hypot(px - centerX, py - centerY);
-          const sec = districtAt(px, py),
-            rn = rand();
-          let type = 'maison',
-            rad = 12;
-          if (rn < 0.05 && dc0 < radius * 0.55) {
-            type = 'taverne';
-            rad = 15;
-          } else if (sec === '3' && rn < 0.16) {
-            type = 'forge';
-            rad = 13;
-          } else if (sec === '1' && rn < 0.22) {
-            type = 'demeure';
-            rad = 22;
-          } else if (rn < 0.3) {
-            type = 'maisonL';
-            rad = 15;
-          }
-          const off2 =
-              STREET_HALF_WIDTH[s.t] * (s.w || 1) +
-              (type === 'demeure' ? 18 : type === 'maisonL' ? 9 : 10) +
-              rand() * 3,
-            x = px + nx * side * off2,
-            y = py + ny * side * off2,
-            dc = Math.hypot(x - centerX, y - centerY),
-            ac = angleFromCenter(x, y);
-          if (dc > wallRadius(ac) - 16) {
-            const skipChance = outsideWallsSkipChance(organic ? (s.t === 'rue' ? 0.3 : 1) : 0.7, population);
-            if (dc > outerRadius(ac) || rand() < skipChance) continue;
-          }
-          if (isFree(x, y, rad))
-            addItem(
-              type,
-              x,
-              y,
-              ang + (rand() - 0.5) * 0.12,
-              1,
-              rad,
-              type === 'taverne'
-                ? 'Auberge ' +
-                    pickRandom(['du Sanglier', 'de la Licorne', 'du Dragon vert', 'des Trois Lunes', 'du Pendu'])
-                : '',
-            );
-        }
-      }
-    }
-  }
-  const fillAttempts = Math.round(c.profile.houseFillAttempts * population.houseFillFactor);
-  for (let t = 0; t < fillAttempts; t++) {
-    const a = rand() * TAU,
-      d = Math.sqrt(rand()) * (wallRadius(a) - 18),
-      x = centerX + Math.cos(a) * d,
-      y = centerY + Math.sin(a) * d,
-      type = rand() < 0.25 ? 'maisonL' : 'maison',
-      rad = type === 'maison' ? 12 : 15;
-    if (isFree(x, y, rad)) addItem(type, x, y, a + Math.PI / 2 + (rand() - 0.5) * 0.2, 1, rad);
-  }
-}
-
-/**
- * Chance de ne pas bâtir une maison le long d'une rue, hors des murs : plus faible dans une ville peuplée.
- * Population normale : la chance de base telle quelle (un calcul l'arrondirait autrement, et changerait les villes).
- */
-function outsideWallsSkipChance(baseChance: number, population: PopulationSettings) {
-  if (population.outsideWallsHouseFactor === 1) return baseChance;
-  return 1 - Math.min(1, (1 - baseChance) * population.outsideWallsHouseFactor);
 }
