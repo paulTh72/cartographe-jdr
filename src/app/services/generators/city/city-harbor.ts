@@ -1,14 +1,19 @@
 /**
  * city-harbor
  * Génération d'une ville : ponts, port, bateaux et marchandises.
+ * Étapes du port : le quai le long de la rive, les pontons et leurs bateaux (city-piers), les entrepôts ;
+ * puis les barques au mouillage, les barques échouées sur la plage et un tas de caisses près de l'eau.
  */
 import { TAU } from '../../../core/constants.js';
 import { distToPolyline, round1, newUniqueId } from '../../../core/utils/math.util.js';
+import { BEACHED_BOAT, FISHING_BOAT, ROWBOAT } from '../../../drawing/city-harbor/small-boats.js';
 import type { CityGen } from './city-context.js';
+import { type HarborSize, buildPiers } from './city-piers.js';
+import { BEACHED, BOAT, placeVesselIfItFits } from './city-vessels.js';
 
-/** Ponts là où les rues franchissent la rivière, et barques sur la rivière. */
-export function addBridgesAndRiverBoats(c: CityGen) {
-  const { addItem, heightPx, riverWidth, riverX, streets, water } = c;
+/** Ponts là où les rues franchissent la rivière. */
+export function addBridges(c: CityGen) {
+  const { addItem, riverWidth, riverX, streets, water } = c;
   for (const s of water === 'riviere' ? streets : []) {
     for (let i = 1; i < s.pts.length; i++) {
       const a = s.pts[i - 1],
@@ -23,10 +28,22 @@ export function addBridgesAndRiverBoats(c: CityGen) {
       }
     }
   }
-  if (water === 'riviere')
-    for (const yy of [heightPx * 0.16, heightPx * 0.84]) {
-      addItem('bateau', riverX(yy), yy, Math.PI / 2 + 0.08, 0.9, 14);
-    }
+}
+
+/** Hauteurs (en part de la carte) où l'on essaie de poser une barque sur la rivière, dans l'ordre. */
+const RIVER_BOAT_HEIGHTS = [0.16, 0.84, 0.3, 0.7, 0.08, 0.92];
+const RIVER_BOAT_COUNT = 2;
+/** Une barque de rivière suit le courant, un peu de travers. */
+const RIVER_BOAT_TILT = 0.08;
+
+/** Deux barques sur la rivière, là où elles ne touchent ni un pont ni un ponton. */
+function placeRiverBoats(c: CityGen) {
+  let placed = 0;
+  for (const share of RIVER_BOAT_HEIGHTS) {
+    const y = c.heightPx * share,
+      spot = { type: BOAT, variant: ROWBOAT, x: c.riverX(y), y, angle: Math.PI / 2 + RIVER_BOAT_TILT };
+    if (placed < RIVER_BOAT_COUNT && placeVesselIfItFits(c, spot)) placed++;
+  }
 }
 
 /** Le quai ne dépasse le rempart que de cette distance, au bout de la ville (en unités de dessin). */
@@ -44,139 +61,141 @@ function keepQuayAlongWall(c: CityGen, quay: number[][]) {
   quay.splice(0, quay.length, ...best);
 }
 
-/** Port : quai de pierre le long de la rive, pontons, navires et entrepôts. Petit port fluvial, port lacustre moyen ou grand port de mer. */
+/** Port : quai de pierre le long de la rive, pontons et ce qui s'y amarre, entrepôts. */
 export function buildHarbor(c: CityGen) {
-  const {
-    addItem,
-    centerX,
-    centerY,
-    coastX,
-    heightPx,
-    isFree,
-    lake,
-    lakeRadiusAt,
-    paths,
-    radius,
-    profile,
-    rand,
-    riverWidth,
-    riverX,
-    shoreDistance,
-    water,
-    widthPx,
-  } = c;
-  // Mer ou lac : jetées au bout des rues qui descendent à l'eau, barques au mouillage.
-  // Port : quai de pierre le long de la rive, pontons, navires et entrepôts.
-  // Sa taille dépend de l'eau : petit port fluvial, port lacustre moyen, grand port de mer.
-  if (water !== 'aucune') {
-    // Un hameau, un village ou un bourg n'a qu'un petit port, même au bord de la mer.
-    const big = water === 'mer' && !profile.hasSmallHarborOnly,
-      mid = water === 'lac' && !profile.hasSmallHarborOnly,
-      grad = (x, y) => {
-        const gx = shoreDistance(x + 2, y) - shoreDistance(x - 2, y),
-          gy = shoreDistance(x, y + 2) - shoreDistance(x, y - 2),
-          l = Math.hypot(gx, gy) || 1;
-        return [gx / l, gy / l];
-      };
-    // Point de rive à une distance donnée de l'eau, sur la ligne qui part du centre.
-    const shoreAt = (u, off) => {
-      let x, y;
-      if (water === 'lac') {
-        const t0 = Math.atan2(centerY - lake.y, centerX - lake.x),
-          t = t0 + u / lake.r;
-        x = lake.x + Math.cos(t) * (lakeRadiusAt(t) + off);
-        y = lake.y + Math.sin(t) * (lakeRadiusAt(t) + off);
-      } else {
-        y = centerY + u;
-        x = (water === 'mer' ? coastX(y) : riverX(y) - 16 * riverWidth) - off;
-      }
-      return [x, y];
-    };
-    const Lq = radius * (big ? 1.4 : mid ? 0.9 : 0.75),
-      quai = [];
-    for (let u = -Lq / 2; u <= Lq / 2; u += 18) {
-      const q = shoreAt(u, 9);
-      if (q[0] > 20 && q[1] > 60 && q[0] < widthPx - 20 && q[1] < heightPx - 20)
-        quai.push([round1(q[0]), round1(q[1])]);
-    }
-    keepQuayAlongWall(c, quai);
-    if (quai.length > 2) {
-      paths.push({ id: newUniqueId(), t: 'quai', pts: quai, w: 1 });
-      const nP = big ? 4 + ((rand() * 3) | 0) : mid ? 3 : 2,
-        ships = big ? 2 + ((rand() * 3) | 0) : mid ? (rand() < 0.6 ? 1 : 0) : 0;
-      let shipN = 0;
-      for (let k = 0; k < nP; k++) {
-        const q = quai[Math.round(((k + 0.5) * (quai.length - 1)) / nP)],
-          [gx, gy] = grad(q[0], q[1]),
-          dx = -gx,
-          dy = -gy,
-          len = big ? 70 + rand() * 50 : mid ? 40 + rand() * 25 : 22,
-          pts = [];
-        for (let d = 0; d <= len; d += Math.min(20, len)) pts.push([round1(q[0] + dx * d), round1(q[1] + dy * d)]);
-        const e = pts[pts.length - 1];
-        if (e[0] < 10 || e[1] < 10 || e[0] > widthPx - 10 || e[1] > heightPx - 10 || shoreDistance(e[0], e[1]) > -4)
-          continue;
-        paths.push({ id: newUniqueId(), t: 'ponton', pts, w: big ? 1.2 : 1 });
-        const ang = Math.atan2(dy, dx);
-        // Navires à quai le long des grands pontons, barques ailleurs.
-        for (const side of [-1, 1]) {
-          const along = len * (0.45 + rand() * 0.3),
-            ship = shipN < ships && len > 50 && rand() < 0.7,
-            sd = ship ? 22 : 14,
-            bx = q[0] + dx * along - dy * side * sd,
-            by = q[1] + dy * along + dx * side * sd;
-          if (shoreDistance(bx, by) > (ship ? -18 : water === 'riviere' ? -1 : -8)) continue;
-          if (ship) {
-            addItem('voilier', bx, by, ang, 1, 24);
-            shipN++;
-          } else if (rand() < (water === 'riviere' ? 0.9 : 0.6))
-            addItem('bateau', bx, by, ang + (rand() - 0.5) * 0.3, 0.85, 10);
-        }
-      }
-      // Entrepôts et marchandises derrière le quai.
-      const nE = big ? 3 : mid ? 2 : 1;
-      for (let t = 0, n = 0; t < 80 && n < nE; t++) {
-        const u = (rand() - 0.5) * Lq * 0.9,
-          [x, y] = shoreAt(u, 24 + rand() * 16),
-          [gx, gy] = grad(x, y);
-        if (isFree(x, y, 18)) {
-          addItem('entrepot', x, y, Math.atan2(gy, gx) + Math.PI / 2, 1, 22);
-          n++;
-          const [x2, y2] = shoreAt(u + 26, 20);
-          if (isFree(x2, y2, 9)) addItem('caisses', x2, y2, rand() * TAU, 1, 9);
-        }
-      }
-    }
+  if (c.water === 'aucune') return;
+  // Un hameau, un village ou un bourg n'a qu'un petit port, même au bord de la mer.
+  const size: HarborSize = c.profile.hasSmallHarborOnly
+      ? 'small'
+      : c.water === 'mer'
+        ? 'large'
+        : c.water === 'lac'
+          ? 'medium'
+          : 'small',
+    quay = traceQuay(c, size);
+  if (quay.length <= 2) return;
+  c.paths.push({ id: newUniqueId(), t: 'quai', pts: quay, w: 1 });
+  buildPiers(c, { size, quay, landwardAt: (x, y) => landwardAt(c, x, y) });
+  placeWarehouses(c, size);
+}
+
+/** Longueur du quai, en part du rayon de la ville, selon la taille du port. */
+const QUAY_LENGTH: Record<HarborSize, number> = { large: 1.4, medium: 0.9, small: 0.75 };
+/** Écart entre deux points du quai, et sa distance à la rive (côté terre). */
+const QUAY_POINT_SPACING = 18;
+const QUAY_SHORE_DISTANCE = 9;
+/** Entrepôts derrière le quai, selon la taille du port. */
+const WAREHOUSE_COUNT: Record<HarborSize, number> = { large: 3, medium: 2, small: 1 };
+
+/** Point de la rive à `inland` unités côté terre, à `along` unités du centre le long de la rive. */
+function shorePointAt(c: CityGen, along: number, inland: number): number[] {
+  const { centerX, centerY, lake, water } = c;
+  if (water === 'lac') {
+    const angle = Math.atan2(centerY - lake.y, centerX - lake.x) + along / lake.r,
+      distance = c.lakeRadiusAt(angle) + inland;
+    return [lake.x + Math.cos(angle) * distance, lake.y + Math.sin(angle) * distance];
+  }
+  const y = centerY + along;
+  return [(water === 'mer' ? c.coastX(y) : c.riverX(y) - 16 * c.riverWidth) - inland, y];
+}
+
+/** Direction (unité) qui monte de l'eau vers la terre, en ce point. */
+function landwardAt(c: CityGen, x: number, y: number): [number, number] {
+  const gradientX = c.shoreDistance(x + 2, y) - c.shoreDistance(x - 2, y),
+    gradientY = c.shoreDistance(x, y + 2) - c.shoreDistance(x, y - 2),
+    length = Math.hypot(gradientX, gradientY) || 1;
+  return [gradientX / length, gradientY / length];
+}
+
+/** Points du quai le long de la rive, dans la carte et le long du rempart. */
+function traceQuay(c: CityGen, size: HarborSize): number[][] {
+  const quayLength = c.radius * QUAY_LENGTH[size],
+    quay: number[][] = [];
+  for (let along = -quayLength / 2; along <= quayLength / 2; along += QUAY_POINT_SPACING) {
+    const [x, y] = shorePointAt(c, along, QUAY_SHORE_DISTANCE);
+    if (x > 20 && y > 60 && x < c.widthPx - 20 && y < c.heightPx - 20) quay.push([round1(x), round1(y)]);
+  }
+  keepQuayAlongWall(c, quay);
+  return quay;
+}
+
+/** Entrepôts derrière le quai, chacun avec ses caisses de marchandises à côté. */
+function placeWarehouses(c: CityGen, size: HarborSize) {
+  const { addItem, isFree, rand } = c,
+    quayLength = c.radius * QUAY_LENGTH[size];
+  for (let attempt = 0, placed = 0; attempt < 80 && placed < WAREHOUSE_COUNT[size]; attempt++) {
+    const along = (rand() - 0.5) * quayLength * 0.9,
+      [x, y] = shorePointAt(c, along, 24 + rand() * 16),
+      [landwardX, landwardY] = landwardAt(c, x, y);
+    if (!isFree(x, y, 18)) continue;
+    addItem('entrepot', x, y, Math.atan2(landwardY, landwardX) + Math.PI / 2, 1, 22);
+    placed++;
+    const [crateX, crateY] = shorePointAt(c, along + 26, 20);
+    if (isFree(crateX, crateY, 9)) addItem('caisses', crateX, crateY, rand() * TAU, 1, 9);
   }
 }
 
-/** Barques au mouillage sur la mer ou le lac, et caisses de marchandises près de l'eau. */
+/**
+ * Barques au mouillage sur la mer ou le lac, toutes tournées dans le vent ; barques échouées sur la plage ;
+ * barques sur la rivière ; un tas de caisses près de l'eau. Après le port, pour ne toucher aucun ponton.
+ */
 export function addBoatsAndCrates(c: CityGen) {
-  const {
-    addItem,
-    centerX,
-    centerY,
-    footprints,
-    heightPx,
-    insideWalls,
-    isFree,
-    radius,
-    rand,
-    shoreDistance,
-    water,
-    widthPx,
-  } = c;
-  if (water === 'mer' || water === 'lac')
-    for (let t = 0, n = 0; t < 300 && n < (water === 'mer' ? 7 : 5); t++) {
-      const x = rand() * widthPx,
-        y = rand() * heightPx,
-        d = shoreDistance(x, y);
-      if (d < -24 && d > -160 && footprints.every((c) => Math.hypot(x - c[0], y - c[1]) > 40)) {
-        addItem('bateau', x, y, rand() * TAU, 0.9, 14);
-        n++;
-      }
-    }
-  for (let t = 0; t < (water === 'aucune' ? 0 : 40); t++) {
+  if (c.water === 'mer' || c.water === 'lac') anchorBoats(c);
+  if (c.water === 'mer') beachBoats(c);
+  if (c.water === 'riviere') placeRiverBoats(c);
+  placeCratesNearWater(c);
+}
+
+/** Barques au mouillage : nombre sur la mer et sur le lac, profondeur (plus près, plus loin), écart entre elles. */
+const ANCHORED_BOATS: Record<string, number> = { mer: 7, lac: 5 };
+const ANCHORAGE_DEPTH = [24, 160];
+const ANCHORED_BOAT_SPACING = 40;
+/** Une barque au mouillage s'écarte au plus de cet angle de la direction du vent. */
+const ANCHOR_SWING = 0.4;
+/** Barques de pêche parmi les barques au mouillage. */
+const ANCHORED_FISHING_SHARE = 0.4;
+
+/** Barques au mouillage, loin des autres éléments, toutes à peu près dans la même direction : celle du vent. */
+function anchorBoats(c: CityGen) {
+  const { footprints, rand, shoreDistance } = c,
+    windAngle = rand() * TAU;
+  for (let attempt = 0, placed = 0; attempt < 300 && placed < ANCHORED_BOATS[c.water]; attempt++) {
+    const x = rand() * c.widthPx,
+      y = rand() * c.heightPx,
+      depth = -shoreDistance(x, y);
+    if (depth < ANCHORAGE_DEPTH[0] || depth > ANCHORAGE_DEPTH[1]) continue;
+    if (footprints.some(([otherX, otherY]) => Math.hypot(x - otherX, y - otherY) < ANCHORED_BOAT_SPACING)) continue;
+    const variant = rand() < ANCHORED_FISHING_SHARE ? FISHING_BOAT : ROWBOAT,
+      angle = windAngle + (rand() - 0.5) * 2 * ANCHOR_SWING;
+    if (placeVesselIfItFits(c, { type: BOAT, variant, x, y, angle })) placed++;
+  }
+}
+
+/** Barques échouées sur la plage : nombre au plus, essais, distance à la ville le long de la côte. */
+const BEACHED_BOAT_COUNT = 3;
+const BEACHED_BOAT_ATTEMPTS = 60;
+const BEACH_REACH = 1.2;
+/** Une barque échouée est tirée à cette distance de l'eau (au moins, et en plus au hasard). */
+const BEACHED_INLAND = [4, 5];
+/** Elle s'écarte au plus de cet angle de la perpendiculaire à la côte. */
+const BEACHED_TILT = 0.5;
+
+/** Barques tirées sur le sable, proue vers la terre, le long de la côte près de la ville. */
+function beachBoats(c: CityGen) {
+  const { rand } = c;
+  for (let attempt = 0, placed = 0; attempt < BEACHED_BOAT_ATTEMPTS && placed < BEACHED_BOAT_COUNT; attempt++) {
+    const y = c.centerY + (rand() - 0.5) * 2 * c.radius * BEACH_REACH,
+      x = c.coastX(y) - BEACHED_INLAND[0] - rand() * BEACHED_INLAND[1],
+      [landwardX, landwardY] = landwardAt(c, x, y),
+      angle = Math.atan2(landwardY, landwardX) + (rand() - 0.5) * 2 * BEACHED_TILT;
+    if (placeVesselIfItFits(c, { type: BEACHED, variant: BEACHED_BOAT, x, y, angle })) placed++;
+  }
+}
+
+/** Un tas de caisses près de l'eau, dans les murs. */
+function placeCratesNearWater(c: CityGen) {
+  const { addItem, centerX, centerY, insideWalls, isFree, radius, rand, shoreDistance } = c;
+  for (let attempt = 0; attempt < (c.water === 'aucune' ? 0 : 40); attempt++) {
     const y = centerY + (rand() - 0.5) * radius,
       x = centerX + (rand() - 0.2) * radius * 1.4;
     if (shoreDistance(x, y) > 26 || shoreDistance(x, y) < 12) continue;

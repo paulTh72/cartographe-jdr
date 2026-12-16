@@ -19,7 +19,7 @@ import { addPond, layOutWater } from './city/city-water.js';
 import { buildRamparts, chooseMainAxes, shapeOutline, traceStreets } from './city/city-streets.js';
 import { definePlacementRules, placeGatesAndTowers, placeLandmarks } from './city/city-buildings.js';
 import { placeHouses } from './city/city-houses.js';
-import { addBoatsAndCrates, addBridgesAndRiverBoats, buildHarbor } from './city/city-harbor.js';
+import { addBoatsAndCrates, addBridges, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
@@ -49,7 +49,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   addSquares(c);
   placeLandmarks(c);
   placeGatesAndTowers(c);
-  addBridgesAndRiverBoats(c);
+  addBridges(c);
   buildHarbor(c);
   addBoatsAndCrates(c);
   placeMill(c);

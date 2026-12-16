@@ -6,6 +6,7 @@ import { activeMapStyle, pathColor } from '../core/render-style.js';
 import { RIVER_PASS_COUNT, drawEvenRiver, taperRiver } from './rivers/river-drawing.js';
 import { drawRampart } from './city-walls/rampart.js';
 import { drawPalisade } from './city-walls/palisade.js';
+import { drawPier } from './city-harbor/pier.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
 export const PATH_PASS_COUNT = RIVER_PASS_COUNT;
@@ -225,12 +226,7 @@ export function drawPath(c, p, kind, pass?: number) {
         c.lineCap = 'round';
         break;
       case 'ponton':
-        // Planches de bois en travers.
-        L('#4b3522', 10 * w);
-        c.lineCap = 'butt';
-        L('#a9825a', 8 * w);
-        L('rgba(70,45,22,.6)', 8 * w, [0.7, 2.6]);
-        c.lineCap = 'round';
+        drawPier(c, pts, w, pass);
         break;
     }
   c.setLineDash([]);
