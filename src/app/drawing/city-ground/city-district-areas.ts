@@ -6,7 +6,8 @@
  * 2. les coins sont arrondis (chaque point prend le quartier le plus présent autour de lui) ;
  * 3. les rues découpent la ville en pâtés de maisons : un pâté entier prend le quartier le plus présent
  *    chez lui, si bien que deux quartiers se touchent au milieu d'une rue ;
- * 4. les points sous les rues prennent le quartier du pâté le plus proche.
+ * 4. les points sous les rues prennent le quartier du pâté le plus proche ;
+ * 5. la couleur qui déborde d'une enceinte fermée (rempart ou palissade) est coupée sur le tracé du mur.
  * Les places et l'eau gardent le quartier peint sur leurs cases (une place reste hors quartier).
  * Seules les données enregistrées (cases peintes, tracés) servent : rien n'est tiré au hasard.
  */
@@ -26,6 +27,12 @@ const SQUARE_PAVING = 'q';
 const WATER = 'e';
 /** Terrains qui gardent le quartier peint sur leurs cases : les places et l'eau ne se remplissent pas avec leur pâté. */
 const TERRAINS_KEEPING_PAINTED_DISTRICT = new Set([SQUARE_PAVING, WATER]);
+/** Tracés d'enceinte : une boucle fermée de l'un d'eux borde les quartiers. */
+const WALL_PATH_TYPES = new Set(['rempart', 'palissade']);
+/** Deux bouts d'une enceinte plus proches que ce nombre de cases : l'enceinte est une boucle fermée. */
+const CLOSED_LOOP_GAP_IN_CELLS = 1;
+/** Une case peinte à moins de ce nombre de cases de l'intérieur d'une enceinte est coupée au mur. */
+const WALL_SPILL_IN_CELLS = 2;
 /** Nombre de quartiers possibles (codes '0' à '7', '0' : aucun). */
 const DISTRICT_CODE_COUNT = 8;
 
@@ -181,12 +188,88 @@ function extendBlocksUnderStreets(grid: DistrictGrid, street: Uint8Array) {
   }
 }
 
-/** Le quartier de chaque point du plan, sur la grille fine : coins arrondis, limites au milieu des rues. */
+/** Les enceintes fermées du plan : rempart ou palissade dont les deux bouts se rejoignent. */
+function findClosedWalls(paths: MapPath[], cellSize: number): MapPath[] {
+  return paths.filter((path) => {
+    if (!WALL_PATH_TYPES.has(path.t) || !path.pts || path.pts.length < 3) return false;
+    const first = path.pts[0],
+      last = path.pts[path.pts.length - 1];
+    return Math.hypot(first[0] - last[0], first[1] - last[1]) <= CLOSED_LOOP_GAP_IN_CELLS * cellSize;
+  });
+}
+
+/** Les points à l'intérieur d'une enceinte fermée (1 : dedans), d'après le tracé dessiné du mur. */
+function findPointsInsideWalls(walls: MapPath[], grid: DistrictGrid, cellSize: number): Uint8Array {
+  const canvas = document.createElement('canvas');
+  canvas.width = grid.width;
+  canvas.height = grid.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.scale(DISTRICT_GRID_STEPS_PER_CELL / cellSize, DISTRICT_GRID_STEPS_PER_CELL / cellSize);
+  context.fillStyle = '#000';
+  for (const wall of walls) {
+    tracePolyline(context, wall.pts);
+    context.closePath();
+    context.fill();
+  }
+  const alpha = context.getImageData(0, 0, grid.width, grid.height).data,
+    inside = new Uint8Array(grid.width * grid.height);
+  for (let i = 0; i < inside.length; i++) inside[i] = alpha[i * 4 + 3] > 127 ? 1 : 0;
+  return inside;
+}
+
+/**
+ * Les cases proches de l'intérieur d'une enceinte (1 : une case à moins de WALL_SPILL_IN_CELLS cases a
+ * un point dedans). Le mur dessiné coupe ses angles : des cases peintes par la génération restent juste dehors.
+ */
+function findCellsNearInside(inside: Uint8Array, grid: DistrictGrid, cellColumns: number): Uint8Array {
+  const steps = DISTRICT_GRID_STEPS_PER_CELL,
+    cellRows = Math.ceil(grid.height / steps),
+    near = new Uint8Array(cellColumns * cellRows);
+  for (let i = 0; i < inside.length; i++) {
+    if (!inside[i]) continue;
+    const cellX = Math.floor((i % grid.width) / steps),
+      cellY = Math.floor(i / grid.width / steps);
+    for (
+      let y = Math.max(0, cellY - WALL_SPILL_IN_CELLS);
+      y <= Math.min(cellRows - 1, cellY + WALL_SPILL_IN_CELLS);
+      y++
+    )
+      for (
+        let x = Math.max(0, cellX - WALL_SPILL_IN_CELLS);
+        x <= Math.min(cellColumns - 1, cellX + WALL_SPILL_IN_CELLS);
+        x++
+      )
+        near[y * cellColumns + x] = 1;
+  }
+  return near;
+}
+
+/**
+ * Hors des murs, un point garde son quartier seulement si sa case est loin du mur (quartier peint exprès
+ * hors des murs) : la couleur des cases que le mur coupe, ou qu'il laisse juste dehors, s'arrête sur le mur.
+ */
+function clipDistrictsToWalls(grid: DistrictGrid, cityMap: MapData, cellSize: number) {
+  const walls = findClosedWalls(cityMap.paths, cellSize);
+  if (!walls.length) return;
+  const inside = findPointsInsideWalls(walls, grid, cellSize),
+    cellNearInside = findCellsNearInside(inside, grid, cityMap.w),
+    steps = DISTRICT_GRID_STEPS_PER_CELL;
+  for (let y = 0; y < grid.height; y++)
+    for (let x = 0; x < grid.width; x++) {
+      const index = y * grid.width + x,
+        cell = Math.floor(y / steps) * cityMap.w + Math.floor(x / steps);
+      const paintedOutside = !cellNearInside[cell] && Number(cityMap.dist![cell]) > 0;
+      if (!inside[index] && !paintedOutside) grid.codes[index] = 0;
+    }
+}
+
+/** Le quartier de chaque point du plan, sur la grille fine : coins arrondis, limites au milieu des rues et sur le mur. */
 export function computeDistrictGrid(cityMap: MapData, cellSize: number): DistrictGrid {
   const grid = roundDistrictCorners(readPaintedDistricts(cityMap.dist!, cityMap.cells, cityMap.w, cityMap.h));
   const street = findStreetPoints(cityMap.paths, grid, cellSize);
   const { blockOf, blockSizes } = numberBlocks(grid, street);
   fillBlocksWithTheirDistrict(grid, blockOf, blockSizes);
   extendBlocksUnderStreets(grid, street);
+  clipDistrictsToWalls(grid, cityMap, cellSize);
   return grid;
 }
