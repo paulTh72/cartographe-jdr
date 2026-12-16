@@ -27,7 +27,7 @@ export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
   ['Commerces et artisans', SHOP_KEYS],
   ['Fortifications', ['tour', 'porte', 'tour_guet', 'porte_palissade']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
-  ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'voilier']],
+  ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'barque_echouee', 'voilier', 'grue']],
 ];
 
 export const SETTLE = WORLD_ASSET_CATEGORIES[0][1];

@@ -9,6 +9,8 @@ import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline
 import { SHOPS } from './shop-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
+import { drawShip, shipVariantOf } from './city-harbor/ships.js';
+import { BEACHED_BOAT, drawCrane, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
 
 function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
@@ -480,82 +482,32 @@ export const CITY_ASSETS = {
   },
   bateau: {
     n: 'Barque',
-    r: 15,
+    r: 11,
+    // La variante enregistrée choisit entre la barque à rames et la barque de pêche.
+    d(c, o) {
+      drawRowboat(c, rowboatVariantOf(o && o.v));
+    },
+  },
+  barque_echouee: {
+    n: 'Barque échouée',
+    r: 10,
     d(c) {
-      c.beginPath();
-      c.moveTo(-16, 0);
-      c.quadraticCurveTo(-12, -6, 4, -6);
-      c.lineTo(16, 0);
-      c.lineTo(4, 6);
-      c.quadraticCurveTo(-12, 6, -16, 0);
-      c.closePath();
-      fillStroke(c, '#7a5538', INK, 0.9);
-      c.beginPath();
-      c.moveTo(-12, 0);
-      c.quadraticCurveTo(-9, -4, 3, -4);
-      c.lineTo(12, 0);
-      c.lineTo(3, 4);
-      c.quadraticCurveTo(-9, 4, -12, 0);
-      fillStroke(c, '#a37d55');
-      circlePath(c, 1, 0, 1.6);
-      fillStroke(c, INK);
+      drawRowboat(c, BEACHED_BOAT);
     },
   },
   voilier: {
     n: 'Navire',
     r: 26,
+    // La variante enregistrée choisit la cogue, la caravelle ou la caraque.
+    d(c, o) {
+      drawShip(c, shipVariantOf(o && o.v));
+    },
+  },
+  grue: {
+    n: 'Grue',
+    r: 9,
     d(c) {
-      c.globalAlpha = 0.22;
-      c.fillStyle = '#1d2a33';
-      c.beginPath();
-      c.ellipse(3, 3, 26, 9, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      c.beginPath();
-      c.moveTo(-25, 0);
-      c.quadraticCurveTo(-20, -9.5, 8, -9.5);
-      c.quadraticCurveTo(22, -7, 28, 0);
-      c.quadraticCurveTo(22, 7, 8, 9.5);
-      c.quadraticCurveTo(-20, 9.5, -25, 0);
-      c.closePath();
-      fillStroke(c, '#6e4b30', INK, 0.9);
-      c.beginPath();
-      c.moveTo(-21, 0);
-      c.quadraticCurveTo(-17, -6.5, 7, -6.5);
-      c.quadraticCurveTo(18, -5, 23, 0);
-      c.quadraticCurveTo(18, 5, 7, 6.5);
-      c.quadraticCurveTo(-17, 6.5, -21, 0);
-      c.closePath();
-      fillStroke(c, '#b48d5e');
-      c.strokeStyle = 'rgba(70,45,22,.45)';
-      c.lineWidth = 0.5;
-      c.beginPath();
-      for (let y = -4; y <= 4; y += 2) {
-        c.moveTo(-18, y);
-        c.lineTo(20, y);
-      }
-      c.stroke();
-      // voiles carguées en travers et mâts
-      for (const [x, h] of [
-        [-9, 12],
-        [6, 14],
-      ]) {
-        c.beginPath();
-        c.moveTo(x - 2.2, -h);
-        c.quadraticCurveTo(x + 3.2, 0, x - 2.2, h);
-        c.lineTo(x + 1.6, h);
-        c.quadraticCurveTo(x + 6.5, 0, x + 1.6, -h);
-        c.closePath();
-        fillStroke(c, '#efe6cf', INK, 0.7);
-        circlePath(c, x, 0, 1.6);
-        fillStroke(c, '#4a3220');
-      }
-      c.beginPath();
-      c.moveTo(23, 0);
-      c.lineTo(33, 0);
-      c.strokeStyle = INK;
-      c.lineWidth = 1;
-      c.stroke();
+      drawCrane(c);
     },
   },
   entrepot: {
