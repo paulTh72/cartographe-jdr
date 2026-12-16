@@ -12,293 +12,32 @@ import { SEA_ASSETS } from './sea-assets.js';
 import { WAVE_ASSETS } from './sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
+import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
-import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
+import {
+  W_BANNERS,
+  W_INK,
+  W_GOLD,
+  W_RED,
+  W_ROCK,
+  W_WOOD,
+  circPath,
+  ellipsePath,
+  polyPath,
+  rectPath,
+  randomRoof,
+  seedIconRandom,
+  fillShapeInMapStyle,
+  wgnd,
+  whouse,
+  wline,
+  wpeak,
+  iconRandom,
+  wwater,
+} from './watercolor.js';
 
 export const WORLD_ASSETS = {
-  hameau: {
-    n: 'Hameau',
-    r: 9,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 8, 12, 3.4);
-      if (iconRandom() < 0.6) {
-        const fx = iconRandom() < 0.5 ? -13 : 6;
-        c.globalAlpha = 0.35;
-        c.fillStyle = '#b8a463';
-        c.fillRect(fx, 4.5, 7, 4);
-        c.globalAlpha = 1;
-        wline(c, '#8a7a4a', 0.5, 0.6, [
-          [fx, 6, fx + 7, 6],
-          [fx, 7.5, fx + 7, 7.5],
-        ]);
-      }
-      const it = [];
-      const P = scatterPoints(1 + (iconRandom() < 0.45 ? 1 : 0), 6, 1.5, 8.5, 7);
-      for (const p of P) {
-        const w = 7 + iconRandom() * 1.5,
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, 6, 5, rf)]);
-      }
-      const nt = 1 + ((iconRandom() * 2) | 0);
-      for (let k = 0; k < nt; k++) {
-        const tx = (iconRandom() < 0.5 ? -1 : 1) * (6 + iconRandom() * 5),
-          ty = 4 + iconRandom() * 5,
-          R = 2.6 + iconRandom();
-        it.push([ty, () => wtree(c, tx, ty, R, W_TREES[(iconRandom() * W_TREES.length) | 0])]);
-      }
-      if (iconRandom() < 0.35) {
-        const hx = (iconRandom() - 0.5) * 14;
-        it.push([
-          11,
-          () => {
-            fillShapeInMapStyle(c, ellipsePath(c, hx, 10, 2.2, 1.6), '#d8b860', false);
-          },
-        ]);
-      }
-      drawSorted(it);
-      if (iconRandom() < 0.5) wfence(c, -11, 10.5, -5, 11.5);
-    },
-  },
-  village: {
-    n: 'Village',
-    r: 12,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 9, 15, 4.4);
-      const it = [],
-        nh = 3 + ((iconRandom() * 3) | 0),
-        chap = iconRandom() < 0.4,
-        P = scatterPoints(nh + (chap ? 1 : 0), 11, 4, 7, 6.4);
-      P.forEach((p, i) => {
-        if (chap && i === 0) {
-          it.push([p[1], () => wspire(c, p[0], p[1], 3.6, 7, randomRoof())]);
-          return;
-        }
-        const w = 6.5 + iconRandom() * 1.8,
-          h = 5 + iconRandom(),
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, h, h * 0.8, rf)]);
-      });
-      const nt = 1 + ((iconRandom() * 3) | 0);
-      for (let k = 0; k < nt; k++) {
-        const tx = (iconRandom() < 0.5 ? -1 : 1) * (9 + iconRandom() * 5),
-          ty = 3 + iconRandom() * 8,
-          R = 2.4 + iconRandom() * 1.1,
-          col = W_TREES[(iconRandom() * W_TREES.length) | 0];
-        it.push([ty, () => wtree(c, tx, ty, R, col)]);
-      }
-      if (iconRandom() < 0.3) {
-        const wx = (iconRandom() - 0.5) * 8;
-        it.push([
-          12.5,
-          () => {
-            fillShapeInMapStyle(c, ellipsePath(c, wx, 12, 1.8, 1), '#a89a82');
-            wline(c, '#6b4e34', 0.6, 0.9, [
-              [wx - 1.5, 12, wx - 1.5, 9],
-              [wx + 1.5, 12, wx + 1.5, 9],
-              [wx - 2, 9, wx + 2, 9],
-            ]);
-          },
-        ]);
-      }
-      drawSorted(it);
-    },
-  },
-  bourg: {
-    n: 'Petite ville',
-    r: 14,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 10, 18, 5);
-      const it = [],
-        nh = 4 + ((iconRandom() * 3) | 0),
-        P = scatterPoints(nh + 1, 12, 4, 7, 6.2);
-      P.forEach((p, i) => {
-        if (i === 0) {
-          const rf = randomRoof();
-          it.push([p[1] - 2, () => wspire(c, p[0], p[1] - 2, 4.2, 9, rf)]);
-          return;
-        }
-        const w = 6.5 + iconRandom() * 1.5,
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
-      });
-      if (iconRandom() < 0.4) {
-        const tx = (iconRandom() < 0.5 ? -1 : 1) * 13,
-          rf = randomRoof();
-        it.push([9, () => wtower(c, tx, 9, 4.4, 11, rf)]);
-      }
-      drawSorted(it);
-      wstakes(c, 15, 13.5, 4);
-    },
-  },
-  ville: {
-    n: 'Ville',
-    r: 16,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 12, 20, 6);
-      const it = [],
-        nh = 5 + ((iconRandom() * 3) | 0),
-        P = scatterPoints(nh + 1, 14, 4.5, 5, 6.2);
-      P.forEach((p, i) => {
-        if (i === 0) {
-          const rf = randomRoof();
-          it.push([p[1] - 3, () => wspire(c, p[0], p[1] - 3, 4.8, 11, rf)]);
-          return;
-        }
-        const w = 6.5 + iconRandom() * 1.8,
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
-      });
-      if (iconRandom() < 0.4) {
-        const kx = (iconRandom() - 0.5) * 20;
-        it.push([-1, () => wtower(c, kx, -1, 6, 10, null)]);
-      }
-      drawSorted(it);
-      const tr = randomRoof(),
-        bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
-      wwall(c, 17, 15, 5, 4);
-      wtower(c, -17, 16, 5.5, 10, tr);
-      wtower(c, 17, 16, 5.5, 10, tr);
-      wgate(c, 0, 19);
-      if (iconRandom() < 0.7) wbanner(c, iconRandom() < 0.5 ? -17 : 17, -1.5, bn);
-    },
-  },
-  grandeville: {
-    n: 'Grande ville',
-    r: 19,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 14, 24, 7);
-      const it = [],
-        nh = 8 + ((iconRandom() * 4) | 0),
-        twin = iconRandom() < 0.6,
-        P = scatterPoints(nh + 2, 18, 6, 5, 6);
-      P.forEach((p, i) => {
-        if (i === 0) {
-          const rf = W_SLATE;
-          if (twin)
-            it.push([
-              p[1] - 5,
-              () => {
-                wspire(c, p[0] - 3, p[1] - 5, 4.4, 13, rf);
-                wspire(c, p[0] + 3, p[1] - 5, 4.4, 13, rf);
-              },
-            ]);
-          else it.push([p[1] - 5, () => wspire(c, p[0], p[1] - 5, 5.6, 15, rf)]);
-          return;
-        }
-        if (i === 1) {
-          const bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
-          it.push([
-            p[1] - 4,
-            () => {
-              wtower(c, p[0], p[1] - 4, 7, 12, null);
-              wbanner(c, p[0], p[1] - 19, bn);
-            },
-          ]);
-          return;
-        }
-        const w = 6.5 + iconRandom() * 1.8,
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, 5.3, 4.3, rf)]);
-      });
-      drawSorted(it);
-      const tr = randomRoof();
-      wwall(c, 21, 18, 5.5, 5);
-      wtower(c, -21, 18, 6, 11, tr);
-      wtower(c, 21, 18, 6, 11, tr);
-      wtower(c, -5, 22, 6, 11, tr);
-      wtower(c, 5, 22, 6, 11, tr);
-      wgate(c, 0, 22);
-    },
-  },
-  capitale: {
-    n: 'Capitale',
-    r: 22,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 15, 27, 7.5);
-      const v = (iconRandom() * 3) | 0,
-        tr = iconRandom() < 0.5 ? '#8a4a3a' : W_SLATE,
-        b1 = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0],
-        b2 = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0];
-      if (v === 0) {
-        wtower(c, -11, -3, 6, 14, tr);
-        wtower(c, 11, -3, 6, 14, tr);
-        wtower(c, 0, -4, 11, 18, null);
-        wbanner(c, 0, -23, b1);
-        wbanner(c, -11, -25.5, b2);
-        wbanner(c, 11, -25.5, b2);
-      } else if (v === 1) {
-        wtower(c, -8, -6, 7, 12, null);
-        wtower(c, 8, -5, 8, 15, tr);
-        wtower(c, -1, -2, 9, 20, tr);
-        wbanner(c, -1, -36, b1);
-        wbanner(c, -8, -19, b2);
-      } else {
-        for (const x of [-14, -6, 6, 14]) wtower(c, x, -2, 5, 11, tr);
-        wtower(c, 0, -3, 12, 19, null);
-        wbanner(c, 0, -23, b1);
-        wbanner(c, -14, -21, b2);
-        wbanner(c, 14, -21, b2);
-      }
-      const it = [],
-        nh = 7 + ((iconRandom() * 4) | 0),
-        P = scatterPoints(nh, 20, 5, 8, 6.2);
-      for (const p of P) {
-        const w = 6.5 + iconRandom() * 1.6,
-          rf = randomRoof();
-        it.push([p[1], () => whouse(c, p[0], p[1], w, 5.2, 4.2, rf)]);
-      }
-      if (iconRandom() < 0.6) {
-        const sx = (iconRandom() < 0.5 ? -1 : 1) * 15;
-        it.push([9, () => wspire(c, sx, 9, 4, 9, W_SLATE)]);
-      }
-      drawSorted(it);
-      wwall(c, 24, 19, 6, 5);
-      wtower(c, -24, 19, 6.5, 12, tr);
-      wtower(c, 24, 19, 6.5, 12, tr);
-      wtower(c, -5.5, 24, 6.5, 12, tr);
-      wtower(c, 5.5, 24, 6.5, 12, tr);
-      wgate(c, 0, 24);
-    },
-  },
-  chateau: {
-    n: 'Château',
-    r: 14,
-    d(c, o) {
-      seedIconRandom(o);
-      const tr = randomRoof(),
-        bn = W_BANNERS[(iconRandom() * W_BANNERS.length) | 0],
-        three = iconRandom() < 0.4;
-      wgnd(c, 0, 11, 16, 4.5);
-      if (three) wtower(c, 7, 3, 5, 13, tr);
-      wtower(c, 0, 6, 9, 13 + iconRandom() * 4, null);
-      wbanner(c, 0, -14, bn);
-      fillShapeInMapStyle(c, rectPath(c, -9, 2, 18, 9), W_STONE);
-      for (let k = -9; k < 8.5; k += 3) fillShapeInMapStyle(c, rectPath(c, k, 0.2, 1.7, 1.9), W_STONE, false);
-      wgate(c, 0, 11);
-      wtower(c, -10, 12, 6, 12, tr);
-      wtower(c, 10, 12, 6, 12, tr);
-      if (iconRandom() < 0.5) wtree(c, 13, 12, 2.6, W_TREES[(iconRandom() * 5) | 0]);
-    },
-  },
-  tour: {
-    n: 'Tour',
-    r: 12,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 10, 8, 2.6);
-      const cr = iconRandom() < 0.3;
-      wtower(c, 0, 10, 7, 14 + iconRandom() * 4, cr ? null : randomRoof());
-      if (iconRandom() < 0.5) wtree(c, 6, 11, 2.4, W_TREES[(iconRandom() * 5) | 0]);
-      c.fillStyle = 'rgba(60,75,90,.8)';
-      c.fillRect(-1, -1, 2, 2.4);
-    },
-  },
+  ...SETTLEMENT_ASSETS,
   grotte: {
     n: 'Grotte, donjon',
     r: 13,
@@ -538,7 +277,11 @@ export const WORLD_ASSETS = {
       wgnd(c, 0, 8, 12, 3);
       whouse(c, -4, 8, 7, 6, 4.5, randomRoof());
       wline(c, '#4a3a30', 0.9, 1, [[6, 9, 6, -6]]);
-      fillShapeInMapStyle(c, polyPath(c, [6, -6, 12, -4.6, 10.4, -3.6, 12, -2.6, 6, -2.6]), W_BANNERS[(iconRandom() * W_BANNERS.length) | 0]);
+      fillShapeInMapStyle(
+        c,
+        polyPath(c, [6, -6, 12, -4.6, 10.4, -3.6, 12, -2.6, 6, -2.6]),
+        W_BANNERS[(iconRandom() * W_BANNERS.length) | 0],
+      );
       c.save();
       c.translate(2, 6);
       c.rotate(-0.12);
