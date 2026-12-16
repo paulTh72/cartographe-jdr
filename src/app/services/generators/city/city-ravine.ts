@@ -11,6 +11,7 @@ import { RAVINE, type CityRelief } from '../../../models/city-relief.model.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { nearestOnLine } from '../../city-relief/relief-geometry.js';
 import { FORTIFICATIONS } from './city-buildings.js';
+import { distanceToPond } from './city-water.js';
 import type { CityGen } from './city-context.js';
 
 /** Largeur du ravin. */
@@ -53,6 +54,39 @@ export function smoothLine(points: number[][]): number[][] {
   return line.map(([x, y]) => [round1(x), round1(y)]);
 }
 
+/** Une falaise ou un ravin reste à cette distance de l'eau (rivière, mer, lac, étang). */
+const WATER_CLEARANCE = 12;
+/** Une ligne de relief plus courte que ce nombre de points, une fois hors de l'eau, n'est pas gardée. */
+const SHORTEST_RELIEF_LINE = 6;
+
+/** Le point est-il dans l'eau ou trop près (rivière, mer, lac ou étang) ? */
+function isNearWater(c: CityGen, x: number, y: number): boolean {
+  return c.shoreDistance(x, y) < WATER_CLEARANCE || (!!c.pond && distanceToPond(c.pond, x, y) < WATER_CLEARANCE);
+}
+
+/**
+ * Le plus long morceau de la ligne hors de l'eau : une falaise ou un ravin s'arrête au bord de l'eau au lieu
+ * d'y entrer (il faudrait sinon une cascade). `reach` : la paroi descend de cette distance du côté `side`
+ * de la ligne, elle doit rester hors de l'eau elle aussi. Renvoie null s'il ne reste presque rien.
+ */
+export function longestPieceOffWater(c: CityGen, line: number[][], reach: number, side: number): number[][] | null {
+  let best: number[][] = [],
+    piece: number[][] = [];
+  line.forEach((point, i) => {
+    const next = line[Math.min(line.length - 1, i + 1)],
+      previous = line[Math.max(0, i - 1)],
+      length = Math.hypot(next[0] - previous[0], next[1] - previous[1]) || 1,
+      footX = point[0] + (-(next[1] - previous[1]) / length) * reach * side,
+      footY = point[1] + ((next[0] - previous[0]) / length) * reach * side;
+    if (isNearWater(c, point[0], point[1]) || isNearWater(c, footX, footY)) piece = [];
+    else {
+      piece.push(point);
+      if (piece.length > best.length) best = piece;
+    }
+  });
+  return best.length >= SHORTEST_RELIEF_LINE ? best : null;
+}
+
 /** Trace la ligne du ravin le long du rempart, du côté opposé à l'eau. */
 export function traceRavine(c: CityGen) {
   const relief = c.relief;
@@ -68,7 +102,12 @@ export function traceRavine(c: CityGen) {
       first[0] + ((first[0] - second[0]) / length) * RAVINE_LEAD_IN,
       first[1] + ((first[1] - second[1]) / length) * RAVINE_LEAD_IN,
     ];
-  relief.line = densify(smoothLine([leadIn, ...points]), RAVINE_LINE_STEP);
+  const line = densify(smoothLine([leadIn, ...points]), RAVINE_LINE_STEP),
+    offOneSide = longestPieceOffWater(c, line, relief.size / 2, 1),
+    offWater = offOneSide && longestPieceOffWater(c, offOneSide, relief.size / 2, -1);
+  // Un ravin presque tout entier dans l'eau n'est pas gardé : la ville reste plate.
+  if (offWater) relief.line = offWater;
+  else c.relief = null;
 }
 
 /** La direction d'un point est-elle dans l'ouverture du rempart le long du ravin ? */
