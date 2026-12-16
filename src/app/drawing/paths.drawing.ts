@@ -200,7 +200,8 @@ export function drawPath(c, p, kind, pass?: number) {
       case 'rue':
         L('#7f7669', 17 * w);
         L('#c3b9a8', 14 * w);
-        L('rgba(120,110,95,.3)', 12 * w, [1.2, 3]);
+        // Grain des pavés sur toute la chaussée : plus étroit, il laisserait un liseré clair, visible aux carrefours.
+        L('rgba(120,110,95,.3)', 14 * w, [1.2, 3]);
         break;
       case 'ruelle':
         L('#9d855f', 9 * w);

@@ -28,4 +28,8 @@ export const CITY_PATH_TYPES = {
   ponton: { n: 'Ponton, jetée', hw: 4.5 },
 };
 
-export const PATH_LAYER = { riviere: 0, canal: 0, courant: 0, routemer: 1, route: 1, chemin: 1, rue: 1, ruelle: 1, frontiere: 2, rempart: 2, palissade: 2, quai: 1, ponton: 1 };
+/**
+ * Couche de dessin de chaque tracé : les couches basses passent d'abord.
+ * Les ruelles (chemins de terre des villes) passent sous les rues, pour ne pas mordre sur leur chaussée aux carrefours.
+ */
+export const PATH_LAYER = { riviere: 0, canal: 0, courant: 0, ruelle: 0.5, routemer: 1, route: 1, chemin: 1, rue: 1, frontiere: 2, rempart: 2, palissade: 2, quai: 1, ponton: 1 };
