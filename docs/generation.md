@@ -79,6 +79,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
 | 21 bis | `turnTowardWater` | `city-orientation.ts` | À la place de l'étape 21 pour un plan créé depuis la carte du monde : le plan tourne pour que la mer, le lac ou la rivière soient dans la même direction que sur le monde, puis il est découpé à la taille de la carte. |
+| 21 ter | `assignTrades` | `city-trades.ts` | Les métiers, dernier tirage de la ville (il ne déplace aucune maison) : logo sur les tavernes et forges, puis des commerces selon la taille du lieu (une taverne au hameau, forgeron, magasin et boulangerie au village… jusqu'à l'orfèvre, le changeur et le mage de la capitale). Chacun prend la maison la mieux placée : quartier qui aime ce métier, près du marché (écurie et auberge près des portes, poissonnier au bord de l'eau), loin d'un commerce du même métier. Auberges et tavernes ont un nom, jamais deux fois le même dans une ville. |
 | 22 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms des quartiers, des faubourgs et du marché s'écartent des lieux nommés, de leurs noms et des autres noms, comme sur le monde. |
 
 Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
