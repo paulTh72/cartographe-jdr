@@ -72,7 +72,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 13 | `buildHarbor` | `city-harbor.ts` | Le port : quai de pierre, pontons, navires et entrepôts (petit port fluvial, port lacustre ou grand port de mer). |
 | 14 | `addBoatsAndCrates` | `city-harbor.ts` | Les barques au mouillage et les caisses de marchandises près de l'eau. |
 | 15 | `placeMill` | `city-outskirts.ts` | Un moulin hors les murs, du côté opposé à l'eau. |
-| 16 | `placeHouses` | `city-buildings.ts` | Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. |
+| 16 | `placeHouses` | `city-houses.ts` | Maisons, tavernes, forges et demeures le long des rues (en long, sinon pignon sur rue), puis maisons pour remplir les îlots. |
 | 17 | `buildFaubourgs` | `city-outskirts.ts` | Les faubourgs hors les murs : masures devant les portes, le long des routes. |
 | 18 | `addFieldsAndTrees` | `city-outskirts.ts` | Champs, jardins et granges autour de la ville, et les arbres. |
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
