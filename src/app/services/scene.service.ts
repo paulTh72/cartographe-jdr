@@ -24,6 +24,7 @@ import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
 import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
 import { isNameShown } from '../drawing/name-groups.js';
 import { seedIconRandom } from '../drawing/watercolor.js';
+import { drawTradeLogo } from '../drawing/trade-logos.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
@@ -246,6 +247,7 @@ export function drawScene(c, exp, vis) {
       }
       if (town) drawSettlement(c, o, d, hb, s);
       else d.d(c, o);
+      if (kind === 'city' && o.trade) drawTradeLogo(c, o);
       if (activeMapStyle.current.flags && kind === 'world' && FLAG_T.has(o.t)) {
         const col = realmColAt(o);
         if (col) nationFlag(c, d.r, col);

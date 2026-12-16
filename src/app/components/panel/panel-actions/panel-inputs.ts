@@ -134,6 +134,9 @@ export function onPanelInput(e) {
     case 'o-label':
       editSelectedItem((o) => (o.label = String(v).slice(0, 60)));
       break;
+    case 'o-trade':
+      editSelectedItem((o) => (v ? (o.trade = v) : delete o.trade));
+      break;
     case 'o-note':
       editSelectedItem((o) => (o.note = String(v).slice(0, 4000)));
       break;

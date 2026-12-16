@@ -52,6 +52,8 @@ export interface MapItem {
   port?: string;
   /** Vocation d'une ville (place forte, cité sainte, cité minière…). */
   role?: string;
+  /** Métier d'un bâtiment de plan de ville (clé d'enseigne, `e_forgeron`…), peint en logo sur son toit. */
+  trade?: string;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
   /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */
