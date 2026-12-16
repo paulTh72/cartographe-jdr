@@ -25,7 +25,7 @@ export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
   ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],
   ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
   ['Commerces et artisans', SHOP_KEYS],
-  ['Fortifications', ['tour', 'porte']],
+  ['Fortifications', ['tour', 'porte', 'tour_guet', 'porte_palissade']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'caisses', 'tombes']],
   ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'voilier']],
 ];

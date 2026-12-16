@@ -77,6 +77,8 @@ const DISTRICT_TRADES: Record<string, string[]> = {
 const GATE_TRADES = ['e_ecurie', 'e_auberge'];
 /** Métier qui n'existe qu'au bord de l'eau. */
 const WATER_TRADES = ['e_poissonnier'];
+/** Portes de la ville : du rempart ou de la palissade. */
+const GATE_TYPES = ['porte', 'porte_palissade'];
 /** Maisons qui peuvent devenir un commerce. */
 const SHOP_HOUSES = ['maison', 'maisonL', 'demeure'];
 
@@ -163,7 +165,7 @@ function describeSurroundings(c: CityGen): TradeSurroundings {
   return {
     houses: cityMap.objs.filter((item) => SHOP_HOUSES.includes(item.t)),
     marketCenter,
-    gates: cityMap.objs.filter((item) => item.t === 'porte').map((item) => [item.x, item.y]),
+    gates: cityMap.objs.filter((item) => GATE_TYPES.includes(item.t)).map((item) => [item.x, item.y]),
     waterPoints,
     districtOf,
   };

@@ -256,37 +256,65 @@ function placeTemple(c: CityGen) {
   });
 }
 
-/** Portes là où les grandes rues franchissent le rempart, et tours le long du rempart. */
+/** Ce que devient l'enceinte à ses portes et entre elles : rempart de pierre ou palissade de bois. */
+const FORTIFICATIONS = {
+  rampart: {
+    gate: 'porte',
+    tower: 'tour',
+    towerScale: 0.85,
+    towerFootprint: 10,
+    towerEvery: 2,
+    towerGateClearance: 44,
+  },
+  palisade: {
+    gate: 'porte_palissade',
+    tower: 'tour_guet',
+    towerScale: 1,
+    towerFootprint: 7,
+    towerEvery: 4,
+    towerGateClearance: 40,
+  },
+};
+/** Une grande rue passe la porte si elle approche l'enceinte à moins de cette distance. */
+const GATE_MAX_DISTANCE = 20;
+/** Les tours restent à cette distance du rivage. */
+const TOWER_SHORE_CLEARANCE = 8;
+
+/** Portes là où les grandes rues franchissent l'enceinte, et tours (ou tours de guet) le long d'elle. */
 export function placeGatesAndTowers(c: CityGen) {
-  const { addItem, axes, profile, shoreDistance, streets, wallPointCount, wallPts } = c;
-  if (profile.walls !== 'rampart') return;
-  const gates = [];
-  for (const s of streets.slice(0, axes.length)) {
-    const dp = densify(s.pts, 4);
-    let best = null,
-      bd = 1e9;
-    dp.forEach((q, i) => {
-      const d = distToPolyline(q[0], q[1], wallPts);
-      if (d < bd) {
-        bd = d;
+  const { addItem, profile, shoreDistance, wallPointCount, wallPts } = c;
+  if (profile.walls === 'none') return;
+  const fortification = FORTIFICATIONS[profile.walls];
+  const gates = findGatePoints(c);
+  for (const { point, angle } of gates) addItem(fortification.gate, point[0], point[1], angle + Math.PI / 2, 1, 15);
+  wallPts.slice(0, wallPointCount).forEach((q, i) => {
+    if (
+      i % fortification.towerEvery === 0 &&
+      gates.every(({ point }) => Math.hypot(point[0] - q[0], point[1] - q[1]) > fortification.towerGateClearance) &&
+      shoreDistance(q[0], q[1]) > TOWER_SHORE_CLEARANCE
+    )
+      addItem(fortification.tower, q[0], q[1], 0, fortification.towerScale, fortification.towerFootprint);
+  });
+}
+
+/** Où chaque grande rue franchit l'enceinte : le point de la rue le plus proche du mur, et la direction de la rue. */
+function findGatePoints(c: CityGen) {
+  const gates: { point: number[]; angle: number }[] = [];
+  for (const street of c.streets.slice(0, c.axes.length)) {
+    const points = densify(street.pts, 4);
+    let best = -1,
+      bestDistance = Infinity;
+    points.forEach((q, i) => {
+      const distance = distToPolyline(q[0], q[1], c.wallPts);
+      if (distance < bestDistance) {
+        bestDistance = distance;
         best = i;
       }
     });
-    if (best !== null && bd < 20) {
-      const q = dp[best],
-        nq = dp[Math.min(dp.length - 1, best + 1)],
-        pq = dp[Math.max(0, best - 1)],
-        a = Math.atan2(nq[1] - pq[1], nq[0] - pq[0]);
-      addItem('porte', q[0], q[1], a + Math.PI / 2, 1, 15);
-      gates.push(q);
-    }
+    if (best < 0 || bestDistance >= GATE_MAX_DISTANCE) continue;
+    const next = points[Math.min(points.length - 1, best + 1)],
+      previous = points[Math.max(0, best - 1)];
+    gates.push({ point: points[best], angle: Math.atan2(next[1] - previous[1], next[0] - previous[0]) });
   }
-  wallPts.slice(0, wallPointCount).forEach((q, i) => {
-    if (
-      i % 2 === 0 &&
-      gates.every((g2) => Math.hypot(g2[0] - q[0], g2[1] - q[1]) > 44) &&
-      shoreDistance(q[0], q[1]) > 8
-    )
-      addItem('tour', q[0], q[1], 0, 0.85, 10);
-  });
+  return gates;
 }
