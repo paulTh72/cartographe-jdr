@@ -3,7 +3,7 @@
  * Génération d'une ville : ponts, port, bateaux et marchandises.
  */
 import { TAU } from '../../../core/constants.js';
-import { round1, newUniqueId } from '../../../core/utils/math.util.js';
+import { distToPolyline, round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
 
 /** Ponts là où les rues franchissent la rivière, et barques sur la rivière. */
@@ -27,6 +27,21 @@ export function addBridgesAndRiverBoats(c: CityGen) {
     for (const yy of [heightPx * 0.16, heightPx * 0.84]) {
       addItem('bateau', riverX(yy), yy, Math.PI / 2 + 0.08, 0.9, 14);
     }
+}
+
+/** Le quai ne dépasse le rempart que de cette distance, au bout de la ville (en unités de dessin). */
+const QUAY_MAX_DISTANCE_FROM_WALL = 60;
+
+/** Garde le plus long morceau du quai qui longe le rempart : le quai ne file pas au-delà de la ville. */
+function keepQuayAlongWall(c: CityGen, quay: number[][]) {
+  if (c.profile.walls === 'none' || !c.wallPts) return;
+  let best: number[][] = [],
+    current: number[][] = [];
+  for (const point of quay) {
+    current = distToPolyline(point[0], point[1], c.wallPts) < QUAY_MAX_DISTANCE_FROM_WALL ? [...current, point] : [];
+    if (current.length > best.length) best = current;
+  }
+  quay.splice(0, quay.length, ...best);
 }
 
 /** Port : quai de pierre le long de la rive, pontons, navires et entrepôts. Petit port fluvial, port lacustre moyen ou grand port de mer. */
@@ -84,6 +99,7 @@ export function buildHarbor(c: CityGen) {
       if (q[0] > 20 && q[1] > 60 && q[0] < widthPx - 20 && q[1] < heightPx - 20)
         quai.push([round1(q[0]), round1(q[1])]);
     }
+    keepQuayAlongWall(c, quai);
     if (quai.length > 2) {
       paths.push({ id: newUniqueId(), t: 'quai', pts: quai, w: 1 });
       const nP = big ? 4 + ((rand() * 3) | 0) : mid ? 3 : 2,

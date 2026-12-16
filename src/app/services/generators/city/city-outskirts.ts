@@ -6,7 +6,12 @@ import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { densify, round1, newUniqueId, shuffle } from '../../../core/utils/math.util.js';
 import { distanceToRectangle } from './city-building-footprints.js';
+import { findFirstCrossing } from './city-street-crossings.js';
+import { distanceToPond } from './city-water.js';
 import type { CityGen } from './city-context.js';
+
+/** Les masures d'un faubourg restent à cette distance de l'étang (en unités de dessin). */
+const FAUBOURG_POND_MARGIN = 6;
 
 /** Essais pour poser les masures d'un faubourg, et nombre de masures au plus (faubourg de taille normale). */
 const FAUBOURG_HOVEL_ATTEMPTS = 400;
@@ -133,6 +138,7 @@ function isInFaubourg(c: CityGen, f: Faubourg, x: number, y: number, margin: num
     Math.hypot(x - f.x, y - f.y) < limit - margin &&
     !insideWalls(x, y, -16) &&
     shoreDistance(x, y) > 6 &&
+    (!c.pond || distanceToPond(c.pond, x, y) > FAUBOURG_POND_MARGIN) &&
     x > 8 &&
     y > 8 &&
     x < widthPx - 8 &&
@@ -174,7 +180,7 @@ function laneHitsBuilding(c: CityGen, x0: number, y0: number, x1: number, y1: nu
   return false;
 }
 
-/** Venelles de terre qui partent de la route : elles s'arrêtent avant une maison. */
+/** Venelles de terre qui partent de la route : elles s'arrêtent avant une maison, ou sur une rue qu'elles croisent. */
 function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
   const { paths, rand } = c,
     { road, exitIndex, contains } = site,
@@ -192,6 +198,16 @@ function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
       const nextX = x + Math.cos(heading) * LANE_STEP,
         nextY = y + Math.sin(heading) * LANE_STEP;
       if (!contains(nextX, nextY, 6) || laneHitsBuilding(c, x, y, nextX, nextY)) break;
+      // La venelle coupe une route, une rue ou une autre venelle : elle s'arrête dessus, en T.
+      const crossing = findFirstCrossing(
+        [x, y],
+        [nextX, nextY],
+        c.paths.map((path) => path.pts),
+      );
+      if (crossing) {
+        pts.push([round1(crossing[0]), round1(crossing[1])]);
+        break;
+      }
       x = nextX;
       y = nextY;
       pts.push([round1(x), round1(y)]);

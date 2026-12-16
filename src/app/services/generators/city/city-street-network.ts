@@ -5,13 +5,17 @@
  * 1. Les grandes routes partent de la grande place vers le bord de la carte, en serpentant.
  *    Une route dont la direction est proche d'une route déjà tracée part de celle-ci (fourche en Y)
  *    au lieu de partir de la place : la ville n'est plus une étoile.
+ *    Une route s'écarte d'une autre qui passe trop près, et du rempart une fois sortie des murs.
  * 2. Les rues secondaires poussent comme des branches : chacune part d'une rue existante, à peu près
- *    de travers, serpente, et s'arrête quand elle rejoint une autre rue, l'enceinte, l'eau ou une place.
+ *    de travers, serpente, et s'arrête quand elle rejoint ou coupe une autre rue (carrefour en T),
+ *    l'enceinte, l'eau ou une place.
  *
  * La ville ronde garde son ancien plan régulier (city-streets.ts).
  */
 import { densify, round1 } from '../../../core/utils/math.util.js';
 import type { CityGen, CityStreet } from './city-context.js';
+import { findFirstCrossing } from './city-street-crossings.js';
+import { distanceToPond } from './city-water.js';
 
 /** Longueur d'un pas quand on trace une grande route ou une rue secondaire, en unités de dessin. */
 const MAIN_ROAD_STEP = 28;
@@ -28,6 +32,18 @@ const FORK_MAX_ANGLE = 1.1;
 const FORK_CHANCE = 0.75;
 const FORK_MIN_DISTANCE = 0.22;
 const FORK_EXTRA_DISTANCE = 0.3;
+/** Deux grandes routes s'écartent l'une de l'autre en dessous de cette distance, sauf juste après leur fourche. */
+const ROAD_SEPARATION = 44;
+/** Pas d'une route après sa fourche pendant lesquels elle peut encore longer la route dont elle part. */
+const FREE_STEPS_AFTER_FORK = 2;
+/** Hors des murs, une grande route s'écarte du rempart en dessous de cette distance. */
+const WALL_CLEARANCE = 34;
+/** Une grande route s'écarte de l'étang en dessous de cette distance de sa rive. */
+const POND_CLEARANCE = 40;
+/** Virage au plus, à chaque pas, pour s'écarter d'une route ou du rempart (radians). */
+const ROAD_REPULSION_TURN = 0.35;
+/** Une rue secondaire s'arrête à cette distance du contour idéal du rempart (le mur dessiné en diffère un peu). */
+const SIDE_STREET_WALL_MARGIN = 18;
 /** Une rue secondaire s'arrête et se raccorde quand elle passe à moins de cette distance d'une autre rue. */
 const STREET_JOIN_DISTANCE = 28;
 /** Nombre de pas au plus d'une rue secondaire. */
@@ -61,9 +77,9 @@ function traceMainRoad(c: CityGen, earlierRoads: CityStreet[], direction: number
     y = startY,
     heading = direction,
     turn = 0;
-  while (x > -20 && y > -20 && x < widthPx + 20 && y < heightPx + 20) {
+  for (let step = 0; x > -20 && y > -20 && x < widthPx + 20 && y < heightPx + 20; step++) {
     turn = turn * TURN_MEMORY + (rand() - 0.5) * MAIN_ROAD_TURN;
-    heading += turn;
+    heading = steerAwayFromRoadsAndWall(c, x, y, heading + turn, step >= FREE_STEPS_AFTER_FORK ? earlierRoads : []);
     // Trop loin de sa direction : la route revient doucement vers elle.
     if (c.angleDiff(heading, direction) > MAIN_ROAD_MAX_DEVIATION) {
       heading = direction + Math.sign(Math.sin(heading - direction)) * MAIN_ROAD_MAX_DEVIATION;
@@ -74,6 +90,51 @@ function traceMainRoad(c: CityGen, earlierRoads: CityStreet[], direction: number
     points.push([round1(x), round1(y)]);
   }
   return stopAtShore(c, points);
+}
+
+/** Le point le plus proche d'une ligne brisée. */
+function nearestPointOn(points: number[][], x: number, y: number): { x: number; y: number; distance: number } {
+  let best = { x: points[0][0], y: points[0][1], distance: Infinity };
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1],
+      [bx, by] = points[i],
+      length = (bx - ax) ** 2 + (by - ay) ** 2 || 1,
+      along = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length)),
+      px = ax + (bx - ax) * along,
+      py = ay + (by - ay) * along,
+      distance = Math.hypot(x - px, y - py);
+    if (distance < best.distance) best = { x: px, y: py, distance };
+  }
+  return best;
+}
+
+/** Tourne `heading` d'au plus `amount` vers la direction `target` (radians). */
+function turnToward(heading: number, target: number, amount: number): number {
+  const difference = Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
+  return heading + Math.max(-amount, Math.min(amount, difference));
+}
+
+/**
+ * Une grande route s'écarte d'une route déjà tracée qui passe trop près (deux routes ne restent pas collées
+ * en parallèle), contourne l'étang, et, hors des murs, s'écarte du rempart au lieu de le longer.
+ */
+function steerAwayFromRoadsAndWall(c: CityGen, x: number, y: number, heading: number, roads: CityStreet[]): number {
+  for (const road of roads) {
+    const nearest = nearestPointOn(road.pts, x, y);
+    if (nearest.distance < ROAD_SEPARATION)
+      heading = turnToward(heading, Math.atan2(y - nearest.y, x - nearest.x), ROAD_REPULSION_TURN);
+  }
+  if (c.pond) {
+    const pondDistance = distanceToPond(c.pond, x, y);
+    if (pondDistance < POND_CLEARANCE)
+      heading = turnToward(heading, Math.atan2(y - c.pond.y, x - c.pond.x), ROAD_REPULSION_TURN * 2);
+  }
+  if (c.wallPts && !c.insideWalls(x, y)) {
+    const nearest = nearestPointOn(c.wallPts, x, y);
+    if (nearest.distance < WALL_CLEARANCE)
+      heading = turnToward(heading, Math.atan2(y - nearest.y, x - nearest.x), ROAD_REPULSION_TURN);
+  }
+  return heading;
 }
 
 /** Le bord de la grande place, dans une direction. */
@@ -139,7 +200,7 @@ function growSideStreets(c: CityGen, streets: CityStreet[]) {
     if (!insideWalls(startX, startY, STREET_JOIN_DISTANCE)) continue;
     const side = rand() < 0.5 ? -1 : 1,
       heading = Math.atan2(by - ay, bx - ax) + side * (Math.PI / 2 + (rand() - 0.5) * 0.5);
-    const points = growSideStreet(c, [startX, startY], heading, nearbyPoints, parentIndex);
+    const points = growSideStreet(c, [startX, startY], heading, { nearbyPoints, streets, parentIndex });
     if (points.length < 3) continue;
     // Une rue qui part d'une grande route est une rue ; une rue qui part d'une rue est une ruelle.
     const street = parentIndex < axes.length ? { t: 'rue', pts: points, w: 0.75 } : { t: 'ruelle', pts: points, w: 1 };
@@ -149,24 +210,33 @@ function growSideStreets(c: CityGen, streets: CityStreet[]) {
   }
 }
 
-/** Une rue secondaire qui serpente depuis un point, et se raccorde à la première rue qu'elle rencontre. */
+/** Une rue secondaire qui serpente depuis un point, et se raccorde à la première rue qu'elle rencontre ou coupe. */
 function growSideStreet(
   c: CityGen,
   start: number[],
   heading: number,
-  nearbyPoints: StreetPoint[],
-  parentIndex: number,
+  network: { nearbyPoints: StreetPoint[]; streets: CityStreet[]; parentIndex: number },
 ): number[][] {
-  const { insideWalls, rand, shoreDistance } = c;
+  const { insideWalls, rand, shoreDistance } = c,
+    { nearbyPoints, streets, parentIndex } = network,
+    lines = streets.map((street) => street.pts);
   const points = [[round1(start[0]), round1(start[1])]];
   let [x, y] = start,
     turn = 0;
   for (let step = 0; step < SIDE_STREET_MAX_STEPS; step++) {
     turn = turn * TURN_MEMORY + (rand() - 0.5) * SIDE_STREET_TURN;
     heading += turn;
+    const previous = [x, y];
     x += Math.cos(heading) * SIDE_STREET_STEP;
     y += Math.sin(heading) * SIDE_STREET_STEP;
-    if (!insideWalls(x, y, 10) || shoreDistance(x, y) < 18 || isOnPlaza(c, x, y)) break;
+    if (!insideWalls(x, y, SIDE_STREET_WALL_MARGIN) || shoreDistance(x, y) < 18 || isOnPlaza(c, x, y)) break;
+    // Le pas coupe une rue : la rue s'arrête dessus, en T.
+    const crossing = findFirstCrossing(previous, [x, y], lines);
+    if (crossing) {
+      if (step === 0) return [];
+      points.push([round1(crossing[0]), round1(crossing[1])]);
+      break;
+    }
     // Au début, la rue est forcément près de celle dont elle part : on ne regarde que les autres.
     const nearest = findNearestStreetPoint(nearbyPoints, x, y, step < 2 ? parentIndex : -1);
     if (nearest && nearest.distance < STREET_JOIN_DISTANCE) {
