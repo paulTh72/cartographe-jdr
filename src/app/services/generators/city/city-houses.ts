@@ -7,13 +7,17 @@
  * Chaque maison n'est posée que si son dessin ne touche ni une rue ni un autre bâtiment (city-buildings).
  */
 import { TAU } from '../../../core/constants.js';
-import { pickRandom } from '../../../core/utils/math.util.js';
+import { distToSegment, pickRandom } from '../../../core/utils/math.util.js';
 import type { CityGen, CityStreet } from './city-context.js';
 import type { PopulationSettings } from './city-population.js';
 import { buildingBodyOf } from './city-building-footprints.js';
 
 /** Noms des auberges posées le long des rues. */
 const INN_NAMES = ['du Sanglier', 'de la Licorne', 'du Dragon vert', 'des Trois Lunes', 'du Pendu'];
+/** Essais de remplissage des îlots, en plus de ceux du type de lieu : les toits ne s'empilent plus, il en faut plus. */
+const FILL_ATTEMPTS_FACTOR = 2;
+/** Écart entre deux maisons d'une même rangée, en unités de dessin (avant la taille des maisons). */
+const TERRACE_GAP = 1;
 /** Première maison à ce nombre d'unités du début de chaque morceau de rue. */
 const FIRST_HOUSE_ALONG_SEGMENT = 11;
 
@@ -97,10 +101,30 @@ function placeGableOnStreet(
   );
 }
 
-/** Maisons posées au hasard pour remplir les îlots, en long autour du centre, sinon d'un quart de tour. */
+/** Direction de la rue la plus proche d'un point (angle de son morceau le plus proche). */
+function nearestStreetAngle(c: CityGen, x: number, y: number): number | null {
+  let bestDistance = Infinity,
+    bestAngle: number | null = null;
+  for (const street of c.streets)
+    for (let i = 1; i < street.pts.length; i++) {
+      const [ax, ay] = street.pts[i - 1],
+        [bx, by] = street.pts[i],
+        distance = distToSegment(x, y, ax, ay, bx, by);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestAngle = Math.atan2(by - ay, bx - ax);
+      }
+    }
+  return bestAngle;
+}
+
+/**
+ * Maisons posées au hasard pour remplir les îlots : alignées sur la rue la plus proche (en long, puis pignon
+ * sur rue), sinon en long autour du centre. Une ville peuplée fait plus d'essais, et ses maisons sont plus petites.
+ */
 function fillBlocksWithHouses(c: CityGen) {
   const { centerX, centerY, population, rand, tryPlaceBuilding, wallRadius } = c;
-  const fillAttempts = Math.round(c.profile.houseFillAttempts * population.houseFillFactor);
+  const fillAttempts = Math.round(c.profile.houseFillAttempts * population.houseFillFactor * FILL_ATTEMPTS_FACTOR);
   for (let t = 0; t < fillAttempts; t++) {
     const a = rand() * TAU,
       d = Math.sqrt(rand()) * (wallRadius(a) - 18),
@@ -108,9 +132,30 @@ function fillBlocksWithHouses(c: CityGen) {
       y = centerY + Math.sin(a) * d,
       type = rand() < 0.25 ? 'maisonL' : 'maison',
       rad = type === 'maison' ? 12 : 15,
-      angle = a + Math.PI / 2 + (rand() - 0.5) * 0.2;
-    if (!tryPlaceBuilding(type, x, y, angle, 1, rad)) tryPlaceBuilding(type, x, y, angle + Math.PI / 2, 1, rad);
+      jitter = (rand() - 0.5) * 0.2,
+      streetAngle = nearestStreetAngle(c, x, y);
+    const angles = [a + Math.PI / 2 + jitter];
+    if (streetAngle !== null) angles.unshift(streetAngle + jitter, streetAngle + Math.PI / 2 + jitter);
+    const placed = angles.find((angle) => tryPlaceBuilding(type, x, y, angle, population.fillHouseScale, rad));
+    if (placed !== undefined) extendIntoTerrace(c, type, x, y, placed, rad);
   }
+}
+
+/**
+ * Après une maison des îlots, ses voisines mitoyennes de chaque côté, dans son axe (plus nombreuses dans une
+ * ville peuplée) : des rangées de maisons, plutôt que des maisons semées au hasard.
+ */
+function extendIntoTerrace(c: CityGen, type: string, x: number, y: number, angle: number, footprint: number) {
+  const body = buildingBodyOf(type),
+    scale = c.population.fillHouseScale;
+  if (!body) return;
+  const step = (2 * body.halfWidth + TERRACE_GAP) * scale;
+  for (const side of [-1, 1])
+    for (let k = 1; k <= c.population.terraceLength; k++) {
+      const nextX = x + Math.cos(angle) * step * k * side,
+        nextY = y + Math.sin(angle) * step * k * side;
+      if (!c.tryPlaceBuilding(type, nextX, nextY, angle, scale, footprint)) break;
+    }
 }
 
 /**

@@ -20,6 +20,10 @@ export interface PopulationSettings {
   streetHouseSpacing: number;
   /** Multiplie l'emprise gardée libre autour de chaque maison : moins de place perdue entre elles. */
   houseGapFactor: number;
+  /** Taille des maisons qui remplissent les îlots : plus petites dans une ville peuplée, plus serrée. */
+  fillHouseScale: number;
+  /** Maisons mitoyennes ajoutées de chaque côté d'une maison des îlots, en rangée. */
+  terraceLength: number;
   /** Multiplie la chance de garder une maison bâtie hors des murs le long d'une grande rue. */
   outsideWallsHouseFactor: number;
   /** Multiplie le débordement de la ville hors des murs le long des grandes routes. */
@@ -38,6 +42,8 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseFillFactor: 0.2,
     streetHouseSpacing: 34,
     houseGapFactor: 1.3,
+    fillHouseScale: 1,
+    terraceLength: 0,
     outsideWallsHouseFactor: 0,
     roadsideSprawlFactor: 0.3,
     extraFaubourgs: -9,
@@ -48,6 +54,8 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseFillFactor: 0.5,
     streetHouseSpacing: 26,
     houseGapFactor: 1.12,
+    fillHouseScale: 1,
+    terraceLength: 0,
     outsideWallsHouseFactor: 0.4,
     roadsideSprawlFactor: 0.65,
     extraFaubourgs: -1,
@@ -58,6 +66,8 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseFillFactor: 1,
     streetHouseSpacing: 21,
     houseGapFactor: 1,
+    fillHouseScale: 1,
+    terraceLength: 1,
     outsideWallsHouseFactor: 1,
     roadsideSprawlFactor: 1,
     extraFaubourgs: 0,
@@ -68,6 +78,8 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseFillFactor: 3,
     streetHouseSpacing: 17,
     houseGapFactor: 0.84,
+    fillHouseScale: 0.85,
+    terraceLength: 2,
     outsideWallsHouseFactor: 3,
     roadsideSprawlFactor: 2,
     extraFaubourgs: 2,
@@ -78,6 +90,8 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseFillFactor: 3.5,
     streetHouseSpacing: 16,
     houseGapFactor: 0.8,
+    fillHouseScale: 0.75,
+    terraceLength: 3,
     outsideWallsHouseFactor: 4,
     roadsideSprawlFactor: 3,
     extraFaubourgs: 5,
