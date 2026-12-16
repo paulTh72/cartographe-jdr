@@ -6,6 +6,7 @@
  * l'eau, les grandes rues, le contour et le rempart, les rues, les monuments,
  * le port, les maisons, les faubourgs, la campagne, puis les quartiers et les noms.
  * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde,
+ * les maisons reçoivent leurs métiers (dernier tirage, pour ne déplacer aucune maison),
  * et les noms écrits s'écartent des lieux nommés et des autres noms (label-spacing, sans tirage).
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et changer l'ordre
@@ -24,6 +25,7 @@ import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
+import { assignTrades } from './city/city-trades.js';
 
 export type { CityShape, CityWater } from './city/city-context.js';
 
@@ -59,6 +61,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   // L'eau du côté où elle est sur la carte du monde, sinon à l'est ou à l'ouest au hasard.
   if (c.turn) turnTowardWater(c);
   else maybeMirror(c);
+  assignTrades(c);
   spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;
