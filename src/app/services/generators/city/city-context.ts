@@ -65,6 +65,8 @@ export interface CityGen {
   layout: CityLayout;
   /** Côtés de la ville : direction du château, du temple, de l'eau et des quartiers. */
   sides: CitySides;
+  /** Brèches d'une enceinte en ruine (aucune si l'enceinte est entière ou absente). */
+  breaches: { angle: number; halfWidth: number }[];
   /** Eau qui borde la ville. */
   water: CityWater;
   /** Plan tourné vers l'eau du monde (W et H sont alors ceux de la carte de travail, plus grande), ou null. */

@@ -29,6 +29,7 @@ import { addSquares } from './city/city-squares.js';
 import { assignTrades } from './city/city-trades.js';
 import { chooseSides } from './city/city-layouts.js';
 import { buildOldWall } from './city/city-old-wall.js';
+import { breakWalls, chooseWallState } from './city/city-wall-variety.js';
 import { chooseRelief, finishRelief } from './city/city-relief.js';
 import { cutStreetsAtCliff } from './city/city-cliff-streets.js';
 import { openWallAlongRavine, traceRavine } from './city/city-ravine.js';
@@ -51,6 +52,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   addPond(c);
   chooseRelief(c);
   shapeOutline(c);
+  chooseWallState(c);
   buildRamparts(c);
   traceRavine(c);
   traceStreets(c);
@@ -60,6 +62,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   addSquares(c);
   placeLandmarks(c);
   placeGatesAndTowers(c);
+  breakWalls(c);
   openWallAlongRavine(c);
   addBridges(c);
   buildHarbor(c);
