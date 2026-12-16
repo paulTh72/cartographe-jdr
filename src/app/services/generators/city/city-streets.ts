@@ -8,9 +8,16 @@ import { round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
 import { isNearMapEdge } from './city-orientation.js';
 import { stopAtShore, traceOrganicStreets } from './city-street-network.js';
+import { distanceToPond } from './city-water.js';
 
 /** Ville ronde : les maisons débordent du rempart jusqu'à cette part du rayon en plus, le long des rues. */
 const ROUND_CITY_SPRAWL = 0.45;
+
+/**
+ * Le rempart passe à cette distance de la rive de l'étang, en unités de dessin : l'étang est peint en cases
+ * de 16, dont le bord dépasse la rive d'une demi-case ou plus, et le mur a sa propre épaisseur.
+ */
+const WALL_DISTANCE_FROM_POND = 22;
 
 /** Directions des grandes rues qui partent du centre (une descend toujours vers la mer ou le lac). */
 export function chooseMainAxes(c: CityGen) {
@@ -57,8 +64,12 @@ export function shapeOutline(c: CityGen) {
     for (let d = 0; d <= rmax; d += 3) {
       const x = centerX + Math.cos(a) * d,
         y = centerY + Math.sin(a) * d;
-      // Berge de la rivière, ou bord de la carte (marge en haut pour le nom de la ville).
-      if (shoreDistance(x, y) < (water === 'aucune' ? 8 : 34) || isNearMapEdge(c, x, y))
+      // Berge de la rivière, rive de l'étang, ou bord de la carte (marge en haut pour le nom de la ville).
+      if (
+        shoreDistance(x, y) < (water === 'aucune' ? 8 : 34) ||
+        (pond && distanceToPond(pond, x, y) < WALL_DISTANCE_FROM_POND) ||
+        isNearMapEdge(c, x, y)
+      )
         return Math.max(radius * 0.45, d);
     }
     return rmax;

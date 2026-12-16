@@ -76,13 +76,9 @@ export function addPond(c: CityGen) {
   }
   if (pond)
     for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const X = (x + 0.5) * appState.cellSize,
-          Y = (y + 0.5) * appState.cellSize,
-          t = Math.atan2(Y - pond.y, X - pond.x),
-          lim = pond.r * (1 + 0.16 * Math.sin(3 * t + pond.ph) + 0.08 * Math.sin(5 * t + pond.ph * 2));
-        if (Math.hypot(X - pond.x, Y - pond.y) < lim) cityMap.cells[y * W + x] = pond.code;
-      }
+      for (let x = 0; x < W; x++)
+        if (distanceToPond(pond, (x + 0.5) * appState.cellSize, (y + 0.5) * appState.cellSize) < 0)
+          cityMap.cells[y * W + x] = pond.code;
   if (pond) {
     // Habillage : rochers et pierres sur la butte, roseaux sur les rives de l'étang.
     cityMap.deco = cityMap.deco || [];
@@ -98,4 +94,11 @@ export function addPond(c: CityGen) {
     }
   }
   Object.assign(c, { pond });
+}
+
+/** Distance d'un point à la rive de l'étang (négative dans l'étang), d'après sa forme ondulée. */
+export function distanceToPond(pond: { x: number; y: number; r: number; ph: number }, x: number, y: number): number {
+  const angle = Math.atan2(y - pond.y, x - pond.x),
+    shoreRadius = pond.r * (1 + 0.16 * Math.sin(3 * angle + pond.ph) + 0.08 * Math.sin(5 * angle + pond.ph * 2));
+  return Math.hypot(x - pond.x, y - pond.y) - shoreRadius;
 }
