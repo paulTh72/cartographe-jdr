@@ -81,6 +81,8 @@ réduire au seul contour.
   les pins de la pinède.
 - les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois
   silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
+- la neige de l'aquarelle (`drawing/mountains/watercolor-snow.ts`, `drawing/snow-field/`) : manteau en doigts sur
+  les pics enneigés, calotte sur les grands pics, congères sur la neige au sol.
 
 **Refusés** (à ne pas refaire) :
 
@@ -91,6 +93,7 @@ réduire au seul contour.
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
+- pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
 
 ## 8. La planche de présentation
 
