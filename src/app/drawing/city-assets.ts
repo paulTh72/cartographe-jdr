@@ -8,6 +8,7 @@ import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
+import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
 
 function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
@@ -296,6 +297,20 @@ export const CITY_ASSETS = {
     r: 22,
     d(c) {
       drawGate(c);
+    },
+  },
+  tour_guet: {
+    n: 'Tour de guet',
+    r: 7,
+    d(c) {
+      drawWatchtower(c);
+    },
+  },
+  porte_palissade: {
+    n: 'Porte de palissade',
+    r: 23,
+    d(c) {
+      drawPalisadeGate(c);
     },
   },
   pont: {
