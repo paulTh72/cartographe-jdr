@@ -55,6 +55,8 @@ export interface MapItem {
   role?: string;
   /** Population d'un lieu habité, pour générer son plan ('peuplee'…) ; absente, elle est normale. */
   population?: CityPopulation;
+  /** Métier d'un bâtiment de plan de ville (clé d'enseigne, `e_forgeron`…), peint en logo sur son toit. */
+  trade?: string;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
   /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */

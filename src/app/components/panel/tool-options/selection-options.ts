@@ -11,6 +11,7 @@ import { SETTLE } from '../../../models/asset.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
+import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
@@ -101,6 +102,15 @@ function pathSelectionOptionsHtml(world: boolean): string {
   );
 }
 
+/** Choix du métier d'un bâtiment de plan de ville, peint en logo sur son toit. */
+function tradeOptionsHtml(building: MapItem) {
+  const current = building.trade || '',
+    options = TRADE_CHOICES.map(
+      ([key, name]) => `<option value="${key}"${key === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+    ).join('');
+  return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
+}
+
 /** Outil « Déplacer et modifier » : la sélection et ses réglages. */
 export function selectionToolOptions(world: boolean): ToolOptionsPanel {
   let h = '',
@@ -187,6 +197,7 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
               segmentedHtml('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'),
             )
           : '') +
+        (!world && canCarryTradeLogo(o.t) ? tradeOptionsHtml(o) : '') +
         (o.t in MONSTER_ASSETS ? monsterOptionsHtml(o) : '') +
         blockHtml(
           'Notes',
