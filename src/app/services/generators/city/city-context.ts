@@ -7,6 +7,7 @@ import { pickRandom, round1, newUniqueId } from '../../../core/utils/math.util.j
 import { newMap } from '../../../models/map.model.js';
 import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
+import type { CityRelief, CityTerrainChoice } from '../../../models/city-relief.model.js';
 import type { CityTurn } from './city-orientation.js';
 import type { CitySquare } from './city-squares.js';
 import { buildingRectanglesOf, type OrientedRectangle } from './city-building-footprints.js';
@@ -27,6 +28,8 @@ export interface CityOptions {
   population?: CityPopulation;
   /** Direction de l'eau vue du lieu sur la carte du monde (radians, 0 = est, π/2 = sud) : sinon à l'est ou à l'ouest, au hasard. */
   waterAngle?: number;
+  /** Terrain sous la ville : au hasard (une ville sur trois plate), plat, ou une sorte de relief. */
+  terrain?: CityTerrainChoice;
 }
 
 /** Une rue tracée : type de tracé ('rue', 'ruelle'), points et largeur. */
@@ -97,6 +100,8 @@ export interface CityGen {
   lakeRadiusAt: (angle: number) => number;
   /** Distance signée au bord de l'eau : positive sur la terre ferme, négative dans l'eau. */
   shoreDistance: (x: number, y: number) => number;
+  /** Relief sous la ville (colline, pente, falaise, ravin), ou null pour une ville plate. */
+  relief: CityRelief | null;
   /** Directions (angles) des grandes rues qui partent du centre. */
   axes: number[];
   /** Écart entre deux angles, entre 0 et π. */

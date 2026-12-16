@@ -9,6 +9,7 @@ import { TOWN_RANK } from '../models/asset.model.js';
 import { toolOptions } from '../models/editor.model.js';
 import { newMap, type MapItem } from '../models/map.model.js';
 import { isWater } from '../models/terrain.model.js';
+import { CLIFF, HILL, SLOPE, type CityTerrainChoice } from '../models/city-relief.model.js';
 import { genCity, type CityWater } from './generators/city-generator.service.js';
 import { SETTLEMENT_PROFILES, type SettlementType } from './generators/city/city-profiles.js';
 import { pushUndo } from './history.service.js';
@@ -201,6 +202,36 @@ function waterAround(o): CityWater {
   return 'aucune';
 }
 
+/** Lettres des collines et des montagnes sur la carte du monde (valeurs enregistrées). */
+const WORLD_HILLS = 'h';
+const WORLD_MOUNTAINS = ['m', 'a'];
+/** Rayon, en cases du monde, où l'on regarde le relief autour d'un lieu. */
+const RELIEF_SEARCH_CELLS = 3;
+/** Autant de cases de montagne autour du lieu : la ville est au pied d'une falaise (ou sur une pente, près d'une rivière). */
+const MOUNTAIN_CELLS_FOR_CLIFF = 3;
+/** Autant de cases de collines : la ville est sur une colline ; moins, mais au moins une : sur une pente. */
+const HILL_CELLS_FOR_HILL = 4;
+
+/** Relief autour d'un lieu de la carte du monde, pour son plan de ville : au hasard s'il n'y a ni collines ni montagnes. */
+function terrainAround(o: MapItem, water: CityWater): CityTerrainChoice {
+  const M = appState.currentMap,
+    gx = Math.floor(o.x / appState.cellSize),
+    gy = Math.floor(o.y / appState.cellSize);
+  let hills = 0,
+    mountains = 0;
+  for (let y = gy - RELIEF_SEARCH_CELLS; y <= gy + RELIEF_SEARCH_CELLS; y++)
+    for (let x = gx - RELIEF_SEARCH_CELLS; x <= gx + RELIEF_SEARCH_CELLS; x++) {
+      if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
+      const terrain = M.cells[y * M.w + x];
+      if (terrain === WORLD_HILLS) hills++;
+      if (WORLD_MOUNTAINS.includes(terrain)) mountains++;
+    }
+  if (mountains >= MOUNTAIN_CELLS_FOR_CLIFF) return water === 'riviere' ? SLOPE : CLIFF;
+  if (hills >= HILL_CELLS_FOR_HILL) return HILL;
+  if (hills || mountains) return SLOPE;
+  return 'hasard';
+}
+
 /** Distance, en cases du monde, jusqu'où l'on cherche la mer ou le lac pour savoir de quel côté du lieu il se trouve. */
 const WATER_SEARCH_CELLS = 5;
 
@@ -254,6 +285,7 @@ export function cityMapOf(o) {
     settlement,
     population: o.population,
     waterAngle: waterDirection(o, water),
+    terrain: terrainAround(o, water),
   });
   c.parent = appState.currentMap.id;
   o.link = c.id;

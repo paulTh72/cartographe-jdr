@@ -3,8 +3,9 @@
  * Génération procédurale d'une ville.
  *
  * La ville se construit en étapes, dans cet ordre (chacune dans city/) :
- * l'eau, les grandes rues, le contour et le rempart, les rues, les monuments,
- * le port, les maisons, les faubourgs, la campagne, puis les quartiers et les noms.
+ * l'eau, les grandes rues, le relief (colline, pente, falaise, ravin ou plat), le contour et le rempart,
+ * le ravin, les rues (coupées au bord de la falaise), les monuments, l'enceinte ouverte le long du ravin,
+ * le port, les maisons, les faubourgs, la campagne, la fin du relief (ponts, escaliers), puis les quartiers et les noms.
  * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde,
  * les maisons reçoivent leurs métiers (dernier tirage, pour ne déplacer aucune maison),
  * et les noms écrits s'écartent des lieux nommés et des autres noms (label-spacing, sans tirage).
@@ -26,6 +27,9 @@ import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
 import { assignTrades } from './city/city-trades.js';
+import { chooseRelief, finishRelief } from './city/city-relief.js';
+import { cutStreetsAtCliff } from './city/city-cliff-streets.js';
+import { openWallAlongRavine, traceRavine } from './city/city-ravine.js';
 
 export type { CityShape, CityWater } from './city/city-context.js';
 
@@ -42,13 +46,17 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   layOutWater(c);
   chooseMainAxes(c);
   addPond(c);
+  chooseRelief(c);
   shapeOutline(c);
   buildRamparts(c);
+  traceRavine(c);
   traceStreets(c);
+  cutStreetsAtCliff(c);
   definePlacementRules(c);
   addSquares(c);
   placeLandmarks(c);
   placeGatesAndTowers(c);
+  openWallAlongRavine(c);
   addBridges(c);
   buildHarbor(c);
   addBoatsAndCrates(c);
@@ -56,6 +64,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   placeHouses(c);
   buildFaubourgs(c);
   addFieldsAndTrees(c);
+  finishRelief(c);
   paintDistricts(c);
   addLabels(c);
   // L'eau du côté où elle est sur la carte du monde, sinon à l'est ou à l'ouest au hasard.

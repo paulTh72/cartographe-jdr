@@ -61,13 +61,17 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 3 | `layOutWater` | `city-water.ts` | Le tracé de la rivière, du bord de mer ou du lac, et la distance au rivage. |
 | 4 | `chooseMainAxes` | `city-streets.ts` | Les directions des grandes rues qui partent du centre (l'une descend toujours vers la mer ou le lac). |
 | 5 | `addPond` | `city-water.ts` | Ville organique : parfois un étang bordé de roseaux entre deux grandes rues. |
+| 5 bis | `chooseRelief` | `city-relief.ts` | Le relief sous la ville (champ `cityRelief` de la carte) : choisi dans la fenêtre « Nouvelle carte » (option *Terrain*), dit par la carte du monde (collines ou montagnes autour du lieu), ou au hasard : une ville sur trois reste plate, les autres sont sur une colline (sommet du côté du château), une pente (qui descend vers l'eau), coupées par une falaise (ville haute et ville basse, jamais avec une rivière) ou bordées d'un ravin. |
 | 6 | `shapeOutline` | `city-streets.ts` | Le contour : rayon du rempart et des faubourgs selon la direction. |
 | 7 | `buildRamparts` | `city-streets.ts` | Le rempart autour de la ville. |
+| 7 bis | `traceRavine` | `city-ravine.ts` | Ville bordée d'un ravin : le ravin longe le rempart d'un seul côté, à l'opposé de l'eau ; il part du bord de la carte et se referme en pointe. |
 | 8 | `traceStreets` | `city-streets.ts`, `city-street-network.ts` | Ville organique : grandes routes sinueuses en fourches, puis rues secondaires qui poussent en branches et se raccordent entre elles. Ville ronde : grandes rues droites, rue circulaire et ruelles. |
+| 8 bis | `cutStreetsAtCliff` | `city-cliff-streets.ts` | Ville à falaise : les rues s'arrêtent en haut et au pied de la paroi, un escalier les relie (dessiné de lui-même, voir plus bas). Les grandes rues passent toujours ; une autre rue ne descend que s'il n'y a pas déjà un escalier tout près, sinon elle s'arrête avant la paroi. |
 | 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre (d'après la vraie forme de son dessin, rectangles tournés de `city-building-footprints.ts` : aucun toit sur un autre ni sur une rue), et à quel quartier appartient un point. |
 | 9 bis | `addSquares` | `city-squares.ts` | Ville organique : parvis de l'église, autres grandes places et petites places de quartier, aux carrefours, chacune avec sa forme et son aménagement (marché, statue, fontaine, puits, arbre). |
 | 10 | `placeLandmarks` | `city-buildings.ts` | Les monuments : fontaine, marché, statue et puits sur la place, église, château et temple. |
 | 11 | `placeGatesAndTowers` | `city-buildings.ts` | Les portes là où les grandes rues franchissent l'enceinte, et les tours : de pierre pour le rempart, tours de guet et portes en bois pour la palissade. |
+| 11 bis | `openWallAlongRavine` | `city-ravine.ts` | Le long du ravin, pas de muraille : le rempart (ou la palissade) s'ouvre, ses tours et portes y sont ôtées, une tour ferme chaque bout du mur. |
 | 12 | `addBridges` | `city-harbor.ts` | Les ponts là où les rues franchissent la rivière. |
 | 13 | `buildHarbor` | `city-harbor.ts`, `city-piers.ts`, `city-vessels.ts` | Le port : quai de pierre, pontons droits, en T, en L ou coudés, navires à quai le long des pontons (cogue, caravelle, caraque), barques serrées au pied des pontons, grue sur le quai d'un grand port, entrepôts (petit port fluvial, port lacustre ou grand port de mer). Un bateau n'est posé que s'il est tout entier dans l'eau et ne touche ni ponton, ni quai, ni pont, ni autre bateau. |
 | 14 | `addBoatsAndCrates` | `city-harbor.ts` | Les barques au mouillage, toutes tournées dans le même vent, les barques échouées sur la plage (mer), les barques sur la rivière, et les caisses de marchandises près de l'eau. |
@@ -75,6 +79,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 16 | `placeHouses` | `city-houses.ts` | Maisons, tavernes, forges et demeures le long des rues (en long, sinon pignon sur rue), puis maisons pour remplir les îlots. |
 | 17 | `buildFaubourgs` | `city-outskirts.ts` | Les faubourgs hors les murs : masures devant les portes, le long des routes. |
 | 18 | `addFieldsAndTrees` | `city-outskirts.ts` | Champs, jardins et granges autour de la ville, et les arbres. |
+| 18 bis | `finishRelief` | `city-relief.ts`, `city-cliff-streets.ts`, `city-ravine.ts` | La fin du relief : chemins des faubourgs coupés à la falaise, ponts sur le ravin là où passent les rues et les routes (les ruelles qui le coupent disparaissent), plus rien sur la paroi ni dans le ravin, et quelques escaliers sans chemin le long de la falaise, dans la ville, loin des murs. |
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
@@ -86,6 +91,14 @@ Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par 
 (`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou
 une icône, il passe à la place libre la plus proche (dessus, à côté, en biais, puis un peu plus loin). Les plus grands
 noms se placent d'abord. Rien n'est enregistré : les cartes d'avant en profitent aussi.
+
+Le **relief d'un plan de ville** est enregistré en peu de mots (`cityRelief` : sorte, ligne, taille), et dessiné à partir
+d'eux, sans tirage (`services/city-relief/relief-geometry.ts` donne la hauteur en chaque point) : ombrage et courbes
+de niveau sous les rues et les maisons, paroi de la falaise ou ravin (`drawing/city-relief/`), peints dans le canevas du
+terrain. Les **escaliers** de la falaise ne sont pas enregistrés : au dessin, partout où une rue, une ruelle, une route ou
+un chemin passe sur la paroi ou s'arrête au bord, un escalier la descend (`services/city-relief/cliff-stairs.ts`), loin
+des murailles. Cela vaut aussi pour les chemins tracés à la main. L'élément *Escalier* (Places et rues) se pose où l'on veut.
+Une carte d'avant, sans ce champ, reste plate.
 
 **Plan d'un lieu de la carte du monde** (bouton « Générer le plan de cette ville », `cityMapOf` dans
 `services/region.service.ts`) : le type du lieu choisit un profil dans `city/city-profiles.ts`.

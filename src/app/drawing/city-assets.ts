@@ -10,6 +10,7 @@ import { SHOPS } from './shop-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
+import { drawFreeStair } from './city-relief/stairs.js';
 import { BEACHED_BOAT, drawCrane, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
 
 function shadowRect(c, w, h) {
@@ -501,6 +502,14 @@ export const CITY_ASSETS = {
     // La variante enregistrée choisit la cogue, la caravelle ou la caraque.
     d(c, o) {
       drawShip(c, shipVariantOf(o && o.v));
+    },
+  },
+  escalier: {
+    n: 'Escalier',
+    r: 15,
+    // Descend vers +x : on le tourne pour qu'il descende la falaise.
+    d(c) {
+      drawFreeStair(c);
     },
   },
   grue: {
