@@ -2,6 +2,7 @@ import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
 import type { CityPopulation } from '../services/generators/city/city-population.js';
+import type { CityTerrainChoice } from '../models/city-relief.model.js';
 import type { SinuosityEdit } from '../services/path-sinuosity.service.js';
 import type { PathShapeEdit } from '../services/path-shape/path-shape-edit.service.js';
 
@@ -118,6 +119,8 @@ interface AppState {
   newCityWater: (() => CityWater | 'hasard') | null;
   /** Population des villes générées : 'normale' par défaut. */
   newCityPopulation: (() => CityPopulation) | null;
+  /** Terrain des villes générées : 'hasard' par défaut (une ville sur trois plate). */
+  newCityTerrain: (() => CityTerrainChoice) | null;
   /** Minuteries de la bulle d'information et de l'enregistrement automatique. */
   toastTimer: ReturnType<typeof setTimeout> | null;
   saveTimer: ReturnType<typeof setTimeout> | null;
@@ -179,6 +182,7 @@ export const appState: AppState = {
   newMapGenerate: null,
   newCityShape: null,
   newCityWater: null,
+  newCityTerrain: null,
   newCityPopulation: null,
 };
 appState.terrainCtx = appState.terrainCanvas.getContext('2d');

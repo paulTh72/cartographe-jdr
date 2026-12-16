@@ -102,6 +102,11 @@ export function maybeMirror(c: CityGen) {
     }
     for (const p of paths) p.pts = p.pts.map(([x, y]) => [round1(widthPx - x), y]);
     if (cityMap.deco) for (const d of cityMap.deco) d[1] = round1(widthPx - d[1]);
+    const relief = cityMap.cityRelief;
+    if (relief) {
+      relief.line = relief.line.map(([x, y]) => [round1(widthPx - x), y]);
+      if (relief.low) relief.low = [round1(widthPx - relief.low[0]), relief.low[1]];
+    }
     const flip = (a) => {
       for (let y = 0; y < H; y++) {
         const row = a.slice(y * W, y * W + W).reverse();

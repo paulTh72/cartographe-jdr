@@ -10,6 +10,7 @@ import { furnishPlaza } from './city-plaza.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 import { distanceToRectangle, rectanglesTouch, rectanglesTouchPaths } from './city-building-footprints.js';
 import type { MapItem, MapPath } from '../../../models/map.model.js';
+import { isOnReliefObstacle } from '../../city-relief/relief-geometry.js';
 
 /** Demi-largeur de chaque type de tracé, pour garder les bâtiments hors des rues. */
 const STREET_HALF_WIDTH: Record<string, number> = {
@@ -32,6 +33,8 @@ const ROOF_GAP = 2;
 const TERRACED_GAP_FACTOR = 0.76;
 /** Écart gardé entre un toit et le bord d'une rue. */
 const ROOF_STREET_GAP = 1;
+/** Un élément reste loin de la paroi d'une falaise ou du bord d'un ravin d'au moins cette part de son rayon. */
+const RELIEF_OBSTACLE_MARGIN_SHARE = 0.8;
 
 /** Règles de pose : une place libre pour un élément rond ou pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
@@ -72,6 +75,8 @@ function isInBuildableArea(c: CityGen, x: number, y: number, r: number): boolean
   if (x > plaza.x0 - r * 0.7 && x < plaza.x1 + r * 0.7 && y > plaza.y0 - r * 0.7 && y < plaza.y1 + r * 0.7)
     return false;
   if (shoreDistance(x, y) < r) return false;
+  // ni sur la paroi d'une falaise, ni dans un ravin
+  if (isOnReliefObstacle(c.relief, x, y, r * RELIEF_OBSTACLE_MARGIN_SHARE)) return false;
   if (squareCells.size && isOnSquare(c, x, y, r)) return false;
   if (pond) {
     const cell = Math.floor(y / appState.cellSize) * W + Math.floor(x / appState.cellSize);
@@ -257,7 +262,8 @@ function placeTemple(c: CityGen) {
 }
 
 /** Ce que devient l'enceinte à ses portes et entre elles : rempart de pierre ou palissade de bois. */
-const FORTIFICATIONS = {
+/** Portes et tours de chaque enceinte. */
+export const FORTIFICATIONS = {
   rampart: {
     gate: 'porte',
     tower: 'tour',

@@ -28,6 +28,7 @@ import { drawTradeLogo } from '../drawing/trade-logos.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
+import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
 import { keepsTrueLength } from '../models/bridge.model.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
@@ -190,6 +191,8 @@ export function drawScene(c, exp, vis) {
     for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPath(c, ps[k], kind, pass);
     i = j;
   }
+  // les escaliers descendent la falaise par-dessus les chemins qui y mènent
+  drawCliffStairs(c, appState.currentMap);
   if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth }, kind);
   if (appState.pointerGesture && (appState.pointerGesture.type === 'lasso' || appState.pointerGesture.type === 'flasso') && appState.pointerGesture.pts.length > 1) {
     const p = appState.pointerGesture.pts;

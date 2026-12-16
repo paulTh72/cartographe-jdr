@@ -14,6 +14,7 @@ import { ANNOTATION_COLORS } from './editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
+import { type CityRelief, readCityRelief } from './city-relief.model.js';
 
 /**
  * Un élément posé sur la carte : lieu, bâtiment, pont, texte…
@@ -157,6 +158,8 @@ export interface MapData {
   lettering?: string;
   /** Icônes des lieux : illustrées ('') ou en blason ('blason'). */
   icons?: string;
+  /** Plan de ville : relief sous la ville (colline, pente, falaise, ravin) ; sans lui, la ville est plate. */
+  cityRelief?: CityRelief;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -207,6 +210,7 @@ export const toPlain = (m) => ({
   ...(m.lettering ? { lettering: m.lettering } : {}),
   icons: m.icons || '',
   relief: m.relief || '',
+  ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   versions: m.versions || [],
   created: m.created || 0,
   updated: m.updated || 0,
@@ -315,6 +319,7 @@ export function fromPlain(d) {
     ...(LETTERINGS[d.lettering] ? { lettering: d.lettering } : {}),
     icons: d.icons === 'blason' ? 'blason' : '',
     relief: d.relief === 'plat' ? 'plat' : '',
+    ...(d.kind === 'city' && readCityRelief(d.cityRelief) ? { cityRelief: readCityRelief(d.cityRelief) } : {}),
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)

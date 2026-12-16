@@ -101,6 +101,7 @@ export function turnTowardWater(c: CityGen) {
   c.cityMap.objs = c.cityMap.objs.filter((item) => isInsideFinalMap(c, item.x, item.y));
   turnPaths(c);
   turnDecorations(c);
+  turnRelief(c);
 }
 
 /** Cases et quartiers de la carte finale, lus sur la carte de travail tournée. */
@@ -149,6 +150,14 @@ function turnPaths(c: CityGen) {
     path.pts = first < 0 ? [] : points.slice(Math.max(0, first - 1), Math.min(points.length, last + 2));
   }
   cityMap.paths = cityMap.paths.filter((path) => path.pts.length > 1);
+}
+
+/** Le relief tourné avec le plan (ses lignes peuvent dépasser du cadre : le dessin s'arrête au bord). */
+function turnRelief(c: CityGen) {
+  const relief = c.cityMap.cityRelief;
+  if (!relief) return;
+  relief.line = relief.line.map(([x, y]) => toFinalMap(c, x, y).map(round1));
+  if (relief.low) relief.low = toFinalMap(c, relief.low[0], relief.low[1]).map(round1);
 }
 
 /** Roseaux, rochers et herbes tournés avec le plan, sans ceux qui tombent hors du cadre. */

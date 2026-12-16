@@ -13,6 +13,7 @@ import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/cor
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { paintCityGround } from '../drawing/city-ground/city-ground.js';
 import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
+import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
@@ -370,6 +371,7 @@ export function renderRegion(x0, y0, x1, y1) {
   } else {
     paintCityGround(appState.terrainCtx, x0, y0, x1, y1);
     if (!toolOptions.hiddenLayers.quartiers) paintCityDistricts(appState.terrainCtx);
+    paintCityRelief(appState.terrainCtx, x0, y0, x1, y1);
   }
   renderDeco(appState.terrainCtx, x0, y0, x1, y1);
   appState.terrainCtx.restore();
