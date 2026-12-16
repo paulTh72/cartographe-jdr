@@ -18,6 +18,13 @@ const INN_NAMES = ['du Sanglier', 'de la Licorne', 'du Dragon vert', 'des Trois 
 const FILL_ATTEMPTS_FACTOR = 2;
 /** Écart entre deux maisons d'une même rangée, en unités de dessin (avant la taille des maisons). */
 const TERRACE_GAP = 1;
+/**
+ * Recul du centre d'un bâtiment par rapport au bord de la rue, en unités de dessin : un peu plus que sa demi-profondeur,
+ * sinon son toit mord sur la rue et il n'est pas posé (la taverne, plus profonde qu'une maison, ne trouvait jamais de place).
+ */
+const STREET_SETBACK: Record<string, number> = { demeure: 18, maisonL: 9, taverne: 13 };
+/** Recul d'une maison ordinaire et d'une forge. */
+const DEFAULT_STREET_SETBACK = 10;
 /** Première maison à ce nombre d'unités du début de chaque morceau de rue. */
 const FIRST_HOUSE_ALONG_SEGMENT = 11;
 
@@ -56,9 +63,7 @@ function placeStreetHouse(c: CityGen, street: CityStreet, point: number[], away:
   const { centerX, centerY, organic, population, rand } = c;
   const { type, footprint } = chooseStreetHouseType(c, point);
   const offset =
-      c.STREET_HALF_WIDTH[street.t] * (street.w || 1) +
-      (type === 'demeure' ? 18 : type === 'maisonL' ? 9 : 10) +
-      rand() * 3,
+      c.STREET_HALF_WIDTH[street.t] * (street.w || 1) + (STREET_SETBACK[type] ?? DEFAULT_STREET_SETBACK) + rand() * 3,
     x = point[0] + away[0] * offset,
     y = point[1] + away[1] * offset,
     distanceToCenter = Math.hypot(x - centerX, y - centerY),
