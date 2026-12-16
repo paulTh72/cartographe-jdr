@@ -4,6 +4,8 @@
  */
 import { activeMapStyle, pathColor } from '../core/render-style.js';
 import { RIVER_PASS_COUNT, drawEvenRiver, taperRiver } from './rivers/river-drawing.js';
+import { drawRampart } from './city-walls/rampart.js';
+import { drawPalisade } from './city-walls/palisade.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
 export const PATH_PASS_COUNT = RIVER_PASS_COUNT;
@@ -208,14 +210,10 @@ export function drawPath(c, p, kind, pass?: number) {
         L('#cfb48a', 7 * w);
         break;
       case 'rempart':
-        L('#3f3a34', 11 * w);
-        L('#9b9385', 8 * w);
-        L('#7b7366', 8 * w, [3.5, 3.5]);
-        L('#b3ab9c', 2.4 * w);
+        drawRampart(c, pts, w, pass);
         break;
       case 'palissade':
-        L('#4e3a29', 3.2 * w);
-        L('#8a6845', 2.4 * w, [2, 2]);
+        drawPalisade(c, pts, w, pass);
         break;
       case 'quai':
         // Blocs de pierre : joints en traits plats (bouts carrés) en travers du quai.
