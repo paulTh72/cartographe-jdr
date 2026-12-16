@@ -64,7 +64,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 6 | `shapeOutline` | `city-streets.ts` | Le contour : rayon du rempart et des faubourgs selon la direction. |
 | 7 | `buildRamparts` | `city-streets.ts` | Le rempart autour de la ville. |
 | 8 | `traceStreets` | `city-streets.ts`, `city-street-network.ts` | Ville organique : grandes routes sinueuses en fourches, puis rues secondaires qui poussent en branches et se raccordent entre elles. Ville ronde : grandes rues droites, rue circulaire et ruelles. |
-| 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre, et à quel quartier appartient un point. |
+| 9 | `definePlacementRules` | `city-buildings.ts` | Les règles de pose : où un bâtiment trouve une place libre (d'après la vraie forme de son dessin, rectangles tournés de `city-building-footprints.ts` : aucun toit sur un autre ni sur une rue), et à quel quartier appartient un point. |
 | 9 bis | `addSquares` | `city-squares.ts` | Ville organique : parvis de l'église, autres grandes places et petites places de quartier, aux carrefours, chacune avec sa forme et son aménagement (marché, statue, fontaine, puits, arbre). |
 | 10 | `placeLandmarks` | `city-buildings.ts` | Les monuments : fontaine, marché, statue et puits sur la place, église, château et temple. |
 | 11 | `placeGatesAndTowers` | `city-buildings.ts` | Les portes là où les grandes rues franchissent le rempart, et les tours. |
