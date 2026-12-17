@@ -14,7 +14,7 @@ import { findCliffStairs } from '../../city-relief/cliff-stairs.js';
 import { isOnReliefObstacle } from '../../city-relief/relief-geometry.js';
 import type { CityGen } from './city-context.js';
 import { cutOutskirtPathsAtCliff } from './city-cliff-streets.js';
-import { bridgeRavineCrossings, RAVINE_WIDTH, smoothLine } from './city-ravine.js';
+import { bridgeRavineCrossings, longestPieceOffWater, RAVINE_WIDTH, smoothLine } from './city-ravine.js';
 
 /** Part des villes qui restent plates quand le terrain est tiré au hasard. */
 const FLAT_SHARE = 1 / 3;
@@ -103,7 +103,7 @@ function slopeRelief(c: CityGen): CityRelief {
 }
 
 /** Falaise : une crête d'un bord à l'autre de la carte, au-dessus ou en dessous de la grande place. */
-function cliffRelief(c: CityGen): CityRelief {
+function cliffRelief(c: CityGen): CityRelief | null {
   const { centerX, plaza, rand, widthPx } = c,
     plazaMiddleY = (plaza.y0 + plaza.y1) / 2,
     side = rand() < 0.5 ? -1 : 1,
@@ -116,8 +116,10 @@ function cliffRelief(c: CityGen): CityRelief {
     const x = -2 * appState.cellSize + ((widthPx + 4 * appState.cellSize) * i) / (CLIFF_CONTROL_POINTS - 1);
     controls.push([x, plazaMiddleY + side * offset + tilt * (x - centerX) + (rand() - 0.5) * CLIFF_WOBBLE]);
   }
-  const line = densify(smoothLine(controls), RELIEF_LINE_STEP),
-    middle = line[Math.floor(line.length / 2)];
+  // La falaise s'arrête au bord de l'eau ; s'il n'en reste presque rien, la ville reste plate.
+  const line = longestPieceOffWater(c, densify(smoothLine(controls), RELIEF_LINE_STEP), faceWidth, lowSide);
+  if (!line) return null;
+  const middle = line[Math.floor(line.length / 2)];
   // Le bas de la paroi : d'un côté ou de l'autre de la crête, au hasard.
   return { kind: CLIFF, line, size: round1(faceWidth), low: [middle[0], round1(middle[1] + lowSide * c.radius)] };
 }
