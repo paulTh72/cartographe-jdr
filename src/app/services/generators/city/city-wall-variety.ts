@@ -3,6 +3,9 @@
  * Génération d'une ville : toutes les villes n'ont pas une enceinte, et une enceinte n'est pas toujours entière
  * (demande de Paul sur #121). Une ville sans muraille garde son contour (les maisons s'y arrêtent), sans mur ni
  * porte ; une muraille en ruine a quelques brèches, une tour de chaque côté, là où le mur s'est écroulé.
+ * Une ville qui a débordé de sa vieille muraille n'a pas de seconde enceinte autour de la ville neuve, sauf une
+ * capitale : une petite ville avec deux murailles en faisait trop.
+ * Au bord de l'eau, seules les grandes villes et les capitales gardent leur muraille.
  * Étapes : choisir l'état de l'enceinte (avant le rempart), puis ouvrir les brèches (après les portes et les tours).
  */
 import { TAU } from '../../../core/constants.js';
@@ -13,15 +16,19 @@ import type { CityGen } from './city-context.js';
 import { OVERFLOWED } from './city-layouts.js';
 
 /** État de l'enceinte : part des villes sans enceinte, et des villes à l'enceinte en ruine (les autres l'ont entière). */
-const OPEN_TOWN_SHARE = 0.2;
-const RUINED_WALL_SHARE = 0.3;
-/** Une capitale garde toujours son enceinte (entière ou en ruine). */
+const OPEN_TOWN_SHARE = 0.35;
+const RUINED_WALL_SHARE = 0.25;
+/** Une capitale garde toujours son enceinte (entière ou en ruine), et seule une capitale débordée en a deux. */
 const ALWAYS_WALLED = ['capitale'];
 /** Nombre de brèches d'une enceinte en ruine (au moins, et en plus au hasard), et largeur d'une brèche (radians). */
 const BREACH_COUNT = [1, 2];
 const BREACH_WIDTH = [0.12, 0.2];
 /** Une brèche reste à cette distance d'une porte. */
 const BREACH_GATE_CLEARANCE = 40;
+/** Seules ces villes gardent leur muraille au bord de l'eau ; ailleurs, l'eau suffit à défendre ce côté. */
+const WALLED_ON_WATER = ['grandeville', 'capitale'];
+/** L'enceinte s'ouvre à moins de cette distance de l'eau. */
+const WATERSIDE_WALL_DISTANCE = 70;
 /** Écart entre les points de l'enceinte quand on y ouvre une brèche. */
 const WALL_STEP = 4;
 
@@ -31,15 +38,15 @@ interface Breach {
   halfWidth: number;
 }
 
-/** Choisit l'état de l'enceinte. Sans enceinte, le profil de la ville est copié sans mur (comme un village). */
+/** Choisit l'état de l'enceinte (et si la vieille muraille d'une ville débordée reste debout). Sans enceinte, le profil de la ville est copié sans mur (comme un village). */
 export function chooseWallState(c: CityGen) {
   const stateDraw = c.rand(),
     breachDraws = [c.rand(), c.rand(), c.rand()];
   c.breaches = [];
+  c.oldWall = c.layout === OVERFLOWED && c.profile.walls === 'rampart';
   if (c.profile.walls === 'none') return;
-  // Une ville qui a débordé a besoin de son enceinte : elle n'est jamais sans muraille.
-  const canBeOpen = !ALWAYS_WALLED.includes(c.opts.settlement || '') && c.layout !== OVERFLOWED;
-  if (canBeOpen && stateDraw < OPEN_TOWN_SHARE) {
+  const isCapital = ALWAYS_WALLED.includes(c.opts.settlement || '');
+  if (!isCapital && (c.oldWall || stateDraw < OPEN_TOWN_SHARE)) {
     c.profile = { ...c.profile, walls: 'none' };
     return;
   }
@@ -52,32 +59,47 @@ export function chooseWallState(c: CityGen) {
     });
 }
 
-/** Ouvre les brèches d'une enceinte en ruine : murs et tours ôtés, une tour à chaque bout du mur, portes gardées. */
+/**
+ * Ouvre l'enceinte là où elle tombe : aux brèches d'une enceinte en ruine (portes gardées), et au bord de l'eau
+ * sauf pour une grande ville ou une capitale. Murs, tours et portes y sont ôtés, une tour ferme chaque bout du mur.
+ */
 export function breakWalls(c: CityGen) {
-  if (!c.breaches.length || c.profile.walls === 'none') return;
+  if (c.profile.walls === 'none') return;
   const fortification = FORTIFICATIONS[c.profile.walls],
-    gates = c.cityMap.objs.filter((cityObject) => cityObject.t === fortification.gate),
-    breaches = c.breaches.filter((breach) =>
-      gates.every((gate) => !isInBreach(c, breach, gate.x, gate.y, BREACH_GATE_CLEARANCE)),
-    );
-  if (!breaches.length) return;
-  const inBreach = (x: number, y: number) => breaches.some((breach) => isInBreach(c, breach, x, y, 0));
+    breaches = breachesAwayFromGates(c, fortification.gate),
+    opensOnWater = !WALLED_ON_WATER.includes(c.opts.settlement || 'ville');
+  if (!breaches.length && !opensOnWater) return;
+  const inGap = (x: number, y: number) =>
+    breaches.some((breach) => isInBreach(c, breach, x, y, 0)) ||
+    (opensOnWater && c.shoreDistance(x, y) < WATERSIDE_WALL_DISTANCE);
   const kept = c.cityMap.objs.filter(
-    (cityObject) => !(cityObject.t === fortification.tower && inBreach(cityObject.x, cityObject.y)),
+    (cityObject) =>
+      !(
+        (cityObject.t === fortification.tower || cityObject.t === fortification.gate) &&
+        inGap(cityObject.x, cityObject.y)
+      ),
   );
   c.cityMap.objs.splice(0, c.cityMap.objs.length, ...kept);
   const walls = c.paths.filter((path) => path.t === 'rempart' || path.t === 'palissade'),
     others = c.paths.filter((path) => !walls.includes(path)),
     pieces: MapPath[] = [];
   for (const wall of walls) {
-    const wallPieces = splitWallAtBreaches(wall, inBreach);
+    const wallPieces = splitWallAtGaps(wall, inGap);
     pieces.push(...(wallPieces || [wall]));
-    // Une tour au bout de chaque morceau de mur, au bord de la brèche.
+    // Une tour au bout de chaque morceau de mur, au bord de l'ouverture.
     for (const piece of wallPieces || [])
       for (const [x, y] of [piece.pts[0], piece.pts[piece.pts.length - 1]])
         c.addItem(fortification.tower, x, y, 0, fortification.towerScale, fortification.towerFootprint);
   }
   c.paths.splice(0, c.paths.length, ...others, ...pieces);
+}
+
+/** Les brèches de l'enceinte qui ne tombent pas sur une porte. */
+function breachesAwayFromGates(c: CityGen, gateType: string): Breach[] {
+  const gates = c.cityMap.objs.filter((cityObject) => cityObject.t === gateType);
+  return c.breaches.filter((breach) =>
+    gates.every((gate) => !isInBreach(c, breach, gate.x, gate.y, BREACH_GATE_CLEARANCE)),
+  );
 }
 
 /** Le point est-il dans la brèche (élargie de `margin` unités de part et d'autre) ? */
@@ -86,22 +108,22 @@ function isInBreach(c: CityGen, breach: Breach, x: number, y: number, margin: nu
   return c.angleDiff(c.angleFromCenter(x, y), breach.angle) < breach.halfWidth + margin / distance;
 }
 
-/** Les morceaux d'une enceinte hors des brèches, ou null si aucune brèche ne la touche. */
-function splitWallAtBreaches(wall: MapPath, inBreach: (x: number, y: number) => boolean): MapPath[] | null {
+/** Les morceaux d'une enceinte hors des ouvertures, ou null si aucune ouverture ne la touche. */
+function splitWallAtGaps(wall: MapPath, inGap: (x: number, y: number) => boolean): MapPath[] | null {
   const points = densify(wall.pts, WALL_STEP),
     isLoop =
       points.length > 2 &&
       points[0][0] === points[points.length - 1][0] &&
       points[0][1] === points[points.length - 1][1],
     loop = isLoop ? points.slice(0, -1) : points,
-    gapStart = loop.findIndex(([x, y]) => inBreach(x, y));
+    gapStart = loop.findIndex(([x, y]) => inGap(x, y));
   if (gapStart < 0) return null;
-  // Pour une boucle, on part d'une brèche : aucun morceau ne fait le tour.
+  // Pour une boucle, on part d'une ouverture : aucun morceau ne fait le tour.
   const ordered = isLoop ? [...loop.slice(gapStart), ...loop.slice(0, gapStart)] : loop,
     pieces: number[][][] = [];
   let piece: number[][] = [];
   for (const point of ordered) {
-    if (inBreach(point[0], point[1])) {
+    if (inGap(point[0], point[1])) {
       if (piece.length > 1) pieces.push(piece);
       piece = [];
     } else piece.push(point);

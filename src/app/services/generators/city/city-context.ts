@@ -67,6 +67,8 @@ export interface CityGen {
   sides: CitySides;
   /** Brèches d'une enceinte en ruine (aucune si l'enceinte est entière ou absente). */
   breaches: { angle: number; halfWidth: number }[];
+  /** Vieille muraille au milieu d'une ville qui a débordé (city-old-wall). */
+  oldWall: boolean;
   /** Eau qui borde la ville. */
   water: CityWater;
   /** Plan tourné vers l'eau du monde (W et H sont alors ceux de la carte de travail, plus grande), ou null. */

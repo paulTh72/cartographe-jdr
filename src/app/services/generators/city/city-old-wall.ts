@@ -9,7 +9,7 @@
 import { TAU } from '../../../core/constants.js';
 import { densify, distToPolyline, newUniqueId, round1 } from '../../../core/utils/math.util.js';
 import type { CityGen, CityStreet } from './city-context.js';
-import { OLD_WALL_SHARE, OVERFLOWED } from './city-layouts.js';
+import { OLD_WALL_SHARE } from './city-layouts.js';
 
 /** Nombre de points de la vieille enceinte, avant d'être resserrés. */
 const OLD_WALL_POINTS = 36;
@@ -31,9 +31,9 @@ const OLD_TOWER_FOOTPRINT = 8;
 /** Épaisseur de la vieille enceinte (1 : celle de la nouvelle). */
 const OLD_WALL_WIDTH = 0.8;
 
-/** Trace la vieille enceinte d'une ville qui a débordé (seulement si la ville a un rempart de pierre). */
+/** Trace la vieille enceinte d'une ville qui a débordé (seulement si la ville avait un rempart de pierre). */
 export function buildOldWall(c: CityGen) {
-  if (c.layout !== OVERFLOWED || c.profile.walls !== 'rampart') return;
+  if (!c.oldWall) return;
   const ring: number[][] = [];
   for (let i = 0; i <= OLD_WALL_POINTS; i++) {
     const angle = -Math.PI + (i * TAU) / OLD_WALL_POINTS,
