@@ -113,7 +113,7 @@ interface AppState {
   newMapKind: (() => string) | null;
   newMapSize: (() => string) | null;
   newMapGenerate: (() => string) | null;
-  /** Forme des villes générées : 'organique' (par défaut) ou 'ronde'. */
+  /** Forme des villes générées : 'hasard' par défaut, 'organique', 'ronde' ou un plan de city-layouts. */
   newCityShape: (() => CityShape) | null;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
   newCityWater: (() => CityWater | 'hasard') | null;

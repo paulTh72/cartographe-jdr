@@ -280,7 +280,7 @@ export function cityMapOf(o) {
   pushUndo();
   const water = waterAround(o);
   const c = genCity(mapWidth, mapHeight, o.label, {
-    shape: appState.newCityShape ? appState.newCityShape() : 'organique',
+    shape: appState.newCityShape ? appState.newCityShape() : 'hasard',
     water,
     settlement,
     population: o.population,

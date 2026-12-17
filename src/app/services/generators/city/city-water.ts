@@ -6,22 +6,50 @@ import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
+import { CRESCENT, TWO_BANKS } from './city-layouts.js';
+
+/** Deux rives : la rivière passe à cette part du rayon à l'est du centre (au moins, et en plus au hasard). */
+const TWO_BANKS_RIVER_OFFSET = [0.38, 0.12];
+/**
+ * Croissant au bord de la mer : la côte est plus loin du centre (part du rayon, au moins), et se creuse en baie
+ * devant la ville, de cette part du rayon, sur cette part du rayon de part et d'autre : la ville l'entoure.
+ */
+const CRESCENT_COAST_OFFSET = 1.05;
+const CRESCENT_BAY_DEPTH = 0.75;
+const CRESCENT_BAY_REACH = 0.65;
+/** Croissant au bord d'un lac : le lac est plus près du centre (part du rayon, au moins), et plus petit. */
+const CRESCENT_LAKE_DISTANCE = 1.3;
+const CRESCENT_LAKE_SIZE = 0.8;
+
+/** Distance du centre à la rivière ou à la côte, en part du rayon (le premier tirage de l'eau). */
+function waterOffsetShare(c: CityGen, draw: number): number {
+  if (c.layout === TWO_BANKS && c.water === 'riviere') return TWO_BANKS_RIVER_OFFSET[0] + draw * TWO_BANKS_RIVER_OFFSET[1];
+  if (c.layout === CRESCENT && c.water === 'mer') return CRESCENT_COAST_OFFSET + draw * 0.14;
+  return c.organic || c.water !== 'riviere' ? 0.72 + draw * 0.14 : 0.66;
+}
 
 /** Rivière, bord de mer ou lac : tracé de l'eau et distance au rivage. */
 export function layOutWater(c: CityGen) {
-  const { H, W, centerX, centerY, cityMap, heightPx, organic, paths, radius, rand, water } = c;
-  const riverBaseX = centerX + radius * (organic || water !== 'riviere' ? 0.72 + rand() * 0.14 : 0.66),
+  const { centerX, centerY, radius, rand, water } = c;
+  const riverBaseX = centerX + radius * waterOffsetShare(c, rand()),
+    isCrescent = c.layout === CRESCENT,
+    bayDepth = isCrescent ? radius * CRESCENT_BAY_DEPTH : 0,
     shapePhase = rand() * 10,
     // largeur et tracé de la rivière : variés d'une ville à l'autre (tirés de ph, sans nouveau tirage)
     riverWidth = 0.8 + ((shapePhase * 7.31) % 1) * 0.55,
     riverAmplitude = 24 + ((shapePhase * 3.77) % 1) * 16,
     riverX = (y) =>
       riverBaseX + Math.sin(y / 140 + shapePhase) * riverAmplitude + Math.sin(y / 53 + shapePhase * 1.7) * 8,
-    coastX = (y) => riverBaseX + 10 + Math.sin(y / 170 + shapePhase) * 42 + Math.sin(y / 61 + shapePhase * 2) * 14,
+    coastX = (y) =>
+      riverBaseX +
+      10 +
+      Math.sin(y / 170 + shapePhase) * 42 +
+      Math.sin(y / 61 + shapePhase * 2) * 14 -
+      bayDepth * Math.exp(-(((y - centerY) / (radius * CRESCENT_BAY_REACH)) ** 2)),
     lake = {
-      x: centerX + radius * (1.55 + rand() * 0.2),
+      x: centerX + radius * ((isCrescent ? CRESCENT_LAKE_DISTANCE : 1.55) + rand() * 0.2),
       y: centerY + (rand() - 0.5) * radius * 0.6,
-      r: radius * (1.0 + rand() * 0.2),
+      r: radius * (1.0 + rand() * 0.2) * (isCrescent ? CRESCENT_LAKE_SIZE : 1),
     },
     lakeRadiusAt = (t) => lake.r * (1 + 0.12 * Math.sin(2 * t + shapePhase) + 0.07 * Math.sin(3 * t + shapePhase * 2));
   // Distance signée au bord de l'eau : positive sur la terre ferme, négative dans l'eau.
@@ -33,6 +61,13 @@ export function layOutWater(c: CityGen) {
         : water === 'lac'
           ? Math.hypot(x - lake.x, y - lake.y) - lakeRadiusAt(Math.atan2(y - lake.y, x - lake.x))
           : 1e9;
+  Object.assign(c, { riverWidth, riverX, coastX, lake, lakeRadiusAt, shoreDistance });
+  paintWater(c);
+}
+
+/** La rivière tracée, ou les cases d'eau (et de sable au bord de la mer) peintes. */
+function paintWater(c: CityGen) {
+  const { H, W, cityMap, heightPx, paths, riverWidth, riverX, shoreDistance, water } = c;
   if (water === 'riviere') {
     const rp = [];
     for (let y = -30; y <= heightPx + 30; y += 24) rp.push([round1(riverX(y)), y]);
@@ -44,7 +79,6 @@ export function layOutWater(c: CityGen) {
         if (d < 0) cityMap.cells[y * W + x] = 'e';
         else if (d < 14 && water === 'mer') cityMap.cells[y * W + x] = 's';
       }
-  Object.assign(c, { riverWidth, riverX, coastX, lake, lakeRadiusAt, shoreDistance });
 }
 
 /** Ville organique : parfois un étang dans le plus grand vide entre deux grandes rues, bordé de roseaux. */

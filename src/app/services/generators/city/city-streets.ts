@@ -9,6 +9,7 @@ import type { CityGen } from './city-context.js';
 import { isNearMapEdge } from './city-orientation.js';
 import { stopAtShore, traceOrganicStreets } from './city-street-network.js';
 import { distanceToPond } from './city-water.js';
+import { layoutStretch, outlineBounds, STREET_TOWN, TWO_BANKS } from './city-layouts.js';
 
 /** Ville ronde : les maisons débordent du rempart jusqu'à cette part du rayon en plus, le long des rues. */
 const ROUND_CITY_SPRAWL = 0.45;
@@ -30,6 +31,11 @@ export function chooseMainAxes(c: CityGen) {
     axes = [];
     for (let i = 0; i < n; i++) axes.push(a0 + ((i + (rand() - 0.5) * 0.5) * TAU) / n);
   } else axes = [0, Math.PI / 2, Math.PI, -Math.PI / 2].map((a) => a + (rand() - 0.5) * 0.25);
+  // Ville-rue : les deux premières grandes rues forment la grande route qui traverse la ville.
+  if (c.layout === STREET_TOWN) axes = streetTownAxes(c, axes);
+  // Deux rives : une grande rue passe toujours la rivière (à l'est).
+  if (c.layout === TWO_BANKS && axes.every((a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > RIVER_CROSSING_SPREAD))
+    axes.push((rand() - 0.5) * RIVER_CROSSING_SPREAD);
   const angleDiff = (a, b) => Math.abs(((((a - b) % TAU) + TAU + Math.PI) % TAU) - Math.PI);
   // Mer ou lac : une grande rue descend toujours vers l'eau (port, jetée).
   if (water === 'mer' || water === 'lac') {
@@ -43,9 +49,47 @@ export function chooseMainAxes(c: CityGen) {
   Object.assign(c, { axes, angleDiff });
 }
 
+/** Ville-rue : écart au hasard de la grande route autour de sa direction, et une rue de côté au plus. */
+const STREET_TOWN_ROAD_TILT = 0.5;
+/** Deux rives : une grande rue part vers la rivière à moins de cet angle de l'est. */
+const RIVER_CROSSING_SPREAD = 0.5;
+
+/**
+ * Ville-rue : la grande route (deux grandes rues opposées), le long de l'eau s'il y a une rivière ou une côte
+ * (du nord au sud), sinon d'ouest en est ; puis les autres grandes rues tirées, sauf celles trop près de la route.
+ */
+function streetTownAxes(c: CityGen, drawnAxes: number[]): number[] {
+  const along = c.water === 'riviere' || c.water === 'mer' ? Math.PI / 2 : 0,
+    road = along + (drawnAxes[0] % 1) * STREET_TOWN_ROAD_TILT - STREET_TOWN_ROAD_TILT / 2,
+    distance = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const sideStreet = drawnAxes.find((a) => distance(a, road) > 1 && distance(a, road + Math.PI) > 1);
+  return sideStreet === undefined ? [road, road + Math.PI] : [road, road + Math.PI, sideStreet];
+}
+
+/**
+ * Distance du centre, dans la direction `a`, jusqu'au premier obstacle (au plus `rmax`) : le rempart s'arrête sur
+ * la berge (la rivière borde la ville au lieu de la traverser), sur la rive de l'étang, ou au bord de la carte
+ * (marge en haut pour le nom de la ville). Deux rives : le rempart passe la rivière au lieu de s'arrêter sur la berge.
+ */
+function distanceToObstacle(c: CityGen, a: number, rmax: number): number {
+  const { centerX, centerY, pond, radius, shoreDistance, water } = c,
+    stopsAtShore = !(c.layout === TWO_BANKS && water === 'riviere');
+  for (let d = 0; d <= rmax; d += 3) {
+    const x = centerX + Math.cos(a) * d,
+      y = centerY + Math.sin(a) * d;
+    if (
+      (stopsAtShore && shoreDistance(x, y) < (water === 'aucune' ? 8 : 34)) ||
+      (pond && distanceToPond(pond, x, y) < WALL_DISTANCE_FROM_POND) ||
+      isNearMapEdge(c, x, y)
+    )
+      return Math.max(radius * 0.45, d);
+  }
+  return rmax;
+}
+
 /** Contour de la ville : rayon du rempart et des faubourgs selon la direction. */
 export function shapeOutline(c: CityGen) {
-  const { angleDiff, axes, centerX, centerY, organic, pond, radius, rand, shoreDistance, water } = c;
+  const { angleDiff, axes, centerX, centerY, organic, pond, radius, rand, water } = c;
   // Rayon de la ville selon la direction : contour irrégulier, étiré le long des routes, creusé par l'obstacle.
   const outlineWaves = organic
     ? [2, 3, 4, 5, 6].map((k) => ({ k, amp: (0.3 / k) * (0.4 + rand() * 1.2), ph: rand() * TAU }))
@@ -57,23 +101,10 @@ export function shapeOutline(c: CityGen) {
     for (const h of outlineWaves) f += h.amp * Math.sin(h.k * a + h.ph);
     axes.forEach((b, i) => (f += axisLobes[i] * Math.exp(-((angleDiff(a, b) / 0.32) ** 2))));
     if (pond) f -= 0.36 * Math.exp(-((angleDiff(a, pond.a) / 0.42) ** 2));
-    return Math.max(0.5, Math.min(1.3, f));
+    const [smallest, largest] = outlineBounds(c);
+    return Math.max(smallest, Math.min(largest, f * layoutStretch(c, a)));
   };
-  // Le rempart s’arrête sur la berge : la rivière borde la ville au lieu de la traverser.
-  const radiusUntilShore = (a, rmax) => {
-    for (let d = 0; d <= rmax; d += 3) {
-      const x = centerX + Math.cos(a) * d,
-        y = centerY + Math.sin(a) * d;
-      // Berge de la rivière, rive de l'étang, ou bord de la carte (marge en haut pour le nom de la ville).
-      if (
-        shoreDistance(x, y) < (water === 'aucune' ? 8 : 34) ||
-        (pond && distanceToPond(pond, x, y) < WALL_DISTANCE_FROM_POND) ||
-        isNearMapEdge(c, x, y)
-      )
-        return Math.max(radius * 0.45, d);
-    }
-    return rmax;
-  };
+  const radiusUntilShore = (a: number, rmax: number) => distanceToObstacle(c, a, rmax);
   const wallRadius =
     organic || water === 'mer' || water === 'lac'
       ? (a) => radiusUntilShore(a, radius * (organic ? outlineFactor(a) : 1))
@@ -114,7 +145,7 @@ export function buildRamparts(c: CityGen) {
     paths.push({ id: newUniqueId(), t: WALL_PATH_TYPES[profile.walls], pts: wallPts, w: 1 });
   // Ville ronde : la rivière traverse l'enceinte. Le rempart la franchit par une porte d'eau,
   // gardée par une tour sur chaque rive.
-  if (water === 'riviere' && !organic && profile.walls === 'rampart')
+  if (water === 'riviere' && (!organic || c.layout === TWO_BANKS) && profile.walls === 'rampart')
     for (let i = 1; i < wallPts.length; i++) {
       const a = wallPts[i - 1],
         b = wallPts[i],
