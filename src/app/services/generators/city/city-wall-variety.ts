@@ -3,9 +3,9 @@
  * Génération d'une ville : toutes les villes n'ont pas une enceinte, et une enceinte n'est pas toujours entière
  * (demande de Paul sur #121). Une ville sans muraille garde son contour (les maisons s'y arrêtent), sans mur ni
  * porte ; une muraille en ruine a quelques brèches, une tour de chaque côté, là où le mur s'est écroulé.
- * Une ville qui a débordé de sa vieille muraille n'a pas de seconde enceinte autour de la ville neuve, sauf une
- * capitale : une petite ville avec deux murailles en faisait trop.
- * Au bord de l'eau, seules les grandes villes et les capitales gardent leur muraille.
+ * Une capitale a toujours son enceinte entière, une grande ville 9 fois sur 10 (sinon en ruine). Une petite ville
+ * qui a débordé de sa vieille muraille n'a pas de seconde enceinte autour de la ville neuve : deux murailles en
+ * faisaient trop. Au bord de l'eau, seules les grandes villes et les capitales gardent leur muraille.
  * Étapes : choisir l'état de l'enceinte (avant le rempart), puis ouvrir les brèches (après les portes et les tours).
  */
 import { TAU } from '../../../core/constants.js';
@@ -16,17 +16,21 @@ import type { CityGen } from './city-context.js';
 import { OVERFLOWED } from './city-layouts.js';
 
 /** État de l'enceinte : part des villes sans enceinte, et des villes à l'enceinte en ruine (les autres l'ont entière). */
-const OPEN_TOWN_SHARE = 0.35;
-const RUINED_WALL_SHARE = 0.25;
-/** Une capitale garde toujours son enceinte (entière ou en ruine), et seule une capitale débordée en a deux. */
-const ALWAYS_WALLED = ['capitale'];
+const WALL_STATE_SHARES: Record<string, { open: number; ruined: number }> = {
+  capitale: { open: 0, ruined: 0 },
+  grandeville: { open: 0, ruined: 0.1 },
+};
+const SMALL_TOWN_WALL_STATE_SHARES = { open: 0.35, ruined: 0.25 };
 /** Nombre de brèches d'une enceinte en ruine (au moins, et en plus au hasard), et largeur d'une brèche (radians). */
 const BREACH_COUNT = [1, 2];
 const BREACH_WIDTH = [0.12, 0.2];
 /** Une brèche reste à cette distance d'une porte. */
 const BREACH_GATE_CLEARANCE = 40;
-/** Seules ces villes gardent leur muraille au bord de l'eau ; ailleurs, l'eau suffit à défendre ce côté. */
-const WALLED_ON_WATER = ['grandeville', 'capitale'];
+/**
+ * Seules ces villes gardent leur muraille au bord de l'eau (ailleurs, l'eau suffit à défendre ce côté), et
+ * seules elles ont, si elles ont débordé, une seconde enceinte autour de la ville neuve.
+ */
+const BIG_CITIES = ['grandeville', 'capitale'];
 /** L'enceinte s'ouvre à moins de cette distance de l'eau. */
 const WATERSIDE_WALL_DISTANCE = 70;
 /** Écart entre les points de l'enceinte quand on y ouvre une brèche. */
@@ -45,12 +49,13 @@ export function chooseWallState(c: CityGen) {
   c.breaches = [];
   c.oldWall = c.layout === OVERFLOWED && c.profile.walls === 'rampart';
   if (c.profile.walls === 'none') return;
-  const isCapital = ALWAYS_WALLED.includes(c.opts.settlement || '');
-  if (!isCapital && (c.oldWall || stateDraw < OPEN_TOWN_SHARE)) {
+  const settlement = c.opts.settlement || 'ville',
+    shares = WALL_STATE_SHARES[settlement] || SMALL_TOWN_WALL_STATE_SHARES;
+  if ((c.oldWall && !BIG_CITIES.includes(settlement)) || stateDraw < shares.open) {
     c.profile = { ...c.profile, walls: 'none' };
     return;
   }
-  if (stateDraw >= OPEN_TOWN_SHARE + RUINED_WALL_SHARE) return;
+  if (stateDraw >= shares.open + shares.ruined) return;
   const count = BREACH_COUNT[0] + Math.floor(breachDraws[0] * (BREACH_COUNT[1] + 1));
   for (let i = 0; i < count; i++)
     c.breaches.push({
@@ -67,7 +72,7 @@ export function breakWalls(c: CityGen) {
   if (c.profile.walls === 'none') return;
   const fortification = FORTIFICATIONS[c.profile.walls],
     breaches = breachesAwayFromGates(c, fortification.gate),
-    opensOnWater = !WALLED_ON_WATER.includes(c.opts.settlement || 'ville');
+    opensOnWater = !BIG_CITIES.includes(c.opts.settlement || 'ville');
   if (!breaches.length && !opensOnWater) return;
   const inGap = (x: number, y: number) =>
     breaches.some((breach) => isInBreach(c, breach, x, y, 0)) ||
