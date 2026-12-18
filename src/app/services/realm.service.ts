@@ -14,6 +14,7 @@ import { cultureName, nameWithDe } from './names.service.js';
 import { NAME_BY_TYPE, generateInfrastructure } from './placement.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
+import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export const realmByColor = (c) => (appState.currentMap.realms || []).find((r) => r.c === c);
@@ -244,4 +245,14 @@ export function realmRename() {
       : 'Aucun lieu dans un royaume',
   );
   return n > 0;
+}
+
+/** Change la couleur d'un royaume : sa teinte sur la carte et ses fanions sont redessinés. */
+export function setRealmColor(realmCode: string, color: string): void {
+  const realm = realmByColor(realmCode);
+  if (!realm) return;
+  realm.col = color;
+  markMapModified();
+  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  requestMapRedraw();
 }

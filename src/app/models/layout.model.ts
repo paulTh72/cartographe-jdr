@@ -3,6 +3,7 @@
  * Réglages de mise en page (cadre, papier, style…).
  */
 import { appState } from '../core/state.js';
+import type { NameKind } from './name-colors.model.js';
 
 const DEFAULT_LAYOUT = {
   style: 'aquarelle',
@@ -23,6 +24,8 @@ const DEFAULT_LAYOUT = {
   paperWear: 'aucune',
   /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
   monsterStyle: 'naif',
+  /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */
+  nameColors: {} as Partial<Record<NameKind, string>>,
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});

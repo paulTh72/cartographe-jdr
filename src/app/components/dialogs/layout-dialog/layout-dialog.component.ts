@@ -1,28 +1,21 @@
 /**
  * layout-dialog.component
- * Composant d’interface.
+ * Onglet « Cadre et papier » de la fenêtre Apparence : cadre, papier et son usure,
+ * monstres marins, cartouche de titre et échelle.
  */
 import { ComponentDef } from '../../../core/component.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
-import { setLegendShown } from '../../../services/legend.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
 import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
 
-export function openLayoutDialog() {
+/** Remplit l'onglet « Cadre et papier » selon la carte ouverte. */
+export function fillLayoutPane() {
   const L = currentMapLayout();
   const S = (id, items, cur, segClass = 'seg') =>
     `<div class="${segClass}">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  $('#layBody').innerHTML = `<div class="stack"><p class="lab">Style de la carte</p>${S(
-    'style',
-    [
-      ['aquarelle', 'Aquarelle'],
-      ['gravure', 'Gravure'],
-      ['enluminure', 'Enluminure'],
-    ],
-    L.style,
-  )}<p class="lab">Cadre</p>${S(
+  $('#layBody').innerHTML = `<div class="stack"><p class="lab">Cadre</p>${S(
     'border',
     [
       ['none', 'Aucun'],
@@ -70,22 +63,17 @@ export function openLayoutDialog() {
      ['m', 'mètres'],
    ],
    L.unit,
- )}</div></div>
- <label class="chk"><input type="checkbox" data-l="legend" ${L.legend ? 'checked' : ''}>Légende en bas à droite (terrains, tracés et lieux)</label></div>`;
-  $('#dLay').hidden = false;
+ )}</div></div></div>`;
 }
 
-/** Composant LayoutDialogComponent : template + styles + initialisation des interactions. */
+/** Composant LayoutDialogComponent : onglet « Cadre et papier » de la fenêtre Apparence. */
 export const LayoutDialogComponent: ComponentDef = {
   selector: 'app-layout-dialog',
   template: `
-<div class="ov" id="dLay" hidden>
-  <div class="dlg" role="dialog" aria-label="Mise en page" style="width:min(460px,100%)">
-    <div class="dh"><h2>Mise en page</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="layBody"></div>
-    <p class="note">Tout apparaît aussi sur l'image exportée.</p>
-  </div>
-</div>
+<section class="appane" data-pane="layout" hidden>
+  <div id="layBody"></div>
+  <p class="note">Tout apparaît aussi sur l'image exportée.</p>
+</section>
 `,
   styles: null,
   init(): void {
@@ -102,8 +90,7 @@ export const LayoutDialogComponent: ComponentDef = {
       const t = e.target,
         k2 = t.dataset.l;
       if (!k2) return;
-      if (k2 === 'legend') setLegendShown(t.checked);
-      else if (t.type === 'checkbox') setLayoutOption(k2, t.checked);
+      if (t.type === 'checkbox') setLayoutOption(k2, t.checked);
       else if (k2 === 'per') setLayoutOption(k2, Math.max(0.01, +t.value || 10));
       else setLayoutOption(k2, t.value.slice(0, 80));
     });

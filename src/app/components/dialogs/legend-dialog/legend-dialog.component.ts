@@ -1,10 +1,9 @@
 /**
  * legend-dialog.component
- * Fenêtre de la légende, ouverte par le bouton « Légende » de la fenêtre « Style de la carte » :
- * l'afficher ou non, et choisir ses lignes (par partie entière ou une à une).
+ * Onglet « Légende » de la fenêtre Apparence : l'afficher ou non,
+ * et choisir ses lignes (par partie entière ou une à une).
  */
 import { ComponentDef } from '../../../core/component.js';
-import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { collectLegendEntries, LegendEntry, LegendSection } from '../../../drawing/legend/legend-entries.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
@@ -32,8 +31,8 @@ function sectionHtml(title: string, entries: LegendEntry[], hiddenKeys: Set<stri
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding-left:22px">${entries.map((entry) => entryCheckboxHtml(entry, hiddenKeys)).join('')}</div>`;
 }
 
-/** Remplit la fenêtre selon la carte ouverte. */
-function renderLegendDialog() {
+/** Remplit l'onglet « Légende » selon la carte ouverte. */
+export function fillLegendPane() {
   const layout = currentMapLayout(),
     hiddenKeys = new Set<string>(layout.legendHidden),
     entries = collectLegendEntries(),
@@ -49,24 +48,14 @@ function renderLegendDialog() {
   ${entries.length ? sections : '<p class="help">La carte est encore vide : rien à mettre dans la légende.</p>'}`;
 }
 
-/** Ouvre la fenêtre de la légende. */
-export function openLegendDialog() {
-  if (!appState.currentMap) return;
-  renderLegendDialog();
-  $('#dLegend').hidden = false;
-}
-
-/** Composant LegendDialogComponent : fenêtre de la légende. */
+/** Composant LegendDialogComponent : onglet « Légende » de la fenêtre Apparence. */
 export const LegendDialogComponent: ComponentDef = {
   selector: 'app-legend-dialog',
   template: `
-<div class="ov" id="dLegend" hidden>
-  <div class="dlg" role="dialog" aria-label="Légende" style="width:min(480px,100%)">
-    <div class="dh"><h2>Légende</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="legendBody" class="stack" style="gap:2px;max-height:65vh;overflow:auto"></div>
-    <p class="note">Décochez ce que vous ne voulez pas dans la légende. À l'export et à l'impression, une case permet de la garder ou non.</p>
-  </div>
-</div>
+<section class="appane" data-pane="legend" hidden>
+  <div id="legendBody" class="stack" style="gap:2px"></div>
+  <p class="note">Décochez ce que vous ne voulez pas dans la légende. À l'export et à l'impression, une case permet de la garder ou non.</p>
+</section>
 `,
   styles: null,
   init(): void {
@@ -75,7 +64,7 @@ export const LegendDialogComponent: ComponentDef = {
       if (input.id === 'legendShown') setLegendShown(input.checked);
       else if (input.dataset.legendKeys) setLegendEntriesShown(input.dataset.legendKeys.split(' '), input.checked);
       else return;
-      renderLegendDialog();
+      fillLegendPane();
     });
   },
 };
