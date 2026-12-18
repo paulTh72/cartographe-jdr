@@ -1,9 +1,11 @@
 /**
  * name-colors
- * Choisit la couleur d'un nom selon ce qu'il désigne et la palette du style de la carte
- * (voir models/name-colors.model.ts). Un nom recoloré à la main garde sa couleur.
+ * Choisit la couleur d'un nom selon ce qu'il désigne : celle choisie pour la carte dans l'onglet
+ * « Couleurs » de la fenêtre Apparence, sinon la palette du style (voir models/name-colors.model.ts).
+ * Un nom recoloré à la main garde sa couleur.
  */
 import { activeMapStyle } from '../core/render-style.js';
+import { appState } from '../core/state.js';
 import type { MapItem } from '../models/map.model.js';
 import {
   GENERATED_KINGDOM_COLOR,
@@ -41,9 +43,15 @@ export function placeNameKind(place: MapItem, kind: string): NameKind | null {
   return null;
 }
 
-/** Couleur que le style donne à ce type de nom, écrit en clair (`light`) ou en foncé ; null si le style n'en a pas. */
+/**
+ * Couleur de ce type de nom : celle choisie pour la carte, sinon celle du style, écrite en clair (`light`)
+ * ou en foncé ; null si ni la carte ni le style n'en ont.
+ */
 export function styleNameColor(nameKind: NameKind | null, light: boolean): string | null {
+  if (!nameKind) return null;
+  const chosenColor = appState.currentMap?.lay?.nameColors?.[nameKind];
+  if (chosenColor) return chosenColor;
   const palette = activeMapStyle.current.nameColors;
-  if (!palette || !nameKind) return null;
+  if (!palette) return null;
   return light ? palette[nameKind].light : palette[nameKind].dark;
 }

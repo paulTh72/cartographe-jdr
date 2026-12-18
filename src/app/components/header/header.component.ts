@@ -3,7 +3,7 @@
  * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les trois étapes de la carte du monde
  * au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
  */
-import { openStyles } from '../dialogs/style-dialog/style-dialog.component.js';
+import { openAppearance } from '../dialogs/appearance-dialog/appearance-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
 import { focusOnItem } from '../fiche/fiche.component.js';
 import { appState } from '../../core/state.js';
@@ -82,7 +82,7 @@ ${DISPLAY_MENU_STYLES}
     $('#redo').onclick = redo;
     initDisplayMenu();
     $('#presBtn').onclick = () => setPresent(true);
-    $('#styleBtn').onclick = () => openStyles();
+    $('#styleBtn').onclick = () => openAppearance();
     $('#backBtn').onclick = () => {
       const cur = appState.currentMap,
         p = appState.savedMaps.find((x) => x.id === cur.parent);

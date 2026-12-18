@@ -1,6 +1,7 @@
 /**
  * style-dialog.component
- * Choix du style de rendu de la carte, avec un aperçu dessiné dans chaque style.
+ * Onglets « Style » et « Écriture » de la fenêtre Apparence : choix du style de rendu de la carte
+ * (avec un aperçu dessiné dans chaque style), des icônes des lieux et de l'écriture des noms.
  */
 import { drawPath } from '../../../drawing/paths.drawing.js';
 import { seedIconRandom } from '../../../drawing/watercolor.js';
@@ -20,8 +21,6 @@ import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { setIcons, setLettering, setStyle, styleOf } from '../../../services/style.service.js';
 import { loadLetteringFonts } from '../../../core/map-fonts.js';
 import { LETTERINGS, LETTERING_LIST } from '../../../models/lettering.model.js';
-import { openLayoutDialog } from '../layout-dialog/layout-dialog.component.js';
-import { openLegendDialog } from '../legend-dialog/legend-dialog.component.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
 function previewCell(x: number, y: number): string {
@@ -176,7 +175,8 @@ function renderLetteringChoices() {
   loadLetteringFonts(LETTERING_LIST);
 }
 
-export function openStyles() {
+/** Remplit les onglets « Style » et « Écriture » selon la carte ouverte. */
+export function fillStylePanes() {
   const cur = styleOf();
   const list = $('#styleList');
   list.innerHTML = STYLE_IDS.map(
@@ -187,28 +187,23 @@ export function openStyles() {
   document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (appState.currentMap.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
   renderLetteringChoices();
-  $('#dStyle').hidden = false;
 }
 
-/** Composant StyleDialogComponent : choix du style de la carte. */
+/** Composant StyleDialogComponent : onglets « Style » et « Écriture » de la fenêtre Apparence. */
 export const StyleDialogComponent: ComponentDef = {
   selector: 'app-style-dialog',
   template: `
-<div class="ov" id="dStyle" hidden>
-  <div class="dlg" role="dialog" aria-label="Style de la carte">
-    <div class="dh"><h2>Style de la carte</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; Ctrl+Z revient au précédent.</p>
-    <button class="btn" id="layBtn" style="margin-top:10px;width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM6 6h7v4H6zM6 17h6M15 14h3v4h-3"/></svg>Mise en page : cadre, titre, échelle, légende, papier et son usure</button>
-    <button class="btn" id="styleLegendBtn" style="margin-top:6px;width:100%"><svg class="i" viewBox="0 0 24 24"><path d="M3 4h18v16H3z"/><path d="M6 8.5h3M6 12h3M6 15.5h3M11.5 8.5h6M11.5 12h6M11.5 15.5h6"/></svg>Légende : l'afficher et choisir ses lignes</button>
-    <div class="stlist" id="styleList"></div>
-    <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
-    <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
-    <p class="help">En blason : un écu aux couleurs du royaume, chargé de la silhouette du lieu, couronné pour les grandes villes. Fonctionne avec tous les styles (en encre, les couleurs deviennent des hachures héraldiques).</p>
-    <p class="lab" style="margin-top:14px">Écriture des noms</p>
-    <div class="ltlist" id="letteringList"></div>
-    <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; Ctrl+Z revient à la précédente.</p>
-  </div>
-</div>
+<section class="appane" data-pane="style" hidden>
+  <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; Ctrl+Z revient au précédent.</p>
+  <div class="stlist" id="styleList"></div>
+  <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
+  <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
+  <p class="help">En blason : un écu aux couleurs du royaume, chargé de la silhouette du lieu, couronné pour les grandes villes. Fonctionne avec tous les styles (en encre, les couleurs deviennent des hachures héraldiques).</p>
+</section>
+<section class="appane" data-pane="lettering" hidden>
+  <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; Ctrl+Z revient à la précédente.</p>
+  <div class="ltlist" id="letteringList"></div>
+</section>
 `,
   styles: `
 .stlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
@@ -223,14 +218,6 @@ export const StyleDialogComponent: ComponentDef = {
 @media(max-width:480px){.stlist{gap:8px}.stcard small{font-size:12px}}
 `,
   init(): void {
-    $('#layBtn').onclick = () => {
-      $('#dStyle').hidden = true;
-      openLayoutDialog();
-    };
-    $('#styleLegendBtn').onclick = () => {
-      $('#dStyle').hidden = true;
-      openLegendDialog();
-    };
     $('#iconSet').addEventListener('click', (e: any) => {
       const b = e.target.closest('button[data-v]');
       if (!b) return;
@@ -241,7 +228,8 @@ export const StyleDialogComponent: ComponentDef = {
       const b = e.target.closest('.stcard');
       if (!b) return;
       setStyle(b.dataset.style);
-      $('#dStyle').hidden = true;
+      // la fenêtre reste ouverte : on voit la carte changer derrière et on peut essayer un autre style
+      document.querySelectorAll('#styleList .stcard').forEach((card) => card.classList.toggle('on', card === b));
       renderOptionsPanel();
     });
     $('#letteringList').addEventListener('click', (event: MouseEvent) => {
