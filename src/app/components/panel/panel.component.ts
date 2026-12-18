@@ -1,6 +1,6 @@
 /**
  * panel.component
- * Composant d’interface.
+ * Panneau de droite (en bas sur téléphone) : les réglages de l'outil actif.
  */
 import { measureAction } from './measure-panel.js';
 import { ComponentDef } from '../../core/component.js';
@@ -10,6 +10,7 @@ import { requestMapRedraw } from '../../services/scene.service.js';
 import { TOOL_OPTIONS } from './tool-options/tool-options.js';
 import { onPanelButton } from './panel-actions/panel-buttons.js';
 import { onPanelInput } from './panel-actions/panel-inputs.js';
+import { rememberAutomaticBlock } from './panel-ui.js';
 
 /** Remplit le panneau d’options avec les réglages de l’outil actif. */
 export function renderOptionsPanel() {
@@ -61,6 +62,13 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .btn.dng{color:var(--red)}
 .help{color:var(--mut);font-size:14px;margin:0 0 12px}
 .help b{color:var(--ink);font-weight:500}
+.autoblk{margin:6px 0 14px;border:1px dashed rgba(108,198,165,.45);border-radius:13px;background:rgba(108,198,165,.06)}
+.autoblk summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;font-weight:700;color:var(--acc);cursor:pointer;list-style:none}
+.autoblk summary::-webkit-details-marker{display:none}
+.autoblk summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-3px)}
+.autoblk[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.autobody{padding:0 12px 4px}
+.nextstep{margin-top:4px}
 @media(max-width:760px){
   #panel{border-left:0;border-top:1px solid var(--line);max-height:36dvh;padding:8px 12px 10px}
   #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}
@@ -90,6 +98,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true }));
     });
     appState.optionsPanelEl.addEventListener('input', onPanelInput);
+    // « toggle » ne remonte pas : on l'écoute à la descente
+    appState.optionsPanelEl.addEventListener(
+      'toggle',
+      (e) => rememberAutomaticBlock(e.target as HTMLDetailsElement),
+      true,
+    );
     $('#pCol').onclick = () => $('#panel').classList.toggle('min');
   },
 };

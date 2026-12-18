@@ -3,7 +3,7 @@
  * Réglages des outils qui changent le sol : forme, peinture et gomme.
  */
 import { chipTerrain } from '../chips.js';
-import { blockHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
+import { automaticBlockHtml, blockHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
@@ -11,10 +11,7 @@ import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Forme » : dessiner les terres et la mer. */
 export function shapeToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = 'Étape 1 · Les terres';
-  h +=
+  const html =
     `<p class="help">${toolOptions.landShapeMode === 'lasso' ? "Dessinez le contour d'une terre <b>d'un seul trait</b> : elle se remplit quand vous levez le doigt. Faites autant d'îles et de continents que vous voulez." : 'Peignez librement les terres ou la mer, comme au feutre.'}</p>` +
     blockHtml(
       'Outil',
@@ -41,64 +38,96 @@ export function shapeToolOptions(world: boolean): ToolOptionsPanel {
     (toolOptions.landShapeMode === 'brush' ? rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '') : '') +
     blockHtml(
       'Retouches',
-      `<div class="btns"><button class="btn" data-act="rough">Côtes plus découpées</button><button class="btn" data-act="smooth">Adoucir les côtes</button></div>`,
+      `<div class="btns"><button class="btn" data-act="rough">Côtes plus découpées</button><button class="btn" data-act="smooth">Adoucir les côtes</button><button class="btn dng" data-act="clear">Tout remettre en mer</button></div>`,
     ) +
-    blockHtml(
-      'Autres',
-      `<div class="btns"><button class="btn" data-act="gshape">Forme au hasard</button><button class="btn dng" data-act="clear">Tout remettre en mer</button></div>`,
+    automaticBlockHtml(
+      'shape',
+      `<div class="btns"><button class="btn pri" data-act="gshape">Forme au hasard</button></div>`,
     ) +
-    `<div class="btns"><button class="btn pri" data-act="next" data-v="terrain">Terres terminées : étape 2</button></div>`;
-  return { title, html: h };
+    nextStepHtml('terrain', 'Terres terminées : étape 2');
+  return { title: 'Étape 1 · Les terres', html };
 }
 
 /** Outil « Peindre » : le type de terrain sous le pinceau. */
 export function paintToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = world ? 'Étape 2 · Relief et eaux' : 'Peindre le sol';
-  if (world)
-    h +=
-      `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
+  if (!world) return { title: 'Peindre le sol', html: cityPaintOptionsHtml() };
+  const html =
+    `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
+    paintModeHtml() +
+    WORLD_TERRAIN_GROUPS.map(([groupTitle, terrains]) =>
       blockHtml(
-        '',
-        `<div class="btns"><button class="btn" data-act="auto">Remplir automatiquement le relief</button><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>` +
-          rangeHtml('hills', 'Collines', 1, 5, 1, toolOptions.hillAmount, '') +
-          `<p class="help">Peu de collines à gauche, beaucoup à droite. Vaut pour « Remplir automatiquement le relief » et les prochaines cartes générées.</p>`,
-      ) +
-      blockHtml(
-        'Rivières',
-        rangeHtml('rivdens', 'Quantité', 1, 5, 1, toolOptions.riverAmount, '') +
-          rangeHtml('rivlen', 'Longueur', 1, 5, 1, toolOptions.riverLength, '') +
-          rangeHtml('rivsin', 'Sinuosité', 0, 5, 1, toolOptions.riverWindiness, '') +
-          `<label class="chk"><input type="checkbox" data-act="rivmerge" ${toolOptions.mergeCloseRivers !== false ? 'checked' : ''}>Fusionner les rivières trop proches en une plus grosse</label>` +
-          `<div class="btns"><button class="btn" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button></div><p class="help">Plus de quantité : davantage de fleuves et d'affluents qui se rejoignent. Changer un réglage retrace le même réseau ; le bouton en tire un nouveau.</p>`,
-      ) +
-      `<label class="chk"><input type="checkbox" data-act="shade" ${appState.currentMap.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
-      blockHtml(
-        'Hauteur des montagnes',
-        segmentedHtml(
-          'relief',
-          [
-            ['', 'Selon la chaîne'],
-            ['plat', 'Uniforme'],
-          ],
-          appState.currentMap.relief || '',
-        ) +
-          `<p class="help">Selon la chaîne : petits contreforts au bord, grands sommets au cœur des massifs. Peignez une chaîne large pour avoir de hauts sommets.</p>`,
-      );
-  if (!world)
-    h += blockHtml(
+        groupTitle,
+        `<div class="grid">${terrains.map((terrain) => swatchHtml('terr', terrain, toolOptions.worldTerrain === terrain, `<img src="${chipTerrain('world', terrain)}" alt="">`, WORLD_TERRAINS[terrain].n)).join('')}</div>`,
+      ),
+    ).join('') +
+    reliefSettingsHtml() +
+    automaticBlockHtml('paint', automaticReliefHtml()) +
+    nextStepHtml('details', 'Relief terminé : étape 3');
+  return { title: 'Étape 2 · Relief et eaux', html };
+}
+
+/** Pinceau ou remplissage, taille du pinceau et protection de la côte. */
+function paintModeHtml(): string {
+  return (
+    blockHtml(
       '',
       segmentedHtml(
-        'layer',
+        'fill',
         [
-          ['sol', 'Sol'],
-          ['quartiers', 'Quartiers'],
+          ['0', 'Pinceau'],
+          ['1', 'Remplir une zone'],
         ],
-        toolOptions.cityPaintLayer,
+        toolOptions.bucketFill ? 1 : 0,
       ),
-    );
-  h += blockHtml(
+    ) +
+    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')) +
+    `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label>`
+  );
+}
+
+/** Réglages du dessin du relief : ombrage et hauteur des montagnes. */
+function reliefSettingsHtml(): string {
+  return (
+    `<label class="chk"><input type="checkbox" data-act="shade" ${appState.currentMap.shade !== false ? 'checked' : ''}>Ombrage du relief</label>` +
+    blockHtml(
+      'Hauteur des montagnes',
+      segmentedHtml(
+        'relief',
+        [
+          ['', 'Selon la chaîne'],
+          ['plat', 'Uniforme'],
+        ],
+        appState.currentMap.relief || '',
+      ) +
+        `<p class="help">Selon la chaîne : petits contreforts au bord, grands sommets au cœur des massifs. Peignez une chaîne large pour avoir de hauts sommets.</p>`,
+    )
+  );
+}
+
+/** Relief, fonds marins et noms des chaînes posés automatiquement. Les rivières sont dans l'outil Rivières. */
+function automaticReliefHtml(): string {
+  return (
+    `<div class="btns"><button class="btn pri" data-act="auto">Remplir le relief</button></div>` +
+    rangeHtml('hills', 'Collines', 1, 5, 1, toolOptions.hillAmount, '') +
+    `<p class="help">Peu de collines à gauche, beaucoup à droite. Vaut pour « Remplir le relief » et les prochaines cartes générées.</p>` +
+    `<div class="btns blk"><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`
+  );
+}
+
+/** Panneau « Peindre le sol » d'un plan de ville : le sol ou les quartiers. */
+function cityPaintOptionsHtml(): string {
+  const layerChoice = blockHtml(
+    '',
+    segmentedHtml(
+      'layer',
+      [
+        ['sol', 'Sol'],
+        ['quartiers', 'Quartiers'],
+      ],
+      toolOptions.cityPaintLayer,
+    ),
+  );
+  const fillChoice = blockHtml(
     '',
     segmentedHtml(
       'fill',
@@ -109,49 +138,51 @@ export function paintToolOptions(world: boolean): ToolOptionsPanel {
       toolOptions.bucketFill ? 1 : 0,
     ),
   );
-  if (world)
-    h += WORLD_TERRAIN_GROUPS.map(([lab, ks]) =>
-      blockHtml(
-        lab,
-        `<div class="grid">${ks.map((c) => swatchHtml('terr', c, toolOptions.worldTerrain === c, `<img src="${chipTerrain('world', c)}" alt="">`, WORLD_TERRAINS[c].n)).join('')}</div>`,
-      ),
-    ).join('');
-  else if (toolOptions.cityPaintLayer === 'sol')
-    h += blockHtml(
-      'Sol',
-      `<div class="grid">${Object.keys(CITY_TERRAINS)
-        .map((c) =>
-          swatchHtml(
-            'terr',
-            c,
-            toolOptions.cityTerrain === c,
-            `<img src="${chipTerrain('city', c)}" alt="">`,
-            CITY_TERRAINS[c].n,
-          ),
-        )
-        .join('')}</div>`,
-    );
-  else
-    h += blockHtml(
-      'Quartier',
-      `<div class="grid">${Object.keys(DISTRICTS)
-        .map((c) =>
-          swatchHtml(
-            'dist',
-            c,
-            toolOptions.cityDistrict === c,
-            `<span class="dot" style="background:${c === '0' ? 'repeating-linear-gradient(45deg,#3a4a4d 0 6px,#2a383a 6px 12px)' : DISTRICTS[c].c}"></span>`,
-            DISTRICTS[c].n,
-          ),
-        )
-        .join(
-          '',
-        )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte.</p>`,
-    );
-  if (!toolOptions.bucketFill) h += rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '');
-  if (world)
-    h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Rivières.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Relief terminé : étape 3</button></div>`;
-  return { title, html: h };
+  return (
+    layerChoice +
+    fillChoice +
+    (toolOptions.cityPaintLayer === 'sol' ? citySoilChoicesHtml() : cityDistrictChoicesHtml()) +
+    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, ''))
+  );
+}
+
+/** Les sols d'un plan de ville. */
+function citySoilChoicesHtml(): string {
+  return blockHtml(
+    'Sol',
+    `<div class="grid">${Object.keys(CITY_TERRAINS)
+      .map((soil) =>
+        swatchHtml(
+          'terr',
+          soil,
+          toolOptions.cityTerrain === soil,
+          `<img src="${chipTerrain('city', soil)}" alt="">`,
+          CITY_TERRAINS[soil].n,
+        ),
+      )
+      .join('')}</div>`,
+  );
+}
+
+/** Les quartiers d'un plan de ville. */
+function cityDistrictChoicesHtml(): string {
+  const noDistrictPattern = 'repeating-linear-gradient(45deg,#3a4a4d 0 6px,#2a383a 6px 12px)';
+  return blockHtml(
+    'Quartier',
+    `<div class="grid">${Object.keys(DISTRICTS)
+      .map((district) =>
+        swatchHtml(
+          'dist',
+          district,
+          toolOptions.cityDistrict === district,
+          `<span class="dot" style="background:${district === '0' ? noDistrictPattern : DISTRICTS[district].c}"></span>`,
+          DISTRICTS[district].n,
+        ),
+      )
+      .join(
+        '',
+      )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte.</p>`,
+  );
 }
 
 /** Outil « Gomme », la seule gomme : ce qu'elle efface dépend de l'étape (carte du monde) ou du réglage (plan de ville). */
