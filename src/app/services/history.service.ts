@@ -17,8 +17,6 @@ export function updateUndoButtons() {
     r = !appState.redoStack.length;
   $('#undo').disabled = u;
   $('#redo').disabled = r;
-  $('#fUndo').disabled = u;
-  $('#fRedo').disabled = r;
 }
 
 export function pushUndo() {

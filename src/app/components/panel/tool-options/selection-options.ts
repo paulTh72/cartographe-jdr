@@ -216,8 +216,8 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
         ? `<p class="help"><b>Tracez un cadre</b> du doigt autour des éléments à sélectionner. Deux doigts (ou clic droit) pour déplacer la carte. Sur ordinateur, Maj + glisser marche aussi en mode « Un élément ».</p>`
         : '') +
       (world
-        ? `<p class="help"><b>Étape ${{ forme: '1 · Forme', terrain: '2 · Terrain', details: '3 · Détails' }[toolOptions.worldBuildStep]}.</b> Changez d'étape avec la barre en haut de la carte.</p>`
+        ? `<p class="help"><b>Étape ${{ forme: '1 · Terres', terrain: '2 · Relief et eaux', details: '3 · Lieux et routes' }[toolOptions.worldBuildStep]}.</b> Changez d'étape en haut de l'écran.</p>`
         : '') +
-      `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">Le bouton <b>Lieux</b> (en haut) liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : 1 à 6 pour les outils, Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>`;
+      `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">La <b>loupe</b>, à côté du nom de la carte, liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : les chiffres 1, 2, 3… pour les outils, dans l'ordre de la barre de gauche ; Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>`;
   return { title, html: h };
 }

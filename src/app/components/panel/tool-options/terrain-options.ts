@@ -13,7 +13,7 @@ import type { ToolOptionsPanel } from './tool-options.js';
 export function shapeToolOptions(world: boolean): ToolOptionsPanel {
   let h = '',
     title = '';
-  title = 'Étape 1 · La forme';
+  title = 'Étape 1 · Les terres';
   h +=
     `<p class="help">${toolOptions.landShapeMode === 'lasso' ? "Dessinez le contour d'une terre <b>d'un seul trait</b> : elle se remplit quand vous levez le doigt. Faites autant d'îles et de continents que vous voulez." : 'Peignez librement les terres ou la mer, comme au feutre.'}</p>` +
     blockHtml(
@@ -47,7 +47,7 @@ export function shapeToolOptions(world: boolean): ToolOptionsPanel {
       'Autres',
       `<div class="btns"><button class="btn" data-act="gshape">Forme au hasard</button><button class="btn dng" data-act="clear">Tout remettre en mer</button></div>`,
     ) +
-    `<div class="btns"><button class="btn pri" data-act="next" data-v="terrain">Forme terminée : étape 2</button></div>`;
+    `<div class="btns"><button class="btn pri" data-act="next" data-v="terrain">Terres terminées : étape 2</button></div>`;
   return { title, html: h };
 }
 
@@ -55,7 +55,7 @@ export function shapeToolOptions(world: boolean): ToolOptionsPanel {
 export function paintToolOptions(world: boolean): ToolOptionsPanel {
   let h = '',
     title = '';
-  title = world ? 'Étape 2 · Le terrain' : 'Peindre le sol';
+  title = world ? 'Étape 2 · Relief et eaux' : 'Peindre le sol';
   if (world)
     h +=
       `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
@@ -150,7 +150,7 @@ export function paintToolOptions(world: boolean): ToolOptionsPanel {
     );
   if (!toolOptions.bucketFill) h += rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '');
   if (world)
-    h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Tracer.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Terrain terminé : étape 3</button></div>`;
+    h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Tracer.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Relief terminé : étape 3</button></div>`;
   return { title, html: h };
 }
 
