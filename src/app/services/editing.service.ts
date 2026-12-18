@@ -495,7 +495,7 @@ export function eraseAt(w, mode?: string) {
     const riv = appState.currentMap.paths.some((p) => TERRAIN_PATHS.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
     if (riv) {
       appState.pointerGesture.hinted = true;
-      toast('Les rivières se gomment à l’étape 2 · Terrain');
+      toast('Les rivières se gomment à l’étape 2 · Relief et eaux');
     }
   }
   if (ch) {

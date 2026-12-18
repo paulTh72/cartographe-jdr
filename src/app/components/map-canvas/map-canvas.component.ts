@@ -7,7 +7,6 @@ import { ComponentDef } from '../../core/component.js';
 import { setPresent } from '../header/header.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { redo, undo } from '../../services/history.service.js';
 import { fitView, resize, zoomAt } from '../../services/view.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { listenToPointerGestures } from './gestures/listen-to-gestures.js';
@@ -22,11 +21,7 @@ export const MapCanvasComponent: ComponentDef = {
   template: `
 <main id="stage">
   <canvas id="cv"></canvas>
-  <div class="steps" id="steps" hidden><button data-step="forme"><b>1</b>Forme</button><button data-step="terrain"><b>2</b>Terrain</button><button data-step="details"><b>3</b>Détails</button></div>
   <div class="zoom">
-    <button class="ib" id="fUndo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
-    <button class="ib" id="fRedo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
-    <span style="height:6px"></span>
     <button class="ib" id="fHand" title="Main : déplacer la carte sans utiliser l'outil (ou maintenir Espace)"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7.5c0 4-2.5 6.5-6 6.5-2.6 0-4.2-1.2-5.6-3.4L3.6 13.4a1.5 1.5 0 012.5-1.6L8 14"/></svg></button>
     <button class="ib" id="zIn" title="Zoomer"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="ib" id="zOut" title="Dézoomer"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -47,13 +42,8 @@ export const MapCanvasComponent: ComponentDef = {
 #fHand.on{background:var(--acc);color:#10221c}
 .zoom .ib{background:rgba(12,29,32,.88);border:1px solid var(--line);width:44px;height:44px}
 #exitPres{position:absolute;top:12px;right:12px;background:rgba(12,29,32,.85);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;display:flex;align-items:center;gap:8px}
-.steps{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:rgba(12,29,32,.92);border:1px solid var(--line);border-radius:14px;padding:4px;z-index:2}
-.steps button{min-height:40px;padding:0 14px 0 8px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
-.steps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chip2);color:var(--ink);font-size:13px}
-.steps button.on{background:var(--acc);color:#0c1d20}.steps button.on b{background:#0c1d20;color:var(--acc)}
-@media(max-width:760px){.steps button{padding:0 10px 0 6px}.selbar{left:10px;transform:none;bottom:10px;max-width:calc(100% - 76px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn{padding:0 10px}}
-body.present .steps{display:none!important}
-#toast{position:absolute;left:50%;top:66px;transform:translateX(-50%);background:#0a1719;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.selbar{left:10px;transform:none;bottom:10px;max-width:calc(100% - 76px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn{padding:0 10px}}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0a1719;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}
 .toolpop{position:absolute;right:8px;bottom:8px;z-index:4;background:#0c1d20;border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .toolpop button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:15px;text-align:left}.toolpop button.on{background:var(--chip2);color:var(--acc)}
@@ -75,8 +65,6 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
     appState.canvasCtx = appState.canvas.getContext('2d');
     appState.canvasContainer = $('#stage');
     new ResizeObserver(resize).observe(appState.canvasContainer);
-    $('#fUndo').onclick = undo;
-    $('#fRedo').onclick = redo;
     $('#fHand').onclick = () => {
       appState.handMode = !appState.handMode;
       $('#fHand').classList.toggle('on', appState.handMode);

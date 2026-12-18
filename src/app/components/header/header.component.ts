@@ -1,20 +1,20 @@
 /**
  * header.component
- * Composant d’interface.
+ * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les trois étapes de la carte du monde
+ * au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
  */
 import { openStyles } from '../dialogs/style-dialog/style-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
 import { focusOnItem } from '../fiche/fiche.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { toolOptions } from '../../models/editor.model.js';
-import { openNamesDialog } from '../dialogs/names-dialog/names-dialog.component.js';
+import { DISPLAY_MENU_STYLES, DISPLAY_MENU_TEMPLATE, initDisplayMenu } from './display-menu.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView, resize } from '../../services/view.service.js';
 
-/** Montre le bouton des noms affichés sur une carte du monde seulement : un plan de ville n'a pas ces familles de noms. */
+/** Montre l'entrée « Noms affichés » du menu Affichage sur une carte du monde seulement : un plan de ville n'a pas ces familles de noms. */
 export function syncNamesButton() {
   const hidden = !appState.currentMap || appState.currentMap.kind !== 'world';
   const button = $('#namesBtn');
@@ -40,38 +40,47 @@ export const HeaderComponent: ComponentDef = {
   <div class="brand">Cartographe</div>
   <button class="ib" id="backBtn" hidden title="Retour à la carte du monde"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button class="mapbtn" id="mapBtn" title="Mes cartes"><span class="kind" id="mapKind">Monde</span><span class="mname" id="mapName">…</span><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M6 9l6 6 6-6"/></svg></button>
-  <div class="sp"></div>
   <button class="ib" id="placesBtn" title="Trouver un lieu"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 1.2-.3 2.4-.8 3.5"/><circle cx="12" cy="10" r="2.2"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M19.4 19.4L21.5 21.5"/></svg></button>
+  <div class="sp"></div>
+  <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts et les rivières"><b>2</b><span>Relief et eaux</span></button><button data-step="details" title="Étape 3 : les lieux, les routes, les royaumes et les textes"><b>3</b><span>Lieux et routes</span></button></div>
+  <div class="sp"></div>
   <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
-  <button class="ib" id="gridBtn" title="Afficher la grille" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg></button>
-  <button class="ib" id="namesBtn" title="Noms affichés sur la carte"><svg class="i" viewBox="0 0 24 24"><path d="M3 18L8 5l5 13M5 13.5h6"/><path d="M15 11.5a3 3 0 015.5 1.2V18M20.5 14.5h-3a2 2 0 000 4c1.6 0 3-1 3-2.5"/></svg></button>
-  <button class="ib" id="styleBtn" title="Style de la carte"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 005-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
-  <button class="ib" id="presBtn" title="Présenter la carte"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-  <button class="ib" id="moreBtn" title="Sauvegarder, charger, exporter"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+  <div class="hsep"></div>
+  <button class="hb" id="displayBtn" title="Ce qui est affiché sur la carte : grille, noms, calques" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Affichage</span><svg class="i car" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button class="hb" id="styleBtn" title="Apparence : style, écriture, cadre, légende"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 005-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><span>Apparence</span></button>
+  <button class="hb" id="presBtn" title="Présenter la carte en plein écran"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Présenter</span></button>
+  <button class="hb" id="moreBtn" title="Sauvegarder, charger, versions, exporter"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span>Fichier</span></button>
+  ${DISPLAY_MENU_TEMPLATE}
 </header>
 `,
   styles: `
 #top{grid-area:top;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--bar);border-bottom:1px solid var(--line)}
 .brand{font:700 19px Cinzel,serif;letter-spacing:.06em;margin-right:8px;white-space:nowrap;color:#d9e8e1}
-.mapbtn{display:flex;align-items:center;gap:8px;background:var(--chip);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px 0 6px;max-width:min(420px,48vw)}
+.mapbtn{display:flex;align-items:center;gap:8px;background:var(--chip);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 10px 0 6px;max-width:min(340px,24vw)}
 .kind{flex:none;font-size:13px;font-weight:700;background:var(--acc);color:#0c1d20;border-radius:6px;padding:2px 7px}
 .mname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .sp{flex:1}
 .ib{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:transparent;border:0;color:var(--ink)}
 .ib:hover{background:var(--chip)}.ib:disabled{opacity:.35;cursor:default;background:none}
-.ib[aria-pressed=true]{background:var(--chip2);color:var(--acc)}
-@media(max-width:760px){.brand,#top .sp,#gridBtn{display:none}#top{gap:2px;padding:0 6px}.mapbtn{flex:1 1 auto;max-width:none;padding-right:6px}.ib{width:40px;height:42px}}
+.hb{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:10px;background:transparent;border:0;color:var(--ink);font-weight:500;white-space:nowrap}
+.hb:hover,.hb[aria-expanded=true]{background:var(--chip)}
+.hb .car{width:15px;height:15px;opacity:.7}
+.hsep{flex:none;width:1px;height:26px;background:var(--line);margin:0 4px}
+.steps{flex:none;display:flex;gap:2px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:3px}
+.steps button{min-height:36px;padding:0 13px 0 7px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.steps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chip2);color:var(--ink);font-size:13px}
+.steps button.on{background:var(--acc);color:#0c1d20}.steps button.on b{background:#0c1d20;color:var(--acc)}
+${DISPLAY_MENU_STYLES}
+@media(max-width:1280px){.hb span{display:none}.hb{padding:0 9px}}
+@media(max-width:960px){.brand{display:none}}
+@media(max-width:1180px){.steps button:not(.on) span{display:none}.steps button:not(.on){padding:0 7px}}
+@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:120px;max-width:none;padding-right:6px;margin-right:2px}.ib,.hb{flex:0 0 36px;width:36px;height:42px;padding:0;justify-content:center}.hb .car{display:none}.steps{order:1;flex:0 0 100%;justify-content:center;background:none;border:0;padding:0 0 6px}}
 `,
   init(): void {
     $('#undo').onclick = undo;
     $('#redo').onclick = redo;
-    $('#gridBtn').onclick = (e) => {
-      toolOptions.showGrid = !toolOptions.showGrid;
-      e.currentTarget.setAttribute('aria-pressed', toolOptions.showGrid);
-      requestMapRedraw();
-    };
-    $('#namesBtn').onclick = () => openNamesDialog();
+    initDisplayMenu();
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openStyles();
     $('#backBtn').onclick = () => {
