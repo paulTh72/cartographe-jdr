@@ -1,9 +1,11 @@
 /**
  * selection-bar.component
- * Composant d’interface.
+ * Barre d'actions de la sélection, en bas de la carte, sur téléphone seulement : le panneau y est trop petit
+ * pour montrer les actions. Sur ordinateur, les actions sont en haut du panneau de droite.
  */
 import { ComponentDef } from '../../core/component.js';
-import { deleteSelection, duplicateSelection } from '../panel/panel-actions/selection-actions.js';
+import { deleteSelection, duplicateSelection, turnSelectedItem } from '../panel/panel-actions/selection-actions.js';
+import { renderOptionsPanel } from '../panel/panel.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
@@ -16,22 +18,28 @@ import { cityMapOf } from '../../services/region.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { changeItemAspect } from '../../services/item-aspect.service.js';
 
+/** Montre la barre selon la sélection ; quand la sélection change sous un autre outil que Choisir, le panneau la suit. */
 export function updateSelectionBar() {
   const on = !!(appState.selectedItem && !appState.presentationMode && appState.currentMap);
   const key = on
     ? appState.selectedItem.kind === 'obj'
       ? appState.selectedItem.item.id
       : appState.selectedItem.kind === 'multi'
-        ? 'm' + appState.selectedItem.items.length + (appState.selectedItem.items[0] ? appState.selectedItem.items[0].id : '')
+        ? 'm' +
+          appState.selectedItem.items.length +
+          (appState.selectedItem.items[0] ? appState.selectedItem.items[0].id : '')
         : appState.selectedItem.path.id
     : '';
   if (key === appState.selectionBarKey) return;
   appState.selectionBarKey = key;
+  // l'outil Choisir redessine déjà le panneau ; les autres outils (Placer…) peuvent aussi sélectionner
+  if (appState.activeTool !== 'main') renderOptionsPanel();
   $('#selBar').hidden = !on;
   if (on && appState.selectedItem.kind === 'multi') {
     $('#sbRotL').hidden = $('#sbRotR').hidden = true;
     $('#sbCity').hidden = true;
-    $('#sbName').textContent = appState.selectedItem.items.length + ' élément' + (appState.selectedItem.items.length > 1 ? 's' : '');
+    $('#sbName').textContent =
+      appState.selectedItem.items.length + ' élément' + (appState.selectedItem.items.length > 1 ? 's' : '');
     $('#sbDup').hidden = !appState.selectedItem.items.length;
     $('#sbVar').hidden = !appState.selectedItem.items.length;
     return;
@@ -42,7 +50,11 @@ export function updateSelectionBar() {
         ? appState.selectedItem.item.t === 'text'
           ? appState.selectedItem.item.text
           : appState.selectedItem.item.label || assetDefinition(appState.selectedItem.item.t).n
-        : ((appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES)[appState.selectedItem.path.t] || { n: 'Tracé' }).n;
+        : (
+            (appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES)[
+              appState.selectedItem.path.t
+            ] || { n: 'Tracé' }
+          ).n;
     $('#sbName').textContent = nm2;
     $('#sbDup').hidden = appState.selectedItem.kind !== 'obj';
     $('#sbVar').hidden = appState.selectedItem.kind !== 'obj' || appState.selectedItem.item.t === 'text';
@@ -50,7 +62,11 @@ export function updateSelectionBar() {
   const rot = on && appState.selectedItem.kind === 'obj';
   const city = rot && appState.currentMap.kind === 'world' && SETTLE.includes(appState.selectedItem.item.t);
   $('#sbCity').hidden = !city;
-  if (city) $('#sbCity').querySelector('b').textContent = appState.selectedItem.item.link && appState.savedMaps.find((x) => x.id === appState.selectedItem.item.link) ? 'Ouvrir le plan' : 'Plan de ville';
+  if (city)
+    $('#sbCity').querySelector('b').textContent =
+      appState.selectedItem.item.link && appState.savedMaps.find((x) => x.id === appState.selectedItem.item.link)
+        ? 'Ouvrir le plan'
+        : 'Plan de ville';
   $('#sbRotL').hidden = !rot;
   $('#sbRotR').hidden = !rot;
 }
@@ -84,26 +100,13 @@ export const SelectionBarComponent: ComponentDef = {
       if (c) openMap(c);
       else cityMapOf(o);
     };
-    /** Tourne l'élément sélectionné par pas de 15°. */
-    const turn = (deg) => {
-      if (!appState.selectedItem || appState.selectedItem.kind !== 'obj') return;
-      pushUndo();
-      const step = (15 * Math.PI) / 180,
-        r = (appState.selectedItem.item.r || 0) + (deg > 0 ? step : -step);
-      appState.selectedItem.item.r = Math.round(r / step) * step;
-      markMapModified();
-      requestMapRedraw();
-      // le curseur « Rotation » du panneau suit
-      const inp = document.querySelector('[data-act="o-rot"]') as HTMLInputElement | null;
-      if (inp) {
-        let d = Math.round((appState.selectedItem.item.r * 180) / Math.PI);
-        d = ((((d + 180) % 360) + 360) % 360) - 180;
-        inp.value = String(d);
-        const out = inp.parentElement && inp.parentElement.querySelector('output');
-        if (out) out.textContent = d + '°';
-      }
+    $('#sbRotL').onclick = () => {
+      turnSelectedItem(-1);
+      renderOptionsPanel();
     };
-    $('#sbRotL').onclick = () => turn(-1);
-    $('#sbRotR').onclick = () => turn(1);
+    $('#sbRotR').onclick = () => {
+      turnSelectedItem(1);
+      renderOptionsPanel();
+    };
   },
 };
