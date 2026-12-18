@@ -8,15 +8,16 @@ import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { TOOL_OPTIONS } from './tool-options/tool-options.js';
+import { selectionToolOptions } from './tool-options/selection-options.js';
 import { onPanelButton } from './panel-actions/panel-buttons.js';
 import { onPanelInput } from './panel-actions/panel-inputs.js';
 import { rememberAutomaticBlock } from './panel-ui.js';
 
-/** Remplit le panneau d’options avec les réglages de l’outil actif. */
+/** Remplit le panneau d’options : la sélection s'il y en a une, sinon les réglages de l’outil actif. */
 export function renderOptionsPanel() {
   if (!appState.currentMap) return;
   const world = appState.currentMap.kind === 'world';
-  const fill = TOOL_OPTIONS[appState.activeTool];
+  const fill = appState.selectedItem ? selectionToolOptions : TOOL_OPTIONS[appState.activeTool];
   const { title, html } = fill ? fill(world) : { title: '', html: '' };
   $('#pTitle').textContent = title;
   $('#opts').innerHTML = html;
@@ -69,6 +70,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .autoblk[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
 .autobody{padding:0 12px 4px}
 .nextstep{margin-top:4px}
+.selhead{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:12px 12px 0 0;padding:8px 6px 6px 12px}
+.selhead div{flex:1;display:flex;flex-direction:column}
+.selhead b{font:600 16px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selhead small{color:var(--mut);font-size:13px}
+.selacts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:var(--chip);border-radius:0 0 12px 12px;padding:0 8px 8px;margin-bottom:14px}
+.selact{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:6px 2px;border:0;border-radius:9px;background:var(--chip2);color:var(--ink);font-size:12px;line-height:1.1;text-align:center}
+.selact:hover{filter:brightness(1.15)}
+.selact.pri{background:var(--acc);color:#0c1d20;font-weight:700}
+.selact.dng{color:var(--red)}
 @media(max-width:760px){
   #panel{border-left:0;border-top:1px solid var(--line);max-height:36dvh;padding:8px 12px 10px}
   #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}
@@ -76,6 +86,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   .grid{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px;scroll-snap-type:x proximity}
   .grid>.sw{flex:0 0 76px;scroll-snap-align:start}
   .blk{margin-bottom:10px}
+  .selacts{display:none}.selhead{border-radius:12px;margin-bottom:10px}
 }
 `,
   init(): void {

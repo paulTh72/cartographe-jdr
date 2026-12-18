@@ -42,6 +42,7 @@ export const MapCanvasComponent: ComponentDef = {
 #fHand.on{background:var(--acc);color:#10221c}
 .zoom .ib{background:rgba(12,29,32,.88);border:1px solid var(--line);width:44px;height:44px}
 #exitPres{position:absolute;top:12px;right:12px;background:rgba(12,29,32,.85);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;display:flex;align-items:center;gap:8px}
+@media(min-width:761px){.selbar{display:none!important}}
 @media(max-width:760px){.selbar{left:10px;transform:none;bottom:10px;max-width:calc(100% - 76px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn{padding:0 10px}}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0a1719;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}

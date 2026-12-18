@@ -27,6 +27,21 @@ import { changeItemAspect } from '../../../services/item-aspect.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 
+/** Pas d'un quart de tour de l'élément sélectionné, en degrés. */
+const TURN_STEP_DEGREES = 15;
+
+/** Tourne l'élément sélectionné d'un pas, vers la droite (direction 1) ou vers la gauche (-1). */
+export function turnSelectedItem(direction: number) {
+  if (!appState.selectedItem || appState.selectedItem.kind !== 'obj') return;
+  pushUndo();
+  const step = (TURN_STEP_DEGREES * Math.PI) / 180,
+    item = appState.selectedItem.item,
+    angle = (item.r || 0) + direction * step;
+  item.r = Math.round(angle / step) * step;
+  markMapModified();
+  requestMapRedraw();
+}
+
 /** Modifie l’élément ou le tracé sélectionné (une seule étape d’annulation par sélection), puis redessine. */
 export function editSelectedItem(fn) {
   if (!appState.selectedItem) return;
@@ -145,6 +160,16 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'o-dup':
       duplicateSelection();
       return false;
+    case 'o-turn-left':
+      turnSelectedItem(-1);
+      return true;
+    case 'o-turn-right':
+      turnSelectedItem(1);
+      return true;
+    case 'sel-close':
+      if (appState.selectedItem && appState.selectedItem.shapeEdit) leaveShapeMode();
+      appState.selectedItem = null;
+      return true;
     case 'o-front': {
       pushUndo();
       appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.item);

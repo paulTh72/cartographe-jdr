@@ -89,7 +89,6 @@ function pathSelectionOptionsHtml(world: boolean): string {
         ? `<button class="btn" data-act="p-rev">Inverser le sens (source ↔ embouchure)</button><button class="btn" data-act="p-tap">${path.taper === false ? "Largeur qui s'évase" : 'Largeur constante'}</button>`
         : '';
   return (
-    `<p class="help"><b>${escapeHtml(pathName)}</b> sélectionné.</p>` +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
     `<div class="btns blk"><button class="btn pri" data-act="p-shape">Modifier la forme (points à tirer)</button></div>` +
     blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
@@ -111,14 +110,167 @@ function tradeOptionsHtml(building: MapItem) {
   return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
 }
 
-/** Outil « Choisir » (choisir et modifier) : la sélection et ses réglages. */
+/** Outil « Choisir », ou tout outil quand un élément est sélectionné : la sélection, ses actions et ses réglages. */
 export function selectionToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = 'Choisir et modifier';
-  if (world)
-    h += `<div class="btns blk"><button class="btn${toolOptions.regionDrawMode ? ' pri' : ''}" data-act="region">${toolOptions.regionDrawMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`;
-  h +=
+  const selection = appState.selectedItem;
+  if (selection && selection.kind === 'multi') return { title: 'Sélection', html: multiSelectionHtml() };
+  if (selection && selection.kind === 'obj' && !toolOptions.multiSelect)
+    return { title: 'Sélection', html: itemSelectionHtml(selection.item, world) };
+  if (selection && selection.kind === 'path')
+    return {
+      title: 'Sélection',
+      html: selectionHeaderHtml(pathTypeName(selection.path, world), 'Tracé') + pathSelectionOptionsHtml(world),
+    };
+  return { title: 'Choisir et modifier', html: noSelectionHtml(world) };
+}
+
+/** Nom du type d'un tracé (« Rivière », « Rue »…). */
+function pathTypeName(path: { t: string }, world: boolean): string {
+  const pathTypes = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
+  return pathTypes[path.t] ? pathTypes[path.t].n : 'Tracé';
+}
+
+/** En-tête de la sélection : son nom, ce que c'est, et un bouton pour la quitter. */
+function selectionHeaderHtml(name: string, kindName: string): string {
+  return `<div class="selhead"><div><b>${escapeHtml(name)}</b><small>${escapeHtml(kindName)}</small></div><button class="ib" data-act="sel-close" title="Fermer la sélection (Échap)"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+}
+
+/** Un bouton de la rangée d'actions : une icône et un mot. */
+const selectionActionHtml = (act: string, icon: string, label: string, extraClass = '') =>
+  `<button class="selact${extraClass}" data-act="${act}"><svg class="i" viewBox="0 0 24 24">${icon}</svg>${label}</button>`;
+
+/** Icônes des actions, les mêmes que celles de l'ancienne barre de sélection. */
+const ACTION_ICONS = {
+  city: '<path d="M3 21h18M5 21V10l4-3 4 3v11M13 21V6l3-2 3 2v15M8 13h2M8 17h2M15 10h2M15 14h2"/>',
+  turnLeft: '<path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 6 17"/>',
+  turnRight: '<path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 18 17"/>',
+  aspect:
+    '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
+  duplicate:
+    '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  front: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+
+/** Actions d'un élément sélectionné : plan de ville, tourner, autre aspect, dupliquer, mettre devant, supprimer. */
+function itemActionsHtml(item: MapItem, world: boolean): string {
+  const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link),
+    cityAction =
+      world && SETTLE.includes(item.t)
+        ? selectionActionHtml(
+            linkedPlan ? 'o-open' : 'o-mk',
+            ACTION_ICONS.city,
+            linkedPlan ? 'Ouvrir le plan' : 'Plan de ville',
+            ' pri',
+          )
+        : '';
+  return (
+    `<div class="selacts">${cityAction}` +
+    selectionActionHtml('o-turn-left', ACTION_ICONS.turnLeft, 'À gauche') +
+    selectionActionHtml('o-turn-right', ACTION_ICONS.turnRight, 'À droite') +
+    (item.t !== 'text' ? selectionActionHtml('o-reroll', ACTION_ICONS.aspect, 'Aspect') : '') +
+    selectionActionHtml('o-dup', ACTION_ICONS.duplicate, 'Dupliquer') +
+    selectionActionHtml('o-front', ACTION_ICONS.front, 'Devant') +
+    selectionActionHtml('o-del', ACTION_ICONS.trash, 'Supprimer', ' dng') +
+    `</div>`
+  );
+}
+
+/** Un élément sélectionné : en-tête, actions, puis ses réglages (texte ou icône). */
+function itemSelectionHtml(item: MapItem, world: boolean): string {
+  const name = item.t === 'text' ? item.text : item.label || assetDefinition(item.t).n,
+    kindName = item.t === 'text' ? 'Texte' : assetDefinition(item.t).n;
+  return (
+    selectionHeaderHtml(name, kindName) +
+    itemActionsHtml(item, world) +
+    (item.t === 'text' ? textSelectionHtml(item) : iconSelectionHtml(item, world))
+  );
+}
+
+/** Réglages d'un texte sélectionné. */
+function textSelectionHtml(text: MapItem): string {
+  return (
+    blockHtml('Texte', `<input class="txt" data-act="o-text" value="${escapeHtml(text.text)}" maxlength="80">`) +
+    blockHtml(
+      'Style',
+      segmentedHtml(
+        'o-font',
+        [
+          ['titre', 'Titre'],
+          ['plume', 'Plume'],
+        ],
+        text.font,
+      ),
+    ) +
+    rangeHtml('o-size', 'Taille', 8, 90, 1, text.size, '') +
+    rangeHtml('o-curve', 'Courbure', -100, 100, 5, text.curve || 0, '') +
+    rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((text.r || 0) * 180) / Math.PI), '°') +
+    blockHtml('Couleur', colorsHtml('o-col', text.col))
+  );
+}
+
+/** Réglages d'une icône sélectionnée (lieu, bâtiment, monstre…). */
+function iconSelectionHtml(item: MapItem, world: boolean): string {
+  return (
+    `<p class="help"><b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
+    blockHtml(
+      'Nom affiché',
+      `<input class="txt" data-act="o-label" value="${escapeHtml(item.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
+    ) +
+    (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
+    (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
+    (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
+    blockHtml(
+      'Notes',
+      `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>`,
+    ) +
+    rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((item.r || 0) * 180) / Math.PI), '°') +
+    rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((item.s || 1) * 100), '%') +
+    (item.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((item.span || 1) * 100), '%') : '')
+  );
+}
+
+/** Réglages d'un lieu habité de la carte du monde : taille, population, port, vocation. */
+function settlementOptionsHtml(place: MapItem): string {
+  const linkedPlan = place.link && appState.savedMaps.find((map) => map.id === place.link);
+  return (
+    blockHtml(
+      'Taille du lieu',
+      segmentedHtml(
+        'o-type',
+        SETTLE.map((type) => [type, WORLD_ASSETS[type].n]),
+        place.t,
+      ).replace('class="seg"', 'class="seg wrap"'),
+    ) +
+    (linkedPlan
+      ? ''
+      : blockHtml(
+          'Population',
+          segmentedHtml('o-population', POPULATION_CHOICES, place.population || 'normale').replace(
+            'class="seg"',
+            'class="seg wrap"',
+          ),
+        ) +
+        `<p class="help">Plus la ville est peuplée, plus ses maisons sont serrées et plus elle déborde de ses murs, en faubourgs, quand on génère son plan.</p>`) +
+    blockHtml('Port', segmentedHtml('o-port', PORT_MODES, place.port || '')) +
+    `<p class="help">${portHelp(place, assetDefinition(place.t))}</p>` +
+    blockHtml('Vocation', segmentedHtml('o-role', ROLES, place.role || '').replace('class="seg"', 'class="seg wrap"'))
+  );
+}
+
+/** Plusieurs éléments sélectionnés par un cadre. */
+function multiSelectionHtml(): string {
+  const count = appState.selectedItem.items.length,
+    plural = count > 1 ? 's' : '';
+  return (
+    selectionHeaderHtml(`${count} élément${plural}`, 'Sélection par cadre') +
+    `<p class="help">Glissez l'un d'eux pour tout déplacer${toolOptions.multiSelect ? ' ; avec ce mode, deux doigts (ou clic droit) déplacent la carte' : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`
+  );
+}
+
+/** Rien n'est sélectionné : le mode de sélection, la carte de région, et l'aide. */
+function noSelectionHtml(world: boolean): string {
+  return (
     blockHtml(
       'Sélection',
       segmentedHtml(
@@ -132,92 +284,13 @@ export function selectionToolOptions(world: boolean): ToolOptionsPanel {
     ) +
     (appState.mapClipboard
       ? `<div class="btns blk"><button class="btn${toolOptions.pasteMode ? ' pri' : ''}" data-act="paste">${toolOptions.pasteMode ? 'Touchez la carte pour coller…' : 'Coller la zone copiée'}</button></div>`
-      : '');
-  if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
-    h += `<p class="help"><b>${appState.selectedItem.items.length} élément${appState.selectedItem.items.length > 1 ? 's' : ''}</b> sélectionné${appState.selectedItem.items.length > 1 ? 's' : ''}. Glissez l'un d'eux pour tout déplacer${toolOptions.multiSelect ? ' ; avec ce mode, deux doigts (ou clic droit) déplacent la carte' : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
-  } else if (!toolOptions.multiSelect && appState.selectedItem && appState.selectedItem.kind === 'obj') {
-    const o = appState.selectedItem.item;
-    if (o.t === 'text') {
-      h +=
-        blockHtml('Texte', `<input class="txt" data-act="o-text" value="${escapeHtml(o.text)}" maxlength="80">`) +
-        blockHtml(
-          'Style',
-          segmentedHtml(
-            'o-font',
-            [
-              ['titre', 'Titre'],
-              ['plume', 'Plume'],
-            ],
-            o.font,
-          ),
-        ) +
-        rangeHtml('o-size', 'Taille', 8, 90, 1, o.size, '') +
-        rangeHtml('o-curve', 'Courbure', -100, 100, 5, o.curve || 0, '') +
-        rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
-        blockHtml('Couleur', colorsHtml('o-col', o.col));
-    } else {
-      const d = assetDefinition(o.t),
-        lk = o.link && appState.savedMaps.find((x) => x.id === o.link);
-      h +=
-        `<p class="help"><b>${escapeHtml(d.n)}</b> sélectionné. <b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
-        (world && SETTLE.includes(o.t)
-          ? `<div class="btns blk">` +
-            (lk
-              ? `<button class="btn pri" data-act="o-open">Ouvrir le plan de ${escapeHtml(lk.name)}</button>`
-              : `<button class="btn pri" data-act="o-mk">Générer le plan de cette ville</button>`) +
-            `</div>`
-          : '') +
-        blockHtml(
-          'Nom affiché',
-          `<input class="txt" data-act="o-label" value="${escapeHtml(o.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
-        ) +
-        (world && SETTLE.includes(o.t)
-          ? blockHtml(
-              'Taille du lieu',
-              segmentedHtml(
-                'o-type',
-                SETTLE.map((t) => [t, WORLD_ASSETS[t].n]),
-                o.t,
-              ).replace('class="seg"', 'class="seg wrap"'),
-            ) +
-            (lk
-              ? ''
-              : blockHtml(
-                  'Population',
-                  segmentedHtml('o-population', POPULATION_CHOICES, o.population || 'normale').replace(
-                    'class="seg"',
-                    'class="seg wrap"',
-                  ),
-                ) +
-                `<p class="help">Plus la ville est peuplée, plus ses maisons sont serrées et plus elle déborde de ses murs, en faubourgs, quand on génère son plan.</p>`) +
-            blockHtml('Port', segmentedHtml('o-port', PORT_MODES, o.port || '')) +
-            `<p class="help">${portHelp(o, d)}</p>` +
-            blockHtml(
-              'Vocation',
-              segmentedHtml('o-role', ROLES, o.role || '').replace('class="seg"', 'class="seg wrap"'),
-            )
-          : '') +
-        (!world && canCarryTradeLogo(o.t) ? tradeOptionsHtml(o) : '') +
-        (o.t in MONSTER_ASSETS ? monsterOptionsHtml(o) : '') +
-        blockHtml(
-          'Notes',
-          `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(o.note || '')}</textarea>`,
-        ) +
-        rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((o.r || 0) * 180) / Math.PI), '°') +
-        rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((o.s || 1) * 100), '%') +
-        (o.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((o.span || 1) * 100), '%') : '');
-    }
-    h += `<div class="btns">${o.t !== 'text' ? '<button class="btn" data-act="o-reroll">Changer d\'aspect</button>' : ''}<button class="btn" data-act="o-dup">Dupliquer</button><button class="btn" data-act="o-front">Devant</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`;
-  } else if (appState.selectedItem && appState.selectedItem.kind === 'path') {
-    h += pathSelectionOptionsHtml(world);
-  } else
-    h +=
-      (toolOptions.multiSelect
-        ? `<p class="help"><b>Tracez un cadre</b> du doigt autour des éléments à sélectionner. Deux doigts (ou clic droit) pour déplacer la carte. Sur ordinateur, Maj + glisser marche aussi en mode « Un élément ».</p>`
-        : '') +
-      (world
-        ? `<p class="help"><b>Étape ${{ forme: '1 · Terres', terrain: '2 · Relief et eaux', details: '3 · Lieux et routes' }[toolOptions.worldBuildStep]}.</b> Changez d'étape en haut de l'écran.</p>`
-        : '') +
-      `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">La <b>loupe</b>, à côté du nom de la carte, liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : les chiffres 1, 2, 3… pour les outils, dans l'ordre de la barre de gauche ; Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>`;
-  return { title, html: h };
+      : '') +
+    (toolOptions.multiSelect
+      ? `<p class="help"><b>Tracez un cadre</b> du doigt autour des éléments à sélectionner. Deux doigts (ou clic droit) pour déplacer la carte. Sur ordinateur, Maj + glisser marche aussi en mode « Un élément ».</p>`
+      : '') +
+    `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">La <b>loupe</b>, à côté du nom de la carte, liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : les chiffres 1, 2, 3… pour les outils, dans l'ordre de la barre de gauche ; Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>` +
+    (world
+      ? `<div class="btns blk"><button class="btn${toolOptions.regionDrawMode ? ' pri' : ''}" data-act="region">${toolOptions.regionDrawMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`
+      : '')
+  );
 }
