@@ -79,7 +79,6 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       toolOptions.eraserTarget = v;
       return true;
     case 'tmode':
-      toolOptions.pathEraseMode = v === 'erase';
       toolOptions.pathSmoothMode = v === 'smooth';
       return true;
     case 'eall':
@@ -90,9 +89,6 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'sadd':
       toolOptions.landShapeAdds = v === '1';
-      return true;
-    case 'derase':
-      toolOptions.decorEraseMode = v === '1';
       return true;
     case 'decot':
       toolOptions.decorType = v;

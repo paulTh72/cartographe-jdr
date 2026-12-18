@@ -91,44 +91,26 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
   return { title, html: h };
 }
 
-/** Outil « Décor » : cartouches, roses des vents, monstres… */
+/** Outil « Décors » : petits détails peints semés au pinceau (arbres isolés, rochers, roseaux…). */
 export function decorationToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = 'Détails peints';
-  h +=
-    `<p class="help">Passez le doigt pour semer de petits détails, sans changer le terrain.</p>` +
-    blockHtml(
-      '',
-      segmentedHtml(
-        'derase',
-        [
-          ['0', 'Ajouter'],
-          ['1', 'Effacer'],
-        ],
-        toolOptions.decorEraseMode ? 1 : 0,
+  const decorationChoices = Object.keys(DECORATIONS)
+    .map((type) =>
+      swatchHtml(
+        'decot',
+        type,
+        toolOptions.decorType === type,
+        `<img src="${chipDeco(type)}" alt="">`,
+        DECORATIONS[type].n,
       ),
-    ) +
-    (toolOptions.decorEraseMode
-      ? ''
-      : blockHtml(
-          'Détail',
-          `<div class="grid">${Object.keys(DECORATIONS)
-            .map((t) =>
-              swatchHtml(
-                'decot',
-                t,
-                toolOptions.decorType === t,
-                `<img src="${chipDeco(t)}" alt="">`,
-                DECORATIONS[t].n,
-              ),
-            )
-            .join('')}</div>`,
-        ) +
-        rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
-        rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decorScale * 100), '%')) +
+    )
+    .join('');
+  const html =
+    `<p class="help">Passez le doigt pour semer de petits détails, sans changer le terrain. Pour en effacer, prenez la Gomme.</p>` +
+    blockHtml('Détail', `<div class="grid">${decorationChoices}</div>`) +
+    rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
+    rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decorScale * 100), '%') +
     rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '');
-  return { title, html: h };
+  return { title: 'Décors', html };
 }
 
 /** Outil « Texte » : écrire un nom sur la carte. */

@@ -150,35 +150,43 @@ export function paintToolOptions(world: boolean): ToolOptionsPanel {
     );
   if (!toolOptions.bucketFill) h += rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '');
   if (world)
-    h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Tracer.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Relief terminé : étape 3</button></div>`;
+    h += `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label><p class="help">Les rivières se tracent avec l'outil Rivières.</p><div class="btns"><button class="btn pri" data-act="next" data-v="details">Relief terminé : étape 3</button></div>`;
   return { title, html: h };
 }
 
-/** Outil « Gomme » : ce que la gomme efface. */
+/** Outil « Gomme », la seule gomme : ce qu'elle efface dépend de l'étape (carte du monde) ou du réglage (plan de ville). */
 export function eraseToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = 'Gomme';
-  h +=
-    (world
-      ? toolOptions.worldBuildStep === 'terrain'
-        ? `<p class="help"><b>Étape Terrain : la gomme efface les rivières, canaux, courants marins et détails de terrain</b> (rochers, roseaux…). Les lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`
-        : `<p class="help"><b>Étape Détails : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Terrain pour les gommer.</p>`
-      : `<p class="help">Passez le doigt sur ce que vous voulez effacer.</p>` +
-        blockHtml(
-          'La gomme efface',
-          segmentedHtml(
-            'emode',
-            [
-              ['objs', 'Bâtiments et textes'],
-              ['paths', 'Rues, rivières, remparts'],
-              ['all', 'Tout'],
-            ],
-            toolOptions.eraserTarget || 'objs',
-          ).replace('class="seg"', 'class="seg wrap"'),
-        )) +
+  const html =
+    (world ? worldEraserHelpHtml() : cityEraserTargetHtml()) +
     `<p class="help">Un tracé n'est effacé que sous le doigt : le reste est gardé.</p>` +
     rangeHtml('size', 'Taille', 1, 8, 1, toolOptions.brushSize, '') +
-    `<p class="help">Astuce : le bouton Lieux (en haut) permet aussi de supprimer un lieu ou toute une catégorie d'un coup.</p>`;
-  return { title, html: h };
+    `<p class="help">Astuce : la loupe, à côté du nom de la carte, permet aussi de supprimer un lieu ou toute une catégorie d'un coup.</p>`;
+  return { title: 'Gomme', html };
+}
+
+/** Ce que gomme la gomme d'une carte du monde, à l'étape en cours. */
+function worldEraserHelpHtml(): string {
+  return toolOptions.worldBuildStep === 'terrain'
+    ? `<p class="help"><b>Étape Relief et eaux : la gomme efface les rivières, canaux, courants marins et décors</b> (rochers, roseaux…). Les lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`
+    : `<p class="help"><b>Étape Lieux et routes : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Relief et eaux pour les gommer.</p>`;
+}
+
+/** Choix de ce que gomme la gomme d'un plan de ville. */
+function cityEraserTargetHtml(): string {
+  return (
+    `<p class="help">Passez le doigt sur ce que vous voulez effacer.</p>` +
+    blockHtml(
+      'La gomme efface',
+      segmentedHtml(
+        'emode',
+        [
+          ['objs', 'Bâtiments et textes'],
+          ['paths', 'Rues, rivières, remparts'],
+          ['deco', 'Décors'],
+          ['all', 'Tout'],
+        ],
+        toolOptions.eraserTarget || 'objs',
+      ).replace('class="seg"', 'class="seg wrap"'),
+    )
+  );
 }

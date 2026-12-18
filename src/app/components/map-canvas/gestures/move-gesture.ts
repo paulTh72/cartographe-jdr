@@ -42,7 +42,7 @@ export function movePointerGesture(e: PointerEvent) {
     // (et, en mode « Modifier la forme », le point survolé s'allume)
     if (
       BRUSH_PREVIEW_TOOLS.includes(appState.activeTool) ||
-      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode)) ||
+      (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       currentShapeEdit()
     )
       requestMapRedraw();

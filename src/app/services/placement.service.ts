@@ -369,6 +369,6 @@ export function handleMapTap(w) {
     appState.currentMap.objs.push(o);
     markMapModified();
     requestMapRedraw();
-    toast("Texte posé. « Déplacer » permet de l'ajuster.");
+    toast("Texte posé. L'outil « Choisir » permet de l'ajuster.");
   }
 }
