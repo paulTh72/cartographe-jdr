@@ -1,6 +1,8 @@
 /**
  * panel-ui
- * 
+ * Petits morceaux de HTML communs à tous les panneaux d'outils (choix, curseurs, blocs…).
+ * Chaque panneau suit le même ordre : le mode de l'outil, ce qu'on pose ou trace, les réglages,
+ * puis le cadre « Faire automatiquement » (replié), et enfin le passage à l'étape suivante.
  */
 import { escapeHtml } from '../../core/utils/dom.util.js';
 import { CULTURES } from '../../models/culture.model.js';
@@ -24,3 +26,22 @@ export const blockHtml = (lab, html) => `<div class="blk">${lab ? `<p class="lab
 
 export const colorsHtml = (act, cur) =>
   `<div class="cols">${TEXT_COLORS.map((c) => `<button data-act="${act}" data-v="${c}" class="${c === cur ? 'on' : ''}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}</div>`;
+
+/** Cadres « Faire automatiquement » que l'utilisateur a dépliés : ils restent ouverts quand le panneau se redessine. */
+const openAutomaticBlocks = new Set<string>();
+
+/** Retient qu'un cadre « Faire automatiquement » a été déplié ou replié. */
+export function rememberAutomaticBlock(details: HTMLDetailsElement) {
+  const key = details.dataset.auto;
+  if (!key) return;
+  if (details.open) openAutomaticBlocks.add(key);
+  else openAutomaticBlocks.delete(key);
+}
+
+/** Cadre repliable qui regroupe la génération automatique d'un outil, à part du dessin à la main. */
+export const automaticBlockHtml = (key: string, html: string) =>
+  `<details class="autoblk" data-auto="${key}"${openAutomaticBlocks.has(key) ? ' open' : ''}><summary><svg class="i" viewBox="0 0 24 24"><path d="M4 20L15 9M14 4v3M19 9h-3M18 5l-2 2M11 3l.5 1.5M20 12l-1.5.5"/></svg>Faire automatiquement</summary><div class="autobody">${html}</div></details>`;
+
+/** Bouton qui passe à l'étape suivante d'une carte du monde, toujours en bas du panneau. */
+export const nextStepHtml = (step: string, label: string) =>
+  `<div class="btns nextstep"><button class="btn pri" data-act="next" data-v="${step}">${label}</button></div>`;

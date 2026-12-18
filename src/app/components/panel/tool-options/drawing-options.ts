@@ -4,7 +4,14 @@
  */
 import { measurePanel } from '../measure-panel.js';
 import { chipPath } from '../chips.js';
-import { blockHtml, cultureOptionsHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
+import {
+  automaticBlockHtml,
+  blockHtml,
+  cultureOptionsHtml,
+  rangeHtml,
+  segmentedHtml,
+  swatchHtml,
+} from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { ANNOTATION_COLORS, toolOptions } from '../../../models/editor.model.js';
@@ -14,44 +21,53 @@ import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Royaumes » : peindre et nommer les royaumes. */
 export function realmToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  title = 'Royaumes';
-  const RS = appState.currentMap.realms || [];
-  h +=
+  const realms = appState.currentMap.realms || [];
+  const html =
     `<p class="help">Peignez les territoires de chaque royaume sur les terres. Chaque royaume a sa culture, qui donne le style des noms de ses lieux.</p>` +
-    blockHtml(
-      'Royaumes',
-      RS.map(
-        (r) =>
-          `<div class="rrow${toolOptions.realmCode === r.c && !toolOptions.realmEraseMode ? ' on' : ''}"><button class="rpick" data-act="rpick" data-v="${r.c}" style="background:${r.col}" aria-label="Peindre ce royaume"></button><input class="txt" data-act="rname" data-c="${r.c}" value="${escapeHtml(r.name)}" maxlength="50"><select class="txt rsel" data-act="rcul" data-c="${r.c}">${cultureOptionsHtml(r.cul)}</select><button class="ib" data-act="rdel" data-v="${r.c}" title="Supprimer ce royaume"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
-      ).join('') +
-        `<div class="btns"><button class="btn${RS.length ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${RS.length ? `<button class="btn${toolOptions.realmEraseMode ? ' pri' : ''}" data-act="rerase">Gomme à royaume</button>` : ''}</div>`,
-    ) +
-    (RS.length
-      ? blockHtml(
-          '',
-          segmentedHtml(
-            'fill',
-            [
-              ['0', 'Pinceau'],
-              ['1', 'Remplir une zone'],
-            ],
-            toolOptions.bucketFill ? 1 : 0,
-          ),
-        ) +
-        (!toolOptions.bucketFill ? rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '') : '') +
-        blockHtml(
-          'Finitions',
+    (realms.length ? realmBrushHtml() : '') +
+    blockHtml('Royaumes', realms.map(realmRowHtml).join('') + realmButtonsHtml(realms.length > 0)) +
+    (realms.length
+      ? automaticBlockHtml(
+          'realms',
           `<div class="btns"><button class="btn" data-act="rborders">Tracer les frontières et les postes</button><button class="btn" data-act="rnames">Écrire les noms des royaumes</button><button class="btn" data-act="rrename">Renommer les lieux selon leur culture</button></div>`,
         )
       : '');
-  return { title, html: h };
+  return { title: 'Royaumes', html };
+}
+
+/** Pinceau ou remplissage, et taille du pinceau des royaumes. */
+function realmBrushHtml(): string {
+  return (
+    blockHtml(
+      '',
+      segmentedHtml(
+        'fill',
+        [
+          ['0', 'Pinceau'],
+          ['1', 'Remplir une zone'],
+        ],
+        toolOptions.bucketFill ? 1 : 0,
+      ),
+    ) + (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, ''))
+  );
+}
+
+/** Une ligne de la liste : la couleur à peindre, le nom, la culture et la suppression du royaume. */
+function realmRowHtml(realm: { c: string; col: string; name: string; cul: string }): string {
+  const painting = toolOptions.realmCode === realm.c && !toolOptions.realmEraseMode;
+  return `<div class="rrow${painting ? ' on' : ''}"><button class="rpick" data-act="rpick" data-v="${realm.c}" style="background:${realm.col}" aria-label="Peindre ce royaume"></button><input class="txt" data-act="rname" data-c="${realm.c}" value="${escapeHtml(realm.name)}" maxlength="50"><select class="txt rsel" data-act="rcul" data-c="${realm.c}">${cultureOptionsHtml(realm.cul)}</select><button class="ib" data-act="rdel" data-v="${realm.c}" title="Supprimer ce royaume"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`;
+}
+
+/** Ajouter un royaume, et effacer un territoire quand il y en a déjà. */
+function realmButtonsHtml(hasRealms: boolean): string {
+  const eraseButton = hasRealms
+    ? `<button class="btn${toolOptions.realmEraseMode ? ' pri' : ''}" data-act="rerase">Gomme à royaume</button>`
+    : '';
+  return `<div class="btns"><button class="btn${hasRealms ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${eraseButton}</div>`;
 }
 
 /** Outil « Tracer » : « Rivières » à l'étape 2 d'une carte du monde, « Routes » à l'étape 3, « Tracer » sur un plan de ville. */
 export function traceToolOptions(world: boolean): ToolOptionsPanel {
-  const roadStep = world && toolOptions.worldBuildStep !== 'terrain';
   const html =
     blockHtml(
       '',
@@ -65,10 +81,10 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
       ),
     ) +
     traceModeHelpHtml() +
-    `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
-    (roadStep ? automaticRoadsHtml() : '') +
     pathTypesHtml(world) +
-    rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%');
+    rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%') +
+    `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
+    (world ? automaticTraceBlockHtml() : '');
   return { title: traceToolTitle(world), html };
 }
 
@@ -102,7 +118,25 @@ function pathTypesHtml(world: boolean): string {
   );
 }
 
-/** Routes et ouvrages posés automatiquement : seulement à l'étape des routes. */
+/** Cadre « Faire automatiquement » de l'outil : les rivières à l'étape 2, les routes à l'étape 3. */
+function automaticTraceBlockHtml(): string {
+  return toolOptions.worldBuildStep === 'terrain'
+    ? automaticBlockHtml('rivers', automaticRiversHtml())
+    : automaticBlockHtml('roads', automaticRoadsHtml());
+}
+
+/** Réseau de rivières tracé automatiquement. */
+function automaticRiversHtml(): string {
+  return (
+    rangeHtml('rivdens', 'Quantité', 1, 5, 1, toolOptions.riverAmount, '') +
+    rangeHtml('rivlen', 'Longueur', 1, 5, 1, toolOptions.riverLength, '') +
+    rangeHtml('rivsin', 'Sinuosité', 0, 5, 1, toolOptions.riverWindiness, '') +
+    `<label class="chk"><input type="checkbox" data-act="rivmerge" ${toolOptions.mergeCloseRivers !== false ? 'checked' : ''}>Fusionner les rivières trop proches en une plus grosse</label>` +
+    `<div class="btns"><button class="btn pri" data-act="rivers">Générer les rivières</button><button class="btn" data-act="clearriv">Effacer les rivières auto</button></div><p class="help" style="margin-top:8px">Plus de quantité : davantage de fleuves et d'affluents qui se rejoignent. Changer un réglage retrace le même réseau ; le bouton en tire un nouveau. Vos rivières tracées à la main sont gardées.</p>`
+  );
+}
+
+/** Routes et ouvrages posés automatiquement. */
 function automaticRoadsHtml(): string {
   return (
     blockHtml(
