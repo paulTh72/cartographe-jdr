@@ -39,8 +39,6 @@ interface EditorOptions {
   pathWidth: number;
   /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
   autoConnectPaths: boolean;
-  /** Outil Tracer en mode gomme (efface les tracés sous le doigt). */
-  pathEraseMode: boolean;
   /** Outil Tracer en mode pinceau « Lisser » (arrondit les tracés et leurs raccords sous le doigt). */
   pathSmoothMode: boolean;
   /** Mode « Modifier la forme » d'un tracé : nombre de points qu'on peut tirer, bouts compris (gardé d'un tracé à l'autre). */
@@ -97,7 +95,6 @@ interface EditorOptions {
   decorType: string;
   decorDensity: number;
   decorScale: number;
-  decorEraseMode: boolean;
 
   // --- Annotations ---
   /** Type d'annotation ('arrow', 'zone', 'circle', 'note'), sa couleur et son texte. */
@@ -146,7 +143,6 @@ export const toolOptions: EditorOptions = {
   showGrid: false,
   eraserAllLegacy: false,
   eraserTarget: 'objs',
-  pathEraseMode: false,
   pathSmoothMode: false,
   shapePointCount: 5,
   realmCode: '',
@@ -165,7 +161,6 @@ export const toolOptions: EditorOptions = {
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,
-  decorEraseMode: false,
   hiddenLayers: {},
   multiSelect: false,
   worldBuildStep: 'forme',

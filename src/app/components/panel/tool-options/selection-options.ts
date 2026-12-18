@@ -111,11 +111,11 @@ function tradeOptionsHtml(building: MapItem) {
   return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
 }
 
-/** Outil « Déplacer et modifier » : la sélection et ses réglages. */
+/** Outil « Choisir » (choisir et modifier) : la sélection et ses réglages. */
 export function selectionToolOptions(world: boolean): ToolOptionsPanel {
   let h = '',
     title = '';
-  title = 'Déplacer et modifier';
+  title = 'Choisir et modifier';
   if (world)
     h += `<div class="btns blk"><button class="btn${toolOptions.regionDrawMode ? ' pri' : ''}" data-act="region">${toolOptions.regionDrawMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`;
   h +=

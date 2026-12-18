@@ -394,7 +394,7 @@ export function renderFrame() {
     ((appState.activeTool === 'paint' && !toolOptions.bucketFill) ||
       (appState.activeTool === 'realm' && !toolOptions.bucketFill) ||
       appState.activeTool === 'erase' ||
-      (appState.activeTool === 'trace' && (toolOptions.pathEraseMode || toolOptions.pathSmoothMode)) ||
+      (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       appState.activeTool === 'deco' ||
       (appState.activeTool === 'shape' && toolOptions.landShapeMode === 'brush')) &&
     !activePointers.size

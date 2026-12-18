@@ -20,16 +20,12 @@ import { renderRegion } from './terrain-render.service.js';
 import { wetAt } from './harbor.service.js';
 import { CORAL_DECORATION } from '../drawing/coral-cluster.js';
 import { toast } from '../shared/toast.service.js';
-import { SEA_PATHS, WATER_PATHS } from '../models/path.model.js';
+import { SEA_PATHS, TERRAIN_PATH_TYPES, WATER_PATHS } from '../models/path.model.js';
 
-/** Pinceau « Détails » : sème (ou efface) de petits détails peints autour du point touché. */
+/** Pinceau « Décors » : sème de petits détails peints autour du point touché. */
 export function decorationAt(w, first) {
   const radius = toolOptions.brushSize * 16 * 0.5;
   if (!appState.currentMap.deco) appState.currentMap.deco = [];
-  if (toolOptions.decorEraseMode) {
-    eraseDecorationsAround(w, radius);
-    return;
-  }
   const last = appState.pointerGesture && appState.pointerGesture.lastD;
   if (!first && last && Math.hypot(w.x - last.x, w.y - last.y) < radius * 0.6) return;
   if (appState.pointerGesture) appState.pointerGesture.lastD = w;
@@ -38,15 +34,6 @@ export function decorationAt(w, first) {
     return;
   }
   sowDecorationsAround(w, radius);
-  appState.pointerGesture && (appState.pointerGesture.hit = true);
-  redrawDecorationsAround(w, radius);
-}
-
-/** Retire les détails à moins de `radius` du point. */
-function eraseDecorationsAround(w, radius: number) {
-  const before = appState.currentMap.deco.length;
-  appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > radius);
-  if (appState.currentMap.deco.length === before) return;
   appState.pointerGesture && (appState.pointerGesture.hit = true);
   redrawDecorationsAround(w, radius);
 }
@@ -389,12 +376,10 @@ export function fillAt(w) {
   return true;
 }
 
-/** Tracés qui appartiennent au terrain (étape 2) ; les autres sont des détails (étape 3). */
-const TERRAIN_PATHS = ['riviere', 'canal', 'courant'];
 
 /**
  * Ce que gomme la gomme : sur une carte du monde, cela dépend de l'étape
- * (Terrain : rivières, canaux, courants et détails de terrain ; Détails : lieux,
+ * (Relief et eaux : rivières, canaux, courants et décors ; Lieux et routes : lieux,
  * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
  */
 function eraseModeNow() {
@@ -403,7 +388,7 @@ function eraseModeNow() {
 }
 
 /**
- * Gomme au point w. `mode` : 'objs' (icônes et textes), 'paths' (tous les tracés),
+ * Gomme au point w. `mode` : 'objs' (icônes et textes), 'paths' (tous les tracés), 'deco' (décors peints),
  * 'all', 'terrain' ou 'details' (voir eraseModeNow, utilisé par défaut).
  * Un tracé n'est effacé que sous le doigt : le reste est gardé.
  */
@@ -422,16 +407,16 @@ export function eraseAt(w, mode?: string) {
   const rad = eraseRadius(),
     md = mode || eraseModeNow(),
     objs = md === 'objs' || md === 'all' || md === 'details',
-    paths = md !== 'objs',
+    paths = md !== 'objs' && md !== 'deco',
     pathOk = (p) =>
       md === 'terrain' || md === 'terrainPaths'
-        ? TERRAIN_PATHS.includes(p.t)
+        ? TERRAIN_PATH_TYPES.includes(p.t)
         : md === 'details' || md === 'detailPaths'
-          ? !TERRAIN_PATHS.includes(p.t)
+          ? !TERRAIN_PATH_TYPES.includes(p.t)
           : true;
   let ch = false;
-  // étape Terrain : les détails de terrain (rochers, roseaux…) s'effacent aussi
-  if (md === 'terrain' && appState.currentMap.deco && appState.currentMap.deco.length) {
+  // étape Relief et eaux, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
+  if ((md === 'terrain' || md === 'deco' || md === 'all') && appState.currentMap.deco && appState.currentMap.deco.length) {
     const n = appState.currentMap.deco.length;
     appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
     if (appState.currentMap.deco.length !== n) {
@@ -492,7 +477,7 @@ export function eraseAt(w, mode?: string) {
   if (objs && eraseNotes(w, rad)) ch = true;
   // à l'étape Détails, on prévient si le doigt passe sur une rivière (elle se gomme à l'étape Terrain)
   if (!ch && appState.pointerGesture && !appState.pointerGesture.hinted && (md === 'details' || md === 'detailPaths')) {
-    const riv = appState.currentMap.paths.some((p) => TERRAIN_PATHS.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
+    const riv = appState.currentMap.paths.some((p) => TERRAIN_PATH_TYPES.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
     if (riv) {
       appState.pointerGesture.hinted = true;
       toast('Les rivières se gomment à l’étape 2 · Relief et eaux');

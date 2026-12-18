@@ -109,7 +109,7 @@ function startMovingItem(item: MapItem, w: MapPoint) {
   appState.pointerGesture = { type: 'move', o: item, w0: w, x0: item.x, y0: item.y, pushed: false };
 }
 
-/** Outil Déplacer et modifier : cadre (région, partie de tracé, sélection multiple), collage, déplacement. */
+/** Outil Choisir (choisir et modifier) : cadre (région, partie de tracé, sélection multiple), collage, déplacement. */
 function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent) {
   if (toolOptions.regionDrawMode) {
     appState.pointerGesture = { type: 'rbox', w0: w, w1: w };
@@ -223,25 +223,13 @@ function startShapeGesture(w: MapPoint) {
   }
 }
 
-/** Outil Tracer : nouveau tracé, gomme à tracés, ou pinceau « Lisser ». */
+/** Outil Tracer (Rivières, Routes) : nouveau tracé, ou pinceau « Lisser ». La gomme à tracés est l'outil Gomme. */
 function startTraceGesture(w: MapPoint) {
   if (toolOptions.pathSmoothMode) {
     pushUndo();
     const hit = smoothPathsAt(w.x, w.y, eraseRadius());
     appState.pointerGesture = { type: 'pathsmooth', hit, last: w };
     return requestMapRedraw();
-  }
-  if (toolOptions.pathEraseMode) {
-    pushUndo();
-    const eraseMode =
-      appState.currentMap.kind === 'world'
-        ? toolOptions.worldBuildStep === 'terrain'
-          ? 'terrainPaths'
-          : 'detailPaths'
-        : 'paths';
-    appState.pointerGesture = { type: 'erase', hit: false, mode: eraseMode, last: w };
-    eraseAt(w, eraseMode);
-    return;
   }
   appState.pointerGesture = { type: 'trace', pts: [[round1(w.x), round1(w.y)]] };
 }

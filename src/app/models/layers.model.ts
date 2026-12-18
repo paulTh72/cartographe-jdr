@@ -7,7 +7,7 @@ export const LAYERS = [
   ['routes', 'Routes, chemins, rues, remparts'],
   ['lieux', 'Lieux et bâtiments'],
   ['textes', 'Textes'],
-  ['details', 'Détails peints'],
+  ['details', 'Décors peints'],
   ['quartiers', 'Quartiers (plans de ville)'],
   ['royaumes', 'Royaumes (couleurs)'],
   ['notes', 'Annotations MJ'],

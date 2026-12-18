@@ -8,7 +8,7 @@ import { blockHtml, cultureOptionsHtml, rangeHtml, segmentedHtml, swatchHtml } f
 import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { ANNOTATION_COLORS, toolOptions } from '../../../models/editor.model.js';
-import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
+import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
@@ -49,64 +49,81 @@ export function realmToolOptions(world: boolean): ToolOptionsPanel {
   return { title, html: h };
 }
 
-/** Outil « Tracer » : routes, rivières, remparts et frontières. */
+/** Outil « Tracer » : « Rivières » à l'étape 2 d'une carte du monde, « Routes » à l'étape 3, « Tracer » sur un plan de ville. */
 export function traceToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  const k = appState.currentMap.kind;
-  title = 'Tracer';
-  const T = world ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
-    cur = currentPathType();
-  h +=
+  const roadStep = world && toolOptions.worldBuildStep !== 'terrain';
+  const html =
     blockHtml(
       '',
       segmentedHtml(
         'tmode',
         [
           ['draw', 'Tracer'],
-          ['erase', 'Gommer des tracés'],
           ['smooth', 'Lisser'],
         ],
-        toolOptions.pathSmoothMode ? 'smooth' : toolOptions.pathEraseMode ? 'erase' : 'draw',
+        toolOptions.pathSmoothMode ? 'smooth' : 'draw',
       ),
     ) +
-    traceModeHelpHtml(world) +
+    traceModeHelpHtml() +
     `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
-    (world
-      ? blockHtml(
-          'Routes automatiques',
-          `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
-        )
-      : '') +
-    (world
-      ? blockHtml(
-          'Ouvrages automatiques',
-          `<div class="btns"><button class="btn" data-act="autopont">Ponts où une route traverse l'eau</button><button class="btn" data-act="autoposte">Postes aux croisements route / frontière</button></div>`,
-        )
-      : '') +
-    blockHtml(
-      'Type',
-      `<div class="grid">${Object.keys(T)
-        .map((t) => swatchHtml('path', t, cur === t, `<img src="${chipPath(k, t)}" alt="">`, T[t].n))
-        .join('')}</div>`,
-    ) +
+    (roadStep ? automaticRoadsHtml() : '') +
+    pathTypesHtml(world) +
     rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%');
-  return { title, html: h };
+  return { title: traceToolTitle(world), html };
 }
 
-/** Aide et taille du pinceau de l'outil Tracer, selon son mode : tracer, gommer ou lisser. */
-function traceModeHelpHtml(world: boolean): string {
+/** Nom de l'outil Tracer selon la carte et l'étape : il ne trace que les tracés de cette étape. */
+export function traceToolTitle(world: boolean): string {
+  if (!world) return 'Tracer';
+  return toolOptions.worldBuildStep === 'terrain' ? 'Rivières' : 'Routes';
+}
+
+/** Types de tracés proposés : sur une carte du monde, seulement ceux de l'étape en cours. */
+function pathTypesForCurrentStep(world: boolean): Record<string, { n: string }> {
+  if (!world) return CITY_PATH_TYPES;
+  const terrainStep = toolOptions.worldBuildStep === 'terrain';
+  return Object.fromEntries(
+    Object.entries(WORLD_PATH_TYPES).filter(([type]) => TERRAIN_PATH_TYPES.includes(type) === terrainStep),
+  );
+}
+
+/** Choix du type de tracé, avec son aperçu. */
+function pathTypesHtml(world: boolean): string {
+  const pathTypes = pathTypesForCurrentStep(world),
+    mapKind = appState.currentMap.kind,
+    current = currentPathType();
+  return blockHtml(
+    'Type',
+    `<div class="grid">${Object.keys(pathTypes)
+      .map((type) =>
+        swatchHtml('path', type, current === type, `<img src="${chipPath(mapKind, type)}" alt="">`, pathTypes[type].n),
+      )
+      .join('')}</div>`,
+  );
+}
+
+/** Routes et ouvrages posés automatiquement : seulement à l'étape des routes. */
+function automaticRoadsHtml(): string {
+  return (
+    blockHtml(
+      'Routes automatiques',
+      `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
+    ) +
+    blockHtml(
+      'Ouvrages automatiques',
+      `<div class="btns"><button class="btn" data-act="autopont">Ponts où une route traverse l'eau</button><button class="btn" data-act="autoposte">Postes aux croisements route / frontière</button></div>`,
+    )
+  );
+}
+
+/** Aide et taille du pinceau de l'outil Tracer, selon son mode : tracer ou lisser. */
+function traceModeHelpHtml(): string {
   if (toolOptions.pathSmoothMode)
     return (
       `<p class="help"><b>Passez le pinceau</b> sur un tracé pour l'arrondir, ou sur la jonction de deux tracés pour en faire une seule courbe. Chaque passage arrondit un peu plus ; seule la zone sous le pinceau bouge.</p>` +
       rangeHtml('size', 'Taille du pinceau', 1, 8, 1, toolOptions.brushSize, '')
     );
-  if (toolOptions.pathEraseMode)
-    return (
-      `<p class="help"><b>Passez le doigt sur ${world ? (toolOptions.worldBuildStep === 'terrain' ? 'une rivière, un canal ou un courant' : 'une route, un chemin ou une frontière') : 'un tracé'}</b> pour l'effacer à cet endroit (le reste du tracé est gardé). Pour supprimer un tracé entier d'un coup : outil Déplacer, touchez-le, puis Supprimer.</p>` +
-      rangeHtml('size', 'Taille de la gomme', 1, 8, 1, toolOptions.brushSize, '')
-    );
-  return `<p class="help">Glissez le doigt sur la carte pour tracer. Pour effacer, choisissez « Gommer des tracés » ci-dessus.</p>`;
+  return `<p class="help">Glissez le doigt sur la carte pour tracer. Pour effacer, prenez la Gomme : le reste du tracé est gardé.</p>`;
 }
 
 /** Outil « Annotations MJ » : notes privées sur la carte. */
