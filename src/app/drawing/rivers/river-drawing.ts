@@ -43,7 +43,7 @@ export const RIVER_PASS_COUNT = 1 + WATER_BAND_COUNT;
  * Rivière bordée d'un fin contour noir, à l'eau tachetée et plus profonde au milieu du lit
  * (voir river-water). Sa largeur suit river.wd (une largeur par point, posée par le générateur
  * selon le débit) ou, à défaut, s'évase doucement de la source vers l'aval. Si elle se jette
- * dans une eau (mer, lac), le contour s'arrête au rivage et l'eau s'ouvre dedans.
+ * dans une eau (mer, lac), ou sort d'un lac, le contour s'arrête au rivage et l'eau s'ouvre dedans.
  * pass 0 : contours seuls (dessinés sous toutes les rivières, pour des confluents propres) ;
  * pass 1 : l'eau des berges ; pass 2 et suivantes : une bande d'eau plus profonde chacune,
  * posée sur toutes les rivières avant la suivante, pour qu'un affluent ne coupe pas le milieu
@@ -68,19 +68,20 @@ export function taperRiver(context, river: MapPath, width: number, pass?: number
   strokeRiver(context, shape.points, widths, 0, shape.end, 0);
 }
 
-/** Eau des berges (la bande la plus large), ouverte dans la mer à l'embouchure. */
+/** Eau des berges (la bande la plus large), ouverte dans la mer à l'embouchure et dans le lac d'où elle sort. */
 function strokeBankWater(context, shape: RiverShape) {
-  if (shape.mouth <= 0) return strokeRiver(context, shape.points, shape.widths, 0, shape.end, 0);
-  // l'embouchure : l'eau est posée sur la terre et sur l'épaisseur du trait de côte (qu'elle
-  // efface pour ouvrir la rivière), jamais plus loin en mer
-  const mouthStart = Math.max(0, shape.mouth - MOUTH_WATER_POINTS);
-  strokeRiver(context, shape.points, shape.widths, 0, mouthStart, 0);
-  mouthWater(context, shape.points, shape.widths, mouthStart, shape.end);
+  // à l'embouchure et à la sortie du lac, l'eau est posée sur la terre et sur l'épaisseur du trait
+  // de côte (qu'elle efface pour ouvrir la rivière), jamais plus loin dans l'eau
+  const sourceEnd = shape.source > 0 ? Math.min(shape.end, shape.source + MOUTH_WATER_POINTS) : 0,
+    mouthStart = shape.mouth > 0 ? Math.max(sourceEnd, shape.mouth - MOUTH_WATER_POINTS) : shape.end;
+  if (sourceEnd > 0) mouthWater(context, shape.points, shape.widths, 0, sourceEnd);
+  strokeRiver(context, shape.points, shape.widths, sourceEnd, mouthStart, 0);
+  if (shape.mouth > 0) mouthWater(context, shape.points, shape.widths, mouthStart, shape.end);
 }
 
-/** Contour noir de la rivière, découpé par le trait de côte : il s'y raccroche pile. */
+/** Contour noir de la rivière, découpé par le trait de côte là où elle entre dans l'eau ou en sort : il s'y raccroche pile. */
 function strokeRiverOutline(context, shape: RiverShape) {
-  const open = shape.mouth > 0;
+  const open = shape.mouth > 0 || shape.source > 0;
   if (open) {
     context.save();
     context.beginPath();

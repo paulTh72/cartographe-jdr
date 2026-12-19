@@ -25,6 +25,17 @@ const SEA_SEARCH_RADIUS = 20;
 const SEA_SEARCH_DIRECTIONS = 48;
 /** Points du tracé lissé, avant le passage du rivage, où l'on cherche le premier point en mer. */
 const SHORE_LOOKBACK_POINTS = 12;
+/** Longueur d'eau (pixels de carte) que l'embouchure doit trouver devant elle : moins, ce n'est qu'un filet d'eau. */
+const MOUTH_MIN_WATER_LENGTH = 4;
+/** Points du tracé lissé, avant l'embouchure, qui donnent le cours de la rivière. */
+const HEADING_POINTS = 6;
+/**
+ * Part du tracé, après le premier point dans l'eau, qui doit y être pour que le rivage soit là :
+ * en deçà, la rivière n'a fait que frôler l'eau.
+ */
+const MOSTLY_WET_SHARE = 0.5;
+/** Lettre du terrain lac (enregistrée dans les cartes). */
+const LAKE = 'l';
 
 /** Forme dessinée d'une rivière évasée : tracé lissé, largeur en chaque point, embouchure. */
 export interface RiverShape {
@@ -34,6 +45,8 @@ export interface RiverShape {
   widths: number[];
   /** Indice du passage du rivage, ou -1 si la rivière ne se jette pas dans une eau. */
   mouth: number;
+  /** Indice du point où la rivière sort de l'eau d'où elle part (un lac), ou -1 si elle naît sur la terre. */
+  source: number;
   /** Dernier indice dessiné. */
   end: number;
   /** Part (0 à 1) de l'eau profonde gardée en chaque point : elle s'efface avant le rivage. */
@@ -68,7 +81,7 @@ function riverShape(river: MapPath, width: number): RiverShape {
   const points: number[][] = smoothPts(river.pts),
     count = points.length;
   // premier point du tracé qui tombe dans l'eau où la rivière se jette (là où passe le rivage)
-  const mouth = river.into ? coastIndex(points, river.into === 'l') : -1;
+  let mouth = river.into ? coastIndex(points, river.into === LAKE) : -1;
   const distanceToEnd = new Float32Array(count);
   for (let i = count - 2; i >= 0; i--)
     distanceToEnd[i] =
@@ -78,7 +91,39 @@ function riverShape(river: MapPath, width: number): RiverShape {
     widths = riverWidths(river, width, count, toShore),
     depth = widths.map((_, i) => (toShore ? Math.max(0, Math.min(1, toShore(i) / MOUTH_DEPTH_FADE)) : 1));
   if (mouth > 0) extendMouthTowardSea(points, widths, depth, mouth, distanceToEnd);
-  return { points, widths, mouth, end: points.length - 1, depth };
+  let source = sourceExitIndex(points, mouth);
+  if (source > 0) {
+    // le début du tracé est refait : les indices qui suivent se décalent d'autant
+    const shift = startSourceInWater(points, widths, depth, source);
+    source += shift;
+    if (mouth > 0) mouth += shift;
+    fadeDepthFromSource(points, depth, source);
+  }
+  return { points, widths, mouth, source, end: points.length - 1, depth };
+}
+
+/**
+ * Indice du premier point à terre d'une rivière qui sort d'un lac (ou part de la mer) : son tracé
+ * commence dans l'eau. -1 si elle naît sur la terre, ou si elle ne sort de l'eau qu'à son embouchure.
+ */
+function sourceExitIndex(points: number[][], mouth: number): number {
+  const isInWater = (point: number[]) => {
+    const terrain = terrainUnder(point);
+    return terrain !== undefined && isWater(terrain);
+  };
+  if (!isInWater(points[0])) return -1;
+  const exit = points.findIndex((point) => !isInWater(point));
+  return exit > 0 && (mouth <= 0 || exit < mouth) ? exit : -1;
+}
+
+/** À la sortie du lac, l'eau profonde du milieu du lit s'efface vers le rivage, comme à l'embouchure. Modifie depth. */
+function fadeDepthFromSource(points: number[][], depth: number[], source: number) {
+  let distanceFromShore = 0;
+  for (let i = source; i >= 0; i--) depth[i] = 0;
+  for (let i = source + 1; i < points.length && distanceFromShore < MOUTH_DEPTH_FADE; i++) {
+    distanceFromShore += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    depth[i] = Math.min(depth[i], distanceFromShore / MOUTH_DEPTH_FADE);
+  }
 }
 
 /**
@@ -120,14 +165,14 @@ function extendMouthTowardSea(
     count = points.length;
   let i = Math.max(1, mouth - SHORE_LOOKBACK_POINTS);
   while (i < count - 1 && land(points[i][0], points[i][1])) i++;
-  // la fin du tracé file droit vers la mer, perpendiculaire à la côte dessinée (lissée, elle
-  // ne suit pas les cases : sans ça le tracé peut longer la côte et faire une poche d'eau).
+  // la fin du tracé file droit vers l'eau la plus proche devant elle, selon la côte dessinée (lissée,
+  // elle ne suit pas les cases : sans ça le tracé peut longer la côte et faire une poche d'eau).
   // On repart d'un peu avant le rivage : de la moitié de la largeur de la rivière.
   let start = land(points[i][0], points[i][1]) ? mouth : i;
   const back = distanceToEnd[start] + Math.max(2, widths[start] * 0.5);
   while (start > 1 && distanceToEnd[start - 1] <= back) start--;
   const [x, y] = points[start],
-    sea = directionTowardSea(land, x, y);
+    sea = directionTowardSea(land, x, y, headingBetween(points[Math.max(0, start - HEADING_POINTS)], points[start]));
   if (!sea) return;
   const mouthWidth = widths[start],
     length = sea.distance + mouthWidth / 2 + RIVER_OUTLINE_WIDTH + 2;
@@ -139,16 +184,79 @@ function extendMouthTowardSea(
   }
 }
 
-/** Direction (vecteur unité) et distance de la mer la plus proche autour de (x, y), ou null. */
-function directionTowardSea(land: (x: number, y: number) => boolean, x: number, y: number) {
+/**
+ * Direction (vecteur unité) de l'embouchure depuis (x, y), et distance jusqu'à l'eau dans cette direction, ou null.
+ * C'est la direction moyenne de l'eau qui entoure le point, pesée par la longueur d'eau vue dans chaque direction :
+ * face à une côte droite, elle lui est perpendiculaire ; au coin d'un lac, elle entre dans le lac au lieu de longer
+ * sa rive. Seule l'eau vue devant la rivière (dans le sens du courant, `heading`) compte, si elle en voit.
+ */
+function directionTowardSea(land: (x: number, y: number) => boolean, x: number, y: number, heading: number[]) {
+  const ahead = meanWaterDirection(land, x, y, (dx, dy) => dx * heading[0] + dy * heading[1] > 0),
+    mean = ahead || meanWaterDirection(land, x, y, () => true);
+  if (!mean) return null;
+  // l'eau doit continuer un peu : un mince filet d'eau (un recoin du lac à peine dessiné) ne compte pas
+  const isWaterFrom = (distance: number) => {
+    for (let further = 0; further <= MOUTH_MIN_WATER_LENGTH; further++)
+      if (land(x + mean.dx * (distance + further), y + mean.dy * (distance + further))) return false;
+    return true;
+  };
   for (let distance = 1; distance <= SEA_SEARCH_RADIUS; distance++)
-    for (let k = 0; k < SEA_SEARCH_DIRECTIONS; k++) {
-      const angle = (k / SEA_SEARCH_DIRECTIONS) * Math.PI * 2,
-        dx = Math.cos(angle),
-        dy = Math.sin(angle);
-      if (!land(x + dx * distance, y + dy * distance)) return { dx, dy, distance };
-    }
+    if (isWaterFrom(distance)) return { ...mean, distance };
   return null;
+}
+
+/** Direction moyenne de l'eau autour de (x, y), parmi les directions acceptées, ou null si elles ne voient pas d'eau. */
+function meanWaterDirection(
+  land: (x: number, y: number) => boolean,
+  x: number,
+  y: number,
+  isAccepted: (dx: number, dy: number) => boolean,
+) {
+  let sumX = 0,
+    sumY = 0;
+  for (let k = 0; k < SEA_SEARCH_DIRECTIONS; k++) {
+    const angle = (k / SEA_SEARCH_DIRECTIONS) * Math.PI * 2,
+      dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    if (!isAccepted(dx, dy)) continue;
+    for (let distance = 1; distance <= SEA_SEARCH_RADIUS; distance++)
+      if (!land(x + dx * distance, y + dy * distance)) {
+        sumX += dx;
+        sumY += dy;
+      }
+  }
+  const length = Math.hypot(sumX, sumY);
+  return length > 0 ? { dx: sumX / length, dy: sumY / length } : null;
+}
+
+/** Direction (vecteur unité) de `from` vers `to`. */
+function headingBetween(from: number[], to: number[]): number[] {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  return [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+}
+
+/**
+ * Sortie du lac : le début du tracé, jusqu'au premier point à terre (`source`), est remplacé par un
+ * bout droit qui part de l'eau, selon le trait de côte dessiné (lissé), comme l'embouchure file
+ * droit vers la mer. Sans ça, le tracé peut partir d'un recoin du lac que le trait lissé ne montre pas,
+ * et la rivière commence par un bout rond sur la terre. Modifie points, widths et depth ; renvoie
+ * de combien les indices qui suivent se décalent.
+ */
+function startSourceInWater(points: number[][], widths: number[], depth: number[], source: number): number {
+  const land = landTester(),
+    [x, y] = points[source],
+    upstream = headingBetween(points[Math.min(points.length - 1, source + HEADING_POINTS)], points[source]),
+    water = directionTowardSea(land, x, y, upstream);
+  if (!water) return 0;
+  const sourceWidth = widths[source],
+    length = water.distance + sourceWidth / 2 + RIVER_OUTLINE_WIDTH + 2,
+    startPoints: number[][] = [];
+  for (let distance = Math.floor(length); distance >= 1; distance--)
+    startPoints.push([x + water.dx * distance, y + water.dy * distance]);
+  points.splice(0, source, ...startPoints);
+  widths.splice(0, source, ...startPoints.map(() => sourceWidth));
+  depth.splice(0, source, ...startPoints.map(() => 0));
+  return startPoints.length - source;
 }
 
 /** Test « ce point est-il à terre ? » selon le trait de côte lissé (mis en cache tant que la côte ne change pas). */
@@ -171,27 +279,37 @@ function landTester(): (x: number, y: number) => boolean {
   return (x, y) => ctx.isPointInPath(path, x, y, 'evenodd');
 }
 
-/** Indice du premier point du tracé (depuis la source) qui tombe en mer (ou en lac) : le passage du rivage. */
-function coastIndex(s: number[][], lake = false): number {
-  const M = appState.currentMap,
-    CS = appState.cellSize;
-  if (!M || !M.cells || !CS) return -1;
-  const wet = (x: number, y: number) => {
-    const cx = Math.floor(x / CS),
-      cy = Math.floor(y / CS);
-    if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h) return true;
-    const ch = M.cells[cy * M.w + cx];
-    return lake ? ch === 'l' : ch !== 'l' && isWater(ch);
+/** Lettre du terrain sous un point de la carte, ou undefined hors de la carte (ou sans carte). */
+function terrainUnder([x, y]: number[]): string | undefined {
+  const map = appState.currentMap,
+    cellSize = appState.cellSize;
+  if (!map || !map.cells || !cellSize) return undefined;
+  const column = Math.floor(x / cellSize),
+    row = Math.floor(y / cellSize);
+  if (column < 0 || row < 0 || column >= map.w || row >= map.h) return undefined;
+  return map.cells[row * map.w + column];
+}
+
+/**
+ * Indice du passage du rivage : le premier point du tracé (depuis la source) qui tombe dans
+ * l'eau où la rivière se jette, la mer ou un lac. -1 si le tracé ne finit pas dans cette eau.
+ */
+function coastIndex(points: number[][], lake = false): number {
+  if (!appState.currentMap?.cells || !appState.cellSize || points.length < 2) return -1;
+  // hors de la carte, c'est de l'eau
+  const isInWater = (point: number[]) => {
+    const terrain = terrainUnder(point);
+    if (terrain === undefined) return true;
+    return lake ? terrain === LAKE : terrain !== LAKE && isWater(terrain);
   };
-  // premier point en mer depuis la source (un marais posé après coup peut recouvrir le bout du tracé)
-  const e = s[s.length - 1];
-  if (!wet(e[0], e[1])) return -1;
-  for (let i = 1; i < s.length; i++)
-    if (wet(s[i][0], s[i][1])) {
-      // la suite du tracé doit être surtout en mer, sinon il n'y a plus de côte ici (marais, terre ajoutée)
-      let k = 0;
-      for (let j = i; j < s.length; j++) if (wet(s[j][0], s[j][1])) k++;
-      return k >= (s.length - i) * 0.5 ? i : -1;
-    }
-  return -1;
+  // un marais posé après coup peut recouvrir le bout du tracé : il n'y a plus d'embouchure
+  if (!isInWater(points[points.length - 1])) return -1;
+  const firstWet = points.findIndex((point, i) => i > 0 && isInWater(point));
+  let wetCount = 0;
+  for (let i = firstWet; i < points.length; i++) if (isInWater(points[i])) wetCount++;
+  if (wetCount >= (points.length - firstWet) * MOSTLY_WET_SHARE) return firstWet;
+  // le tracé frôle l'eau (ou part de l'eau) bien avant de s'y jeter : le rivage est là où il y entre pour de bon
+  let finalEntry = points.length - 1;
+  while (finalEntry > 1 && isInWater(points[finalEntry - 1])) finalEntry--;
+  return finalEntry;
 }
