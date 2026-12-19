@@ -8,13 +8,14 @@ import {
   automaticBlockHtml,
   blockHtml,
   cultureOptionsHtml,
+  nextStepHtml,
   rangeHtml,
   segmentedHtml,
   swatchHtml,
 } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
-import { ANNOTATION_COLORS, toolOptions } from '../../../models/editor.model.js';
+import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
@@ -66,7 +67,7 @@ function realmButtonsHtml(hasRealms: boolean): string {
   return `<div class="btns"><button class="btn${hasRealms ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${eraseButton}</div>`;
 }
 
-/** Outil « Tracer » : « Rivières » à l'étape 2 d'une carte du monde, « Routes » à l'étape 3, « Tracer » sur un plan de ville. */
+/** Outil « Tracer » : « Rivières » à l'étape 3 d'une carte du monde, « Routes » à l'étape 4, « Tracer » sur un plan de ville. */
 export function traceToolOptions(world: boolean): ToolOptionsPanel {
   const html =
     blockHtml(
@@ -84,22 +85,25 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     pathTypesHtml(world) +
     rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%') +
     `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
-    (world ? automaticTraceBlockHtml() : '');
+    (world ? automaticTraceBlockHtml() : '') +
+    (world && toolOptions.worldBuildStep === RIVERS_STEP
+      ? nextStepHtml('details', 'Rivières terminées : étape 4')
+      : '');
   return { title: traceToolTitle(world), html };
 }
 
 /** Nom de l'outil Tracer selon la carte et l'étape : il ne trace que les tracés de cette étape. */
 export function traceToolTitle(world: boolean): string {
   if (!world) return 'Tracer';
-  return toolOptions.worldBuildStep === 'terrain' ? 'Rivières' : 'Routes';
+  return toolOptions.worldBuildStep === RIVERS_STEP ? 'Rivières' : 'Routes';
 }
 
 /** Types de tracés proposés : sur une carte du monde, seulement ceux de l'étape en cours. */
 function pathTypesForCurrentStep(world: boolean): Record<string, { n: string }> {
   if (!world) return CITY_PATH_TYPES;
-  const terrainStep = toolOptions.worldBuildStep === 'terrain';
+  const riversStep = toolOptions.worldBuildStep === RIVERS_STEP;
   return Object.fromEntries(
-    Object.entries(WORLD_PATH_TYPES).filter(([type]) => TERRAIN_PATH_TYPES.includes(type) === terrainStep),
+    Object.entries(WORLD_PATH_TYPES).filter(([type]) => TERRAIN_PATH_TYPES.includes(type) === riversStep),
   );
 }
 
@@ -118,9 +122,9 @@ function pathTypesHtml(world: boolean): string {
   );
 }
 
-/** Cadre « Faire automatiquement » de l'outil : les rivières à l'étape 2, les routes à l'étape 3. */
+/** Cadre « Faire automatiquement » de l'outil : les rivières à l'étape 3, les routes à l'étape 4. */
 function automaticTraceBlockHtml(): string {
-  return toolOptions.worldBuildStep === 'terrain'
+  return toolOptions.worldBuildStep === RIVERS_STEP
     ? automaticBlockHtml('rivers', automaticRiversHtml())
     : automaticBlockHtml('roads', automaticRoadsHtml());
 }

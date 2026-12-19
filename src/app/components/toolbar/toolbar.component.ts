@@ -1,7 +1,7 @@
 /**
  * toolbar.component
  * Barre des outils, à gauche (en bas sur téléphone). Sur une carte du monde, l'étape choisie en haut dit quels
- * outils sont montrés ; l'outil Tracer s'appelle alors « Rivières » (étape 2) ou « Routes » (étape 3).
+ * outils sont montrés ; l'outil Tracer s'appelle alors « Rivières » (étape 3) ou « Routes » (étape 4).
  * Les outils du MJ sont rangés à part, et la Gomme est toujours la dernière.
  */
 import { ComponentDef } from '../../core/component.js';
@@ -9,15 +9,17 @@ import { renderOptionsPanel } from '../panel/panel.component.js';
 import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
-import { toolOptions } from '../../models/editor.model.js';
+import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 
+/** Outils de chaque étape d'une carte du monde. */
 const STEPS = {
     forme: ['main', 'shape'],
-    terrain: ['main', 'paint', 'deco', 'trace', 'erase'],
+    terrain: ['main', 'paint', 'deco', 'erase'],
+    [RIVERS_STEP]: ['main', 'trace', 'erase'],
     details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'erase'],
   },
-  PRIMARY = { forme: 'shape', terrain: 'paint', details: 'place' };
+  PRIMARY = { forme: 'shape', terrain: 'paint', [RIVERS_STEP]: 'trace', details: 'place' };
 
 export function allowedTools() {
   return appState.currentMap && appState.currentMap.kind === 'world'
@@ -38,7 +40,7 @@ const GAME_MASTER_TOOLS = ['measure', 'annot'];
 /** Donne à l'outil Tracer le nom et l'icône des tracés qu'il fait à cette étape. */
 function labelTraceTool() {
   const world = appState.currentMap.kind === 'world',
-    roads = world && toolOptions.worldBuildStep !== 'terrain',
+    roads = world && toolOptions.worldBuildStep !== RIVERS_STEP,
     rivers = world && !roads,
     button = $('.tb[data-tool="trace"]');
   button.querySelector('.tbl').textContent = traceToolTitle(world);
@@ -81,7 +83,7 @@ export function applyStep() {
 
 export function setEditStep(s) {
   toolOptions.worldBuildStep = s;
-  toolOptions.worldPathType = s === 'terrain' ? 'riviere' : 'route';
+  toolOptions.worldPathType = s === RIVERS_STEP ? 'riviere' : 'route';
   applyStep();
   setTool(PRIMARY[s]);
 }
