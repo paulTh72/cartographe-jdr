@@ -23,18 +23,28 @@ interface ClimateInput {
   river?: Uint8Array;
   /** Ne pas toucher aux plages déjà posées. */
   keepBeach?: boolean;
-  /** Quantité de collines (1 à 5) ; par défaut, le réglage de l'éditeur. */
-  hills?: number;
+  /** Quantité de montagnes (1 à 10) ; par défaut, le réglage de l'éditeur. */
+  mountains?: number;
 }
 
 /**
- * Décalage du seuil d'altitude des collines selon la quantité voulue (1 à 5).
- * 3 garde l'ancien partage ; en dessous, la bande de collines s'amincit par le bas
- * (les piémonts redeviennent prairies ou forêts), au-dessus elle s'élargit.
+ * Décalage des seuils d'altitude du relief (pics, montagnes, volcans et collines)
+ * selon la quantité de montagnes voulue (1 à 10). Plus le décalage est grand, plus il faut
+ * monter haut pour trouver une montagne : les massifs se réduisent à leur cœur.
+ * Les collines suivent : elles restent une bande étroite au pied des montagnes.
  */
-const HILL_SHIFT = [0.045, 0.02, 0, -0.015, -0.03];
-function hillShift(level?: number) {
-  return HILL_SHIFT[Math.min(5, Math.max(1, Math.round(level ?? 2))) - 1];
+const MOUNTAIN_SHIFT = [0.12, 0.09, 0.06, 0.04, 0.02, 0, -0.015, -0.03, -0.045, -0.06];
+/** Quantité de montagnes par défaut, si ni l'appel ni l'éditeur n'en donnent une. */
+const DEFAULT_MOUNTAIN_AMOUNT = 6;
+/**
+ * Largeur de la bande de collines sous les montagnes : plus le nombre est grand, plus la bande
+ * est étroite. À 0, les collines couvrent tous les piémonts ; vers 0,08, il n'en reste plus.
+ */
+const HILL_BAND_NARROWING = 0.05;
+
+function mountainShift(level?: number) {
+  const clampedLevel = Math.min(MOUNTAIN_SHIFT.length, Math.max(1, Math.round(level ?? DEFAULT_MOUNTAIN_AMOUNT)));
+  return MOUNTAIN_SHIFT[clampedLevel - 1];
 }
 
 /** Distance (en cases) à l'eau la plus proche, par propagation. */
@@ -122,28 +132,90 @@ function moisture(I: ClimateInput, dw: Int16Array) {
   return M;
 }
 
+/** Seuils du relief, pour le réglage de montagnes par défaut (altitude de 0 à 1, crêtes de 0 à 1). */
+const RELIEF_THRESHOLDS = {
+  /** Pics : très haut et sur une crête. */
+  peakElevation: 0.78,
+  peakRidge: 0.75,
+  /** Au-dessous de cette température, un pic est enneigé. */
+  snowyPeakTemperature: 0.55,
+  /** Volcans : tout en haut, là où un bruit à part est fort. */
+  volcanoElevation: 0.82,
+  volcanoNoise: 0.86,
+  /** Montagnes : assez haut, ou sur une crête marquée à mi-hauteur. */
+  mountainElevation: 0.73,
+  mountainRidge: 0.9,
+  mountainRidgeElevation: 0.58,
+  /** Au-dessous de cette température, une montagne est enneigée. */
+  snowyMountainTemperature: 0.08,
+  /** Collines : même règle, plus bas. */
+  hillElevation: 0.65,
+  hillRidge: 0.84,
+  hillRidgeElevation: 0.55,
+  /** Canyons et terres rouges, à la place des collines : chaud et sec. */
+  canyonTemperature: 0.68,
+  canyonMoisture: 0.3,
+};
+/** Les seuils de crête bougent plus vite que ceux d'altitude, pour que les crêtes suivent le réglage. */
+const RIDGE_SHIFT_FACTOR = 1.5;
+
+/**
+ * Relief d'une case de terre (pic, volcan, montagne, colline ou canyon),
+ * ou null si elle est trop basse. reliefShift relève tous les seuils d'altitude.
+ */
+function reliefOf(
+  elevation: number,
+  ridge: number,
+  temperature: number,
+  moisture: number,
+  noise: number,
+  reliefShift: number,
+) {
+  const thresholds = RELIEF_THRESHOLDS,
+    hillShift = reliefShift + HILL_BAND_NARROWING;
+  if (elevation > thresholds.peakElevation + reliefShift && ridge > thresholds.peakRidge)
+    return temperature < thresholds.snowyPeakTemperature ? 'a' : 'm';
+  if (elevation > thresholds.volcanoElevation + reliefShift && noise > thresholds.volcanoNoise) return 'v';
+  const onMountainRidge =
+    ridge > thresholds.mountainRidge + reliefShift * RIDGE_SHIFT_FACTOR &&
+    elevation > thresholds.mountainRidgeElevation + reliefShift;
+  if (elevation > thresholds.mountainElevation + reliefShift || onMountainRidge)
+    return temperature < thresholds.snowyMountainTemperature ? 'a' : 'm';
+  const onHillRidge =
+    ridge > thresholds.hillRidge + hillShift * RIDGE_SHIFT_FACTOR &&
+    elevation > thresholds.hillRidgeElevation + hillShift;
+  if (elevation > thresholds.hillElevation + hillShift || onHillRidge)
+    return temperature > thresholds.canyonTemperature && moisture < thresholds.canyonMoisture ? 'k' : 'h';
+  return null;
+}
+
 /**
  * Biome d'une case de terre.
- * T : 0 glacial … 1 torride ; Mo : 0 aride … 1 détrempé ; rid : crêtes (0…1).
+ * temperature : 0 glacial … 1 torride ; moisture : 0 aride … 1 détrempé ; ridge : crêtes (0…1).
  */
-function biomeOf(e: number, rid: number, T: number, Mo: number, n: number, hs = 0) {
-  if (e > 0.78 && rid > 0.75) return T < 0.55 ? 'a' : 'm';
-  if (e > 0.82 && n > 0.86) return 'v';
-  if (e > 0.73 || (rid > 0.9 && e > 0.58)) return T < 0.08 ? 'a' : 'm';
-  if (e > 0.65 + hs || (rid > 0.84 + hs * 1.5 && e > 0.55 + hs)) return T > 0.68 && Mo < 0.3 ? 'k' : 'h';
-  if (T < 0.12) return 'n';
-  if (T < 0.24) return Mo > 0.55 ? 't' : 'u';
-  if (T < 0.42) return Mo > 0.5 ? 't' : Mo > 0.3 ? 'p' : 'u';
-  if (T < 0.7) {
-    if (Mo < 0.2) return T > 0.55 ? 'd' : 's';
-    if (Mo < 0.44) return 'p';
-    if (Mo < 0.74) return 'f';
-    return e < 0.56 ? 'w' : 'f';
+function biomeOf(
+  elevation: number,
+  ridge: number,
+  temperature: number,
+  moisture: number,
+  noise: number,
+  reliefShift: number,
+) {
+  const relief = reliefOf(elevation, ridge, temperature, moisture, noise, reliefShift);
+  if (relief) return relief;
+  if (temperature < 0.12) return 'n';
+  if (temperature < 0.24) return moisture > 0.55 ? 't' : 'u';
+  if (temperature < 0.42) return moisture > 0.5 ? 't' : moisture > 0.3 ? 'p' : 'u';
+  if (temperature < 0.7) {
+    if (moisture < 0.2) return temperature > 0.55 ? 'd' : 's';
+    if (moisture < 0.44) return 'p';
+    if (moisture < 0.74) return 'f';
+    return elevation < 0.56 ? 'w' : 'f';
   }
-  if (Mo < 0.24) return 'd';
-  if (Mo < 0.44) return 's';
-  if (Mo < 0.64) return 'p';
-  if (Mo < 0.8 || e > 0.6) return 'j';
+  if (moisture < 0.24) return 'd';
+  if (moisture < 0.44) return 's';
+  if (moisture < 0.64) return 'p';
+  if (moisture < 0.8 || elevation > 0.6) return 'j';
   return 'w';
 }
 
@@ -152,7 +224,7 @@ export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
     dw = distWater(C, W, H),
     M = moisture(I, dw),
-    hs = hillShift(I.hills ?? toolOptions.hillAmount);
+    reliefShift = mountainShift(I.mountains ?? toolOptions.mountainAmount);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
@@ -166,7 +238,7 @@ export function applyClimate(I: ClimateInput) {
         // nord froid, sud chaud ; on perd de la chaleur en montant
         T = Math.max(0, Math.min(1, lat * 1.05 - 0.03 - Math.max(0, e - 0.55) * 1.4 + tn)),
         n = fractalNoise(X / 5 + 3, Y / 5, sd + 51);
-      C[i] = biomeOf(e, rid, T, M[i], n, hs);
+      C[i] = biomeOf(e, rid, T, M[i], n, reliefShift);
     }
 }
 
