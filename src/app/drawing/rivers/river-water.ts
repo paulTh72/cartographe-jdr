@@ -1,21 +1,20 @@
 /**
  * river-water
- * Eau des rivières peinte comme la mer : un grain tacheté et un dégradé des berges
- * (claires, comme les eaux côtières) vers le milieu du lit (plus profond, comme le large).
+ * Eau des rivières peinte comme la mer : un grain tacheté et un dégradé des berges, de la
+ * couleur de l'eau au bord de la mer et des lacs, vers le milieu du lit, à peine plus foncé.
  *
  * L'eau est posée en bandes de plus en plus étroites et de plus en plus foncées, chacune
  * peinte avec un motif opaque (couleur de la bande + le même grain). Opaques, les bandes
  * ne s'assombrissent pas là où les segments d'une rivière se chevauchent.
  */
-import { activeMapStyle, pathColor, toRGB, worldTerrainColor } from '../../core/render-style.js';
-import { WORLD_TERRAINS } from '../../models/terrain.model.js';
+import { activeMapStyle, toRGB } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
 
-/** Couleur de l'eau des berges : celle des lacs du style courant (même bleu partout). */
-export const riverBankColor = () => pathColor(worldTerrainColor('l', WORLD_TERRAINS.l.c));
+/** Couleur de l'eau des berges : celle de l'eau au bord de la mer dans le style courant. */
+export const riverBankColor = () => activeMapStyle.current.riverWater;
 
-/** Part de la couleur du large (haute mer) mêlée à l'eau du milieu du lit. Plus haut, le lit paraît plus profond. */
-const DEEPEST_SEA_SHARE = 0.5;
+/** Luminosité du milieu du lit par rapport aux berges. Plus bas, le lit paraît plus profond. */
+const RIVER_MIDDLE_BRIGHTNESS = 0.88;
 
 /** Nombre de bandes d'eau des berges au milieu : assez pour que les marches se lisent comme un dégradé. */
 export const WATER_BAND_COUNT = 5;
@@ -40,14 +39,13 @@ const FINE_GRAIN_SIZE = 1;
 const MOTTLE_STRENGTH = 16;
 /** Écart de luminosité du grain fin (sur 255). */
 const FINE_GRAIN_STRENGTH = 7;
-/** En noir et blanc, la mer est presque blanche : le milieu du lit ne se fonce que de ce peu de gris (sur 255). */
-const MONOCHROME_DEPTH_DARKENING = 32;
 /** Graine du bruit du grain : fixe, pour que l'eau soit la même à chaque rendu. */
 const GRAIN_SEED = 731;
 
-/** Une bande de l'eau prête à peindre : sa part de largeur et son motif. */
+/** Une bande de l'eau prête à peindre : sa part de largeur, sa couleur (RVB) et son motif. */
 export interface RiverWaterBand {
   widthShare: number;
+  color: number[];
   pattern: CanvasPattern | string;
 }
 
@@ -68,20 +66,34 @@ export function riverWaterBands(context: CanvasRenderingContext2D): RiverWaterBa
       grain = grainTile();
     bands = WATER_BANDS.map((band) => {
       const color = bankRgb.map((v, k) => v + (deepRgb[k] - v) * band.depthShare);
-      return { widthShare: band.widthShare, pattern: grainPattern(context, color, grain) || bank };
+      return { widthShare: band.widthShare, color, pattern: grainPattern(context, color, grain) || bank };
     });
     bandCache.set(key, bands);
   }
   return bands;
 }
 
-/** Couleur du milieu du lit : l'eau des berges mêlée à la haute mer du style. */
+/** Couleur du milieu du lit : l'eau des berges, un peu plus sombre. */
 function deepWaterColor(bank: string): string {
-  const sea = toRGB(pathColor(worldTerrainColor('x', WORLD_TERRAINS.x.c))),
-    bankRgb = toRGB(bank),
-    target = activeMapStyle.current.mono ? bankRgb.map((v) => v - MONOCHROME_DEPTH_DARKENING) : sea;
-  const mixed = bankRgb.map((v, k) => Math.round(v + (target[k] - v) * DEEPEST_SEA_SHARE));
-  return `rgb(${mixed.join(',')})`;
+  const darker = toRGB(bank).map((v) => Math.round(v * RIVER_MIDDLE_BRIGHTNESS));
+  return `rgb(${darker.join(',')})`;
+}
+
+/** Plus de motifs de fondu gardés que cela : on les jette tous (un rendu en refait vite quelques-uns). */
+const MAX_CACHED_PATTERNS = 400;
+const patternCache = new Map<string, CanvasPattern | string>();
+
+/** Motif de l'eau (même grain que les bandes) dans la couleur RVB donnée, gardé en cache. */
+export function riverWaterPattern(context: CanvasRenderingContext2D, color: number[]): CanvasPattern | string {
+  const rounded = color.map(Math.round),
+    key = rounded.join(',');
+  let pattern = patternCache.get(key);
+  if (!pattern) {
+    if (patternCache.size >= MAX_CACHED_PATTERNS) patternCache.clear();
+    pattern = grainPattern(context, rounded, grainTile()) || `rgb(${key})`;
+    patternCache.set(key, pattern);
+  }
+  return pattern;
 }
 
 let grainCache: Float32Array | null = null;

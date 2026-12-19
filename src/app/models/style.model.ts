@@ -40,6 +40,11 @@ export interface MapStyle {
   nameColors?: NameColorPalette;
   /** Teintes d'aperçu pour le sélecteur. */
   swatch: string[];
+  /**
+   * Eau des rivières : la couleur de l'eau peinte au bord de la mer (lavis et liseré de la côte),
+   * pour qu'une rivière se fonde dans la mer ou le lac où elle se jette.
+   */
+  riverWater: string;
   /** Couleur des routes et trajets maritimes (sinon : selon le mode d'icône). */
   accent?: string;
   /** Fanion aux couleurs du royaume sur les villes et forteresses. */
@@ -82,6 +87,7 @@ export const STYLES: Record<string, MapStyle> = {
     world: { m: '#c6b793' },
     city: {},
     coast: { halo: ['rgba(255,255,255,.28)', 3.2], line: ['#3b4c50', 1.2] },
+    riverWater: '#90b5b9',
     realm: [50, 140],
     shade: 0.7,
     label: {
@@ -124,8 +130,19 @@ export const STYLES: Record<string, MapStyle> = {
       n: '#d8d8d5',
       w: '#93938f',
     },
-    city: { g: '#a8a8a4', d: '#b2b2ae', c: '#bdbdb9', q: '#cfcfcb', e: '#f2f2f0', s: '#c4c4c0', f: '#b0b0ac', k: '#9c9c98', r: '#a6a6a2' },
+    city: {
+      g: '#a8a8a4',
+      d: '#b2b2ae',
+      c: '#bdbdb9',
+      q: '#cfcfcb',
+      e: '#f2f2f0',
+      s: '#c4c4c0',
+      f: '#b0b0ac',
+      k: '#9c9c98',
+      r: '#a6a6a2',
+    },
     coast: { halo: ['#ffffff', 6], line: ['#2a2a2a', 1.4], ripples: { n: 1, col: 'rgba(110,110,110,.75)', gap: 4.2 } },
+    riverWater: '#f6f6f4',
     realm: [0, 40],
     shade: 1,
     label: {
@@ -193,6 +210,7 @@ export const STYLES: Record<string, MapStyle> = {
       line: ['#241a12', 1.3],
       ripples: { n: 4, col: 'rgba(36,26,18,.32)', gap: 4.2 },
     },
+    riverWater: '#d0d3c5',
     realm: [26, 90],
     shade: 0.3,
     label: {
@@ -238,6 +256,7 @@ export const STYLES: Record<string, MapStyle> = {
     },
     city: { g: '#c9b25e', e: '#4fb0bc', k: '#8aa54a', f: '#d9b866', s: '#e6cf8e', d: '#c9a26a' },
     coast: { halo: ['rgba(190,245,235,.7)', 9], line: ['#1f5f6a', 1.2] },
+    riverWater: '#94d7d0',
     realm: [34, 120],
     shade: 0.3,
     label: {
@@ -286,8 +305,23 @@ STYLES.pirate = {
     n: '#ebe2c4',
     w: '#cfc290',
   },
-  city: { g: '#e0cd94', d: '#d8c08a', c: '#d4c49c', q: '#e4d6ae', e: '#c9bb8a', s: '#e8d49a', f: '#dcc68a', k: '#d6c48c', r: '#cbbd9a' },
-  coast: { halo: ['rgba(250,238,200,.35)', 2.4], line: ['#3a2414', 1.4], ripples: { n: 3, col: 'rgba(58,36,20,.3)', gap: 4.6 } },
+  city: {
+    g: '#e0cd94',
+    d: '#d8c08a',
+    c: '#d4c49c',
+    q: '#e4d6ae',
+    e: '#c9bb8a',
+    s: '#e8d49a',
+    f: '#dcc68a',
+    k: '#d6c48c',
+    r: '#cbbd9a',
+  },
+  coast: {
+    halo: ['rgba(250,238,200,.35)', 2.4],
+    line: ['#3a2414', 1.4],
+    ripples: { n: 3, col: 'rgba(58,36,20,.3)', gap: 4.6 },
+  },
+  riverWater: '#cabc8b',
   realm: [24, 90],
   shade: 0.35,
   label: {
