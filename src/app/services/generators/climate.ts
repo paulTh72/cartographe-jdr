@@ -23,18 +23,22 @@ interface ClimateInput {
   river?: Uint8Array;
   /** Ne pas toucher aux plages déjà posées. */
   keepBeach?: boolean;
-  /** Quantité de collines (1 à 5) ; par défaut, le réglage de l'éditeur. */
+  /** Quantité de collines (1 à 10) ; par défaut, le réglage de l'éditeur. */
   hills?: number;
 }
 
 /**
- * Décalage du seuil d'altitude des collines selon la quantité voulue (1 à 5).
- * 3 garde l'ancien partage ; en dessous, la bande de collines s'amincit par le bas
+ * Décalage du seuil d'altitude des collines selon la quantité voulue (1 à 10).
+ * 7 garde l'ancien partage ; en dessous, la bande de collines s'amincit par le bas
  * (les piémonts redeviennent prairies ou forêts), au-dessus elle s'élargit.
+ * Au-delà de 0,08 environ, il ne reste plus aucune colline : le niveau 1 en garde quelques-unes.
  */
-const HILL_SHIFT = [0.045, 0.02, 0, -0.015, -0.03];
+const HILL_SHIFT = [0.075, 0.065, 0.055, 0.045, 0.03, 0.02, 0, -0.015, -0.03, -0.045];
+/** Quantité de collines par défaut, si ni l'appel ni l'éditeur n'en donnent une. */
+const DEFAULT_HILL_AMOUNT = 6;
 function hillShift(level?: number) {
-  return HILL_SHIFT[Math.min(5, Math.max(1, Math.round(level ?? 2))) - 1];
+  const clampedLevel = Math.min(HILL_SHIFT.length, Math.max(1, Math.round(level ?? DEFAULT_HILL_AMOUNT)));
+  return HILL_SHIFT[clampedLevel - 1];
 }
 
 /** Distance (en cases) à l'eau la plus proche, par propagation. */

@@ -27,7 +27,7 @@ interface EditorOptions {
   brushSize: number;
   /** Ne peindre que sur les terres, sans toucher la mer. */
   paintLandOnly: boolean;
-  /** Collines du relief généré (1 = rares, 5 = partout ; 3 = ancien réglage). */
+  /** Collines du relief généré (1 = très rares, 10 = partout ; 6 par défaut). */
   hillAmount: number;
 
   // --- Tracés (rivières, routes, rues…) ---
@@ -170,7 +170,7 @@ export const toolOptions: EditorOptions = {
   riverAmount: 3,
   riverWindiness: 3,
   riverLength: 3,
-  hillAmount: 2,
+  hillAmount: 6,
   mergeCloseRivers: true,
 };
 

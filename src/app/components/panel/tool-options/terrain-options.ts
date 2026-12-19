@@ -108,7 +108,7 @@ function reliefSettingsHtml(): string {
 function automaticReliefHtml(): string {
   return (
     `<div class="btns"><button class="btn pri" data-act="auto">Remplir le relief</button></div>` +
-    rangeHtml('hills', 'Collines', 1, 5, 1, toolOptions.hillAmount, '') +
+    rangeHtml('hills', 'Collines', 1, 10, 1, toolOptions.hillAmount, '') +
     `<p class="help">Peu de collines à gauche, beaucoup à droite. Vaut pour « Remplir le relief » et les prochaines cartes générées.</p>` +
     `<div class="btns blk"><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`
   );
