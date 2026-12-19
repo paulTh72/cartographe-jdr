@@ -68,8 +68,8 @@ export function onPanelInput(e) {
       }
       break;
     }
-    case 'hills':
-      toolOptions.hillAmount = n;
+    case 'mountains':
+      toolOptions.mountainAmount = n;
       break;
     case 'ddens':
       toolOptions.decorDensity = n;
