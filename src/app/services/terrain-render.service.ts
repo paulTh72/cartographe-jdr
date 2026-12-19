@@ -16,6 +16,7 @@ import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js
 import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
+import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
 import { TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
@@ -253,6 +254,8 @@ export function renderRegion(x0, y0, x1, y1) {
   forgetWaveTones();
   // les herbes du bord de l'eau suivent les rivières, qui ont pu bouger
   forgetGrassRiverBlocks();
+  // l'eau des rivières se fond dans la couleur de la mer peinte devant leur embouchure
+  forgetRiverShoreWater();
   if (appState.currentMap.kind === 'world') {
     updateMountDepth();
     // la hauteur d'une montagne dépend de ses voisines : on redessine un peu plus large
