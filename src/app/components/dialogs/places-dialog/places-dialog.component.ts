@@ -87,7 +87,7 @@ function renderPlaces() {
   }
   $('#pList').innerHTML =
     h ||
-    `<p class="help" style="margin-top:14px">${q ? 'Aucun lieu ne correspond.' : world ? "Aucun lieu pour l'instant. À l'étape 3, l'outil « Placer » ajoute hameaux, villes, ruines, donjons…" : "Aucun lieu nommé pour l'instant."}</p>`;
+    `<p class="help" style="margin-top:14px">${q ? 'Aucun lieu ne correspond.' : world ? "Aucun lieu pour l'instant. À l'étape 4, l'outil « Placer » ajoute hameaux, villes, ruines, donjons…" : "Aucun lieu nommé pour l'instant."}</p>`;
 }
 
 /** Composant PlacesDialogComponent : template + styles + initialisation des interactions. */

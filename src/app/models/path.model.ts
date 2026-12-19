@@ -12,7 +12,7 @@ export const WORLD_PATH_TYPES = {
   routemer: { n: 'Route maritime', hw: 1 },
 };
 
-/** Tracés de l'étape 2 d'une carte du monde (outil « Rivières ») ; les autres sont de l'étape 3 (outil « Routes »). */
+/** Tracés de l'étape 3 d'une carte du monde (outil « Rivières ») ; les autres sont de l'étape 4 (outil « Routes »). */
 export const TERRAIN_PATH_TYPES = ['riviere', 'canal', 'courant'];
 
 /** Tracés qui se posent sur l'eau (aperçu sur fond de mer). */

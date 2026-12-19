@@ -7,7 +7,7 @@ import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, round1, newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
-import { toolOptions } from '../models/editor.model.js';
+import { RIVERS_STEP, toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { keepsTrueLength } from '../models/bridge.model.js';
@@ -376,14 +376,16 @@ export function fillAt(w) {
   return true;
 }
 
+/** Ce que gomme la gomme à chaque étape d'une carte du monde (voir eraseAt). */
+const WORLD_ERASE_MODE_BY_STEP: Record<string, string> = { terrain: 'deco', [RIVERS_STEP]: 'terrainPaths' };
 
 /**
  * Ce que gomme la gomme : sur une carte du monde, cela dépend de l'étape
- * (Relief et eaux : rivières, canaux, courants et décors ; Lieux et routes : lieux,
+ * (Relief : décors ; Rivières : rivières, canaux et courants ; Lieux et routes : lieux,
  * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
  */
 function eraseModeNow() {
-  if (appState.currentMap.kind === 'world') return toolOptions.worldBuildStep === 'terrain' ? 'terrain' : 'details';
+  if (appState.currentMap.kind === 'world') return WORLD_ERASE_MODE_BY_STEP[toolOptions.worldBuildStep] || 'details';
   return toolOptions.eraserTarget || (toolOptions.eraserAllLegacy ? 'all' : 'objs');
 }
 
@@ -415,7 +417,7 @@ export function eraseAt(w, mode?: string) {
           ? !TERRAIN_PATH_TYPES.includes(p.t)
           : true;
   let ch = false;
-  // étape Relief et eaux, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
+  // étape Relief, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
   if ((md === 'terrain' || md === 'deco' || md === 'all') && appState.currentMap.deco && appState.currentMap.deco.length) {
     const n = appState.currentMap.deco.length;
     appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
@@ -475,12 +477,12 @@ export function eraseAt(w, mode?: string) {
     flush();
   }
   if (objs && eraseNotes(w, rad)) ch = true;
-  // à l'étape Détails, on prévient si le doigt passe sur une rivière (elle se gomme à l'étape Terrain)
+  // à l'étape Lieux et routes, on prévient si le doigt passe sur une rivière (elle se gomme à l'étape Rivières)
   if (!ch && appState.pointerGesture && !appState.pointerGesture.hinted && (md === 'details' || md === 'detailPaths')) {
     const riv = appState.currentMap.paths.some((p) => TERRAIN_PATH_TYPES.includes(p.t) && distToPolyline(w.x, w.y, p.pts) <= rad);
     if (riv) {
       appState.pointerGesture.hinted = true;
-      toast('Les rivières se gomment à l’étape 2 · Relief et eaux');
+      toast('Les rivières se gomment à l’étape 3 · Rivières');
     }
   }
   if (ch) {

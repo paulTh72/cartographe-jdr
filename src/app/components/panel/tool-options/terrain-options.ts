@@ -5,7 +5,7 @@
 import { chipTerrain } from '../chips.js';
 import { automaticBlockHtml, blockHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
-import { toolOptions } from '../../../models/editor.model.js';
+import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
@@ -62,8 +62,8 @@ export function paintToolOptions(world: boolean): ToolOptionsPanel {
     ).join('') +
     reliefSettingsHtml() +
     automaticBlockHtml('paint', automaticReliefHtml()) +
-    nextStepHtml('details', 'Relief terminé : étape 3');
-  return { title: 'Étape 2 · Relief et eaux', html };
+    nextStepHtml(RIVERS_STEP, 'Relief terminé : étape 3');
+  return { title: 'Étape 2 · Relief', html };
 }
 
 /** Pinceau ou remplissage, taille du pinceau et protection de la côte. */
@@ -197,9 +197,11 @@ export function eraseToolOptions(world: boolean): ToolOptionsPanel {
 
 /** Ce que gomme la gomme d'une carte du monde, à l'étape en cours. */
 function worldEraserHelpHtml(): string {
-  return toolOptions.worldBuildStep === 'terrain'
-    ? `<p class="help"><b>Étape Relief et eaux : la gomme efface les rivières, canaux, courants marins et décors</b> (rochers, roseaux…). Les lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`
-    : `<p class="help"><b>Étape Lieux et routes : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Relief et eaux pour les gommer.</p>`;
+  if (toolOptions.worldBuildStep === 'terrain')
+    return `<p class="help"><b>Étape Relief : la gomme efface les décors</b> (rochers, roseaux…). Les rivières, lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`;
+  if (toolOptions.worldBuildStep === RIVERS_STEP)
+    return `<p class="help"><b>Étape Rivières : la gomme efface les rivières, canaux et courants marins.</b> Le terrain, ses décors, les lieux et les routes ne sont pas touchés.</p>`;
+  return `<p class="help"><b>Étape Lieux et routes : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Rivières ou Relief pour les gommer.</p>`;
 }
 
 /** Choix de ce que gomme la gomme d'un plan de ville. */

@@ -4,10 +4,13 @@
  */
 import { INK } from '../core/constants.js';
 
+/** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
+export const RIVERS_STEP = 'rivieres';
+
 /** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
   // --- Étapes et peinture du terrain ---
-  /** Étape de construction d'un monde : 'forme', 'terrain', 'details'… */
+  /** Étape de construction d'un monde : 'forme', 'terrain', RIVERS_STEP puis 'details'. */
   worldBuildStep: string;
   /** Outil Forme : 'lasso' (tracer un contour) ou 'brush' (pinceau). */
   landShapeMode: string;
