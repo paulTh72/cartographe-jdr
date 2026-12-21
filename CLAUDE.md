@@ -70,12 +70,12 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   grand, puis à sa taille réelle sur le fond de plusieurs styles de carte (au moins aquarelle et pirate).
   Paul choisit, ou demande des retouches, sur cette planche. Le code qui place l'asset dans les cartes
   (générateur, densité, emplacements) ne s'écrit qu'**après** son accord sur les visuels.
+  Chaque dessin suit la [charte graphique](docs/charte-graphique.md) : assez de traits, des couches (fond,
+  ombre, contour effilé, détails, rehauts), des variantes fixes, les couleurs du style.
 - **Par défaut, un nouvel élément n'est pas placé sur une carte.** Quand Paul demande un nouvel élément
   (des phares, par exemple), Claude dessine seulement les modèles sur la planche : pas de carte générée avec
   l'élément dessus, pas de code de placement, pas d'image de carte entière. Générer et capturer des cartes coûte
   beaucoup de tokens. Claude ne place l'élément sur une carte que si Paul le demande explicitement.
-  Chaque dessin suit la [charte graphique](docs/charte-graphique.md) : assez de traits, des couches (fond,
-  ombre, contour effilé, détails, rehauts), des variantes fixes, les couleurs du style.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
   du **résultat seulement** : pas d'image « avant », ni de comparaison côte à côte. Paul connaît l'ancien rendu,
   et chaque image en plus coûte cher à produire et à relire.
