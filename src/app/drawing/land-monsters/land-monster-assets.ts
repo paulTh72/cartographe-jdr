@@ -1,0 +1,91 @@
+/**
+ * land-monster-assets
+ * Les monstres terrestres, comme éléments à poser à la main sur la carte du monde. Ils regardent à gauche ou à
+ * droite selon le nombre tiré à la pose, comme les monstres marins.
+ *
+ * Un dessin demande beaucoup de calculs (relief, ombres, écailles) : il est fait une seule fois par bête et par
+ * style, dans une image gardée en mémoire, puis recopié sur la carte.
+ */
+import { activeMapStyle } from '../../core/render-style.js';
+import type { MapItem } from '../../models/map.model.js';
+import { drawChineseDragon } from './chinese-dragon.js';
+import { drawDragon } from './dragon.js';
+import { BeastPen } from './engraving/beast-pen.js';
+import { drawGiantWolf } from './giant-wolf.js';
+import { drawGriffin } from './griffin.js';
+import { drawHeraldicDragon } from './heraldic-dragon.js';
+import { drawHydra } from './hydra.js';
+import { BeastName, beastTonesFor } from './land-monster-tones.js';
+import { drawSandWorm } from './sand-worm.js';
+
+/** Taille sur la carte : unités de carte pour une unité de dessin. */
+const DRAWING_SCALE = 1.1;
+/** Rayon de l'élément (sélection, place de l'étiquette), en unités de carte. */
+const LAND_MONSTER_RADIUS = 60;
+/** En dessous de ce nombre tiré à la pose, la bête regarde à gauche. */
+const FACING_LEFT_BELOW = 0.5;
+/** Cadre d'un dessin, en unités de dessin : le milieu de la bête est à `centerY`. */
+const FRAME = { left: -62, top: -57, width: 124, height: 98, centerY: -10 };
+/** Finesses possibles des images gardées, en pixels par unité de dessin : au-delà, le zoom est un peu flou. */
+const IMAGE_RESOLUTIONS = [4, 8, 14];
+
+/** Image d'une bête déjà dessinée. */
+interface BeastImage {
+  canvas: HTMLCanvasElement;
+  resolution: number;
+}
+
+/** Une image par bête et par style, remplacée quand il en faut une plus fine. */
+const beastImages = new Map<string, BeastImage>();
+
+/** L'image d'une bête dans le style courant, au moins aussi fine que demandé (dans la limite du possible). */
+function beastImage(beast: BeastName, drawBeast: (pen: BeastPen) => void, neededResolution: number) {
+  const style = activeMapStyle.current,
+    key = beast + '/' + style.id,
+    finest = IMAGE_RESOLUTIONS[IMAGE_RESOLUTIONS.length - 1],
+    resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
+    known = beastImages.get(key);
+  if (known && known.resolution >= resolution) return known.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = FRAME.width * resolution;
+  canvas.height = FRAME.height * resolution;
+  const context = canvas.getContext('2d');
+  context.scale(resolution, resolution);
+  context.translate(-FRAME.left, -FRAME.top);
+  drawBeast(new BeastPen(context, beastTonesFor(beast, style)));
+  beastImages.set(key, { canvas, resolution });
+  return canvas;
+}
+
+/** Un élément « monstre terrestre » qui recopie l'image de sa bête. */
+function landMonsterAsset(beast: BeastName, name: string, drawBeast: (pen: BeastPen) => void) {
+  return {
+    n: name,
+    r: LAND_MONSTER_RADIUS,
+    d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
+      const facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1;
+      c.save();
+      c.scale(DRAWING_SCALE * facing, DRAWING_SCALE);
+      const { a, b } = c.getTransform(),
+        image = beastImage(beast, drawBeast, Math.hypot(a, b));
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(image, FRAME.left, FRAME.top - FRAME.centerY, FRAME.width, FRAME.height);
+      c.restore();
+    },
+  };
+}
+
+/** Les monstres terrestres ; leurs clés sont enregistrées dans les cartes et ne changent plus. */
+export const LAND_MONSTER_ASSETS = {
+  dragon: landMonsterAsset('dragon', 'Dragon', drawDragon),
+  dragonheraldique: landMonsterAsset('heraldicDragon', 'Dragon héraldique', drawHeraldicDragon),
+  dragonchinois: landMonsterAsset('chineseDragon', 'Dragon chinois', drawChineseDragon),
+  griffon: landMonsterAsset('griffin', 'Griffon', drawGriffin),
+  hydre: landMonsterAsset('hydra', 'Hydre', drawHydra),
+  loupgeant: landMonsterAsset('giantWolf', 'Loup géant', drawGiantWolf),
+  versables: landMonsterAsset('sandWorm', 'Ver des sables', drawSandWorm),
+};
+
+/** Clés des monstres terrestres, dans l'ordre du panneau. */
+export const LAND_MONSTER_KEYS = Object.keys(LAND_MONSTER_ASSETS);

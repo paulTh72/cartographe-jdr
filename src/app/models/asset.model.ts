@@ -6,6 +6,7 @@ import { SHOP_KEYS } from '../drawing/shop-assets.js';
 import { SHIP_KEYS } from '../drawing/ship-assets.js';
 import { WAVE_KEYS } from '../drawing/sea-waves/wave-assets.js';
 import { MONSTER_KEYS } from '../drawing/sea-monsters/monster-assets.js';
+import { LAND_MONSTER_KEYS } from '../drawing/land-monsters/land-monster-assets.js';
 import { PAPER_MARK_KEYS } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
@@ -18,6 +19,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
   ['Grandes vagues', WAVE_KEYS],
   ['Monstres marins gravés', MONSTER_KEYS],
+  ['Monstres terrestres', LAND_MONSTER_KEYS],
   ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],
   ['Usure du papier', PAPER_MARK_KEYS],
