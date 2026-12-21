@@ -32,6 +32,7 @@ export function restoreFromHistory(str) {
   const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
   Object.assign(appState.currentMap, {
     cells: d.cells,
+    terrainUnderFields: d.terrainUnderFields,
     dist: d.dist,
     objs: d.objs,
     paths: d.paths,

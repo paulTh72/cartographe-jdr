@@ -2,7 +2,7 @@
  * settlements.service
  * Peuplement automatique d'une carte du monde existante (dessinée ou générée) :
  * villes, bourgs, villages et hameaux posés là où l'on s'installe vraiment,
- * près de l'eau et des routes, jamais en mer ni en haute montagne.
+ * près de l'eau et des routes, jamais en mer ni en haute montagne, avec des champs autour si on le veut.
  */
 import { appState } from '../core/state.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
@@ -13,6 +13,7 @@ import { riverMask } from './generators/climate.js';
 import { NAME_BY_TYPE } from './placement.service.js';
 import { cultureAtPoint } from './realm.service.js';
 import { autoRoads } from './roads.service.js';
+import { clearSownFields, sowFieldsAround } from './settlement-fields.service.js';
 import { toast } from '../shared/toast.service.js';
 
 /** Marque des lieux posés par cet outil (relancer ne remplace qu'eux). */
@@ -92,7 +93,8 @@ function distanceTo(src: Uint8Array, W: number, H: number, cap: number) {
 export function autoSettlements(quiet?: boolean) {
   const M = appState.currentMap;
   if (!M || M.kind !== 'world') return false;
-  M.objs = M.objs.filter((o) => o.auto !== AUTO_SETTLEMENT);
+  // le terrain d'avant les champs revient d'abord : c'est lui qui dit où l'on peut s'installer
+  const hasClearedPrevious = clearAutoSettlements();
   const W = M.w,
     H = M.h,
     C = M.cells,
@@ -186,18 +188,31 @@ export function autoSettlements(quiet?: boolean) {
     }
   }
   if (made && toolOptions.settleRoads) autoRoads(true);
+  // après les routes, parce que l'on cultive d'abord le long d'elles
+  const hasFields =
+    made > 0 &&
+    toolOptions.settleFields &&
+    sowFieldsAround(
+      M.objs.filter((item) => item.auto === AUTO_SETTLEMENT),
+      AUTO_SETTLEMENT,
+    );
   if (!quiet)
     toast(
       made
-        ? made + ' lieu' + (made > 1 ? 'x habités posés' : ' habité posé') + (toolOptions.settleRoads ? ', reliés par des routes' : '')
+        ? made +
+            ' lieu' +
+            (made > 1 ? 'x habités posés' : ' habité posé') +
+            (toolOptions.settleRoads ? ', reliés par des routes' : '') +
+            (hasFields ? ', avec leurs champs' : '')
         : 'Plus de place libre et habitable sur cette carte',
     );
-  return made > 0;
+  return made > 0 || hasClearedPrevious;
 }
 
-/** Retire les lieux posés par « Peupler la carte ». */
+/** Retire les lieux posés par « Peupler la carte », leurs moulins, leurs fermes et leurs champs. */
 export function clearAutoSettlements() {
   const n = appState.currentMap.objs.length;
   appState.currentMap.objs = appState.currentMap.objs.filter((o) => o.auto !== AUTO_SETTLEMENT);
-  return appState.currentMap.objs.length < n;
+  const hasClearedFields = clearSownFields();
+  return hasClearedFields || appState.currentMap.objs.length < n;
 }
