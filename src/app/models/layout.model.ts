@@ -20,7 +20,11 @@ const DEFAULT_LAYOUT = {
   /** Familles de noms masquées sur la carte (voir name-groups.model, comme `waters`, `forests`). */
   hiddenNames: [] as string[],
   paper: 'clair',
-  /** Usure du papier qui a vécu (voir drawing/worn-paper) : `aucune`, `legere` ou `forte`. */
+  /**
+   * Ancienne usure du papier qui a vécu (`aucune`, `legere` ou `forte`), gardée pour les cartes déjà faites.
+   * Elle est remplacée par `paperCondition`, `paperStains`, `dogEarCorner` et `tornCorner`, qui n'ont pas
+   * de valeur par défaut ici : leur absence dit que la carte date d'avant (voir drawing/worn-paper/worn-paper-recipes).
+   */
   paperWear: 'aucune',
   /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
   monsterStyle: 'naif',

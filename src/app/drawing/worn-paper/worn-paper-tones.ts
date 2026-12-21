@@ -19,6 +19,8 @@ export interface WornPaperTones {
   light: PaperColor;
   /** Bord roussi et rongé de la feuille. */
   edge: PaperColor;
+  /** Dos du papier, qu'on voit sur un coin corné. */
+  back: PaperColor;
 }
 
 const WARM_TONES: WornPaperTones = {
@@ -27,6 +29,7 @@ const WARM_TONES: WornPaperTones = {
   shadow: [96, 70, 40],
   light: [255, 248, 228],
   edge: [104, 66, 28],
+  back: [243, 231, 200],
 };
 
 const TONES_BY_STYLE: Record<string, WornPaperTones> = {
@@ -37,6 +40,7 @@ const TONES_BY_STYLE: Record<string, WornPaperTones> = {
     shadow: [70, 70, 70],
     light: [255, 255, 255],
     edge: [64, 62, 58],
+    back: [244, 244, 242],
   },
   dnd_encre: {
     stain: [128, 96, 52],
@@ -44,6 +48,7 @@ const TONES_BY_STYLE: Record<string, WornPaperTones> = {
     shadow: [80, 62, 40],
     light: [255, 246, 222],
     edge: [88, 60, 30],
+    back: [236, 224, 191],
   },
   dnd_atlas: {
     stain: [122, 86, 40],
@@ -51,6 +56,7 @@ const TONES_BY_STYLE: Record<string, WornPaperTones> = {
     shadow: [84, 60, 32],
     light: [255, 244, 214],
     edge: [92, 56, 22],
+    back: [239, 220, 174],
   },
   pirate: {
     stain: [118, 74, 28],
@@ -58,6 +64,7 @@ const TONES_BY_STYLE: Record<string, WornPaperTones> = {
     shadow: [78, 50, 22],
     light: [255, 240, 204],
     edge: [80, 44, 14],
+    back: [234, 215, 164],
   },
 };
 
