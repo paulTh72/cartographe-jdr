@@ -5,6 +5,9 @@
 import { appState } from '../core/state.js';
 import type { NameKind } from './name-colors.model.js';
 
+/** Réglage « Herbes des plaines » le plus fort ; à 0, les plaines n'ont aucune herbe. */
+export const MAX_GRASS_AMOUNT = 10;
+
 const DEFAULT_LAYOUT = {
   style: 'aquarelle',
   border: 'simple',
@@ -26,6 +29,8 @@ const DEFAULT_LAYOUT = {
    * de valeur par défaut ici : leur absence dit que la carte date d'avant (voir drawing/worn-paper/worn-paper-recipes).
    */
   paperWear: 'aucune',
+  /** Quantité d'herbes dessinées sur les plaines et dans les marais, de 0 (aucune) à `MAX_GRASS_AMOUNT` (beaucoup). */
+  grassAmount: 3,
   /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
   monsterStyle: 'naif',
   /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */
