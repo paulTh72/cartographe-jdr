@@ -17,6 +17,7 @@ import { townDot, townStar } from '../town-markers.js';
 import { seedIconRandom } from '../watercolor.js';
 import { SHIP_KEYS } from '../ship-assets.js';
 import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
+import { PAPER_MARK_KEYS } from '../worn-paper/paper-marks/paper-mark-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
@@ -37,7 +38,14 @@ const MIN_TERRAIN_CELLS = 24;
 /** Terrains du monde laissés hors de la légende : la mer se reconnaît seule, la plage est trop étroite. */
 const WORLD_TERRAINS_LEFT_OUT = ['o', 'e', 'x', 'z', 'b'];
 /** Éléments de pur décor, qu'une légende n'explique pas. */
-const DECORATIVE_PLACES = new Set<string>(['rose', 'text', ...SHIP_KEYS, ...WAVE_KEYS, ...MONSTER_KEYS]);
+const DECORATIVE_PLACES = new Set<string>([
+  'rose',
+  'text',
+  ...SHIP_KEYS,
+  ...WAVE_KEYS,
+  ...MONSTER_KEYS,
+  ...PAPER_MARK_KEYS,
+]);
 /** Rayon (en unités de légende) que prend l'icône d'un lieu dans sa case. */
 const PLACE_ICON_RADIUS = 9;
 /** Agrandissement maximal d'une icône de lieu : les petites icônes ne sont pas gonflées au-delà. */

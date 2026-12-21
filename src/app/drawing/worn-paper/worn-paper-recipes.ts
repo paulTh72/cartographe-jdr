@@ -117,6 +117,8 @@ export interface WornPaperLayout {
   paperStains?: string;
   dogEarCorner?: string;
   tornCorner?: string;
+  /** Vraie quand les taches sont des éléments posés sur la carte, qu'on déplace (voir paper-marks.service). */
+  paperStainMarks?: boolean;
 }
 
 /** État de la feuille et taches que donnait l'ancienne usure unique. */
@@ -133,7 +135,8 @@ export function wornPaperSettingsFor(layout: WornPaperLayout): WornPaperSettings
   const defaultDogEar = layout.paperCondition === undefined ? NO_CORNER : BOTTOM_LEFT;
   return {
     sheet: SHEET_RECIPES[layout.paperCondition ?? legacySheet],
-    stains: STAIN_RECIPES[layout.paperStains ?? legacyStains],
+    // les taches posées en éléments remplacent celles qu'on dessinait d'office
+    stains: layout.paperStainMarks ? undefined : STAIN_RECIPES[layout.paperStains ?? legacyStains],
     dogEarCorner: layout.dogEarCorner ?? defaultDogEar,
     tornCorner: layout.tornCorner ?? TOP_RIGHT,
   };

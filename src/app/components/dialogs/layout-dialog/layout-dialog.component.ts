@@ -7,6 +7,7 @@ import { ComponentDef } from '../../../core/component.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
+import { setPaperWearLevel } from '../../../services/paper-marks.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
 import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
 import {
@@ -69,7 +70,7 @@ function wornPaperRows(layout: ReturnType<typeof currentMapLayout>) {
   const paperSettings = wornPaperSettingsFor(layout),
     S = segmentButtons;
   return `<p class="lab">État de la feuille (plis, bords rongés, déchirures)</p>${S('paperCondition', SHEET_CHOICES, sheetLevelOf(layout), 'seg wrap')}
- <p class="lab">Taches du papier (eau, rouille)</p>${S('paperStains', STAIN_CHOICES, stainLevelOf(layout), 'seg wrap')}
+ <p class="lab">Taches et accidents (chacun se déplace ensuite comme un élément)</p>${S('paperStains', STAIN_CHOICES, stainLevelOf(layout), 'seg wrap')}
  <p class="lab">Coin corné (feuille usée ou plus)</p>${S('dogEarCorner', CORNER_CHOICES, paperSettings.dogEarCorner, 'seg wrap')}
  <p class="lab">Coin arraché (feuille abîmée ou plus)</p>${S('tornCorner', CORNER_CHOICES, paperSettings.tornCorner, 'seg wrap')}`;
 }
@@ -141,7 +142,10 @@ export const LayoutDialogComponent: ComponentDef = {
     $('#layBody').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-l]');
       if (!b) return;
-      setLayoutOption(b.dataset.l, b.dataset.v);
+      // les niveaux d'usure posent aussi leurs marques sur la carte
+      if (b.dataset.l === 'paperStains' || b.dataset.l === 'paperCondition')
+        setPaperWearLevel(b.dataset.l, b.dataset.v);
+      else setLayoutOption(b.dataset.l, b.dataset.v);
       // les cadres sont sur deux rangées de boutons : on rallume dans toutes celles du même réglage
       $('#layBody')
         .querySelectorAll(`button[data-l="${b.dataset.l}"]`)
