@@ -51,6 +51,12 @@ export interface RiverShape {
   end: number;
   /** Part (0 à 1) de l'eau profonde gardée en chaque point : elle s'efface avant le rivage. */
   depth: number[];
+  /** Force du tremblé des bords : 1 sur la carte du monde, moins sur un plan de ville, vu de plus près. */
+  edgeRoughness: number;
+  /** Agrandissement des taches de l'eau : 1 sur la carte du monde, plus sur un plan de ville, vu de plus près. */
+  grainScale: number;
+  /** Vrai si la rivière finit par un bout rond : sur un plan de ville, elle peut s'arrêter sur la terre. */
+  hasRoundEnd: boolean;
 }
 
 /** Dernière forme calculée de chaque rivière, et ce dont elle dépend (une forme par passe coûterait cher). */
@@ -99,7 +105,17 @@ function riverShape(river: MapPath, width: number): RiverShape {
     if (mouth > 0) mouth += shift;
     fadeDepthFromSource(points, depth, source);
   }
-  return { points, widths, mouth, source, end: points.length - 1, depth };
+  return {
+    points,
+    widths,
+    mouth,
+    source,
+    end: points.length - 1,
+    depth,
+    edgeRoughness: 1,
+    grainScale: 1,
+    hasRoundEnd: false,
+  };
 }
 
 /**

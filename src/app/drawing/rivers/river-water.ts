@@ -83,14 +83,19 @@ function deepWaterColor(bank: string): string {
 const MAX_CACHED_PATTERNS = 400;
 const patternCache = new Map<string, CanvasPattern | string>();
 
-/** Motif de l'eau (même grain que les bandes) dans la couleur RVB donnée, gardé en cache. */
-export function riverWaterPattern(context: CanvasRenderingContext2D, color: number[]): CanvasPattern | string {
+/** Motif de l'eau (même grain que les bandes, agrandi de `grainScale`) dans la couleur RVB donnée, gardé en cache. */
+export function riverWaterPattern(
+  context: CanvasRenderingContext2D,
+  color: number[],
+  grainScale: number,
+): CanvasPattern | string {
   const rounded = color.map(Math.round),
-    key = rounded.join(',');
+    rgb = rounded.join(','),
+    key = rgb + '|' + grainScale;
   let pattern = patternCache.get(key);
   if (!pattern) {
     if (patternCache.size >= MAX_CACHED_PATTERNS) patternCache.clear();
-    pattern = grainPattern(context, rounded, grainTile()) || `rgb(${key})`;
+    pattern = grainPattern(context, rounded, grainTile(), grainScale) || `rgb(${rgb})`;
     patternCache.set(key, pattern);
   }
   return pattern;
@@ -136,7 +141,7 @@ function tileableNoise(x: number, y: number, period: number, seed: number): numb
 }
 
 /** Motif opaque : la couleur de la bande, éclaircie ou foncée selon le grain. */
-function grainPattern(context: CanvasRenderingContext2D, color: number[], grain: Float32Array): CanvasPattern | null {
+function grainPattern(context: CanvasRenderingContext2D, color: number[], grain: Float32Array, grainScale = 1) {
   const side = GRAIN_TILE_SIZE * GRAIN_PIXELS_PER_UNIT,
     tile = document.createElement('canvas');
   tile.width = tile.height = side;
@@ -148,6 +153,6 @@ function grainPattern(context: CanvasRenderingContext2D, color: number[], grain:
   }
   tileContext.putImageData(image, 0, 0);
   const pattern = context.createPattern(tile, 'repeat');
-  pattern?.setTransform(new DOMMatrix().scale(1 / GRAIN_PIXELS_PER_UNIT));
+  pattern?.setTransform(new DOMMatrix().scale(grainScale / GRAIN_PIXELS_PER_UNIT));
   return pattern;
 }

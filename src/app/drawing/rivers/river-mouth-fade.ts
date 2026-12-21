@@ -133,6 +133,6 @@ export function fadedWaterStyle(context: CanvasRenderingContext2D, shape: RiverS
   return (segment: number) => {
     const towardMouth = mixToward(bandColor, fade.shore.mouth, fade.mouthShares[segment]),
       color = mixToward(towardMouth, fade.shore.source, fade.sourceShares[segment]);
-    return riverWaterPattern(context, color);
+    return riverWaterPattern(context, color, shape.grainScale);
   };
 }
