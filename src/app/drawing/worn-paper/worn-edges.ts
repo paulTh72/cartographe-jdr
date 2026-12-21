@@ -1,7 +1,7 @@
 /**
  * worn-edges
  * Bords d'un papier qui a vécu : la feuille est rongée de façon irrégulière, avec quelques petites
- * déchirures et parfois un coin arraché ; tout ce qui dépasse est effacé (transparent à l'export),
+ * déchirures et parfois un coin arraché (au coin choisi) ; tout ce qui dépasse est effacé (transparent à l'export),
  * et une bande roussie suit le bord rongé.
  */
 import { fractalNoise, randomAt } from '../../core/utils/math.util.js';
@@ -38,15 +38,28 @@ const SCORCH_ALPHA = 0.045;
 const SCORCH_RIM_WIDTH = 2.2;
 const SCORCH_RIM_ALPHA = 0.35;
 
-/** Coins de la feuille dans le sens des aiguilles d'une montre, le coin en haut à droite coupé s'il est arraché. */
-function sheetCorners(width: number, height: number, tornCorner: number): Point[] {
-  const topRight: Point[] = tornCorner
-    ? [
-        [width - tornCorner, 0],
-        [width, tornCorner * TORN_CORNER_SLOPE],
-      ]
-    : [[width, 0]];
-  return [[0, 0], ...topRight, [width, height], [0, height]];
+/**
+ * Coins de la feuille dans le sens des aiguilles d'une montre, en partant du coin en haut à gauche.
+ * Le coin numéro `tornCornerIndex` (-1 : aucun) est coupé : on le remplace par un point sur le côté
+ * qui y arrive et un point sur le côté qui en repart, à `tornCorner` et à `tornCorner × TORN_CORNER_SLOPE`.
+ */
+function sheetCorners(width: number, height: number, tornCorner: number, tornCornerIndex: number): Point[] {
+  const corners: Point[] = [
+    [0, 0],
+    [width, 0],
+    [width, height],
+    [0, height],
+  ];
+  if (!tornCorner || tornCornerIndex < 0) return corners;
+  const [x, y] = corners[tornCornerIndex],
+    previous = corners[(tornCornerIndex + 3) % 4],
+    next = corners[(tornCornerIndex + 1) % 4];
+  const towards = (target: Point, length: number): Point => {
+    const distance = Math.hypot(target[0] - x, target[1] - y);
+    return [x + ((target[0] - x) / distance) * length, y + ((target[1] - y) / distance) * length];
+  };
+  corners.splice(tornCornerIndex, 1, towards(previous, tornCorner), towards(next, tornCorner * TORN_CORNER_SLOPE));
+  return corners;
 }
 
 /** Profondeur des déchirures à la distance `distance` du tour. */
@@ -99,15 +112,19 @@ interface EdgeWalk {
   outline: Point[];
 }
 
-/** Contour rongé de la feuille de `width` × `height`, dans le sens des aiguilles d'une montre. */
+/**
+ * Contour rongé de la feuille de `width` × `height`, dans le sens des aiguilles d'une montre. Le coin
+ * `tornCornerIndex` est arraché : de 0 (en haut à gauche) à 3 (en bas à gauche), -1 pour aucun.
+ */
 export function wornEdgeOutline(
   width: number,
   height: number,
   settings: WornEdgeSettings,
+  tornCornerIndex: number,
   scale: number,
   seed: number,
 ): Point[] {
-  const corners = sheetCorners(width, height, settings.tornCornerSize * scale),
+  const corners = sheetCorners(width, height, settings.tornCornerSize * scale, tornCornerIndex),
     perimeter = (width + height) * 2,
     walk: EdgeWalk = { settings, scale, seed, step: EDGE_STEP * scale, depth: settings.depth * scale, outline: [] };
   let travelled = 0;

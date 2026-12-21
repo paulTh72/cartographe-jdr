@@ -1,63 +1,34 @@
 /**
  * worn-paper
- * « Papier qui a vécu » : une option de la mise en page qui vieillit la feuille par-dessus la carte finie.
- * Ordre des étapes : nappes du papier, fibres, taches, piqûres de rouille, plis et leurs croisées,
- * bord roussi, puis bord rongé (ce qui dépasse devient transparent).
+ * « Papier qui a vécu » : deux options de la mise en page qui vieillissent la feuille par-dessus la carte finie,
+ * l'état de la feuille et ses taches (voir worn-paper-recipes).
+ * Ordre des étapes : nappes du papier, fibres, taches, piqûres de rouille, plis et leurs croisées, plis fendus,
+ * bord roussi, bord rongé (ce qui dépasse devient transparent), puis le coin corné.
  * Rien n'est tiré avec Math.random : tout vient de l'identifiant de la carte, qui se dessine donc toujours pareil.
  */
 import { randomAt } from '../../core/utils/math.util.js';
 import { drawPaperFibers, drawPaperMottle } from './paper-grain.js';
-import { drawCrease, drawCrossingWear } from './paper-folds.js';
+import { drawCrease, drawCrossingWear, drawFoldSplit } from './paper-folds.js';
+import { drawDogEar } from './paper-corners.js';
 import { drawFoxingCluster, drawStain, STAIN_VARIANT_COUNT } from './paper-stains.js';
-import { cutAlongWornEdge, scorchWornEdge, wornEdgeOutline, type WornEdgeSettings } from './worn-edges.js';
+import { cutAlongWornEdge, scorchWornEdge, wornEdgeOutline } from './worn-edges.js';
 import { wornPaperTonesFor, type WornPaperTones } from './worn-paper-tones.js';
-
-/** Usure du papier enregistrée dans la carte (`lay.paperWear`). Ces valeurs ne se renomment jamais. */
-export const NO_WEAR = 'aucune';
-export const LIGHT_WEAR = 'legere';
-export const HEAVY_WEAR = 'forte';
-
-/** Ce que contient une usure : combien de taches, de plis, et la forme du bord. */
-interface WearRecipe {
-  mottleStrength: number;
-  fiberStrength: number;
-  stainCount: number;
-  /** Rayon des taches, le plus petit et l'écart jusqu'au plus grand, en unités de carte. */
-  stainRadius: [number, number];
-  foxingClusterCount: number;
-  /** Plis verticaux et horizontaux (la feuille pliée en colonnes et en rangées). */
-  foldColumns: number;
-  foldRows: number;
-  edge: WornEdgeSettings;
-}
-
-const WEAR_RECIPES: Record<string, WearRecipe> = {
-  [LIGHT_WEAR]: {
-    mottleStrength: 0.55,
-    fiberStrength: 0.55,
-    stainCount: 2,
-    stainRadius: [45, 50],
-    foxingClusterCount: 3,
-    foldColumns: 2,
-    foldRows: 2,
-    edge: { depth: 7, tearCount: 2, tornCornerSize: 0 },
-  },
-  [HEAVY_WEAR]: {
-    mottleStrength: 0.9,
-    fiberStrength: 0.8,
-    stainCount: 5,
-    stainRadius: [55, 90],
-    foxingClusterCount: 8,
-    foldColumns: 3,
-    foldRows: 2,
-    edge: { depth: 13, tearCount: 5, tornCornerSize: 70 },
-  },
-};
+import {
+  SHEET_CORNERS,
+  wornPaperSettingsFor,
+  type SheetRecipe,
+  type StainRecipe,
+  type WornPaperLayout,
+} from './worn-paper-recipes.js';
 
 /** Un pli posé à la main n'est jamais pile au milieu : écart le plus grand, en part de la feuille. */
 const FOLD_POSITION_JITTER = 0.015;
 /** Les taches restent à cette distance des bords, en part de la feuille. */
 const STAIN_MARGIN = 0.08;
+/** Longueur d'un pli fendu : la plus petite et l'écart jusqu'à la plus grande, en part du côté de la feuille. */
+const FOLD_SPLIT_LENGTH: [number, number] = [0.05, 0.07];
+/** Demi-largeur la plus grande d'un pli fendu, en unités de carte. */
+const FOLD_SPLIT_HALF_WIDTH = 4.5;
 
 /** Nombre tiré de l'identifiant de la carte, pour que chaque carte ait ses propres taches. */
 function seedFromMapId(mapId: string): number {
@@ -82,7 +53,7 @@ function drawStains(
   width: number,
   height: number,
   scale: number,
-  recipe: WearRecipe,
+  recipe: StainRecipe,
   tones: WornPaperTones,
   seed: number,
 ) {
@@ -118,16 +89,22 @@ function foldPosition(index: number, count: number, length: number, salt: number
   return length * (index / count + (randomAt(index, salt, seed) - 0.5) * 2 * FOLD_POSITION_JITTER);
 }
 
+/** Plis verticaux et horizontaux de la feuille : leurs positions en x (colonnes) et en y (rangées). */
+interface FoldLines {
+  columns: number[];
+  rows: number[];
+}
+
 /** Trace les plis verticaux et horizontaux, puis use le papier à leurs croisées. */
 function drawFolds(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,
   scale: number,
-  recipe: WearRecipe,
+  recipe: SheetRecipe,
   tones: WornPaperTones,
   seed: number,
-) {
+): FoldLines {
   const columns: number[] = [],
     rows: number[] = [];
   for (let i = 1; i < recipe.foldColumns; i++) columns.push(foldPosition(i, recipe.foldColumns, width, 10, seed));
@@ -140,27 +117,93 @@ function drawFolds(
   );
   for (const x of columns)
     for (const y of rows) drawCrossingWear(context, x, y, scale, tones.shadow, tones.light, seed + Math.round(x + y));
+  return { columns, rows };
 }
 
-/** Vieillit la carte de `width` × `height` unités déjà dessinée, selon l'usure `wear` et le style `styleId`. */
+/** Fend quelques plis sur un bout de leur longueur, en alternant plis verticaux et horizontaux. */
+function drawFoldSplits(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scale: number,
+  splitCount: number,
+  folds: FoldLines,
+  tones: WornPaperTones,
+  seed: number,
+) {
+  for (let i = 0; i < splitCount; i++) {
+    const vertical = (i % 2 === 0 && folds.columns.length > 0) || !folds.rows.length,
+      lines = vertical ? folds.columns : folds.rows;
+    if (!lines.length) return;
+    const line = lines[i % lines.length],
+      side = vertical ? height : width,
+      // un pli sur trois se fend depuis le bord de la feuille, là où il s'use le plus
+      start = side * (i % 3 === 0 ? 0 : 0.2 + randomAt(i, 13, seed) * 0.4),
+      end = start + side * (FOLD_SPLIT_LENGTH[0] + randomAt(i, 14, seed) * FOLD_SPLIT_LENGTH[1]);
+    // le pli penche un peu (voir drawFolds) : la fente le suit
+    const along = (at: number): [number, number] =>
+      vertical ? [line + (scale * 3 * at) / height, at] : [at, line - (scale * 2 * at) / width];
+    drawFoldSplit(context, along(start), along(end), FOLD_SPLIT_HALF_WIDTH * scale, tones, seed + i);
+  }
+}
+
+/** Grain du papier usé : nappes, puis fibres. */
+function drawSheetGrain(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  recipe: SheetRecipe,
+  tones: WornPaperTones,
+  seed: number,
+) {
+  drawPaperMottle(context, width, height, tones.shadow, tones.light, recipe.mottleStrength, seed);
+  drawPaperFibers(context, width, height, tones.shadow, tones.light, recipe.fiberStrength);
+}
+
+/** Plis, plis fendus, bord roussi et rongé, coin arraché et coin corné aux coins choisis. */
+function drawSheetWear(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  recipe: SheetRecipe,
+  corners: { dogEar: number; torn: number },
+  tones: WornPaperTones,
+  seed: number,
+) {
+  const scale = sheetScale(width, height);
+  const folds = drawFolds(context, width, height, scale, recipe, tones, seed);
+  drawFoldSplits(context, width, height, scale, recipe.foldSplitCount, folds, tones, seed);
+  const outline = wornEdgeOutline(width, height, recipe.edge, corners.torn, scale, seed);
+  scorchWornEdge(context, outline, scale, tones.edge);
+  cutAlongWornEdge(context, outline, width, height);
+  // un coin corné et un coin arraché au même endroit : il ne reste rien à corner
+  if (recipe.dogEarSize && corners.dogEar >= 0 && (corners.dogEar !== corners.torn || !recipe.edge.tornCornerSize))
+    drawDogEar(context, width, height, corners.dogEar, recipe.dogEarSize * scale, tones);
+}
+
+/** Agrandissement des éléments du papier : ils gardent la même taille relative sur une grande carte. */
+function sheetScale(width: number, height: number): number {
+  return Math.max(1, Math.min(width, height) / 900);
+}
+
+/** Vieillit la carte de `width` × `height` unités déjà dessinée, selon sa mise en page `layout` et le style `styleId`. */
 export function drawWornPaper(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,
-  wear: string,
+  layout: WornPaperLayout,
   styleId: string,
   mapId: string,
 ) {
-  const recipe = WEAR_RECIPES[wear];
-  if (!recipe) return;
+  const settings = wornPaperSettingsFor(layout);
+  if (!settings.sheet && !settings.stains) return;
   const tones = wornPaperTonesFor(styleId),
-    seed = seedFromMapId(mapId),
-    scale = Math.max(1, Math.min(width, height) / 900);
-  drawPaperMottle(context, width, height, tones.shadow, tones.light, recipe.mottleStrength, seed);
-  drawPaperFibers(context, width, height, tones.shadow, tones.light, recipe.fiberStrength);
-  drawStains(context, width, height, scale, recipe, tones, seed);
-  drawFolds(context, width, height, scale, recipe, tones, seed);
-  const outline = wornEdgeOutline(width, height, recipe.edge, scale, seed);
-  scorchWornEdge(context, outline, scale, tones.edge);
-  cutAlongWornEdge(context, outline, width, height);
+    seed = seedFromMapId(mapId);
+  if (settings.sheet) drawSheetGrain(context, width, height, settings.sheet, tones, seed);
+  if (settings.stains) drawStains(context, width, height, sheetScale(width, height), settings.stains, tones, seed);
+  const corners = {
+    dogEar: SHEET_CORNERS.indexOf(settings.dogEarCorner),
+    torn: SHEET_CORNERS.indexOf(settings.tornCorner),
+  };
+  if (settings.sheet) drawSheetWear(context, width, height, settings.sheet, corners, tones, seed);
 }

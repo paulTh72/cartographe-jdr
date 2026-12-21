@@ -1,7 +1,8 @@
 /**
  * paper-folds
  * Plis d'une carte qu'on a pliée pour la ranger : chaque pli a un côté à l'ombre, un côté éclairé,
- * une fine cassure au milieu, et le papier est frotté là où deux plis se croisent.
+ * une fine cassure au milieu, et le papier est frotté là où deux plis se croisent. Sur une feuille
+ * très usée, un pli finit par se fendre : une fente étroite et dentelée, transparente à l'export.
  */
 import { randomAt } from '../../core/utils/math.util.js';
 import { paperRgba, type PaperColor } from './worn-paper-tones.js';
@@ -25,6 +26,16 @@ const CREASE_CRACK_ALPHA = 0.32;
 const CROSSING_WEAR_RADIUS = 26;
 /** Fibres arrachées dans la zone frottée. */
 const CROSSING_TORN_FIBERS = 10;
+/** Écart entre deux points de chaque lèvre d'une fente, en unités de carte. */
+const SPLIT_STEP = 3;
+/** Les lèvres d'une fente s'écartent plus au milieu qu'aux bouts : plus le nombre est grand, plus la fente est pointue. */
+const SPLIT_TAPER = 1.3;
+/** Papier assombri autour d'une fente : traits superposés, leur largeur et leur opacité. */
+const SPLIT_SHADE_STROKES = 5;
+const SPLIT_SHADE_WIDTH = 4;
+const SPLIT_SHADE_ALPHA = 0.06;
+/** Opacité du liseré foncé des lèvres. */
+const SPLIT_RIM_ALPHA = 0.5;
 
 /** Points d'un pli de `start` à `end`, un peu ondulés. */
 function creasePoints(start: Point, end: Point, scale: number, seed: number): Point[] {
@@ -163,5 +174,59 @@ export function drawCrossingWear(
     );
     context.stroke();
   }
+  context.restore();
+}
+
+/** Une lèvre de fente de `start` à `end` : `side` vaut 1 ou -1 selon le côté, l'écart tiré à chaque point. */
+function splitLip(start: Point, end: Point, halfWidth: number, side: number, seed: number): Point[] {
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]),
+    normalX = -(end[1] - start[1]) / length,
+    normalY = (end[0] - start[0]) / length,
+    count = Math.max(2, Math.ceil(length / SPLIT_STEP)),
+    points: Point[] = [];
+  for (let i = 0; i <= count; i++) {
+    const t = i / count,
+      // des écarts très inégaux d'un point à l'autre : c'est ce qui rend la fente dentelée
+      gap = halfWidth * Math.sin(Math.PI * t) ** SPLIT_TAPER * (0.25 + 1.1 * randomAt(i, side + 2, seed) ** 2);
+    points.push([
+      start[0] + (end[0] - start[0]) * t + normalX * gap * side,
+      start[1] + (end[1] - start[1]) * t + normalY * gap * side,
+    ]);
+  }
+  return points;
+}
+
+/** Fend le pli de `start` à `end` : papier assombri autour, liseré foncé, puis la fente devient transparente. */
+export function drawFoldSplit(
+  context: CanvasRenderingContext2D,
+  start: Point,
+  end: Point,
+  halfWidth: number,
+  tones: { shadow: PaperColor; edge: PaperColor },
+  seed: number,
+) {
+  const outline = [...splitLip(start, end, halfWidth, 1, seed), ...splitLip(start, end, halfWidth, -1, seed).reverse()];
+  const trace = () => {
+    context.beginPath();
+    outline.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+    context.closePath();
+  };
+  context.save();
+  context.globalCompositeOperation = 'multiply';
+  context.lineJoin = 'round';
+  for (let i = SPLIT_SHADE_STROKES; i >= 1; i--) {
+    context.strokeStyle = paperRgba(tones.shadow, SPLIT_SHADE_ALPHA);
+    context.lineWidth = i * SPLIT_SHADE_WIDTH;
+    trace();
+    context.stroke();
+  }
+  context.strokeStyle = paperRgba(tones.edge, SPLIT_RIM_ALPHA);
+  context.lineWidth = 1.2;
+  trace();
+  context.stroke();
+  context.globalCompositeOperation = 'destination-out';
+  context.fillStyle = '#000000';
+  trace();
+  context.fill();
   context.restore();
 }

@@ -1,6 +1,6 @@
 /**
  * layout-dialog.component
- * Onglet « Cadre et papier » de la fenêtre Apparence : cadre, papier et son usure,
+ * Onglet « Cadre et papier » de la fenêtre Apparence : cadre, papier, état de la feuille et ses taches,
  * monstres marins, cartouche de titre et échelle.
  */
 import { ComponentDef } from '../../../core/component.js';
@@ -9,12 +9,91 @@ import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
 import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
+import {
+  BOTTOM_LEFT,
+  BOTTOM_RIGHT,
+  FEW_STAINS,
+  HEAVILY_STAINED,
+  NO_CORNER,
+  NO_STAINS,
+  SHEET_DAMAGED,
+  SHEET_FOLDED,
+  SHEET_IN_TATTERS,
+  SHEET_INTACT,
+  SHEET_WORN,
+  sheetLevelOf,
+  STAINED,
+  stainLevelOf,
+  TOP_LEFT,
+  TOP_RIGHT,
+  wornPaperSettingsFor,
+} from '../../../drawing/worn-paper/worn-paper-recipes.js';
+
+/** Boutons de l'état de la feuille, du plus neuf au plus usé. */
+const SHEET_CHOICES: [string, string][] = [
+  [SHEET_INTACT, 'Neuve'],
+  [SHEET_FOLDED, 'Pliée'],
+  [SHEET_WORN, 'Usée'],
+  [SHEET_DAMAGED, 'Abîmée'],
+  [SHEET_IN_TATTERS, 'En lambeaux'],
+];
+
+/** Boutons des taches du papier. */
+const STAIN_CHOICES: [string, string][] = [
+  [NO_STAINS, 'Aucune'],
+  [FEW_STAINS, 'Quelques taches'],
+  [STAINED, 'Tachée'],
+  [HEAVILY_STAINED, 'Très tachée'],
+];
+
+/** Boutons du coin corné et du coin arraché. */
+const CORNER_CHOICES: [string, string][] = [
+  [NO_CORNER, 'Aucun'],
+  [TOP_LEFT, 'Haut gauche'],
+  [TOP_RIGHT, 'Haut droite'],
+  [BOTTOM_LEFT, 'Bas gauche'],
+  [BOTTOM_RIGHT, 'Bas droite'],
+];
+
+/** Une rangée de boutons du réglage `settingName`, celui de la valeur `current` allumé. */
+function segmentButtons(settingName: string, choices: [string, string][], current: string, segmentClass = 'seg') {
+  const buttons = choices.map(
+    ([choice, label]) =>
+      `<button data-l="${settingName}" data-v="${choice}" class="${choice === current ? 'on' : ''}">${label}</button>`,
+  );
+  return `<div class="${segmentClass}">${buttons.join('')}</div>`;
+}
+
+/** Les quatre réglages du papier qui a vécu : état de la feuille, taches, coin corné, coin arraché. */
+function wornPaperRows(layout: ReturnType<typeof currentMapLayout>) {
+  const paperSettings = wornPaperSettingsFor(layout),
+    S = segmentButtons;
+  return `<p class="lab">État de la feuille (plis, bords rongés, déchirures)</p>${S('paperCondition', SHEET_CHOICES, sheetLevelOf(layout), 'seg wrap')}
+ <p class="lab">Taches du papier (eau, rouille)</p>${S('paperStains', STAIN_CHOICES, stainLevelOf(layout), 'seg wrap')}
+ <p class="lab">Coin corné (feuille usée ou plus)</p>${S('dogEarCorner', CORNER_CHOICES, paperSettings.dogEarCorner, 'seg wrap')}
+ <p class="lab">Coin arraché (feuille abîmée ou plus)</p>${S('tornCorner', CORNER_CHOICES, paperSettings.tornCorner, 'seg wrap')}`;
+}
+
+/** Échelle graphique : la case à cocher, la longueur d'un carreau et son unité. */
+function scaleRows(layout: ReturnType<typeof currentMapLayout>) {
+  const S = segmentButtons;
+  return ` <label class="chk"><input type="checkbox" data-l="scale" ${layout.scale ? 'checked' : ''}>Échelle graphique</label>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lab" style="margin:0">1 carreau de grille =</span><input class="txt" data-l="per" type="number" min="0.1" step="0.1" value="${escapeHtml(layout.per)}" style="width:90px"><div style="flex:1;min-width:180px">${S(
+   'unit',
+   [
+     ['km', 'km'],
+     ['lieues', 'lieues'],
+     ['miles', 'miles'],
+     ['m', 'mètres'],
+   ],
+   layout.unit,
+ )}</div></div>`;
+}
 
 /** Remplit l'onglet « Cadre et papier » selon la carte ouverte. */
 export function fillLayoutPane() {
-  const L = currentMapLayout();
-  const S = (id, items, cur, segClass = 'seg') =>
-    `<div class="${segClass}">${items.map(([v, l]) => `<button data-l="${id}" data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const L = currentMapLayout(),
+    S = segmentButtons;
   $('#layBody').innerHTML = `<div class="stack"><p class="lab">Cadre</p>${S(
     'border',
     [
@@ -36,15 +115,7 @@ export function fillLayoutPane() {
    ],
    L.paper,
  )}
- <p class="lab">Usure du papier (taches, plis, bord rongé)</p>${S(
-   'paperWear',
-   [
-     ['aucune', 'Aucune'],
-     ['legere', 'Légère'],
-     ['forte', 'Forte'],
-   ],
-   L.paperWear,
- )}
+ ${wornPaperRows(L)}
  <p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S(
    'monsterStyle',
    MONSTER_STYLE_CHOICES,
@@ -53,17 +124,7 @@ export function fillLayoutPane() {
  )}
  <label class="chk"><input type="checkbox" data-l="cart" ${L.cart ? 'checked' : ''}>Cartouche de titre</label>
  <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${escapeHtml(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${escapeHtml(L.sub)}" maxlength="80">
- <label class="chk"><input type="checkbox" data-l="scale" ${L.scale ? 'checked' : ''}>Échelle graphique</label>
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lab" style="margin:0">1 carreau de grille =</span><input class="txt" data-l="per" type="number" min="0.1" step="0.1" value="${escapeHtml(L.per)}" style="width:90px"><div style="flex:1;min-width:180px">${S(
-   'unit',
-   [
-     ['km', 'km'],
-     ['lieues', 'lieues'],
-     ['miles', 'miles'],
-     ['m', 'mètres'],
-   ],
-   L.unit,
- )}</div></div></div>`;
+ ${scaleRows(L)}</div>`;
 }
 
 /** Composant LayoutDialogComponent : onglet « Cadre et papier » de la fenêtre Apparence. */

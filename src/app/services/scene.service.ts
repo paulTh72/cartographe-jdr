@@ -290,7 +290,7 @@ export function drawScene(c, exp, vis) {
   paperOld(c, Wu, Hu);
   drawLayout(c, Wu, Hu);
   // en dernier : les plis et les taches passent aussi sur le cadre et le cartouche, imprimés sur la même feuille
-  drawWornPaper(c, Wu, Hu, currentMapLayout().paperWear, appState.currentMap.style || 'aquarelle', appState.currentMap.id);
+  drawWornPaper(c, Wu, Hu, currentMapLayout(), appState.currentMap.style || 'aquarelle', appState.currentMap.id);
 }
 
 export function renderFrame() {
