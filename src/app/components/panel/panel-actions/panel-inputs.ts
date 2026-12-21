@@ -116,6 +116,9 @@ export function onPanelInput(e) {
     case 'settleroads':
       toolOptions.settleRoads = !!v;
       break;
+    case 'settlefields':
+      toolOptions.settleFields = !!v;
+      break;
     case 'label':
       toolOptions.placeName = v;
       break;

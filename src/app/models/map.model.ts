@@ -145,6 +145,8 @@ export interface MapData {
   /** Royaume de chaque case (code, '0' = aucun) et liste des royaumes. */
   realm?: string[];
   realms?: Realm[];
+  /** Terrain qu'avait chaque case avant les champs semés par « Peupler la carte » (lettre, '0' = rien de semé). */
+  terrainUnderFields?: string[];
   /** Culture des noms de la carte (clé de CULTURES). */
   culture?: string;
   /** Carte dont celle-ci est une région détaillée. */
@@ -209,6 +211,7 @@ export const toPlain = (m) => ({
   dscale: m.dscale || 1,
   realm: m.realm ? m.realm.join('') : '',
   realms: m.realms || [],
+  terrainUnderFields: m.terrainUnderFields ? m.terrainUnderFields.join('') : '',
   notes: m.notes || [],
   culture: m.culture || '',
   shade: m.shade !== false,
@@ -298,7 +301,12 @@ export function fromPlain(d) {
           ? typeof n.x === 'number' && typeof n.y === 'number'
           : Array.isArray(n.pts) && n.pts.every((q) => Array.isArray(q) && typeof q[0] === 'number'),
       );
+  const terrainUnderFields =
+    typeof d.terrainUnderFields === 'string' && d.terrainUnderFields.length === W * H
+      ? [...d.terrainUnderFields].map((letter) => (T[letter] ? letter : '0'))
+      : undefined;
   return {
+    ...(terrainUnderFields ? { terrainUnderFields } : {}),
     realm,
     realms,
     notes,

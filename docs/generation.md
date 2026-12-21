@@ -164,5 +164,9 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
   et là où une route entrerait dans la mer, un lac ou une rivière, elle ondule moins. Les méandres ne tirent pas au
   hasard : ils dépendent de la place de la route, donc une même graine donne la même carte.
 - **Peupler une carte** : `autoSettlements` (`services/settlements.service.ts`), villages et villes sur une carte existante.
+  Avec l'option *Semer des champs autour*, `sowFieldsAround` (`services/settlement-fields.service.ts`) sème ensuite
+  leurs champs, moulins et fermes avec la même étape `sowFarmland` que les mondes générés. Seuls les lieux posés
+  par l'outil en reçoivent. Le terrain recouvert est gardé dans le champ `terrainUnderFields` de la carte : relancer
+  ou effacer les lieux automatiques le remet, sauf sur les cases repeintes depuis.
 - **Fonds marins** : `autoDepths` (`services/sea.service.ts`).
 - **Climat et biomes** : `applyClimate` (`services/generators/climate.ts`).

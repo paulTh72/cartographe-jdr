@@ -43,6 +43,15 @@ export interface WorldGen {
   placedCells?: GridCell[];
 }
 
+/**
+ * Ce dont la campagne (champs, moulins, fermes) a besoin : moins qu'un monde en cours de génération,
+ * pour pouvoir aussi semer des champs sur une carte déjà dessinée.
+ */
+export type FarmlandMap = Pick<
+  WorldGen,
+  'worldMap' | 'width' | 'height' | 'cellSize' | 'scale' | 'seed' | 'random' | 'cells'
+>;
+
 /** Centre d'une case, en pixels de la carte. */
 export function cellCenter(x: number, y: number): [number, number] {
   return [round1((x + 0.5) * appState.cellSize), round1((y + 0.5) * appState.cellSize)];
