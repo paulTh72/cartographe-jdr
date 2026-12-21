@@ -2,7 +2,7 @@
  * selection-options
  * Réglages de l’outil de sélection (élément, tracé ou zone sélectionnés).
  */
-import { blockHtml, colorsHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
+import { automaticBlockHtml, blockHtml, colorsHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
@@ -229,7 +229,17 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     ) +
     rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((item.r || 0) * 180) / Math.PI), '°') +
     rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((item.s || 1) * 100), '%') +
-    (item.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((item.span || 1) * 100), '%') : '')
+    (item.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((item.span || 1) * 100), '%') : '') +
+    (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
+  );
+}
+
+/** Champs et routes ajoutés automatiquement autour du lieu sélectionné. */
+function automaticSurroundingsHtml(): string {
+  return (
+    `<div class="btns"><button class="btn pri" data-act="o-fields">Semer des champs autour</button>` +
+    `<button class="btn pri" data-act="o-roads">Relier par la route</button></div>` +
+    `<p class="help" style="margin-top:8px">Pour ce lieu seulement : des champs selon sa taille, et une route vers les villes et les bourgs les plus proches, raccordée aux routes déjà là.</p>`
   );
 }
 

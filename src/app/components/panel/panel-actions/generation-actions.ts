@@ -5,6 +5,7 @@
 import { nameRanges } from '../../../services/labels.service.js';
 import { appState } from '../../../core/state.js';
 import { fractalNoise } from '../../../core/utils/math.util.js';
+import type { MapItem } from '../../../models/map.model.js';
 import { isWater } from '../../../models/terrain.model.js';
 import {
   generateTerrain,
@@ -16,6 +17,7 @@ import {
 } from '../../../services/editing.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { generateInfrastructure } from '../../../services/placement.service.js';
+import { addFieldsAroundPlace, linkPlaceByRoad } from '../../../services/place-surroundings.service.js';
 import { autoRivers, clearAutoRivers } from '../../../services/rivers.service.js';
 import { autoRoads } from '../../../services/roads.service.js';
 import { autoSettlements, clearAutoSettlements } from '../../../services/settlements.service.js';
@@ -23,6 +25,15 @@ import { autoDepths } from '../../../services/sea.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toast } from '../../../shared/toast.service.js';
+
+/** Ajoute quelque chose autour du lieu sélectionné, qui reste sélectionné. */
+function changeAroundSelectedPlace(addAround: (place: MapItem) => boolean) {
+  const selection = appState.selectedItem;
+  if (!selection || selection.kind !== 'obj') return;
+  editMapWithUndo(() => addAround(selection.item), null);
+  // la retouche suivante du lieu aura sa propre étape d'annulation
+  selection.pushed = false;
+}
 
 /**
  * Boutons qui génèrent ou effacent automatiquement une partie de la carte : forme, relief, rivières, routes, lieux…
@@ -70,6 +81,12 @@ export function generationButtons(a: string, v: string): boolean | undefined {
     case 'clearsettle':
       appState.selectedItem = null;
       editMapWithUndo(clearAutoSettlements, 'Lieux automatiques effacés');
+      return true;
+    case 'o-fields':
+      changeAroundSelectedPlace(addFieldsAroundPlace);
+      return true;
+    case 'o-roads':
+      changeAroundSelectedPlace(linkPlaceByRoad);
       return true;
     case 'autoroads':
       appState.selectedItem = null;

@@ -168,5 +168,10 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
   leurs champs, moulins et fermes avec la même étape `sowFarmland` que les mondes générés. Seuls les lieux posés
   par l'outil en reçoivent. Le terrain recouvert est gardé dans le champ `terrainUnderFields` de la carte : relancer
   ou effacer les lieux automatiques le remet, sauf sur les cases repeintes depuis.
+- **Autour d'un seul lieu** : `addFieldsAroundPlace` et `linkPlaceByRoad` (`services/place-surroundings.service.ts`),
+  les deux boutons « Faire automatiquement » de la fiche d'un lieu habité. Les champs ne sont semés que si le lieu
+  n'en a pas déjà assez. La route rejoint le bourg ou la ville le plus proche, et un second s'il n'est pas beaucoup
+  plus loin ; un village rejoint le lieu plus grand le plus proche. Elle se raccorde aux routes déjà là, même tracées
+  à la main. Le tracé d'une liaison (`services/road-tracing.service.ts`) est le même que pour les routes automatiques.
 - **Fonds marins** : `autoDepths` (`services/sea.service.ts`).
 - **Climat et biomes** : `applyClimate` (`services/generators/climate.ts`).
