@@ -2,11 +2,13 @@
  * grass-placement
  * Herbes des prairies du monde, bloc de décor par bloc de décor : un bruit à grande échelle fait des zones
  * touffues et des zones nues ; près de l'eau (mer, lac, rivière) l'herbe est toujours là, avec des joncs.
- * Dans les marais, les herbes se posent entre les mares, surtout des joncs.
+ * Le réglage « Herbes des plaines » de la carte ne garde qu'une part de ces touffes.
+ * Dans les marais, les herbes se posent entre les mares, avec quelques joncs.
  * Chaque touffe choisit une variante figée, une taille et un sens (miroir), toujours les mêmes pour un bloc.
  */
 import { appState } from '../../core/state.js';
 import { fractalNoise, randomAt } from '../../core/utils/math.util.js';
+import { currentMapLayout, MAX_GRASS_AMOUNT } from '../../models/layout.model.js';
 import { isWater } from '../../models/terrain.model.js';
 import { GRASS_VARIANT_COUNT, GrassMotif, drawGrassMotif } from './grass-motifs.js';
 import { grassTonesForCurrentStyle } from './grass-tones.js';
@@ -26,9 +28,12 @@ const MAX_TUFTS_PER_BLOCK = 3;
 const TUFTS_NEAR_WATER = 2;
 /** Distance à l'eau, en blocs, sous laquelle on est « au bord de l'eau ». */
 const WATER_REACH = 1;
-/** Part des joncs au bord de l'eau ; ailleurs, part des graminées puis des herbes fleuries. */
-const REEDS_SHARE_NEAR_WATER = 0.5;
-const SEED_GRASS_SHARE = 0.3;
+/**
+ * Part des joncs au bord de l'eau ; ailleurs, part des graminées puis des herbes fleuries. Joncs et graminées
+ * portent de hauts épis (les « quenouilles ») : au-delà de ces parts, on ne voit plus qu'eux.
+ */
+const REEDS_SHARE_NEAR_WATER = 0.15;
+const SEED_GRASS_SHARE = 0.1;
 const FLOWERING_SHARE = 0.12;
 /** Dans un marais : pieds des touffes entre les mares (en unités du bloc), écart permis autour, part des joncs. */
 const MARSH_TUFT_SPOTS: [number, number][] = [
@@ -36,7 +41,7 @@ const MARSH_TUFT_SPOTS: [number, number][] = [
   [11, 7],
 ];
 const MARSH_SPOT_JITTER = 3;
-const REEDS_SHARE_IN_MARSH = 0.4;
+const REEDS_SHARE_IN_MARSH = 0.15;
 /** Sous le premier seuil du bruit, un bloc de marais n'a que ses mares ; sous le second, une touffe au lieu de deux. */
 const MARSH_BARE_THRESHOLD = 0.42;
 const MARSH_SPARSE_THRESHOLD = 0.55;
@@ -46,8 +51,8 @@ const MIN_SIZE = 0.85;
 const SIZE_SPREAD = 0.3;
 /** Marge laissée au bord du bloc pour le pied d'une touffe. */
 const BLOCK_MARGIN = 2;
-/** Graines des tirages d'un bloc (position, herbe, variante, taille, sens). */
-const PLACEMENT_SEEDS = { stray: 50, x: 51, y: 61, motif: 71, variant: 81, size: 91, mirror: 101 };
+/** Graines des tirages d'un bloc (position, herbe, variante, taille, sens, touffe gardée ou non). */
+const PLACEMENT_SEEDS = { stray: 50, x: 51, y: 61, motif: 71, variant: 81, size: 91, mirror: 101, kept: 111 };
 
 /** Blocs de décor que traverse une rivière, recalculés à chaque nouveau rendu. */
 let riverBlocks: Set<string> | null = null;
@@ -104,6 +109,11 @@ function countTufts(blockX: number, blockY: number, nearWater: boolean) {
   return 1 + Math.floor(lushness * (MAX_TUFTS_PER_BLOCK - 1) + 0.5);
 }
 
+/** Part des touffes que garde le réglage « Herbes des plaines » : aucune à 0, toutes au maximum. */
+function keptTuftsShare() {
+  return currentMapLayout().grassAmount / MAX_GRASS_AMOUNT;
+}
+
 /** L'herbe de la touffe `tuft` du bloc : joncs au bord de l'eau, sinon touffe, graminées ou fleurs. */
 function chooseMotif(blockX: number, blockY: number, tuft: number, nearWater: boolean): GrassMotif {
   const draw = randomAt(blockX, blockY, PLACEMENT_SEEDS.motif + tuft);
@@ -139,20 +149,25 @@ function drawPlacedTufts(c: CanvasRenderingContext2D, blockX: number, blockY: nu
 
 /** Dessine les herbes du bloc de prairie (blockX, blockY), dont la taille est `blockSize` cases. */
 export function drawMeadowGrass(c: CanvasRenderingContext2D, blockX: number, blockY: number, blockSize: number) {
+  const keptShare = keptTuftsShare();
+  if (!keptShare) return;
   const nearWater = isBlockNearWater(blockX, blockY, blockSize),
     spread = BLOCK_UNITS - BLOCK_MARGIN * 2,
     tufts: PlacedTuft[] = [];
-  for (let tuft = 0; tuft < countTufts(blockX, blockY, nearWater); tuft++)
+  for (let tuft = 0; tuft < countTufts(blockX, blockY, nearWater); tuft++) {
+    // tirage propre à la touffe : monter le réglage ajoute des herbes sans déplacer celles déjà là
+    if (randomAt(blockX, blockY, PLACEMENT_SEEDS.kept + tuft) >= keptShare) continue;
     tufts.push({
       tuft,
       x: blockX * BLOCK_UNITS + BLOCK_MARGIN + randomAt(blockX, blockY, PLACEMENT_SEEDS.x + tuft) * spread,
       y: blockY * BLOCK_UNITS + BLOCK_MARGIN * 2 + randomAt(blockX, blockY, PLACEMENT_SEEDS.y + tuft) * spread,
       motif: chooseMotif(blockX, blockY, tuft, nearWater),
     });
+  }
   drawPlacedTufts(c, blockX, blockY, tufts);
 }
 
-/** Dessine les herbes d'un bloc de marais : aucune, une ou deux touffes entre les mares, souvent des joncs. */
+/** Dessine les herbes d'un bloc de marais : aucune, une ou deux touffes entre les mares, parfois des joncs. */
 export function drawMarshGrass(c: CanvasRenderingContext2D, blockX: number, blockY: number) {
   const clump = fractalNoise(blockX / CLUMP_NOISE_SCALE, blockY / CLUMP_NOISE_SCALE, CLUMP_NOISE_SEED),
     spots = MARSH_TUFT_SPOTS.slice(0, clump < MARSH_BARE_THRESHOLD ? 0 : clump < MARSH_SPARSE_THRESHOLD ? 1 : 2),

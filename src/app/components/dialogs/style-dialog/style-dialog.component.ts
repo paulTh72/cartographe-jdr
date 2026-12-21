@@ -15,10 +15,12 @@ import { $ } from '../../../core/utils/dom.util.js';
 import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
 import { drawWorldCellDecor } from '../../../drawing/terrain-decor.js';
 import { drawWithEveryHill } from '../../../drawing/hill-placement.js';
+import { currentMapLayout, MAX_GRASS_AMOUNT } from '../../../models/layout.model.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
 import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { setIcons, setLettering, setStyle, styleOf } from '../../../services/style.service.js';
+import { setGrassAmount } from '../../../services/layout.service.js';
 import { loadLetteringFonts } from '../../../core/map-fonts.js';
 import { LETTERINGS, LETTERING_LIST } from '../../../models/lettering.model.js';
 
@@ -175,6 +177,14 @@ function renderLetteringChoices() {
   loadLetteringFonts(LETTERING_LIST);
 }
 
+/** Place le curseur des herbes sur le réglage de la carte ; un plan de ville n'a pas de plaines, il n'a pas ce réglage. */
+function fillGrassSetting() {
+  const { grassAmount } = currentMapLayout();
+  $('#grassSetting').hidden = appState.currentMap.kind !== 'world';
+  $('#grassAmount').value = String(grassAmount);
+  $('#grassAmountOutput').textContent = String(grassAmount);
+}
+
 /** Remplit les onglets « Style » et « Écriture » selon la carte ouverte. */
 export function fillStylePanes() {
   const cur = styleOf();
@@ -186,6 +196,7 @@ export function fillStylePanes() {
   ).join('');
   document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (appState.currentMap.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
+  fillGrassSetting();
   renderLetteringChoices();
 }
 
@@ -196,6 +207,11 @@ export const StyleDialogComponent: ComponentDef = {
 <section class="appane" data-pane="style" hidden>
   <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; Ctrl+Z revient au précédent.</p>
   <div class="stlist" id="styleList"></div>
+  <div id="grassSetting">
+    <p class="lab" style="margin-top:14px">Herbes des plaines</p>
+    <label class="rng"><span>Quantité</span><input type="range" id="grassAmount" min="0" max="${MAX_GRASS_AMOUNT}" step="1"><output id="grassAmountOutput"></output></label>
+    <p class="help">À 0, aucune herbe ; à 1, très peu ; à ${MAX_GRASS_AMOUNT}, beaucoup. Les plaines du style DnD peint n’ont pas d’herbes dessinées.</p>
+  </div>
   <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
   <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
   <p class="help">En blason : un écu aux couleurs du royaume, chargé de la silhouette du lieu, couronné pour les grandes villes. Fonctionne avec tous les styles (en encre, les couleurs deviennent des hachures héraldiques).</p>
@@ -223,6 +239,14 @@ export const StyleDialogComponent: ComponentDef = {
       if (!b) return;
       setIcons(b.dataset.v);
       document.querySelectorAll('#iconSet button').forEach((x: any) => x.classList.toggle('on', x === b));
+    });
+    $('#grassAmount').addEventListener('input', (event: Event) => {
+      $('#grassAmountOutput').textContent = (event.target as HTMLInputElement).value;
+    });
+    // la carte n'est repeinte qu'au relâchement : un seul rendu et une seule étape d'annulation par réglage
+    $('#grassAmount').addEventListener('change', (event: Event) => {
+      setGrassAmount(Number((event.target as HTMLInputElement).value));
+      fillStylePanes();
     });
     $('#styleList').addEventListener('click', (e: any) => {
       const b = e.target.closest('.stcard');
