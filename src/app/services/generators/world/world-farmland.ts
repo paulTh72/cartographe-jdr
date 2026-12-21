@@ -15,10 +15,10 @@ import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { cellCenter } from './world-context.js';
 import { placeMill } from './world-mills.js';
-import type { GridCell, WorldGen } from './world-context.js';
+import type { FarmlandMap, GridCell } from './world-context.js';
 
 /** Champs cultivés : la lettre de terrain enregistrée dans les cartes (ne pas changer). */
-const FIELDS = 'c';
+export const FIELDS = 'c';
 /** Cases de référence cultivées par chaque rang de lieu habité, du hameau à la capitale. */
 const FIELD_CELLS_BY_RANK = [6, 16, 26, 40, 60, 90];
 /** Ce que coûte une case pour être cultivée, selon son terrain (prairie, savane, collines, marais à drainer,
@@ -54,7 +54,7 @@ const FARM_SIZE = 0.75;
 
 /** Ce que les étapes de la campagne se transmettent. */
 interface FarmlandGen {
-  world: WorldGen;
+  world: FarmlandMap;
   /** Pour chaque case : 1 au bord d'une rivière, 2 au bord d'une route, 0 sinon. */
   corridors: Uint8Array;
   /** Cases du marais des embouchures, qu'on ne draine pas. */
@@ -68,9 +68,9 @@ interface FarmlandGen {
 const RIVER_SIDE = 1;
 const ROAD_SIDE = 2;
 
-/** 19. Champs cultivés autour des lieux habités, puis moulins et fermes dans ces champs. */
-export function sowFarmland(c: WorldGen) {
-  const towns = c.worldMap.objs
+/** 19. Champs cultivés autour des lieux habités (`settlements`, tous par défaut), puis moulins et fermes dans ces champs. */
+export function sowFarmland(c: FarmlandMap, settlements: MapItem[] = c.worldMap.objs) {
+  const towns = settlements
     .filter((item) => item.t in TOWN_RANK)
     .sort((first, second) => TOWN_RANK[second.t] - TOWN_RANK[first.t]);
   const farmland: FarmlandGen = {
@@ -91,7 +91,7 @@ export function sowFarmland(c: WorldGen) {
 }
 
 /** Les lieux qui ne cultivent rien : environ un sur dix, choisis par un bruit fixé par la graine. */
-function chooseDependentTowns(c: WorldGen, towns: MapItem[]): Set<MapItem> {
+function chooseDependentTowns(c: FarmlandMap, towns: MapItem[]): Set<MapItem> {
   const count = towns.length < TOWNS_FOR_A_DEPENDENT ? 0 : Math.max(1, Math.round(towns.length * DEPENDENT_TOWN_SHARE));
   const draw = (town: MapItem) => randomAt(Math.floor(town.x), Math.floor(town.y), c.seed + DEPENDENT_SEED_OFFSET);
   return new Set([...towns].sort((first, second) => draw(first) - draw(second)).slice(0, count));
@@ -114,7 +114,7 @@ function shareOutFieldNeeds(farmland: FarmlandGen, towns: MapItem[]): Map<MapIte
 }
 
 /** Marque les cases au bord d'une rivière ou d'une route (la route l'emporte : on n'y pose pas de ferme). */
-function listFieldCorridors(c: WorldGen): Uint8Array {
+function listFieldCorridors(c: FarmlandMap): Uint8Array {
   const corridors = new Uint8Array(c.width * c.height),
     reach = Math.ceil(CORRIDOR_WIDTH * c.scale);
   for (const path of c.worldMap.paths) {
@@ -134,7 +134,7 @@ function listFieldCorridors(c: WorldGen): Uint8Array {
 }
 
 /** Les cases du marais posé par les rivières à leur embouchure. */
-function listEstuaryMarshes(c: WorldGen): Set<number> {
+function listEstuaryMarshes(c: FarmlandMap): Set<number> {
   const marshes = new Set<number>();
   for (const path of c.worldMap.paths)
     if (Array.isArray(path.marsh)) for (const [index] of path.marsh) marshes.add(index);
@@ -142,7 +142,7 @@ function listEstuaryMarshes(c: WorldGen): Set<number> {
 }
 
 /** Les cases traversées par un tracé, à une demi-case près. */
-function pathCells(c: WorldGen, points: number[][]): GridCell[] {
+function pathCells(c: FarmlandMap, points: number[][]): GridCell[] {
   const cells: GridCell[] = [];
   for (let i = 1; i < points.length; i++) {
     const [startX, startY] = points[i - 1],
@@ -261,7 +261,7 @@ class CostQueue {
 }
 
 /** Vrai si aucun lieu n'est à moins de `spacing` cases de référence du point (x, y), en pixels. */
-function isFarFromItems(c: WorldGen, x: number, y: number, spacing: number): boolean {
+function isFarFromItems(c: FarmlandMap, x: number, y: number, spacing: number): boolean {
   const minimum = spacing * c.scale * c.cellSize;
   return c.worldMap.objs.every((item) => item.t === 'text' || Math.hypot(item.x - x, item.y - y) >= minimum);
 }

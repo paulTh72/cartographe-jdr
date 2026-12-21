@@ -7,7 +7,7 @@
 import { newUniqueId } from '../../../core/utils/math.util.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { cellCenter } from './world-context.js';
-import type { GridCell, WorldGen } from './world-context.js';
+import type { FarmlandMap, GridCell } from './world-context.js';
 
 /** Types des moulins, enregistrés dans les cartes (ne pas changer). */
 export const WINDMILL = 'moulinavent';
@@ -26,19 +26,19 @@ const WINDMILL_RING_START = 0.35;
 const WINDMILL_RING_END = 0.75;
 
 /** Vrai si aucun lieu n'est à moins de `spacing` cases de référence du point (x, y), en pixels. */
-function isFarFromItems(c: WorldGen, x: number, y: number, spacing: number): boolean {
+function isFarFromItems(c: FarmlandMap, x: number, y: number, spacing: number): boolean {
   const minimum = spacing * c.scale * c.cellSize;
   return c.worldMap.objs.every((item) => item.t === 'text' || Math.hypot(item.x - x, item.y - y) >= minimum);
 }
 
 /** Pose un moulin en (x, y). */
-function addMill(c: WorldGen, type: string, x: number, y: number) {
+function addMill(c: FarmlandMap, type: string, x: number, y: number) {
   const mill: MapItem = { id: newUniqueId(), t: type, x, y, r: 0, s: MILL_SIZE, v: c.random(), label: '' };
   c.worldMap.objs.push(mill);
 }
 
 /** Un point de rivière qui passe dans les champs, loin des autres lieux, ou null. */
-function riversideSpot(c: WorldGen, fieldIndexes: Set<number>): [number, number] | null {
+function riversideSpot(c: FarmlandMap, fieldIndexes: Set<number>): [number, number] | null {
   for (const path of c.worldMap.paths) {
     if (path.t !== 'riviere') continue;
     for (const [x, y] of path.pts) {
@@ -52,7 +52,7 @@ function riversideSpot(c: WorldGen, fieldIndexes: Set<number>): [number, number]
 }
 
 /** Une case au milieu des champs, hors des bords de route et de rivière, loin des autres lieux, ou null. */
-function fieldSpot(c: WorldGen, fields: GridCell[], corridors: Uint8Array): [number, number] | null {
+function fieldSpot(c: FarmlandMap, fields: GridCell[], corridors: Uint8Array): [number, number] | null {
   const ring = fields.slice(
     Math.floor(fields.length * WINDMILL_RING_START),
     Math.ceil(fields.length * WINDMILL_RING_END),
@@ -69,7 +69,7 @@ function fieldSpot(c: WorldGen, fields: GridCell[], corridors: Uint8Array): [num
  * Le moulin des champs d'un lieu (`fields` rangés du plus proche au plus loin du lieu), s'il en cultive assez :
  * à eau sur une rivière qui traverse ses champs, à vent sinon.
  */
-export function placeMill(c: WorldGen, fields: GridCell[], corridors: Uint8Array) {
+export function placeMill(c: FarmlandMap, fields: GridCell[], corridors: Uint8Array) {
   if (fields.length < FIELD_CELLS_FOR_A_MILL * c.scale * c.scale) return;
   const riverside = riversideSpot(c, new Set(fields.map(([x, y]) => y * c.width + x)));
   if (riverside) return addMill(c, WATERMILL, riverside[0], riverside[1]);

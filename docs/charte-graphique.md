@@ -102,7 +102,9 @@ Avant tout placement dans les cartes (voir `CLAUDE.md`, section 5), chaque propo
 planche :
 
 - en grand, pour juger le dessin trait par trait ;
-- à sa vraie taille, en plusieurs exemplaires, sur le fond d'au moins deux styles (aquarelle et pirate) ;
-- avec l'ancien dessin à côté quand il en existe un, pour comparer.
+- à sa vraie taille, en plusieurs exemplaires, sur le fond d'au moins deux styles (aquarelle et pirate).
+
+La planche montre les modèles seuls, sur un fond uni de la couleur du style : pas de carte générée, ni d'ancien
+dessin à côté. L'élément n'est placé sur une carte que si Paul le demande.
 
 Avant d'envoyer la planche, l'auteur vérifie chaque proposition avec les sections 1 à 6 ci-dessus.
