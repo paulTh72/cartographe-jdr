@@ -9,6 +9,8 @@ import { NEIGHBORS_8, isWater, withSingleSpeciesForests } from '../models/terrai
 import { generateInfrastructure } from './placement.service.js';
 import { riverMask } from './generators/climate.js';
 import { toast } from '../shared/toast.service.js';
+import { toolOptions } from '../models/editor.model.js';
+import { windAutomaticRoads } from './road-windiness.service.js';
 
 const TCOST = withSingleSpeciesForests({
   o: 60,
@@ -304,6 +306,8 @@ export function autoRoads(quiet) {
     }
     if (any) made++;
   }
+  // après le réseau entier : les routes déjà raccordées les unes aux autres gardent leurs carrefours
+  windAutomaticRoads(toolOptions.roadWindiness);
   generateInfrastructure('pont', true);
   if (!quiet)
     toast(

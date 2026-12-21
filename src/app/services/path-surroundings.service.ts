@@ -15,13 +15,17 @@ const RIVER_BANK_MARGIN = 1.5;
 
 /**
  * Points de la carte qui tiennent des tracés en place : bouts des autres tracés que `excluded`, ponts, gués,
- * barrages, postes-frontière.
+ * barrages, postes-frontière. `ignoreAutomaticBridges` laisse de côté les ponts posés automatiquement,
+ * quand ils vont être reposés sur les tracés remodelés.
  */
-export function anchorPointsExcept(excluded: MapPath[]): number[][] {
+export function anchorPointsExcept(excluded: MapPath[], ignoreAutomaticBridges = false): number[][] {
   const anchors: number[][] = [];
   for (const other of appState.currentMap.paths)
     if (!excluded.includes(other) && other.pts.length) anchors.push(other.pts[0], other.pts[other.pts.length - 1]);
-  for (const item of appState.currentMap.objs) if (SNAP_TO_PATHS[item.t]) anchors.push([item.x, item.y]);
+  for (const item of appState.currentMap.objs) {
+    if (ignoreAutomaticBridges && item.auto && item.t === 'pont') continue;
+    if (SNAP_TO_PATHS[item.t]) anchors.push([item.x, item.y]);
+  }
   return anchors;
 }
 

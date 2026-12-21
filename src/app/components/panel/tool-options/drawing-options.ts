@@ -18,6 +18,7 @@ import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { currentPathType } from '../../../services/editing.service.js';
+import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Royaumes » : peindre et nommer les royaumes. */
@@ -145,7 +146,8 @@ function automaticRoadsHtml(): string {
   return (
     blockHtml(
       'Routes automatiques',
-      `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes. Relancer remplace seulement les routes automatiques.</p>`,
+      rangeHtml('roadsin', 'Sinuosité', 0, MAX_ROAD_WINDINESS, 1, toolOptions.roadWindiness, '') +
+        `<div class="btns"><button class="btn pri" data-act="autoroads">Relier les lieux habités</button><button class="btn" data-act="clearauto">Effacer les routes auto</button></div><p class="help" style="margin-top:8px">Routes entre les villes, chemins vers les villages et hameaux. Elles contournent la mer et évitent les montagnes ; plus de sinuosité les fait serpenter, sans jamais entrer dans l'eau. Relancer remplace seulement les routes automatiques.</p>`,
     ) +
     blockHtml(
       'Ouvrages automatiques',

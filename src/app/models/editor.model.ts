@@ -54,6 +54,8 @@ interface EditorOptions {
   riverLength: number;
   /** Rivières automatiques trop proches : la plus petite rejoint la plus grande. */
   mergeCloseRivers: boolean;
+  /** Routes automatiques : sinuosité (0 = droites, 5 = très sinueuses). */
+  roadWindiness: number;
 
   // --- Lieux et bâtiments ---
   /** Type de lieu posé sur un monde (voir WORLD_ASSETS). */
@@ -175,6 +177,7 @@ export const toolOptions: EditorOptions = {
   riverLength: 3,
   mountainAmount: 6,
   mergeCloseRivers: true,
+  roadWindiness: 3,
 };
 
 export const TEXT_COLORS = [INK, '#f6efdf', '#9a2f28', '#284f7a'];
