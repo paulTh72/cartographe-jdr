@@ -8,6 +8,7 @@ import { drawCompassRose } from './compass/compass-rose.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
 import { COUNTRYSIDE_ASSETS } from './countryside/countryside-assets.js';
+import { LIGHTHOUSE_ASSETS } from './lighthouses/lighthouse-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
 import { WAVE_ASSETS } from './sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
@@ -581,46 +582,7 @@ export const WORLD_ASSETS = {
       fillShapeInMapStyle(c, circPath(c, -5, -1.5, 2.2), '#8a5e3a');
     },
   },
-  phare: {
-    n: 'Phare',
-    r: 12,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 10, 11, 3.4);
-      c.globalAlpha = 0.28;
-      c.fillStyle = '#f6d36a';
-      c.beginPath();
-      c.moveTo(0, -10);
-      c.lineTo(-15, -15);
-      c.lineTo(-15, -7);
-      c.closePath();
-      c.moveTo(0, -10);
-      c.lineTo(15, -15);
-      c.lineTo(15, -7);
-      c.closePath();
-      c.fill();
-      c.globalAlpha = 1;
-      fillShapeInMapStyle(c, polyPath(c, [-4, 10, -2.4, -7, 2.4, -7, 4, 10]), '#f3ead6');
-      c.globalAlpha = 0.85;
-      c.fillStyle = W_RED;
-      c.beginPath();
-      c.moveTo(-3.6, 6);
-      c.lineTo(3.6, 6);
-      c.lineTo(3.3, 2.5);
-      c.lineTo(-3.3, 2.5);
-      c.closePath();
-      c.moveTo(-3, -0.5);
-      c.lineTo(3, -0.5);
-      c.lineTo(2.8, -3.6);
-      c.lineTo(-2.8, -3.6);
-      c.closePath();
-      c.fill();
-      c.globalAlpha = 1;
-      fillShapeInMapStyle(c, rectPath(c, -3, -11, 6, 4), '#f6d36a');
-      fillShapeInMapStyle(c, polyPath(c, [-3.6, -11, 0, -14.5, 3.6, -11]), W_RED);
-      fillShapeInMapStyle(c, rectPath(c, -4.2, -7.4, 8.4, 1.2), '#4a3a30', false);
-    },
-  },
+  ...LIGHTHOUSE_ASSETS,
   ...SHIP_ASSETS,
   rose: {
     n: 'Rose des vents',
