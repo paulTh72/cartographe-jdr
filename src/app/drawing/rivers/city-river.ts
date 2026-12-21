@@ -9,7 +9,7 @@ import type { MapPath } from '../../models/map.model.js';
 import { smoothPts } from '../paths.drawing.js';
 import { drawEvenRiver, drawRiverShape } from './river-drawing.js';
 import { pointNormals } from './river-edges.js';
-import type { RiverShape } from './river-shape.js';
+import { EDGE_ROUGHNESS_SHARE, type RiverShape } from './river-shape.js';
 
 /**
  * Largeur moyenne de l'eau pour une épaisseur 1, en unités de carte. Avec les anses et le contour, la
@@ -24,8 +24,6 @@ const COVE_DEPTH = 7;
 /** Longueur des petites pointes de la berge, en unités de carte, et leur avancée pour une épaisseur 1. */
 const SPUR_LENGTH = 11;
 const SPUR_DEPTH = 4;
-/** Force du tremblé fin des bords, par rapport à la carte du monde. Plus haut, la berge paraît déchirée. */
-const EDGE_ROUGHNESS_SHARE = 0.3;
 /** Agrandissement des taches de l'eau. Plus petit, l'eau d'une rivière si large paraît granuleuse. */
 const WATER_GRAIN_SCALE = 2.5;
 /** Graines du bruit des deux berges : fixes, pour que la rivière soit la même à chaque rendu. */
@@ -62,6 +60,7 @@ function cityRiverShape(river: MapPath, width: number): RiverShape {
     end: points.length - 1,
     depth: widths.map(() => 1),
     edgeRoughness: EDGE_ROUGHNESS_SHARE,
+    edgeWaviness: 0,
     grainScale: WATER_GRAIN_SCALE,
     hasRoundEnd: true,
   };

@@ -12,6 +12,8 @@ import { smoothPts } from '../paths.drawing.js';
 
 /** Épaisseur du contour noir, de chaque côté de l'eau d'une rivière. */
 export const RIVER_OUTLINE_WIDTH = 0.9;
+/** Force du tremblé fin des bords, sur la carte du monde comme en ville. Plus haut, la rivière paraît épineuse. */
+export const EDGE_ROUGHNESS_SHARE = 0.3;
 /** Longueur (pixels de carte) sur laquelle l'eau profonde du milieu du lit s'efface avant le rivage. */
 const MOUTH_DEPTH_FADE = 40;
 
@@ -51,8 +53,10 @@ export interface RiverShape {
   end: number;
   /** Part (0 à 1) de l'eau profonde gardée en chaque point : elle s'efface avant le rivage. */
   depth: number[];
-  /** Force du tremblé des bords : 1 sur la carte du monde, moins sur un plan de ville, vu de plus près. */
+  /** Force du tremblé fin des bords : 0, un bord net ; plus haut, des petites dents. */
   edgeRoughness: number;
+  /** Force de l'ondulation des berges : 1 sur la carte du monde, 0 sur un plan de ville, qui a ses propres anses. */
+  edgeWaviness: number;
   /** Agrandissement des taches de l'eau : 1 sur la carte du monde, plus sur un plan de ville, vu de plus près. */
   grainScale: number;
   /** Vrai si la rivière finit par un bout rond : sur un plan de ville, elle peut s'arrêter sur la terre. */
@@ -112,7 +116,8 @@ function riverShape(river: MapPath, width: number): RiverShape {
     source,
     end: points.length - 1,
     depth,
-    edgeRoughness: 1,
+    edgeRoughness: EDGE_ROUGHNESS_SHARE,
+    edgeWaviness: 1,
     grainScale: 1,
     hasRoundEnd: false,
   };
