@@ -14,7 +14,7 @@ Toutes les générations suivent la même organisation (voir la [charte](../CLAU
 **L'ordre des étapes compte.** Chaque étape tire des nombres au hasard, à la suite. Une même graine donne
 toujours la même carte, et le test `npm run test:rendu` le vérifie au pixel près. Ajouter, retirer ou
 déplacer un tirage change toutes les cartes générées : une PR qui le fait le dit et montre des images
-avant / après.
+du résultat (pas d'image « avant »).
 
 ## Un monde
 

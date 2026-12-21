@@ -73,14 +73,33 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   Chaque dessin suit la [charte graphique](docs/charte-graphique.md) : assez de traits, des couches (fond,
   ombre, contour effilé, détails, rehauts), des variantes fixes, les couleurs du style.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
-  avant / après.
+  du **résultat seulement** : pas d'image « avant », ni de comparaison côte à côte. Paul connaît l'ancien rendu,
+  et chaque image en plus coûte cher à produire et à relire.
 - **Une PR = un sujet, et petite.** Une PR qui ajoute une fonction ne refait pas le ménage ailleurs :
   le ménage a sa propre PR.
 - **Titre et description en français**, en mots simples : ce qui change pour l'utilisateur, puis comment.
 - Paul fusionne lui-même, en disant « push ».
 - Mise en forme : Prettier, avec les réglages du projet (`.prettierrc.json` : guillemets simples, 120 colonnes).
 
-## 6. Revue avant « push »
+## 6. Économiser les tokens
+
+- **La recherche dans le code passe par l'agent `chercheur`** (`.claude/agents/chercheur.md`), qui tourne sur
+  le modèle le moins cher (Haiku). Trouver où une fonction est définie ou appelée, lister les fichiers d'un
+  dossier, repérer un nom ou une constante : on le lui demande, au lieu de lire soi-même les fichiers un par un.
+  Il rend un résumé court avec les chemins et numéros de ligne ; on ne lit ensuite que les passages utiles.
+- Pour un seul nom dont on connaît déjà le fichier, un `grep` direct suffit : pas besoin de l'agent.
+- Comprendre, concevoir et écrire le code restent faits par le modèle principal.
+- **Une petite retouche n'a pas besoin du plus gros modèle.** Pour changer un texte, une couleur ou une constante,
+  Claude propose à Paul, au début, de passer sur Sonnet ou de baisser le niveau de réflexion.
+- **Des sorties de commande courtes.** On ne garde que le résumé et les erreurs : par exemple
+  `npm run test:rendu 2>&1 | tail -30` et `npm run typecheck 2>&1 | head -40`. On relance avec la sortie complète
+  seulement si ce résumé ne suffit pas à comprendre.
+- **Lire un gros fichier par morceaux.** On cherche d'abord la ligne avec `grep -n`, puis on ne lit que la fonction
+  utile (quelques dizaines de lignes autour), pas le fichier entier.
+- **Ce fichier reste court**, parce qu'il est relu au début de chaque session. Les détails vont dans le README ou
+  dans `docs/`, avec un lien depuis ici.
+
+## 7. Revue avant « push »
 
 Avant de demander à Paul de fusionner, l'auteur de la PR (humain ou Claude) relit tout le diff, ligne par ligne,
 avec cette liste, inspirée de la check-list de Google (_What to look for in a code review_). Ce qui ne va pas se
