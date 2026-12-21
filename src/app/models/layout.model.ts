@@ -29,7 +29,7 @@ const DEFAULT_LAYOUT = {
    * de valeur par défaut ici : leur absence dit que la carte date d'avant (voir drawing/worn-paper/worn-paper-recipes).
    */
   paperWear: 'aucune',
-  /** Quantité d'herbes dessinées sur les plaines, de 0 (aucune) à `MAX_GRASS_AMOUNT` (beaucoup). */
+  /** Quantité d'herbes dessinées sur les plaines et dans les marais, de 0 (aucune) à `MAX_GRASS_AMOUNT` (beaucoup). */
   grassAmount: 3,
   /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
   monsterStyle: 'naif',
