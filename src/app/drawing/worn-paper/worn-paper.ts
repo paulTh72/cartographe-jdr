@@ -2,7 +2,8 @@
  * worn-paper
  * « Papier qui a vécu » : deux options de la mise en page qui vieillissent la feuille par-dessus la carte finie,
  * l'état de la feuille et ses taches (voir worn-paper-recipes).
- * Ordre des étapes : nappes du papier, fibres, taches, piqûres de rouille, plis et leurs croisées, plis fendus,
+ * Ordre des étapes : nappes du papier, fibres, taches, piqûres de rouille, marques posées sur la carte
+ * (vin, encre, cire…, voir paper-marks), plis et leurs croisées, plis fendus,
  * bord roussi, bord rongé (ce qui dépasse devient transparent), puis le coin corné.
  * Rien n'est tiré avec Math.random : tout vient de l'identifiant de la carte, qui se dessine donc toujours pareil.
  */
@@ -10,6 +11,8 @@ import { randomAt } from '../../core/utils/math.util.js';
 import { drawPaperFibers, drawPaperMottle } from './paper-grain.js';
 import { drawCrease, drawCrossingWear, drawFoldSplit } from './paper-folds.js';
 import { drawDogEar } from './paper-corners.js';
+import { drawPaperMarks } from './paper-marks/paper-mark-assets.js';
+import type { MapItem } from '../../models/map.model.js';
 import { drawFoxingCluster, drawStain, STAIN_VARIANT_COUNT } from './paper-stains.js';
 import { cutAlongWornEdge, scorchWornEdge, wornEdgeOutline } from './worn-edges.js';
 import { wornPaperTonesFor, type WornPaperTones } from './worn-paper-tones.js';
@@ -31,7 +34,7 @@ const FOLD_SPLIT_LENGTH: [number, number] = [0.05, 0.07];
 const FOLD_SPLIT_HALF_WIDTH = 4.5;
 
 /** Nombre tiré de l'identifiant de la carte, pour que chaque carte ait ses propres taches. */
-function seedFromMapId(mapId: string): number {
+export function seedFromMapId(mapId: string): number {
   let hash = 7;
   for (let i = 0; i < mapId.length; i++) hash = (Math.imul(hash, 31) + mapId.charCodeAt(i)) | 0;
   return hash & 0xffff;
@@ -186,7 +189,10 @@ function sheetScale(width: number, height: number): number {
   return Math.max(1, Math.min(width, height) / 900);
 }
 
-/** Vieillit la carte de `width` × `height` unités déjà dessinée, selon sa mise en page `layout` et le style `styleId`. */
+/**
+ * Vieillit la carte de `width` × `height` unités déjà dessinée, selon sa mise en page `layout` et le style
+ * `styleId`, avec les marques du papier qui sont parmi ses éléments `items`.
+ */
 export function drawWornPaper(
   context: CanvasRenderingContext2D,
   width: number,
@@ -194,13 +200,14 @@ export function drawWornPaper(
   layout: WornPaperLayout,
   styleId: string,
   mapId: string,
+  items: MapItem[],
 ) {
   const settings = wornPaperSettingsFor(layout);
-  if (!settings.sheet && !settings.stains) return;
   const tones = wornPaperTonesFor(styleId),
     seed = seedFromMapId(mapId);
   if (settings.sheet) drawSheetGrain(context, width, height, settings.sheet, tones, seed);
   if (settings.stains) drawStains(context, width, height, sheetScale(width, height), settings.stains, tones, seed);
+  drawPaperMarks(context, items);
   const corners = {
     dogEar: SHEET_CORNERS.indexOf(settings.dogEarCorner),
     torn: SHEET_CORNERS.indexOf(settings.tornCorner),

@@ -17,6 +17,7 @@ import { appState } from '../core/state.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { drawLayout, fillHatching, paperNight, paperOld } from '../drawing/layout.drawing.js';
 import { drawWornPaper } from '../drawing/worn-paper/worn-paper.js';
+import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { PATH_PASS_COUNT, drawPath, tracePolyline } from '../drawing/paths.drawing.js';
 import { circlePath } from '../drawing/primitives.js';
@@ -224,7 +225,8 @@ export function drawScene(c, exp, vis) {
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
   if (!toolOptions.hiddenLayers.lieux)
     for (const o of orderIconsForDrawing(appState.currentMap.objs, (o) => portTownOf(o, kind))) {
-      if (o.t === 'text') continue;
+      // les marques du papier se dessinent avec le papier, par-dessus les noms et le cadre
+      if (o.t === 'text' || isPaperMark(o.t)) continue;
       const d = assetDefinition(o.t);
       if (!d) continue;
       const s = iconScale(o, d, exp);
@@ -290,7 +292,15 @@ export function drawScene(c, exp, vis) {
   paperOld(c, Wu, Hu);
   drawLayout(c, Wu, Hu);
   // en dernier : les plis et les taches passent aussi sur le cadre et le cartouche, imprimés sur la même feuille
-  drawWornPaper(c, Wu, Hu, currentMapLayout(), appState.currentMap.style || 'aquarelle', appState.currentMap.id);
+  drawWornPaper(
+    c,
+    Wu,
+    Hu,
+    currentMapLayout(),
+    appState.currentMap.style || 'aquarelle',
+    appState.currentMap.id,
+    appState.currentMap.objs,
+  );
 }
 
 export function renderFrame() {
