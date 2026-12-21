@@ -7,7 +7,8 @@ import { densify, distToPolyline } from '../../../core/utils/math.util.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
 import { furnishPlaza } from './city-plaza.js';
-import { districtOfPoint, OVERFLOWED } from './city-layouts.js';
+import { castleDistanceShare, TEMPLE_DISTANCE_SHARE } from './city-landmark-spots.js';
+import { districtOfPoint } from './city-layouts.js';
 import { findParvis, pointsAroundSquare } from './city-squares.js';
 import { distanceToRectangle, rectanglesTouch, rectanglesTouchPaths } from './city-building-footprints.js';
 import type { MapItem, MapPath } from '../../../models/map.model.js';
@@ -36,9 +37,10 @@ const TERRACED_GAP_FACTOR = 0.76;
 const ROOF_STREET_GAP = 1;
 /** Un élément reste loin de la paroi d'une falaise ou du bord d'un ravin d'au moins cette part de son rayon. */
 const RELIEF_OBSTACLE_MARGIN_SHARE = 0.8;
-/** Le château est à cette part du rayon de l'enceinte, ou plus près du centre, dans la vieille ville, si elle a débordé. */
-const CASTLE_NEAR_WALL = 0.72;
-const CASTLE_IN_OLD_TOWN = 0.4;
+/** Le temple est cherché à cette distance, en part du rayon, de part et d'autre de sa place prévue… */
+const TEMPLE_DISTANCE_SPREAD = 0.14;
+/** … et, à chaque essai de plus, un peu plus loin du centre : une vaste place peut couvrir l'endroit prévu. */
+const TEMPLE_DISTANCE_GROWTH = 0.006;
 
 /** Règles de pose : une place libre pour un élément rond ou pour un bâtiment, et le quartier d'un point. */
 export function definePlacementRules(c: CityGen) {
@@ -159,13 +161,16 @@ function placePlazaFeatures(c: CityGen) {
   c.plazaHasMarket = furnishPlaza(c, area) > 0;
 }
 
+/** Distances essayées entre le bord du parvis et le centre de l'église, de la plus proche à la plus lointaine. */
+const CHURCH_PARVIS_DISTANCES = [22, 30, 40, 54];
+
 /** L'église (une cathédrale, plus grande, dans une capitale) et son cimetière : au bord du parvis, sinon à un coin de la place. */
 function placeChurch(c: CityGen) {
   const { addItem, isFree, plaza, profile } = c;
   const scale = profile.landmarkScale,
     parvis = findParvis(c);
   const spots = parvis
-    ? pointsAroundSquare(parvis, parvis.radius + 30 * scale)
+    ? CHURCH_PARVIS_DISTANCES.flatMap((distance) => pointsAroundSquare(parvis, parvis.radius + distance * scale))
     : [
         [plaza.x1 + 40 * scale, plaza.y0 - 32 * scale],
         [plaza.x0 - 40 * scale, plaza.y0 - 32 * scale],
@@ -229,7 +234,7 @@ function placeCastle(c: CityGen) {
   const scale = profile.landmarkScale;
   placeLandmarkOffStreets(c, 'chateau', scale, (attempt) => {
     const a = c.sides.castle + (rand() - 0.5) * landmarkSpread(attempt, 0.5),
-      d = wallRadius(a) * ((c.layout === OVERFLOWED ? CASTLE_IN_OLD_TOWN : CASTLE_NEAR_WALL) + rand() * 0.06),
+      d = wallRadius(a) * (castleDistanceShare(c) + rand() * 0.06),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
     if (!isFree(x, y, 28 * scale)) return null;
@@ -243,7 +248,9 @@ function placeTemple(c: CityGen) {
   const { centerX, centerY, isFree, rand, wallRadius } = c;
   placeLandmarkOffStreets(c, 'temple', 1, (attempt) => {
     const a = c.sides.temple + (rand() - 0.5) * landmarkSpread(attempt, 0.6),
-      d = wallRadius(a) * (0.32 + rand() * 0.1),
+      d =
+        wallRadius(a) *
+        (TEMPLE_DISTANCE_SHARE + (rand() - 0.5) * TEMPLE_DISTANCE_SPREAD + attempt * TEMPLE_DISTANCE_GROWTH),
       x = centerX + Math.cos(a) * d,
       y = centerY + Math.sin(a) * d;
     if (!isFree(x, y, 26)) return null;

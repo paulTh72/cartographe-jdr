@@ -10,14 +10,15 @@ import type { CityGen } from './city-context.js';
 
 /** Quartiers (noble, marchand, artisans…) de chaque case à l'intérieur du rempart. */
 export function paintDistricts(c: CityGen) {
-  const { H, W, cityMap, districtAt, insideWalls, profile, squareCells } = c;
+  const { H, W, cityMap, districtAt, insideWalls, profile, squareCells } = c,
+    isSquare = (cell: number) => squareCells.has(cell) || cityMap.cells[cell] === 'q';
   if (!profile.districts) return;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const X = (x + 0.5) * appState.cellSize,
         Y = (y + 0.5) * appState.cellSize;
       // Les places restent sans quartier : leurs dalles se voient mieux.
-      if (insideWalls(X, Y, 6) && !squareCells.has(y * W + x)) cityMap.dist[y * W + x] = districtAt(X, Y);
+      if (insideWalls(X, Y, 6) && !isSquare(y * W + x)) cityMap.dist[y * W + x] = districtAt(X, Y);
     }
 }
 
