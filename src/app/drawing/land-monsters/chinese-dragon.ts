@@ -123,7 +123,7 @@ function drawBody(pen: BeastPen) {
   drawBackFlames(pen, body);
   engraveBody(pen, [body], {
     hatchAngle: 0.6,
-    paintBelly: () => paintBellyPlates(pen, body, { from: 0.32, spacing: 2.6 }),
+    paintMarkings: () => paintBellyPlates(pen, body, { from: 0.32, spacing: 2.6 }),
   });
 }
 

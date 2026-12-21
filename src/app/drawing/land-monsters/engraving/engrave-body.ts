@@ -2,7 +2,7 @@
  * engrave-body
  * Dessine un groupe de volumes fondus ensemble : un seul contour, une seule ombre.
  *
- * Étapes : contour plus épais à l'ombre, aplats, ventre, lavis d'ombre et de lumière, habillage (hachures, poils,
+ * Étapes : contour plus épais à l'ombre, aplats, ventre et marques, lavis d'ombre et de lumière, habillage (hachures, poils,
  * écailles), puis contour des membres qui passent devant le corps.
  */
 import type { BeastToneName } from '../land-monster-tones.js';
@@ -25,8 +25,8 @@ export interface EngravingSettings {
   /** Longueur des poils ; sans elle, la peau est nue et hachurée. */
   furLength?: number;
   furSpacing?: number;
-  /** Peint le ventre, sous le lavis et les écailles. */
-  paintBelly?: () => void;
+  /** Peint le ventre ou les marques du pelage, sous le lavis, les poils et les écailles. */
+  paintMarkings?: () => void;
 }
 
 /** Force du lavis d'ombre et du lavis de lumière. */
@@ -53,8 +53,8 @@ export function engraveBody(pen: BeastPen, volumes: Volume[], settings: Engravin
     fillVolume = (volume: Volume) => pen.fillOutline(volume.outline, pen.tones[volume.tone || tone]);
   for (const volume of volumes) strokeOutline(pen, volume, outline);
   volumes.forEach(fillVolume);
-  if (settings.paintBelly) {
-    pen.inside(volumes, settings.paintBelly);
+  if (settings.paintMarkings) {
+    pen.inside(volumes, settings.paintMarkings);
     volumes.filter((volume) => volume.coversBelly).forEach(fillVolume);
   }
   pen.inside(volumes, () => {

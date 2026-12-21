@@ -24,6 +24,11 @@ interface BodyTones {
   plumage: string;
   /** Sable soulevé par le ver. */
   sand: string;
+  /** Pagne, manche et massue, cheveux et poils sombres, lame et clous. */
+  cloth: string;
+  wood: string;
+  hair: string;
+  metal: string;
 }
 
 /** Encre et lavis, communs à toutes les bêtes d'un style. */
@@ -44,7 +49,17 @@ export type BeastTones = BodyTones & InkTones;
 /** Nom d'une couleur du corps. */
 export type BeastToneName = keyof BodyTones;
 /** Les monstres terrestres ; ces noms sont ceux des couleurs, pas les clés enregistrées dans les cartes. */
-export type BeastName = 'dragon' | 'heraldicDragon' | 'chineseDragon' | 'griffin' | 'hydra' | 'giantWolf' | 'sandWorm';
+export type BeastName =
+  | 'dragon'
+  | 'heraldicDragon'
+  | 'chineseDragon'
+  | 'griffin'
+  | 'hydra'
+  | 'giantWolf'
+  | 'sandWorm'
+  | 'giantSpider'
+  | 'troll'
+  | 'minotaur';
 
 /** Parchemin et encre brune du pirate, sans autre couleur : l'ombre se fait au lavis et aux hachures. */
 const PARCHMENT_BODY: BodyTones = {
@@ -61,6 +76,10 @@ const PARCHMENT_BODY: BodyTones = {
   mane: '#d2b57c',
   plumage: '#f3e8c8',
   sand: '#dcc58f',
+  cloth: '#d2b57c',
+  wood: '#d6bb84',
+  hair: '#b7965f',
+  metal: '#efe4c4',
 };
 
 /** Gris de la brigandine. */
@@ -78,6 +97,10 @@ const GREY_BODY: BodyTones = {
   mane: '#b0b0ac',
   plumage: '#eeeeeb',
   sand: '#c4c4c0',
+  cloth: '#b4b4b0',
+  wood: '#bcbcb8',
+  hair: '#8c8c88',
+  metal: '#ececea',
 };
 
 const PIRATE_INK: InkTones = {
@@ -197,6 +220,40 @@ const BODY_COLORS: Record<BeastName, Partial<BodyTones>> = {
     tongue: '#b5483f',
     eye: '#f6d04a',
     sand: '#dcc188',
+  },
+  giantSpider: {
+    base: '#6d5a5e',
+    baseBehind: '#605056',
+    belly: '#c08a4c',
+    horn: '#cbb58d',
+    claw: '#3a2c2a',
+    tongue: '#c0605a',
+    eye: '#e2553d',
+  },
+  troll: {
+    base: '#8f9f78',
+    baseBehind: '#81916e',
+    belly: '#b9c199',
+    horn: '#e6dab4',
+    claw: '#5b5240',
+    tongue: '#b5605a',
+    eye: '#f4cb4a',
+    cloth: '#a06a42',
+    wood: '#9a7248',
+    hair: '#4e4234',
+  },
+  minotaur: {
+    base: '#9b6b48',
+    baseBehind: '#8d6041',
+    belly: '#c79a70',
+    horn: '#eadcb6',
+    claw: '#4a3c30',
+    tongue: '#b5605a',
+    eye: '#f05a34',
+    cloth: '#a8473a',
+    wood: '#8a6440',
+    hair: '#5a3b28',
+    metal: '#b9bdc0',
   },
 };
 
