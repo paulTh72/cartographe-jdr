@@ -1,9 +1,10 @@
 /**
  * river-drawing
- * Dessin des rivières des cartes du monde, bordées comme les lacs : contour tremblé du trait
+ * Dessin des rivières, bordées comme les lacs : contour tremblé du trait
  * de côte du style (voir river-edges), puis l'eau en bandes, de la couleur du bord de la mer
  * vers le milieu du lit un peu plus sombre (voir river-water). L'eau s'ouvre dans la mer à
  * l'embouchure (voir river-shape) et s'y fond peu à peu (voir river-mouth-fade).
+ * Les rivières des plans de ville se dessinent de la même façon, avec leur propre forme (voir city-river).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { coastLines, tracePath } from '../../services/contour.service.js';
@@ -22,8 +23,6 @@ const riverInk = () => activeMapStyle.current.coast.line;
 
 /** Points du tracé lissé, avant le passage du rivage, à partir desquels l'eau est découpée par la côte. */
 const MOUTH_WATER_POINTS = 12;
-/** Largeur d'une rivière de largeur constante (échantillon de la légende), pour une épaisseur 1. */
-const EVEN_RIVER_WIDTH = 2.2;
 
 /**
  * Trace le tracé lissé de `from` à `to`, segment par segment, en largeur widths[i] + extra (bouts ronds),
@@ -62,17 +61,23 @@ export const RIVER_PASS_COUNT = 1 + WATER_BAND_COUNT;
  * (voir river-water). Sa largeur suit river.wd (une largeur par point, posée par le générateur
  * selon le débit) ou, à défaut, s'évase doucement de la source vers l'aval. Si elle se jette
  * dans une eau (mer, lac), ou sort d'un lac, le contour s'arrête au rivage et l'eau s'ouvre dedans.
+ */
+export function taperRiver(context, river: MapPath, width: number, pass?: number) {
+  drawRiverShape(context, cachedRiverShape(river, width), pass);
+}
+
+/**
+ * Dessine une rivière d'après sa forme, passe par passe.
  * pass 0 : contours seuls (dessinés sous toutes les rivières, pour des confluents propres) ;
  * pass 1 : l'eau des berges ; pass 2 et suivantes : une bande d'eau plus profonde chacune,
  * posée sur toutes les rivières avant la suivante, pour qu'un affluent ne coupe pas le milieu
  * du lit où il se jette ; sans pass : toutes.
  */
-export function taperRiver(context, river: MapPath, width: number, pass?: number) {
+export function drawRiverShape(context, shape: RiverShape, pass?: number) {
   if (pass === undefined) {
-    for (let step = 0; step < RIVER_PASS_COUNT; step++) taperRiver(context, river, width, step);
+    for (let step = 0; step < RIVER_PASS_COUNT; step++) drawRiverShape(context, shape, step);
     return;
   }
-  const shape = cachedRiverShape(river, width);
   if (pass === 0) return strokeRiverOutline(context, shape);
   const bands = riverWaterBands(context),
     bandIndex = pass - 1,
@@ -92,8 +97,7 @@ function strokeBankWater(context, shape: RiverShape, styleOfSegment: SegmentStyl
   // de côte (qu'elle efface pour ouvrir la rivière), jamais plus loin dans l'eau
   const sourceEnd = shape.source > 0 ? Math.min(shape.end, shape.source + MOUTH_WATER_POINTS) : 0,
     mouthStart = shape.mouth > 0 ? Math.max(sourceEnd, shape.mouth - MOUTH_WATER_POINTS) : shape.end,
-    paintWater = (target, from: number, to: number) =>
-      fillRiverWater(target, shape.points, shape.widths, from, to, styleOfSegment);
+    paintWater = (target, from: number, to: number) => fillRiverWater(target, shape, from, to, styleOfSegment);
   if (sourceEnd > 0) mouthWater(context, shape.points, shape.widths, 0, sourceEnd, paintWater);
   paintWater(context, sourceEnd, mouthStart);
   if (shape.mouth > 0) mouthWater(context, shape.points, shape.widths, mouthStart, shape.end, paintWater);
@@ -110,7 +114,7 @@ function strokeRiverOutline(context, shape: RiverShape) {
   }
   const [inkColor, inkWidth] = riverInk();
   context.strokeStyle = inkColor;
-  fillRiverOutline(context, shape.points, shape.widths, 0, shape.end, 2 * inkWidth);
+  fillRiverOutline(context, shape, 0, shape.end, 2 * inkWidth);
   if (open) context.restore();
 }
 
@@ -184,20 +188,20 @@ function mouthWater(context, points: number[][], widths: number[], from: number,
   context.restore();
 }
 
-/** Rivière de largeur constante (échantillon de la légende) : contour en passe 0, toute l'eau en passe 1. */
-export function drawEvenRiver(context, points: number[][], width: number, pass?: number) {
+/** Rivière de largeur constante `waterWidth` (échantillon de la légende) : contour en passe 0, toute l'eau en passe 1. */
+export function drawEvenRiver(context, points: number[][], waterWidth: number, pass?: number) {
   context.setLineDash([]);
   if (pass !== 1) {
     const [inkColor, inkWidth] = riverInk();
     context.strokeStyle = inkColor;
-    context.lineWidth = EVEN_RIVER_WIDTH * width + 2 * inkWidth;
+    context.lineWidth = waterWidth + 2 * inkWidth;
     tracePolyline(context, points);
     context.stroke();
   }
   if (pass === 0) return;
   for (const band of riverWaterBands(context)) {
     context.strokeStyle = band.pattern;
-    context.lineWidth = EVEN_RIVER_WIDTH * width * band.widthShare;
+    context.lineWidth = waterWidth * band.widthShare;
     tracePolyline(context, points);
     context.stroke();
   }

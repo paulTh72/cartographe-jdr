@@ -4,12 +4,15 @@
  */
 import { activeMapStyle, pathColor } from '../core/render-style.js';
 import { RIVER_PASS_COUNT, drawEvenRiver, taperRiver } from './rivers/river-drawing.js';
+import { drawCityRiver } from './rivers/city-river.js';
 import { drawRampart } from './city-walls/rampart.js';
 import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
 export const PATH_PASS_COUNT = RIVER_PASS_COUNT;
+/** Largeur de l'eau d'une rivière du monde de largeur constante (échantillon de la légende), pour une épaisseur 1. */
+const EVEN_RIVER_WIDTH = 2.2;
 
 export function tracePolyline(c, p) {
   c.beginPath();
@@ -118,8 +121,8 @@ export function drawPath(c, p, kind, pass?: number) {
   if (!pts || pts.length < 2) return;
   const under = UNDER[p.t];
   if (pass === 1 && under === undefined) return;
-  // les passes 2 et suivantes (eau profonde) ne concernent que les rivières évasées des cartes du monde
-  if (pass !== undefined && pass >= 2 && (kind !== 'world' || p.t !== 'riviere' || p.taper === false)) return;
+  // les passes 2 et suivantes (eau profonde) ne concernent que les rivières, sauf les échantillons de la légende
+  if (pass !== undefined && pass >= 2 && (p.t !== 'riviere' || p.taper === false)) return;
   let idx = 0;
   const skip = () => {
     const isUnder = idx < (under ?? 99);
@@ -149,7 +152,7 @@ export function drawPath(c, p, kind, pass?: number) {
   if (kind === 'world')
     switch (p.t) {
       case 'riviere':
-        if (p.taper === false) drawEvenRiver(c, pts, w, pass);
+        if (p.taper === false) drawEvenRiver(c, pts, EVEN_RIVER_WIDTH * w, pass);
         else taperRiver(c, p, w, pass);
         break;
       case 'canal':
@@ -196,9 +199,7 @@ export function drawPath(c, p, kind, pass?: number) {
   else
     switch (p.t) {
       case 'riviere':
-        L('#4b7d91', 31 * w);
-        L('#6ea2b6', 27 * w);
-        L('rgba(205,232,240,.45)', 1.2, [10, 14]);
+        drawCityRiver(c, p, w, pass);
         break;
       case 'rue':
         L('#7f7669', 17 * w);
