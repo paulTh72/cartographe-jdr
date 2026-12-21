@@ -3,8 +3,9 @@
  * Génération d'une ville : l'aménagement d'une grande place (celle du marché, ou une autre grande place).
  *
  * Chaque place est tirée au hasard : une pièce au milieu (fontaine, statue, puits, arbre, ou rien),
- * de zéro à trois étals de marché, et quelques éléments en plus (puits, caisses, arbre, statue),
- * posés à des endroits libres de la place. Deux places n'ont donc presque jamais le même aménagement.
+ * des étals de marché, et quelques éléments en plus (puits, caisses, arbre, statue), posés à des endroits
+ * libres de la place, d'autant plus nombreux que la place est vaste. Deux places n'ont donc presque jamais
+ * le même aménagement.
  */
 import { TAU } from '../../../core/constants.js';
 import type { CityGen } from './city-context.js';
@@ -19,9 +20,16 @@ const CENTERPIECES: [string, number][] = [
 ];
 /** Éléments en plus qu'on peut poser sur une place. */
 const EXTRA_ITEMS = ['puits', 'caisses', 'arbre', 'statue'];
-/** Nombre maximal d'étals de marché et d'éléments en plus sur une place. */
-const MAX_MARKET_STALLS = 3;
-const MAX_EXTRA_ITEMS = 2;
+/** Surface de place pour un étal et pour un élément en plus (unités de dessin au carré) : plus petite, plus chargée. */
+const AREA_PER_STALL = 3000;
+const AREA_PER_EXTRA_ITEM = 4500;
+/** Nombre maximal d'étals et d'éléments en plus, même sur une place immense : il faut pouvoir y marcher. */
+const MAX_MARKET_STALLS = 9;
+const MAX_EXTRA_ITEMS = 7;
+/** Le nombre tiré vaut au moins cette part du nombre qui tient sur la place : une place immense n'est jamais vide. */
+const MIN_FILL_SHARE = 0.4;
+/** Chance qu'une grande place ait un marché (sinon c'est une place vide de marchands, comme une Grand-Place). */
+const MARKET_CHANCE = 0.75;
 /** Emprise de chaque élément sur la place, pour ne pas les superposer. */
 const FOOTPRINTS: Record<string, number> = { fontaine: 14, statue: 7, puits: 7, arbre: 9, caisses: 9, marche: 20 };
 /** Essais pour trouver une place libre pour un élément. */
@@ -35,18 +43,26 @@ export interface PlazaArea {
   halfHeight: number;
 }
 
-/** Aménage une grande place au hasard. Renvoie le nombre d'étals de marché posés. */
-export function furnishPlaza(c: CityGen, area: PlazaArea): number {
+/** Aménage une place au hasard, avec ou sans marché. Renvoie le nombre d'étals tirés. */
+export function furnishPlaza(c: CityGen, area: PlazaArea, canHaveMarket = true): number {
   const placed: number[][] = [];
   const centerpiece = pickCenterpiece(c);
   if (centerpiece) placeOnPlaza(c, area, placed, centerpiece, true);
-  const stallCount = c.profile.hasMarket ? Math.floor(c.rand() * (MAX_MARKET_STALLS + 1)) : 0;
+  const surface = 4 * area.halfWidth * area.halfHeight,
+    hasMarket = canHaveMarket && c.profile.hasMarket && c.rand() < MARKET_CHANCE,
+    stallCount = hasMarket ? drawItemCount(c, surface / AREA_PER_STALL, MAX_MARKET_STALLS) : 0;
   for (let i = 0; i < stallCount; i++) placeOnPlaza(c, area, placed, 'marche', false);
   const extras = EXTRA_ITEMS.filter((type) => type !== centerpiece && (type !== 'statue' || c.profile.hasStatue));
-  const extraCount = Math.floor(c.rand() * (MAX_EXTRA_ITEMS + 1));
+  const extraCount = drawItemCount(c, surface / AREA_PER_EXTRA_ITEM, MAX_EXTRA_ITEMS);
   for (let i = 0; i < extraCount; i++)
     placeOnPlaza(c, area, placed, extras[Math.floor(c.rand() * extras.length)], false);
   return stallCount;
+}
+
+/** Tire un nombre d'éléments, entre une part de ce qui tient sur la place et tout ce qui y tient. */
+function drawItemCount(c: CityGen, fittingCount: number, maxCount: number): number {
+  const most = Math.min(maxCount, Math.max(1, fittingCount));
+  return Math.round(most * (MIN_FILL_SHARE + c.rand() * (1 - MIN_FILL_SHARE)));
 }
 
 /** La pièce du milieu, tirée selon les chances de CENTERPIECES, parmi celles que le type de lieu permet. */

@@ -11,6 +11,7 @@ import type { CityRelief, CityTerrainChoice } from '../../../models/city-relief.
 import type { CityTurn } from './city-orientation.js';
 import { chooseLayout, ORGANIC_BLOB as ORGANIC_LAYOUT, type CityLayout, type CitySides } from './city-layouts.js';
 import type { CitySquare } from './city-squares.js';
+import { stampPlaza } from './city-main-plaza.js';
 import { buildingRectanglesOf, type OrientedRectangle } from './city-building-footprints.js';
 import { SETTLEMENT_PROFILES, type SettlementProfile, type SettlementType } from './city-profiles.js';
 import { POPULATION_SETTINGS, type CityPopulation, type PopulationSettings } from './city-population.js';
@@ -98,7 +99,7 @@ export interface CityGen {
   plaza: { x0: number; y0: number; x1: number; y1: number };
   /** Y a-t-il des étals de marché sur la grande place ? (sinon elle s'appelle la Grand-Place) */
   plazaHasMarket: boolean;
-  /** Autres places (parvis, grandes et petites places) de la ville organique, et leurs cases. */
+  /** Autres places (parvis, grandes et petites places), et leurs cases. */
   squares: CitySquare[];
   squareCells: Set<number>;
   /** Largeur de la rivière (1 = normale). */
@@ -234,41 +235,4 @@ function prepareItemPlacing(c: CityGen) {
     return item;
   };
   Object.assign(c, { items, footprints, footprintRectangles, addItem });
-}
-
-/** Ville organique : la grande place n'est pas tout à fait au centre (plutôt du côté opposé à l'eau, à l'est). */
-const PLAZA_SHIFT_WEST = 0.12;
-const PLAZA_SHIFT_SPREAD = 0.24;
-
-/** La grande place : un rectangle de dalles près du centre. Ville organique : décalée, et coins parfois rognés. */
-function stampPlaza(
-  c: CityGen,
-  cityMap: MapData,
-  rand: () => number,
-  { centerX, centerY, radius }: { centerX: number; centerY: number; radius: number },
-) {
-  const { W, organic, profile } = c,
-    { plazaWidth, plazaHeight } = profile,
-    cellSize = appState.cellSize;
-  const shiftX = organic ? (rand() * PLAZA_SHIFT_SPREAD - PLAZA_SHIFT_WEST) * radius : 0,
-    shiftY = organic ? (rand() - 0.5) * PLAZA_SHIFT_SPREAD * radius : 0,
-    plazaCellX = Math.round((centerX + shiftX) / cellSize - plazaWidth / 2),
-    plazaCellY = Math.round((centerY + shiftY) / cellSize - plazaHeight / 2);
-  for (let y = plazaCellY; y < plazaCellY + plazaHeight; y++)
-    for (let x = plazaCellX; x < plazaCellX + plazaWidth; x++) cityMap.cells[y * W + x] = 'q';
-  // Coins rognés au hasard : la place n'est plus un rectangle parfait.
-  if (organic && plazaWidth > 3 && plazaHeight > 2)
-    for (const [x, y] of [
-      [plazaCellX, plazaCellY],
-      [plazaCellX + plazaWidth - 1, plazaCellY],
-      [plazaCellX, plazaCellY + plazaHeight - 1],
-      [plazaCellX + plazaWidth - 1, plazaCellY + plazaHeight - 1],
-    ])
-      if (rand() < 0.5) cityMap.cells[y * W + x] = 'g';
-  return {
-    x0: plazaCellX * cellSize,
-    y0: plazaCellY * cellSize,
-    x1: (plazaCellX + plazaWidth) * cellSize,
-    y1: (plazaCellY + plazaHeight) * cellSize,
-  };
 }

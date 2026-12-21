@@ -50,6 +50,8 @@ const STREET_JOIN_DISTANCE = 28;
 const SIDE_STREET_MAX_STEPS = 14;
 /** Essais pour chaque rue secondaire voulue (beaucoup échouent : trop près d'une autre rue, de l'eau…). */
 const SIDE_STREET_ATTEMPTS = 5;
+/** Évite de diviser par zéro quand une route part tout droit vers un côté de la place. */
+const SMALLEST_COSINE = 0.001;
 /** Écart entre les points gardés pour repérer les rues proches. */
 const NEARBY_POINT_SPACING = 8;
 
@@ -137,12 +139,15 @@ function steerAwayFromRoadsAndWall(c: CityGen, x: number, y: number, heading: nu
   return heading;
 }
 
-/** Le bord de la grande place, dans une direction. */
+/** Le bord du rectangle de la grande place, dans une direction. */
 function plazaExit(c: CityGen, direction: number): number[] {
   const { plaza } = c,
     centerX = (plaza.x0 + plaza.x1) / 2,
     centerY = (plaza.y0 + plaza.y1) / 2,
-    distance = Math.max(plaza.x1 - plaza.x0, plaza.y1 - plaza.y0) / 2;
+    distance = Math.min(
+      (plaza.x1 - plaza.x0) / 2 / Math.max(Math.abs(Math.cos(direction)), SMALLEST_COSINE),
+      (plaza.y1 - plaza.y0) / 2 / Math.max(Math.abs(Math.sin(direction)), SMALLEST_COSINE),
+    );
   return [centerX + Math.cos(direction) * distance, centerY + Math.sin(direction) * distance];
 }
 
