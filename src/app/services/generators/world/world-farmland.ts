@@ -9,6 +9,7 @@
  *  4. placeFarms           des fermes dans les champs de chaque lieu, à l'écart du bourg et des routes
  * La forme des champs suit un bruit fixé par la graine (randomAt, fractalNoise) : seuls les moulins et les fermes tirent au hasard.
  */
+import { CostQueue } from '../../../core/utils/cost-queue.util.js';
 import { fractalNoise, newUniqueId, randomAt } from '../../../core/utils/math.util.js';
 import { TOWN_RANK } from '../../../models/asset.model.js';
 import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
@@ -51,6 +52,11 @@ const FARM_DISTANCE_FROM_TOWN = 3;
 const FARM_SPACING = 3;
 /** Taille des fermes par rapport à un hameau. */
 const FARM_SIZE = 0.75;
+
+/** Nombre de cases de champs que cultive un lieu habité de ce type, sur une carte à cette échelle. */
+export function fieldCellsNeededBy(settlementType: string, scale: number): number {
+  return FIELD_CELLS_BY_RANK[TOWN_RANK[settlementType]] * scale * scale;
+}
 
 /** Ce que les étapes de la campagne se transmettent. */
 interface FarmlandGen {
@@ -100,7 +106,7 @@ function chooseDependentTowns(c: FarmlandMap, towns: MapItem[]): Set<MapItem> {
 /** Cases de champs voulues par chaque lieu ; un lieu qui ne cultive rien passe ses besoins au voisin le plus proche. */
 function shareOutFieldNeeds(farmland: FarmlandGen, towns: MapItem[]): Map<MapItem, number> {
   const { scale } = farmland.world,
-    wantedByTown = new Map(towns.map((town) => [town, FIELD_CELLS_BY_RANK[TOWN_RANK[town.t]] * scale * scale]));
+    wantedByTown = new Map(towns.map((town) => [town, fieldCellsNeededBy(town.t, scale)]));
   const feeders = towns.filter((town) => !farmland.dependentTowns.has(town));
   for (const town of farmland.dependentTowns) {
     const distance = (other: MapItem) => Math.hypot(other.x - town.x, other.y - town.y),
@@ -192,7 +198,7 @@ function isNearDependentTown(farmland: FarmlandGen, x: number, y: number): boole
 function claimFieldsAround(farmland: FarmlandGen, town: MapItem, wanted: number): GridCell[] {
   const { width, height, cellSize, cells, scale } = farmland.world,
     // un lieu qui nourrit aussi un voisin va chercher ses champs plus loin
-    ownNeed = FIELD_CELLS_BY_RANK[TOWN_RANK[town.t]] * scale * scale,
+    ownNeed = fieldCellsNeededBy(town.t, scale),
     maxCost = MAX_FIELD_COST * Math.sqrt(Math.max(1, wanted / ownNeed)),
     start = Math.floor(town.y / cellSize) * width + Math.floor(town.x / cellSize),
     reached = new Map<number, number>([[start, 0]]),
@@ -219,45 +225,6 @@ function claimFieldsAround(farmland: FarmlandGen, town: MapItem, wanted: number)
   }
   for (const [x, y] of fields) cells[y * width + x] = FIELDS;
   return fields;
-}
-
-/** File de cases rangées par coût : on retire toujours la moins chère (tas binaire). */
-class CostQueue {
-  private entries: [number, number][] = [];
-  get size() {
-    return this.entries.length;
-  }
-  push(index: number, cost: number) {
-    const entries = this.entries;
-    entries.push([index, cost]);
-    let child = entries.length - 1;
-    while (child > 0) {
-      const parent = (child - 1) >> 1;
-      if (entries[parent][1] <= cost) break;
-      [entries[parent], entries[child]] = [entries[child], entries[parent]];
-      child = parent;
-    }
-  }
-  pop(): [number, number] {
-    const entries = this.entries,
-      top = entries[0],
-      last = entries.pop();
-    if (entries.length) {
-      entries[0] = last;
-      let parent = 0;
-      for (;;) {
-        const left = parent * 2 + 1,
-          right = left + 1;
-        let smallest = parent;
-        if (left < entries.length && entries[left][1] < entries[smallest][1]) smallest = left;
-        if (right < entries.length && entries[right][1] < entries[smallest][1]) smallest = right;
-        if (smallest === parent) break;
-        [entries[parent], entries[smallest]] = [entries[smallest], entries[parent]];
-        parent = smallest;
-      }
-    }
-    return top;
-  }
 }
 
 /** Vrai si aucun lieu n'est à moins de `spacing` cases de référence du point (x, y), en pixels. */

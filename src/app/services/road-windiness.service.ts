@@ -23,11 +23,11 @@ const SINUOSITY_PER_WINDINESS_STEP = 100 / MAX_ROAD_WINDINESS;
 /** Grand nombre qui change une valeur de hasard (de 0 à 1) en graine entière. */
 const SEED_RANGE = 0x7fffffff;
 
-/** Rend sinueuses les routes et chemins automatiques de la carte, selon `windiness` (0 = droits, 5 = très sinueux). */
-export function windAutomaticRoads(windiness: number) {
+/** Rend sinueux les routes et chemins automatiques (`roads`, tous par défaut), selon `windiness` (0 = droits, 5 = très sinueux). */
+export function windAutomaticRoads(windiness: number, roads: MapPath[] = appState.currentMap.paths) {
   const amount = Math.min(MAX_ROAD_WINDINESS, Math.max(0, windiness)) * SINUOSITY_PER_WINDINESS_STEP;
   if (amount === 0) return;
-  for (const road of appState.currentMap.paths) {
+  for (const road of roads) {
     if (road.auto !== true || road.pts.length < 2) continue;
     const edit = startSinuosityEdit(
       road,

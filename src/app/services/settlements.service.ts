@@ -38,7 +38,7 @@ const HABITABLE = withSingleSpeciesForests({
 const HOSTILE = new Set(['m', 'a', 'v', 'n']);
 
 /** Rasterise les tracés de ces types sur la grille des cases. */
-function pathMask(types: string[], W: number, H: number, CS: number) {
+export function pathMask(types: string[], W: number, H: number, CS: number) {
   const m = new Uint8Array(W * H);
   for (const p of appState.currentMap.paths) {
     if (!types.includes(p.t) || !p.pts) continue;
