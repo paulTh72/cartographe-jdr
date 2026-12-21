@@ -9,6 +9,7 @@ import { editMapWithUndo } from '../../../services/editing.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { realmByColor } from '../../../services/realm.service.js';
 import { autoRivers } from '../../../services/rivers.service.js';
+import { autoRoads } from '../../../services/roads.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
@@ -17,6 +18,9 @@ import { setShapePointCount } from '../../../services/path-shape/path-shape-mode
 
 /** Retracé différé des rivières quand on bouge un curseur. */
 let rivTimer: any = 0;
+/** Attente avant de retracer les routes quand on fait glisser le curseur, en millisecondes. */
+const ROAD_RETRACE_DELAY = 180;
+let roadRetraceTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Un curseur, une case à cocher, un champ texte ou une liste du panneau a changé : on applique la valeur. */
 export function onPanelInput(e) {
@@ -87,6 +91,9 @@ export function onPanelInput(e) {
         clearTimeout(rivTimer);
         rivTimer = setTimeout(() => editMapWithUndo(() => autoRivers(true, true), null), 180);
       }
+      break;
+    case 'roadsin':
+      setRoadWindiness(n);
       break;
     case 'dsc':
       toolOptions.decorScale = n / 100;
@@ -173,4 +180,12 @@ export function onPanelInput(e) {
     out.textContent =
       v + (['rot', 'o-rot'].includes(a) ? '°' : ['pw', 'sc', 'o-sc', 'o-span', 'p-w', 'dsc'].includes(a) ? '%' : '');
   requestMapRedraw();
+}
+
+/** Curseur « Sinuosité » des routes automatiques : retrace les routes automatiques déjà posées avec ce réglage. */
+function setRoadWindiness(windiness: number) {
+  toolOptions.roadWindiness = windiness;
+  if (!appState.currentMap.paths.some((path) => path.auto === true)) return;
+  clearTimeout(roadRetraceTimer);
+  roadRetraceTimer = setTimeout(() => editMapWithUndo(() => autoRoads(true), null), ROAD_RETRACE_DELAY);
 }

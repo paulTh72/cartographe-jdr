@@ -80,6 +80,8 @@ export interface SinuosityEdit {
   isWaterAt: ((x: number, y: number) => boolean) | null;
   /** Taille d'une case, en unités de dessin. */
   cellSize: number;
+  /** Graine des méandres ajoutés : le même tracé ondule toujours de la même façon. */
+  meanderSeed: number;
   /** Réglage actuel, de -100 (droit) à 100 (très sinueux). */
   amount: number;
   /** Partie modifiée : indices du premier et du dernier point repris (tout le tracé par défaut). */
@@ -91,12 +93,14 @@ export interface SinuosityEdit {
  * Prépare le réglage de sinuosité d'un tracé, à partir de sa forme actuelle.
  * `anchors` : points de la carte qui doivent rester sur le tracé (bouts des tracés qui s'y raccordent, ponts…).
  * `isWaterAt` : pour un tracé terrestre, dit où est l'eau qu'il ne doit pas gagner ; null pour un tracé d'eau.
+ * `meanderSeed` : graine des méandres ; tirée de l'identifiant du tracé si elle n'est pas donnée.
  */
 export function startSinuosityEdit(
   path: MapPath,
   cellSize: number,
   anchors: number[][],
   isWaterAt: ((x: number, y: number) => boolean) | null,
+  meanderSeed = seedOfPath(path.id),
 ): SinuosityEdit {
   const step = RESAMPLE_STEP_IN_CELLS * cellSize,
     originalWidths = Array.isArray(path.wd) && path.wd.length === path.pts.length ? path.wd.slice() : null,
@@ -120,6 +124,7 @@ export function startSinuosityEdit(
     anchorIndices: findAnchorIndices(even.points, anchors, ANCHOR_DISTANCE_IN_CELLS * cellSize),
     isWaterAt,
     cellSize,
+    meanderSeed,
     amount: 0,
     firstIndex: 0,
     lastIndex: even.points.length - 1,
@@ -130,7 +135,8 @@ export function startSinuosityEdit(
 export function applySinuosity(edit: SinuosityEdit, amount: number) {
   edit.amount = amount;
   const path = edit.path;
-  if (amount === 0 || edit.evenPoints.length < 2) {
+  // un tracé de longueur nulle (deux bouts au même endroit) n'a pas de méandre possible : il reste tel quel
+  if (amount === 0 || edit.evenPoints.length < 2 || edit.meanderWavelength <= 0) {
     path.pts = edit.originalPoints.map((point) => point.slice());
     if (edit.originalWidths) path.wd = edit.originalWidths.slice();
     return;
@@ -147,7 +153,7 @@ function reshapePoints(edit: SinuosityEdit, strength: number): number[][] {
     // un tracé court a des méandres plus serrés, donc moins larges, pour garder leur allure
     meanderScale = edit.meanderWavelength / (MEANDER_WAVELENGTH_IN_CELLS * edit.cellSize),
     meanderAmplitude = Math.max(0, strength) * MEANDER_AMPLITUDE_IN_CELLS * edit.cellSize * meanderScale,
-    seed = seedOfPath(edit.path.id),
+    seed = edit.meanderSeed,
     centerLine = strength < 0 ? edit.straightLine : edit.windingLine;
   return edit.evenPoints.map((point, index) => {
     const weight = portionWeight(edit, index) * anchorWeight(edit, index);

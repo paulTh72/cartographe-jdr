@@ -159,6 +159,10 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
 ## Les autres générations
 
 - **Routes automatiques** : `autoRoads` (`services/roads.service.ts`), entre les villes, et des chemins vers les villages.
+  Une fois le réseau tracé, `windAutomaticRoads` (`services/road-windiness.service.ts`) les fait serpenter selon le
+  curseur *Sinuosité* (0 à 5, 3 par défaut) : les bouts, les carrefours et les ponts posés à la main restent en place,
+  et là où une route entrerait dans la mer, un lac ou une rivière, elle ondule moins. Les méandres ne tirent pas au
+  hasard : ils dépendent de la place de la route, donc une même graine donne la même carte.
 - **Peupler une carte** : `autoSettlements` (`services/settlements.service.ts`), villages et villes sur une carte existante.
 - **Fonds marins** : `autoDepths` (`services/sea.service.ts`).
 - **Climat et biomes** : `applyClimate` (`services/generators/climate.ts`).
