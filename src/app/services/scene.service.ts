@@ -42,6 +42,7 @@ import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
 import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
+import { drawItemIcon } from '../drawing/mirror.drawing.js';
 
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
 const PATH_PORTION_COLOR = '#f0a020';
@@ -127,7 +128,7 @@ function drawSettlement(c, o, d, hb, k) {
   if (role === 'fort') drawFortBack(c, R, rank);
   else if (role === 'sainte') drawSainteBack(c, R, rank);
   else if (role === 'mine') drawMineBack(c, R, rank, mineSide);
-  d.d(c, o);
+  drawItemIcon(c, o, () => d.d(c, o));
   if (spot) drawPort(c, R, rank, spot, water, 'front');
   if (role === 'fort') drawFortFront(c, R, rank);
   else if (role === 'mine') drawMineFront(c, R, rank, mineSide);
@@ -249,7 +250,7 @@ export function drawScene(c, exp, vis) {
         continue;
       }
       if (town) drawSettlement(c, o, d, hb, s);
-      else d.d(c, o);
+      else drawItemIcon(c, o, () => d.d(c, o));
       if (kind === 'city' && o.trade) drawTradeLogo(c, o);
       if (activeMapStyle.current.flags && kind === 'world' && FLAG_T.has(o.t)) {
         const col = realmColAt(o);

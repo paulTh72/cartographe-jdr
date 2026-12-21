@@ -12,6 +12,7 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
+import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
@@ -144,6 +145,7 @@ const ACTION_ICONS = {
   city: '<path d="M3 21h18M5 21V10l4-3 4 3v11M13 21V6l3-2 3 2v15M8 13h2M8 17h2M15 10h2M15 14h2"/>',
   turnLeft: '<path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 6 17"/>',
   turnRight: '<path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 18 17"/>',
+  mirror: '<path d="M12 3v18"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/>',
   aspect:
     '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
   duplicate:
@@ -152,7 +154,7 @@ const ACTION_ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 
-/** Actions d'un élément sélectionné : plan de ville, tourner, autre aspect, dupliquer, mettre devant, supprimer. */
+/** Actions d'un élément sélectionné : plan de ville, tourner, miroir, autre aspect, dupliquer, mettre devant, supprimer. */
 function itemActionsHtml(item: MapItem, world: boolean): string {
   const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link),
     cityAction =
@@ -168,6 +170,7 @@ function itemActionsHtml(item: MapItem, world: boolean): string {
     `<div class="selacts">${cityAction}` +
     selectionActionHtml('o-turn-left', ACTION_ICONS.turnLeft, 'À gauche') +
     selectionActionHtml('o-turn-right', ACTION_ICONS.turnRight, 'À droite') +
+    (canBeMirrored(item) ? selectionActionHtml('o-mirror', ACTION_ICONS.mirror, 'Miroir') : '') +
     (item.t !== 'text' ? selectionActionHtml('o-reroll', ACTION_ICONS.aspect, 'Aspect') : '') +
     selectionActionHtml('o-dup', ACTION_ICONS.duplicate, 'Dupliquer') +
     selectionActionHtml('o-front', ACTION_ICONS.front, 'Devant') +
