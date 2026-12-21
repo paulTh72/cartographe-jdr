@@ -29,6 +29,8 @@ export interface MapItem {
   y: number;
   /** Rotation en radians. */
   r?: number;
+  /** Dessin retourné de gauche à droite (mode miroir). Absent sur les cartes d'avant ce réglage. */
+  mirrored?: boolean;
   /** Taille (1 = normale). */
   s?: number;
   /** Nombre au hasard entre 0 et 1, tiré à la pose : il fixe les variations du dessin de l'icône. */

@@ -24,6 +24,7 @@ import {
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { changeItemAspect } from '../../../services/item-aspect.service.js';
+import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 
@@ -38,6 +39,19 @@ export function turnSelectedItem(direction: number) {
     item = appState.selectedItem.item,
     angle = (item.r || 0) + direction * step;
   item.r = Math.round(angle / step) * step;
+  markMapModified();
+  requestMapRedraw();
+}
+
+/** Retourne l'élément sélectionné de gauche à droite (mode miroir), ou le remet à l'endroit. */
+export function mirrorSelectedItem() {
+  if (!appState.selectedItem || appState.selectedItem.kind !== 'obj') return;
+  const item = appState.selectedItem.item;
+  if (!canBeMirrored(item)) return;
+  pushUndo();
+  // on retire le champ plutôt que de garder « false » : la carte enregistrée reste la même qu'avant
+  if (item.mirrored) delete item.mirrored;
+  else item.mirrored = true;
   markMapModified();
   requestMapRedraw();
 }
@@ -165,6 +179,9 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'o-turn-right':
       turnSelectedItem(1);
+      return true;
+    case 'o-mirror':
+      mirrorSelectedItem();
       return true;
     case 'sel-close':
       if (appState.selectedItem && appState.selectedItem.shapeEdit) leaveShapeMode();

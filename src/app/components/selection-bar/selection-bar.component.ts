@@ -4,7 +4,12 @@
  * pour montrer les actions. Sur ordinateur, les actions sont en haut du panneau de droite.
  */
 import { ComponentDef } from '../../core/component.js';
-import { deleteSelection, duplicateSelection, turnSelectedItem } from '../panel/panel-actions/selection-actions.js';
+import {
+  deleteSelection,
+  duplicateSelection,
+  mirrorSelectedItem,
+  turnSelectedItem,
+} from '../panel/panel-actions/selection-actions.js';
 import { renderOptionsPanel } from '../panel/panel.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
@@ -17,6 +22,7 @@ import { SETTLE } from '../../models/asset.model.js';
 import { cityMapOf } from '../../services/region.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { changeItemAspect } from '../../services/item-aspect.service.js';
+import { canBeMirrored } from '../../drawing/mirror.drawing.js';
 
 /** Montre la barre selon la sélection ; quand la sélection change sous un autre outil que Choisir, le panneau la suit. */
 export function updateSelectionBar() {
@@ -36,7 +42,7 @@ export function updateSelectionBar() {
   if (appState.activeTool !== 'main') renderOptionsPanel();
   $('#selBar').hidden = !on;
   if (on && appState.selectedItem.kind === 'multi') {
-    $('#sbRotL').hidden = $('#sbRotR').hidden = true;
+    $('#sbRotL').hidden = $('#sbRotR').hidden = $('#sbMirror').hidden = true;
     $('#sbCity').hidden = true;
     $('#sbName').textContent =
       appState.selectedItem.items.length + ' élément' + (appState.selectedItem.items.length > 1 ? 's' : '');
@@ -69,6 +75,7 @@ export function updateSelectionBar() {
         : 'Plan de ville';
   $('#sbRotL').hidden = !rot;
   $('#sbRotR').hidden = !rot;
+  $('#sbMirror').hidden = !rot || !canBeMirrored(appState.selectedItem.item);
 }
 
 /** Composant SelectionBarComponent : initialisation des interactions. */
@@ -108,5 +115,6 @@ export const SelectionBarComponent: ComponentDef = {
       turnSelectedItem(1);
       renderOptionsPanel();
     };
+    $('#sbMirror').onclick = () => mirrorSelectedItem();
   },
 };
