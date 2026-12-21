@@ -12,11 +12,14 @@ import { drawChineseDragon } from './chinese-dragon.js';
 import { drawDragon } from './dragon.js';
 import { BeastPen } from './engraving/beast-pen.js';
 import { drawGiantWolf } from './giant-wolf.js';
+import { drawGiantSpider } from './giant-spider.js';
 import { drawGriffin } from './griffin.js';
 import { drawHeraldicDragon } from './heraldic-dragon.js';
 import { drawHydra } from './hydra.js';
 import { BeastName, beastTonesFor } from './land-monster-tones.js';
+import { drawMinotaur } from './minotaur.js';
 import { drawSandWorm } from './sand-worm.js';
+import { drawTroll } from './troll.js';
 
 /** Taille sur la carte : unités de carte pour une unité de dessin. */
 const DRAWING_SCALE = 1.1;
@@ -85,6 +88,9 @@ export const LAND_MONSTER_ASSETS = {
   hydre: landMonsterAsset('hydra', 'Hydre', drawHydra),
   loupgeant: landMonsterAsset('giantWolf', 'Loup géant', drawGiantWolf),
   versables: landMonsterAsset('sandWorm', 'Ver des sables', drawSandWorm),
+  araigneegeante: landMonsterAsset('giantSpider', 'Araignée géante', drawGiantSpider),
+  troll: landMonsterAsset('troll', 'Troll', drawTroll),
+  minotaure: landMonsterAsset('minotaur', 'Minotaure', drawMinotaur),
 };
 
 /** Clés des monstres terrestres, dans l'ordre du panneau. */

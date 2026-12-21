@@ -200,7 +200,7 @@ function drawBody(pen: BeastPen) {
   drawCrest(pen, tail, 40, 5, 2.6);
   engraveBody(pen, [tail, torso, neck, ...frontLegs()], {
     hatchAngle: 0.7,
-    paintBelly: () => {
+    paintMarkings: () => {
       paintBellyPlates(pen, torso, { from: 0.3, spacing: 2.7 });
       paintBellyPlates(pen, tubeSection(neck, 7), { from: 0.05, spacing: 2.6, fadeLength: 12 });
     },

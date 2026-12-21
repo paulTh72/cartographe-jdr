@@ -84,7 +84,7 @@ function drawBackNeck(pen: BeastPen, neck: Tube) {
   engraveBody(pen, [neck], {
     tone: 'baseBehind',
     hatchAngle: 0.8,
-    paintBelly: () => paintBellyPlates(pen, neck, { from: 0.3, spacing: 1.8 }),
+    paintMarkings: () => paintBellyPlates(pen, neck, { from: 0.3, spacing: 1.8 }),
   });
 }
 
@@ -124,7 +124,7 @@ function drawBody(pen: BeastPen) {
   drawSpikes(pen, rightNeck, 14, 3);
   engraveBody(pen, [tail, torso, leftNeck, middleNeck, rightNeck, ...frontLegs(), footAt(-22), footAt(12)], {
     hatchAngle: 0.7,
-    paintBelly: () => {
+    paintMarkings: () => {
       paintBellyPlates(pen, tail, { from: 0.5, spacing: 2 });
       paintBellyPlates(pen, torso, { from: 0.5, spacing: 2.3 });
       const neckBelly = { from: 0.3, spacing: 1.8, fadeLength: 12 };

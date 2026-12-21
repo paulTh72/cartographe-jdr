@@ -99,6 +99,21 @@ export class BeastPen {
     this.context.fill();
   }
 
+  /** Anneau de métal (oreille, naseau) : un arc cerné d'encre. */
+  ring(x: number, y: number, radius: number, from: number, to: number, width: number, color: string) {
+    const { context } = this;
+    for (const [lineWidth, strokeColor, trim] of [
+      [width * 2, this.tones.ink, 0],
+      [width, color, 0.1],
+    ] as const) {
+      context.lineWidth = lineWidth;
+      context.strokeStyle = strokeColor;
+      context.beginPath();
+      context.arc(x, y, radius, from + trim, to - trim);
+      context.stroke();
+    }
+  }
+
   /** Dessine dans un repère déplacé, tourné et agrandi. */
   placed(x: number, y: number, angle: number, scale: number, draw: () => void) {
     this.context.save();

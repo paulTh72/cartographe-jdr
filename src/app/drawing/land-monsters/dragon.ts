@@ -193,7 +193,7 @@ function drawBody(pen: BeastPen) {
   drawSpikes(pen, neck, { spacing: 5, height: 5, start: 0.1, end: 0.95 });
   engraveBody(pen, [tail, torso, neck, ...frontLegs(), footAt(-20), footAt(11)], {
     hatchAngle: 0.7,
-    paintBelly: () => {
+    paintMarkings: () => {
       paintBellyPlates(pen, tubeSection(tail, 0, -9), { from: 0.5, spacing: 2 });
       paintBellyPlates(pen, torso, { from: 0.55, spacing: 2.2 });
       paintBellyPlates(pen, tubeSection(neck, 7), { from: 0.3, spacing: 2.1, fadeLength: 12 });

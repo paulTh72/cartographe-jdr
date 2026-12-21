@@ -85,6 +85,8 @@ export interface EyeSettings {
   angle: number;
   /** Pupille en fente, comme un serpent. */
   hasSlit?: boolean;
+  /** Sans arcade, quand la bête a déjà un front dessiné au-dessus. */
+  hasNoBrow?: boolean;
 }
 
 /** Œil cerné, sous une arcade froncée. */
@@ -99,6 +101,7 @@ export function drawEye(pen: BeastPen, x: number, y: number, radius: number, eye
     context.fill();
     pen.dot(-0.15, -0.28, 0.18, tones.tooth);
   });
+  if (eye.hasNoBrow) return;
   pen.line(
     [
       [x - radius * 2.2, y - radius * 1.5],
@@ -107,6 +110,11 @@ export function drawEye(pen: BeastPen, x: number, y: number, radius: number, eye
     ],
     radius * 0.8,
   );
+}
+
+/** Plusieurs traits de même largeur : plis, contours de muscles. */
+export function drawLines(pen: BeastPen, lines: PointList[], width: number, color?: string) {
+  for (const points of lines) pen.line(points, width, color);
 }
 
 /** Répète un petit trait `count` fois, décalé de `step` à chaque fois (plis du museau, doigts). */
