@@ -4,6 +4,7 @@
  */
 import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
 import { BLASON_T, drawBlason } from '../../drawing/blason.drawing.js';
+import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.js';
 import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SETTLE } from '../../models/asset.model.js';
 import { townDot, townStar } from '../../drawing/town-markers.js';
@@ -113,7 +114,7 @@ export function assetChipHtml(t) {
   c.width = 112;
   c.height = 88;
   const x = c.getContext('2d');
-  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t === 'bouee';
+  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t in LIGHTHOUSE_ASSETS || t === 'bouee';
   x.fillStyle = activeMapStyle.current.mono ? (sea ? '#f4f4f2' : '#a8a8a4') : kd === 'world' ? (sea ? '#a9c9d4' : '#e2d9bc') : '#b2c992';
   x.fillRect(0, 0, 112, 88);
   const s = Math.min(2.6, 70 / (d.r * 2.1));

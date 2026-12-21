@@ -14,14 +14,17 @@ import {
   BOTTOM_LEFT,
   BOTTOM_RIGHT,
   FEW_STAINS,
+  HEAVILY_AGED,
   HEAVILY_STAINED,
   NO_CORNER,
+  NOT_AGED,
   NO_STAINS,
   SHEET_DAMAGED,
   SHEET_FOLDED,
   SHEET_IN_TATTERS,
   SHEET_INTACT,
   SHEET_WORN,
+  SLIGHTLY_AGED,
   sheetLevelOf,
   STAINED,
   stainLevelOf,
@@ -47,6 +50,13 @@ const STAIN_CHOICES: [string, string][] = [
   [HEAVILY_STAINED, 'Très tachée'],
 ];
 
+/** Boutons du papier jauni. */
+const AGING_CHOICES: [string, string][] = [
+  [NOT_AGED, 'Aucun'],
+  [SLIGHTLY_AGED, 'Un peu jauni'],
+  [HEAVILY_AGED, 'Très jauni'],
+];
+
 /** Boutons du coin corné et du coin arraché. */
 const CORNER_CHOICES: [string, string][] = [
   [NO_CORNER, 'Aucun'],
@@ -65,12 +75,13 @@ function segmentButtons(settingName: string, choices: [string, string][], curren
   return `<div class="${segmentClass}">${buttons.join('')}</div>`;
 }
 
-/** Les quatre réglages du papier qui a vécu : état de la feuille, taches, coin corné, coin arraché. */
+/** Les réglages du papier qui a vécu : état de la feuille, taches, jaunissement, coin corné, coin arraché. */
 function wornPaperRows(layout: ReturnType<typeof currentMapLayout>) {
   const paperSettings = wornPaperSettingsFor(layout),
     S = segmentButtons;
   return `<p class="lab">État de la feuille (plis, bords rongés, déchirures)</p>${S('paperCondition', SHEET_CHOICES, sheetLevelOf(layout), 'seg wrap')}
  <p class="lab">Taches et accidents (chacun se déplace ensuite comme un élément)</p>${S('paperStains', STAIN_CHOICES, stainLevelOf(layout), 'seg wrap')}
+ <p class="lab">Papier jauni (couleurs passées)</p>${S('paperAging', AGING_CHOICES, layout.paperAging ?? NOT_AGED, 'seg wrap')}
  <p class="lab">Coin corné (feuille usée ou plus)</p>${S('dogEarCorner', CORNER_CHOICES, paperSettings.dogEarCorner, 'seg wrap')}
  <p class="lab">Coin arraché (feuille abîmée ou plus)</p>${S('tornCorner', CORNER_CHOICES, paperSettings.tornCorner, 'seg wrap')}`;
 }
