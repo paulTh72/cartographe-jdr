@@ -7,6 +7,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
 import { SHOPS } from './shop-assets.js';
+import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
@@ -576,4 +577,6 @@ export const CITY_ASSETS = {
   },
   // enseignes des commerces et artisans
   ...SHOPS,
+  // éléments de place et stands du marché
+  ...PLAZA_ASSETS,
 };
