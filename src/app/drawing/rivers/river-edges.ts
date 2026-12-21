@@ -1,19 +1,23 @@
 /**
  * river-edges
- * Bords tremblés des rivières, découpés comme la côte des lacs et de la mer (voir contour.service).
+ * Bords des rivières : chaque berge ondule doucement de son côté, avec un léger tremblé de plume.
  *
- * Le tracé est recoupé en petits pas ; un point sur deux est poussé vers l'extérieur ou vers
- * l'intérieur d'un bruit accroché à la position sur la carte. Le contour et l'eau des berges
+ * Le tracé est recoupé en petits pas ; chaque point suit l'ondulation de sa berge, et un point sur deux
+ * tremble un peu en plus. Les deux bruits sont accrochés à la position sur la carte. Le contour et l'eau des berges
  * suivent les mêmes bords, si bien que le trait reste d'égale épaisseur, et une carte se
  * dessine toujours pareil (aucun tirage au hasard).
  */
-import { randomAt } from '../../core/utils/math.util.js';
+import { randomAt, valueNoise } from '../../core/utils/math.util.js';
 import type { RiverShape } from './river-shape.js';
 
 /** Longueur d'un petit pas le long du tracé, en unités de carte : un peu moins que les découpes de la côte. */
 const EDGE_STEP = 2.4;
-/** Écart le plus grand d'un bord, en unités de carte. Plus haut, la rivière paraît plus déchiquetée. */
+/** Écart le plus grand du tremblé fin, en unités de carte, quand edgeRoughness vaut 1. */
 const EDGE_ROUGHNESS = 1;
+/** Longueur des ondulations de la berge, en unités de carte : plus court, le bord paraît épineux. */
+const WAVE_LENGTH = 7;
+/** Écart entre le creux et la bosse d'une ondulation, en unités de carte, quand edgeWaviness vaut 1. */
+const WAVE_DEPTH = 1.8;
 /** Sous cette demi-largeur (unités de carte), les découpes rapetissent : un ruisseau reste un filet d'eau. */
 const NARROW_HALF_WIDTH = 1.5;
 /** Finesse du bruit fin des découpes : plus haut, des dents plus serrées. */
@@ -23,6 +27,9 @@ const BROAD_JITTER_SIZE = 3;
 /** Graines du bruit des deux bords : fixes, pour que le bord soit le même à chaque rendu. */
 const LEFT_EDGE_SEED = 911;
 const RIGHT_EDGE_SEED = 912;
+/** Graines des ondulations des deux berges : fixes aussi. */
+const LEFT_WAVE_SEED = 914;
+const RIGHT_WAVE_SEED = 915;
 /** Épaisseur du trait passé sur chaque morceau d'eau, pour cacher les fines coutures entre morceaux. */
 const SEAM_COVER_WIDTH = 0.5;
 
@@ -41,6 +48,10 @@ function edgeJitter(x: number, y: number, seed: number): number {
   return (fine - 0.5) * 2 + (broad - 0.5);
 }
 
+/** Écart de la berge dû à son ondulation (-0,5 à 0,5 fois WAVE_DEPTH) au point (x, y). */
+const bankWave = (x: number, y: number, seed: number) =>
+  (valueNoise(x / WAVE_LENGTH, y / WAVE_LENGTH, seed) - 0.5) * WAVE_DEPTH;
+
 /** Direction perpendiculaire au tracé en chaque point (moyenne des deux segments voisins). */
 export function pointNormals(points: number[][]): number[][] {
   return points.map((_, i) => {
@@ -53,8 +64,9 @@ export function pointNormals(points: number[][]): number[][] {
   });
 }
 
-/** Point du bord à la part `t` du segment `i` ; `roughness` : écart le plus grand du bord à cet endroit. */
-function edgePointAt(points, normals, widths: number[], i: number, t: number, extra: number, roughness: number) {
+/** Point du bord à la part `t` du segment `i` ; `roughness` : écart le plus grand du tremblé à cet endroit. */
+function edgePointAt(shape: RiverShape, normals: number[][], i: number, t: number, extra: number, roughness: number) {
+  const { points, widths, edgeWaviness } = shape;
   const start = points[i - 1],
     end = points[i],
     x = start[0] + (end[0] - start[0]) * t,
@@ -65,18 +77,20 @@ function edgePointAt(points, normals, widths: number[], i: number, t: number, ex
   nx /= normalLength;
   ny /= normalLength;
   const halfWidth = Math.max(0, (widths[i - 1] + (widths[i] - widths[i - 1]) * t + extra) / 2),
-    strength = roughness * Math.min(1, halfWidth / NARROW_HALF_WIDTH),
-    left = halfWidth + edgeJitter(x, y, LEFT_EDGE_SEED) * strength,
-    right = halfWidth + edgeJitter(x, y, RIGHT_EDGE_SEED) * strength;
+    strength = Math.min(1, halfWidth / NARROW_HALF_WIDTH),
+    edgeShift = (waveSeed: number, jitterSeed: number) =>
+      (bankWave(x, y, waveSeed) * edgeWaviness + edgeJitter(x, y, jitterSeed) * roughness) * strength,
+    left = halfWidth + edgeShift(LEFT_WAVE_SEED, LEFT_EDGE_SEED),
+    right = halfWidth + edgeShift(RIGHT_WAVE_SEED, RIGHT_EDGE_SEED);
   return { left: [x + nx * left, y + ny * left], right: [x - nx * right, y - ny * right], halfWidth, segment: i };
 }
 
 /**
  * Points des deux bords de `from` à `to`, élargis de `extra`. Chaque segment est recoupé en un nombre
- * pair de pas : ses deux bouts ne bougent pas, et le bord est le même quel que soit `from`.
+ * pair de pas : ses deux bouts ne tremblent pas, et le bord est le même quel que soit `from`.
  */
 function riverEdges(shape: RiverShape, from: number, to: number, extra: number): EdgePoint[] {
-  const { points, widths } = shape,
+  const { points } = shape,
     roughness = EDGE_ROUGHNESS * shape.edgeRoughness,
     normals = pointNormals(points),
     edges: EdgePoint[] = [];
@@ -84,7 +98,7 @@ function riverEdges(shape: RiverShape, from: number, to: number, extra: number):
     const length = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]),
       steps = 2 * Math.max(1, Math.round(length / EDGE_STEP / 2));
     for (let k = i === from + 1 ? 0 : 1; k <= steps; k++)
-      edges.push(edgePointAt(points, normals, widths, i, k / steps, extra, k % 2 === 1 ? roughness : 0));
+      edges.push(edgePointAt(shape, normals, i, k / steps, extra, k % 2 === 1 ? roughness : 0));
   }
   return edges;
 }
