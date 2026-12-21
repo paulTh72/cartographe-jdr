@@ -89,6 +89,15 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   Il rend un résumé court avec les chemins et numéros de ligne ; on ne lit ensuite que les passages utiles.
 - Pour un seul nom dont on connaît déjà le fichier, un `grep` direct suffit : pas besoin de l'agent.
 - Comprendre, concevoir et écrire le code restent faits par le modèle principal.
+- **Une petite retouche n'a pas besoin du plus gros modèle.** Pour changer un texte, une couleur ou une constante,
+  Claude propose à Paul, au début, de passer sur Sonnet ou de baisser le niveau de réflexion.
+- **Des sorties de commande courtes.** On ne garde que le résumé et les erreurs : par exemple
+  `npm run test:rendu 2>&1 | tail -30` et `npm run typecheck 2>&1 | head -40`. On relance avec la sortie complète
+  seulement si ce résumé ne suffit pas à comprendre.
+- **Lire un gros fichier par morceaux.** On cherche d'abord la ligne avec `grep -n`, puis on ne lit que la fonction
+  utile (quelques dizaines de lignes autour), pas le fichier entier.
+- **Ce fichier reste court**, parce qu'il est relu au début de chaque session. Les détails vont dans le README ou
+  dans `docs/`, avec un lien depuis ici.
 
 ## 7. Revue avant « push »
 
