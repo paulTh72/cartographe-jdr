@@ -12,6 +12,7 @@ import { SEA_ASSETS } from './sea-assets.js';
 import { WAVE_ASSETS } from './sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
+import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
 import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
@@ -631,6 +632,7 @@ export const WORLD_ASSETS = {
   ...SEA_ASSETS,
   ...WAVE_ASSETS,
   ...MONSTER_ASSETS,
+  ...PAPER_MARK_ASSETS,
   ...LANDMARKS,
   ...RUINS_CAMPS,
   ...COUNTRYSIDE_ASSETS,

@@ -6,6 +6,7 @@ import { SHOP_KEYS } from '../drawing/shop-assets.js';
 import { SHIP_KEYS } from '../drawing/ship-assets.js';
 import { WAVE_KEYS } from '../drawing/sea-waves/wave-assets.js';
 import { MONSTER_KEYS } from '../drawing/sea-monsters/monster-assets.js';
+import { PAPER_MARK_KEYS } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
@@ -19,6 +20,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Monstres marins gravés', MONSTER_KEYS],
   ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],
+  ['Usure du papier', PAPER_MARK_KEYS],
 ];
 
 export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
@@ -28,6 +30,7 @@ export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
   ['Fortifications', ['tour', 'porte', 'tour_guet', 'porte_palissade']],
   ['Places et rues', ['fontaine', 'puits', 'statue', 'pont', 'escalier', 'caisses', 'tombes']],
   ['Nature et eau', ['arbre', 'buisson', 'moulin', 'bateau', 'barque_echouee', 'voilier', 'grue']],
+  ['Usure du papier', PAPER_MARK_KEYS],
 ];
 
 export const SETTLE = WORLD_ASSET_CATEGORIES[0][1];

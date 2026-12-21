@@ -18,6 +18,7 @@ import { nearestPointOnPaths } from './placement.service.js';
 import { nameWithDe, randomName } from './names.service.js';
 import { saveLocal, saveRemote, markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
+import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 
 export function createRegion(x0, y0, x1, y1) {
   const src = appState.currentMap,
@@ -71,7 +72,8 @@ export function createRegion(x0, y0, x1, y1) {
   const T = (x, y) => [round1((x - x0) * sc), round1((y - y0) * sc)],
     kz = Math.min(2.5, Math.max(1, sc / 2));
   for (const o of src.objs) {
-    if (!inR(o.x, o.y) || o.t === 'rose') continue;
+    // la rose et l'usure du papier appartiennent à la feuille, pas au pays : la région ne les reprend pas
+    if (!inR(o.x, o.y) || o.t === 'rose' || isPaperMark(o.t)) continue;
     const [x, y] = T(o.x, o.y);
     m.objs.push(
       o.t === 'text'
