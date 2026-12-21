@@ -77,6 +77,7 @@ réduire au seul contour.
 - les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré ;
 - le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens et saule nain,
   rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé ;
+- les phares de mer et de terre (`drawing/lighthouses/`) : ombre qui tourne avec la tour, assises de pierre, lanterne vitrée ;
 - les arbres des forêts (`drawing/forest/`) : une essence par silhouette, couronne en couches ; la taïga reprend
   les pins de la pinède.
 - les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois

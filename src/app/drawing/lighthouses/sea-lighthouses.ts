@@ -16,7 +16,7 @@ import {
   inkBeams,
   inkOutline,
 } from './lighthouse-brush.js';
-import { drawRock, drawSplash, drawSurf } from './lighthouse-ground.js';
+import { drawRock, drawSplash, drawSurf, type RockShape } from './lighthouse-ground.js';
 import {
   drawDomeRoof,
   drawGallery,
@@ -30,6 +30,57 @@ import { drawRoundTower, drawTowerDoor, drawTowerWindow, type TowerShape } from 
 /** Graine figée de chaque phare : ses pierres sont toujours les mêmes. */
 const REEF_SEED = 9101;
 const GRANITE_SEED = 9202;
+/** Les rochers du récif : le petit à droite, derrière, puis le grand qui porte la tour. */
+const REEF_ROCKS: RockShape[] = [
+  {
+    outline: [
+      [4, 9.6],
+      [9.4, 9.2],
+      [8.2, 6.6],
+      [6.4, 5.6],
+      [4.4, 6.6],
+    ],
+    ridge: [
+      [6.4, 5.6],
+      [6.8, 7.4],
+      [6.4, 9.6],
+    ],
+  },
+  {
+    outline: [
+      [-8.6, 9.4],
+      [-7.4, 6.6],
+      [-5.6, 6],
+      [-4.4, 4.2],
+      [-1, 3.6],
+      [3.6, 4],
+      [5.2, 6.2],
+      [6.2, 9.6],
+      [-1, 10.6],
+    ],
+    ridge: [
+      [1.6, 3.6],
+      [2.2, 6],
+      [1.4, 8.2],
+      [2, 10.6],
+    ],
+  },
+];
+/** Le rocher à fleur d'eau au pied de la tour de granit. */
+const GRANITE_ROCK: RockShape = {
+  outline: [
+    [-7.6, 9.2],
+    [-6.6, 6.9],
+    [-4.6, 6.4],
+    [-3, 8],
+    [-2.6, 9.8],
+  ],
+  ridge: [
+    [-4.6, 6.4],
+    [-4.9, 8],
+    [-4.4, 9.8],
+  ],
+};
 
 /** Le phare du récif. */
 function drawReefLighthouse(c: CanvasRenderingContext2D, tones: LighthouseTones) {
@@ -50,39 +101,7 @@ function drawReefLighthouse(c: CanvasRenderingContext2D, tones: LighthouseTones)
   };
   drawLight(c, tones, 0, -10.6, 10);
   drawSurf(c, tones, 0, 8.6, 10.5);
-  drawRock(c, tones, {
-    outline: [
-      [4, 9.6],
-      [9.4, 9.2],
-      [8.2, 6.6],
-      [6.4, 5.6],
-      [4.4, 6.6],
-    ],
-    ridge: [
-      [6.4, 5.6],
-      [6.8, 7.4],
-      [6.4, 9.6],
-    ],
-  });
-  drawRock(c, tones, {
-    outline: [
-      [-8.6, 9.4],
-      [-7.4, 6.6],
-      [-5.6, 6],
-      [-4.4, 4.2],
-      [-1, 3.6],
-      [3.6, 4],
-      [5.2, 6.2],
-      [6.2, 9.6],
-      [-1, 10.6],
-    ],
-    ridge: [
-      [1.6, 3.6],
-      [2.2, 6],
-      [1.4, 8.2],
-      [2, 10.6],
-    ],
-  });
+  for (const rock of REEF_ROCKS) drawRock(c, tones, rock);
   drawRoundTower(c, tones, random, tower);
   drawTowerDoor(c, tones, -0.8, 6, 0.75, 2.2);
   drawTowerWindow(c, tones, -0.5, 0.2);
@@ -98,20 +117,7 @@ function drawGraniteLighthouse(c: CanvasRenderingContext2D, tones: LighthouseTon
   const random = createVariantRandom(GRANITE_SEED);
   drawLight(c, tones, 0, -12.4, 9.5);
   drawSurf(c, tones, 0, 8.4, 9);
-  drawRock(c, tones, {
-    outline: [
-      [-7.6, 9.2],
-      [-6.6, 6.9],
-      [-4.6, 6.4],
-      [-3, 8],
-      [-2.6, 9.8],
-    ],
-    ridge: [
-      [-4.6, 6.4],
-      [-4.9, 8],
-      [-4.4, 9.8],
-    ],
-  });
+  drawRock(c, tones, GRANITE_ROCK);
   drawRoundTower(c, tones, random, {
     x: 0,
     baseY: 8.6,
@@ -188,8 +194,27 @@ function drawStilts(c: CanvasRenderingContext2D, tones: LighthouseTones) {
   inkBeams(c, [[-1.7, 0.6, -1.8, 9.4], [0.1, 0.6, 0.1, 9.5], ...rungs], 0.3, tones.ink);
 }
 
-/** La cabane de planches : face éclairée, flanc à l'ombre, porte, fenêtre et plancher débordant. */
+/** La cabane de planches et son plancher débordant. */
 function drawStiltCabin(c: CanvasRenderingContext2D, tones: LighthouseTones) {
+  drawCabinWalls(c, tones);
+  const deck: Point[] = [
+    [-4.8, 0],
+    [5.4, 0],
+    [5.6, 0.9],
+    [-4.6, 0.9],
+  ];
+  fillFace(c, tones, deck, tones.wood[0]);
+  drawHatches(
+    c,
+    [-3, -1, 1, 3].map((x) => [x, 0, x + 0.1, 0.9]),
+    HATCH_WIDTH,
+    tones.ink,
+  );
+  inkOutline(c, tones, deck, OUTLINE_WIDTH);
+}
+
+/** Les murs de la cabane : face éclairée, flanc à l'ombre, ombre du toit, planches, porte et fenêtre. */
+function drawCabinWalls(c: CanvasRenderingContext2D, tones: LighthouseTones) {
   const front: Point[] = [
       [-3.6, 0],
       [2.4, 0],
@@ -224,20 +249,6 @@ function drawStiltCabin(c: CanvasRenderingContext2D, tones: LighthouseTones) {
   drawTowerWindow(c, tones, 1.4, -2);
   inkOutline(c, tones, front, OUTLINE_WIDTH);
   inkOutline(c, tones, side, OUTLINE_WIDTH);
-  const deck: Point[] = [
-    [-4.8, 0],
-    [5.4, 0],
-    [5.6, 0.9],
-    [-4.6, 0.9],
-  ];
-  fillFace(c, tones, deck, tones.wood[0]);
-  drawHatches(
-    c,
-    [-3, -1, 1, 3].map((x) => [x, 0, x + 0.1, 0.9]),
-    HATCH_WIDTH,
-    tones.ink,
-  );
-  inkOutline(c, tones, deck, OUTLINE_WIDTH);
 }
 
 /** Les trois phares de mer, dans l'ordre de la planche. */

@@ -40,6 +40,8 @@ import { drawRoundTower, drawTowerDoor, drawTowerWindow } from './lighthouse-tow
 const KEEPER_SEED = 9301;
 const ANCIENT_SEED = 9402;
 const TIMBER_SEED = 9503;
+/** Hauteur d'un rang de pierres de la tour antique. */
+const STONE_ROW_HEIGHT = 1.15;
 
 /** Le phare du gardien. */
 function drawKeeperLighthouse(c: CanvasRenderingContext2D, tones: LighthouseTones) {
@@ -123,13 +125,8 @@ function drawStorey(c: CanvasRenderingContext2D, tones: LighthouseTones, random:
       [halfWidth - taper, top - 0.5],
       [corner - taper * 0.3, top],
     ];
-  const courses: number[][] = [],
+  const courses = storeyCourses(random, storey, corner),
     shadeHatches: number[][] = [];
-  for (let rowY = y - 1.15, row = 0; rowY > top; rowY -= 1.15, row++) {
-    courses.push([-halfWidth, rowY - 0.45, corner, rowY]);
-    for (let x = -halfWidth + 0.8 + (row % 2) * 0.9 + random() * 0.4; x < corner; x += 1.8)
-      courses.push([x, rowY - 0.2, x, rowY + 0.85]);
-  }
   for (let x = corner + 0.35; x < halfWidth; x += 0.5) shadeHatches.push([x, y, x - taper * 0.5, top - 0.4]);
   paintShadedFace(c, tones, side, [tones.stone[0], tones.stone[2], tones.stone[2]], side, shadeHatches);
   fillFace(c, tones, front, tones.stone[1]);
@@ -149,6 +146,18 @@ function drawStorey(c: CanvasRenderingContext2D, tones: LighthouseTones, random:
   inkOutline(c, tones, side, OUTLINE_WIDTH);
   inkOutline(c, tones, front, OUTLINE_WIDTH);
   drawCornice(c, tones, front[3], front[2], side[2]);
+}
+
+/** Les assises de la face éclairée, jusqu'à l'arête `corner` : un joint couché par rang et des joints debout décalés. */
+function storeyCourses(random: VariantRandom, storey: StoreyShape, corner: number): number[][] {
+  const { y, height, halfWidth } = storey,
+    courses: number[][] = [];
+  for (let rowY = y - STONE_ROW_HEIGHT, row = 0; rowY > y - height; rowY -= STONE_ROW_HEIGHT, row++) {
+    courses.push([-halfWidth, rowY - 0.45, corner, rowY]);
+    for (let x = -halfWidth + 0.8 + (row % 2) * 0.9 + random() * 0.4; x < corner; x += 1.8)
+      courses.push([x, rowY - 0.2, x, rowY + 0.85]);
+  }
+  return courses;
 }
 
 /** Corniche claire qui déborde en haut d'un étage, de la face éclairée à la face à l'ombre. */
