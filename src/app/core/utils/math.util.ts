@@ -13,7 +13,8 @@ export function randomAt(x, y, s = 0) {
   return (n >>> 0) / 4294967296;
 }
 
-function valueNoise(x, y, s) {
+/** Bruit doux entre 0 et 1 : des valeurs au hasard aux points entiers, fondues entre eux. */
+export function valueNoise(x: number, y: number, s: number): number {
   const xi = Math.floor(x),
     yi = Math.floor(y),
     xf = x - xi,

@@ -18,6 +18,7 @@ import { seedIconRandom } from '../watercolor.js';
 import { SHIP_KEYS } from '../ship-assets.js';
 import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
 import { PAPER_MARK_KEYS } from '../worn-paper/paper-marks/paper-mark-assets.js';
+import { LAND_MONSTER_KEYS } from '../land-monsters/land-monster-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
@@ -44,6 +45,7 @@ const DECORATIVE_PLACES = new Set<string>([
   ...SHIP_KEYS,
   ...WAVE_KEYS,
   ...MONSTER_KEYS,
+  ...LAND_MONSTER_KEYS,
   ...PAPER_MARK_KEYS,
 ]);
 /** Rayon (en unités de légende) que prend l'icône d'un lieu dans sa case. */
