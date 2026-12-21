@@ -2,7 +2,7 @@
  * worn-paper
  * « Papier qui a vécu » : deux options de la mise en page qui vieillissent la feuille par-dessus la carte finie,
  * l'état de la feuille et ses taches (voir worn-paper-recipes).
- * Ordre des étapes : nappes du papier, fibres, taches, piqûres de rouille, marques posées sur la carte
+ * Ordre des étapes : papier jauni (voir paper-aging), nappes du papier, fibres, taches, piqûres de rouille, marques posées sur la carte
  * (vin, encre, cire…, voir paper-marks), plis et leurs croisées, plis fendus,
  * bord roussi, bord rongé (ce qui dépasse devient transparent), puis le coin corné.
  * Rien n'est tiré avec Math.random : tout vient de l'identifiant de la carte, qui se dessine donc toujours pareil.
@@ -11,6 +11,7 @@ import { randomAt } from '../../core/utils/math.util.js';
 import { drawPaperFibers, drawPaperMottle } from './paper-grain.js';
 import { drawCrease, drawCrossingWear, drawFoldSplit } from './paper-folds.js';
 import { drawDogEar } from './paper-corners.js';
+import { agePaper } from './paper-aging.js';
 import { drawPaperMarks } from './paper-marks/paper-mark-assets.js';
 import type { MapItem } from '../../models/map.model.js';
 import { drawFoxingCluster, drawStain, STAIN_VARIANT_COUNT } from './paper-stains.js';
@@ -205,6 +206,8 @@ export function drawWornPaper(
   const settings = wornPaperSettingsFor(layout);
   const tones = wornPaperTonesFor(styleId),
     seed = seedFromMapId(mapId);
+  // le jaunissement passe en premier : les taches posées ensuite gardent leurs couleurs
+  if (settings.aging) agePaper(context, width, height, settings.aging);
   if (settings.sheet) drawSheetGrain(context, width, height, settings.sheet, tones, seed);
   if (settings.stains) drawStains(context, width, height, sheetScale(width, height), settings.stains, tones, seed);
   drawPaperMarks(context, items);
