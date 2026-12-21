@@ -19,13 +19,16 @@ L'ancienne touffe à 3 traits est l'exemple de ce qu'il ne faut plus faire.
 Dans cet ordre, comme le fait un illustrateur :
 
 1. **Le fond** : une forme pleine, teintée, qui donne la masse (le corps de la vague, la motte de la touffe).
-2. **L'ombre** : le côté **droit** et le dessous sont plus sombres, la lumière vient **d'en haut à gauche**
-   (comme pour les montagnes et les vagues déjà dessinées).
+2. **L'ombre**, toujours **douce** : la lumière vient d'en haut à gauche, donc la droite et le dessous sont un peu
+   plus foncés, avec un passage progressif et sans bande sombre nette (voir la section 3, « L'ombre douce »).
 3. **Le contour** à la plume, **effilé** : épais au milieu, fin aux bouts (`taperedStroke` dans
    `drawing/sea-waves/wave-brush.ts`). Jamais un contour d'épaisseur constante.
-4. **Les détails intérieurs** : hachures qui suivent la forme, nervures, brins, plis. Plus serrés dans les creux
-   et à l'ombre.
-5. **Les rehauts** : quelques touches claires sur le côté éclairé (lèvre claire, écume, reflet).
+4. **Les détails intérieurs** : nervures, brins, plis, écailles, poils, et quelques hachures dans les creux.
+   Ils sont posés par endroits, pas partout avec la même densité.
+5. **Les rehauts** : quelques touches à peine plus claires sur le côté éclairé, jamais un reflet brillant.
+
+**Ce qui est devant passe par-dessus.** Un membre posé sur le corps couvre ce qu'il y a derrière : la patte d'un
+dragon passe devant la couleur de son ventre, qui ne se voit jamais à travers.
 
 Un dessin peut sauter une couche si son style le veut (le pirate n'a pas de couleurs vives), mais jamais se
 réduire au seul contour.
@@ -36,7 +39,20 @@ réduire au seul contour.
   (les plus proches et les plus à l'ombre sont plus épais).
 - **Courbe, pas droit** : un brin, une hachure, un contour suit une petite courbe (`smoothCurve`,
   `quadraticCurveTo`). Une ligne parfaitement droite se repère tout de suite.
-- **Hachures** : parallèles à la forme qu'elles ombrent, plus serrées là où c'est sombre (voir la vague gravée).
+- **Hachures** : peu nombreuses, irrégulières (longueurs, écarts et trous variables), et seulement dans les creux.
+  Pas de trame régulière sur tout un côté, pas de hachures croisées.
+
+### L'ombre douce
+
+Règle choisie par Paul le 21 décembre 2026 sur le dragon : les ombres étaient trop régulières et l'écart entre le
+clair et le foncé trop violent.
+
+- **Peu d'écart** : l'ombre fonce la couleur d'environ un quart, et le rehaut l'éclaircit d'environ un dixième.
+- **Pas d'ombre mécanique** : elle ne suit pas tout le bord droit avec la même largeur, elle se perd par endroits.
+- **Les parties éloignées** (pattes du fond, seconde aile) sont à peine plus foncées que celles de devant.
+- **Le trait et les détails font le dessin**, pas le contraste : sans ses ombres, le dessin doit rester lisible.
+
+Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne sont pas redessinés pour autant.
 
 ## 4. Des variantes fixes, pas de dessin au hasard
 
@@ -53,16 +69,18 @@ réduire au seul contour.
 - Une couleur vient **du style de la carte** (`inkColor`, `paintColor`, `celColor`, `fillShapeInMapStyle`) ou
   **du fond sous le dessin** (comme les tons des vagues, `wave-tones.ts`). Jamais une couleur fixe qui jure avec
   le style.
-- Au moins **trois tons** par dessin : clair (rehaut), moyen (fond), foncé (ombre et contour).
+- Au moins **trois tons** par dessin : clair (rehaut), moyen (fond), foncé (ombre). Ils restent **proches** les uns
+  des autres ; seul le contour est nettement plus foncé.
 - L'écart avec le fond reste doux : le dessin « imite ce qui est en dessous » et s'en détache par le trait et
   l'ombre, pas par une couleur criarde.
 
 ## 6. Selon le style de la carte
 
 - **Aquarelle** : lavis transparents en couches, bords un peu fondus, contour léger plus foncé que le fond.
-- **Pirate** : encre brune sur parchemin, hachures, pas de couleurs vives ; l'ombre se fait par les hachures.
-- **Brigandine** : gris, contours nets et hachures, côté droit ombré.
-- **DnD peint** : touches de peinture pleines, ombre et rehaut marqués, peu de contour.
+- **Pirate** : encre brune sur parchemin, pas de couleurs vives ; l'ombre se fait par un lavis
+  brun léger et quelques hachures irrégulières.
+- **Brigandine** : gris, contours nets, quelques hachures, ombre légère à droite.
+- **DnD peint** : touches de peinture pleines, ombre et rehaut visibles mais proches du ton moyen, peu de contour.
 - **DnD encre** : comme le pirate, à l'encre noire.
 
 ## 7. Références
@@ -88,6 +106,8 @@ réduire au seul contour.
 **Refusés** (à ne pas refaire) :
 
 - les piques à l'ancienne, les déferlantes, les houles, les vagues en écailles, le rouleau long et bas ;
+- les ombres régulières et trop contrastées (premier dragon terrestre) : bord droit sombre tout du long, hachures
+  croisées en trame, reflets brillants ;
 - les petites particules et petits ronds blancs ajoutés « pour faire de l'écume » ;
 - les dessins à trois ou quatre traits droits (l'ancienne touffe d'herbe) ;
 - pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet ;
