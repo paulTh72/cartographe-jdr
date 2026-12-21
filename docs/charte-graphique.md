@@ -102,6 +102,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
 - la neige de l'aquarelle (`drawing/mountains/watercolor-snow.ts`, `drawing/snow-field/`) : manteau en doigts sur
   les pics enneigés, calotte sur les grands pics, congères sur la neige au sol.
+- les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
+  dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
+  effilé plus appuyé en bas à droite.
 
 **Refusés** (à ne pas refaire) :
 
@@ -114,6 +117,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
+- pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
 
 ## 8. La planche de présentation

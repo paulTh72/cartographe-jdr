@@ -13,8 +13,7 @@ import {
   swatchHtml,
 } from '../panel-ui.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
-import { CITY_ASSETS } from '../../../drawing/city-assets.js';
-import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
+import { assetDefinition } from '../../../drawing/assets.js';
 import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
@@ -36,13 +35,12 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
 
 /** Les éléments à poser, par catégorie. */
 function assetChoicesHtml(world: boolean): string {
-  const assets = world ? WORLD_ASSETS : CITY_ASSETS,
-    current = currentAssetType();
+  const current = currentAssetType();
   return (world ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES)
     .map(([categoryTitle, types]) =>
       blockHtml(
         categoryTitle,
-        `<div class="grid">${types.map((type) => swatchHtml('asset', type, current === type, `<img src="${assetChipHtml(type)}" alt="">`, assets[type].n)).join('')}</div>`,
+        `<div class="grid">${types.map((type) => swatchHtml('asset', type, current === type, `<img src="${assetChipHtml(type)}" alt="">`, assetDefinition(type).n)).join('')}</div>`,
       ),
     )
     .join('');
