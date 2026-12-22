@@ -2,7 +2,7 @@
  * compass-rose
  * La rose des vents de la carte, dessinée selon le style : trois roses fixes par style,
  * aux couleurs du cartouche du même style (voir cartouche-looks), le N dans l'écriture des titres.
- * La première rose du style est celle par défaut ; « Autre aspect » passe à la suivante.
+ * La première rose du style est celle par défaut ; le bouton « Aspect » montre les trois.
  */
 import { cartoucheLookFor } from '../cartouche/cartouche-looks.js';
 import type { CompassRoseDrawing } from './compass-design.js';
@@ -20,7 +20,7 @@ const ROSES_BY_STYLE: Record<string, CompassRoseDrawing[]> = {
 };
 
 /** Nombre de roses proposées par chaque style. */
-const ROSES_PER_STYLE = 3;
+export const ROSES_PER_STYLE = 3;
 
 /** Numéro de la rose qui suit `design` (0 : celle par défaut), en revenant à la première après la dernière. */
 export function nextCompassDesign(design: number | undefined): number {

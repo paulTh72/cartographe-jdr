@@ -24,7 +24,6 @@ import {
 } from '../../../services/path-shape/path-shape-mode.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
-import { changeItemAspect } from '../../../services/item-aspect.service.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
@@ -32,6 +31,7 @@ import type { MapPath } from '../../../models/map.model.js';
 import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
+import { chooseAspect, toggleAspectGallery } from '../tool-options/aspect-gallery.js';
 
 /** Pas d'un quart de tour de l'élément sélectionné, en degrés. */
 const TURN_STEP_DEGREES = 15;
@@ -340,10 +340,12 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'p-tap':
       editSelectedItem((p) => (p.taper = p.taper === false));
       return true;
-    case 'o-reroll':
-      editSelectedItem(changeItemAspect);
-      // le panneau montre le modèle d'un château, d'un pont ou d'un bâtiment de métier : il suit le nouvel aspect
+    case 'o-aspects':
+      toggleAspectGallery(appState.selectedItem.item);
       return true;
+    case 'o-aspect':
+      editSelectedItem((item) => chooseAspect(item, +v));
+      return false;
     case 'o-mk':
       cityMapOf(appState.selectedItem.item);
       return false;
