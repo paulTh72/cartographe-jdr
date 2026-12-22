@@ -2,8 +2,8 @@
  * city-assets
  * Bâtiments vus du dessus pour les plans de ville.
  */
-import { INK } from '../core/constants.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
+import { drawCityBridge } from './city-bridges/city-bridge-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
 import { bushAsset, treeAsset } from './city-plants/plant-image.js';
@@ -18,13 +18,6 @@ import { drawStyledWallItem } from './wall-styles/styled-wall-items.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
 import { drawFreeStair } from './city-relief/stairs.js';
 import { BEACHED_BOAT, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
-
-function shadowRect(c, w, h) {
-  c.globalAlpha = 0.24;
-  c.fillStyle = '#2a1f16';
-  c.fillRect(-w / 2 + 2.5, -h / 2 + 2.5, w, h);
-  c.globalAlpha = 1;
-}
 
 export const CITY_ASSETS = {
   ilot: { n: 'Îlot serré', r: 16, d: drawCityBlock },
@@ -70,34 +63,7 @@ export const CITY_ASSETS = {
       if (!drawStyledWallItem(c, gate)) drawPalisadeGate(c);
     },
   },
-  pont: {
-    n: 'Pont',
-    r: 18,
-    d(c) {
-      shadowRect(c, 36, 12);
-      c.fillStyle = '#9a7550';
-      c.fillRect(-18, -6, 36, 12);
-      c.strokeStyle = 'rgba(50,30,15,.5)';
-      c.lineWidth = 0.6;
-      c.beginPath();
-      for (let x = -15; x < 18; x += 3) {
-        c.moveTo(x, -6);
-        c.lineTo(x, 6);
-      }
-      c.stroke();
-      c.strokeStyle = '#5b4128';
-      c.lineWidth = 1.3;
-      c.beginPath();
-      c.moveTo(-18, -5.2);
-      c.lineTo(18, -5.2);
-      c.moveTo(-18, 5.2);
-      c.lineTo(18, 5.2);
-      c.stroke();
-      c.strokeStyle = INK;
-      c.lineWidth = 0.8;
-      c.strokeRect(-18, -6, 36, 12);
-    },
-  },
+  pont: { n: 'Pont', r: 18, d: drawCityBridge },
   puits: streetFurnitureAsset('Puits', 'puits', 7),
   fontaine: streetFurnitureAsset('Fontaine', 'fontaine', 11),
   statue: streetFurnitureAsset('Statue', 'statue', 6),

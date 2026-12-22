@@ -13,6 +13,7 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
+import { BRIDGE_TYPE, CITY_BRIDGE_MODEL_NAMES, cityBridgeModelOf } from '../../../models/city-bridge.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import {
   isStreetFurniture,
@@ -160,6 +161,10 @@ function modelSelectHtml(modelNames: string[], current: number, action: string) 
 const tradeHouseOptionsHtml = (building: MapItem, type: TradeHouseType) =>
   modelSelectHtml(TRADE_HOUSE_MODEL_NAMES[type], tradeHouseModelOf(type, building.v), 'o-trade-house-model');
 
+/** Choix du modèle d'un pont de plan de ville. */
+const cityBridgeOptionsHtml = (bridge: MapItem) =>
+  modelSelectHtml(CITY_BRIDGE_MODEL_NAMES, cityBridgeModelOf(bridge.v), 'o-city-bridge-model');
+
 /** Choix du modèle d'un puits, d'une fontaine, d'une statue ou d'étals de plan de ville. */
 const streetFurnitureOptionsHtml = (item: MapItem, type: StreetFurnitureType) =>
   modelSelectHtml(STREET_FURNITURE_MODEL_NAMES[type], streetFurnitureModelOf(type, item.v), 'o-street-furniture-model');
@@ -289,6 +294,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
+    (!world && item.t === BRIDGE_TYPE ? cityBridgeOptionsHtml(item) : '') +
     (!world && isTradeHouse(item.t) ? tradeHouseOptionsHtml(item, item.t) : '') +
     (!world && isStreetFurniture(item.t) ? streetFurnitureOptionsHtml(item, item.t) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
