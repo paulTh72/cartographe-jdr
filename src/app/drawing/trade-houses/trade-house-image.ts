@@ -1,8 +1,8 @@
 /**
  * trade-house-image
- * Les tavernes, les forges, les granges, les moulins à vent, les entrepôts et les grues des plans de ville : cinq
- * modèles de chaque, les mêmes dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme
- * celui des maisons (building-images).
+ * Les bâtiments de métier, les grues, les tas de marchandises et les tentes des plans de ville : cinq modèles de
+ * chaque, les mêmes dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en
+ * mémoire comme celui des maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapItem } from '../../models/map.model.js';
@@ -13,6 +13,7 @@ import type { Point } from '../city-houses/house-pen.js';
 import { SACRED_ACCENTS, SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
 import { buildGreatBarn, buildOpenHayLoft, buildSheepfold, buildSiloBarn, buildTitheBarn } from './designs/barns.js';
+import { buildBivouac, buildHideTent } from './designs/camps.js';
 import {
   buildCapstanCrane,
   buildCounterweightCrane,
@@ -28,12 +29,20 @@ import {
   buildOpenHearthForge,
 } from './designs/forges.js';
 import {
+  buildBarrels,
+  buildCaskStack,
+  buildCoveredGoods,
+  buildProvisions,
+  buildStackedCrates,
+} from './designs/goods.js';
+import {
   buildBrewery,
   buildCoachingInn,
   buildGiantBarrelTavern,
   buildTerraceTavern,
   buildTurretTavern,
 } from './designs/taverns.js';
+import { buildGreatPavilion, buildRoundPavilion, buildTravelTent } from './designs/tents.js';
 import {
   buildCourtyardWarehouse,
   buildCustomsWarehouse,
@@ -102,6 +111,20 @@ const DESIGNS: Record<TradeHouseType, TradeHouseDesign[]> = {
     { build: buildCounterweightCrane, emblemPlace: [0, 0] },
     { build: buildCapstanCrane, emblemPlace: [0, 0] },
   ],
+  caisses: [
+    { build: buildStackedCrates, emblemPlace: [0, 0] },
+    { build: buildBarrels, emblemPlace: [0, 0] },
+    { build: buildCaskStack, emblemPlace: [0, 0] },
+    { build: buildProvisions, emblemPlace: [0, 0] },
+    { build: buildCoveredGoods, emblemPlace: [0, 0] },
+  ],
+  tente: [
+    { build: buildTravelTent, emblemPlace: [0, 0] },
+    { build: buildRoundPavilion, emblemPlace: [0, 0] },
+    { build: buildGreatPavilion, emblemPlace: [0, 0] },
+    { build: buildHideTent, emblemPlace: [0, 0] },
+    { build: buildBivouac, emblemPlace: [0, 0] },
+  ],
 };
 
 /** Demi-côtés de l'image, ombre portée et fumée comprises. */
@@ -112,6 +135,8 @@ const IMAGE_BOXES: Record<TradeHouseType, ImageBox> = {
   moulin: { halfWidth: 24, halfHeight: 24 },
   entrepot: { halfWidth: 30, halfHeight: 20 },
   grue: { halfWidth: 22, halfHeight: 16 },
+  caisses: { halfWidth: 12, halfHeight: 12 },
+  tente: { halfWidth: 13, halfHeight: 13 },
 };
 
 /** Un de ces bâtiments à poser sur un plan de ville, dessiné selon le style de la carte. */

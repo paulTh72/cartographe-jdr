@@ -53,7 +53,8 @@ export class TradeHouseBuilder {
   /** Couleurs et matières du style de la carte. */
   readonly look: TradeHouseLook;
 
-  constructor(protected readonly scene: TradeHouseScene) {
+  /** `scene` sert aux marchandises et aux tentes, qui y posent leurs pièces elles-mêmes. */
+  constructor(readonly scene: TradeHouseScene) {
     this.look = scene.look;
   }
 
