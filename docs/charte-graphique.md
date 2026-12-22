@@ -136,6 +136,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les châteaux des plans de ville (`drawing/city-castles/`) : quinze plans très différents (douves, donjon carré, triangle,
   motte, nid d'aigle, palais, fort en étoile…), tous dans les cinq styles ; ce sont les matières qui font le style. Créneaux
   posés un par un, cour vivante (puits, chapelle, dépendances), et une ombre plus longue pour le donjon.
+- les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
+  toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
+  pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
+  Brigandine, têtes de dragon en DnD encre, coupoles dorées en DnD peint, coque retournée et totems à bec en pirate.
 
 **Refusés** (à ne pas refaire) :
 

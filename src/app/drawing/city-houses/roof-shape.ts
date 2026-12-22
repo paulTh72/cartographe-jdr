@@ -55,7 +55,8 @@ export function roofShapeOf({ width, height, start, end }: RoofPart): RoofShape 
       [halfWidth, side * endHip],
       [halfWidth, side * halfHeight],
       [-halfWidth, side * halfHeight],
-      [-halfWidth, side * startHip],
+      // une noue va droit au faîte du toit voisin : passer par l'axe lui ôterait sa matière
+      ...(start === 'valley' ? [] : [[-halfWidth, side * startHip] as Point]),
     ],
     down: [0, side],
     top: [0, 0],

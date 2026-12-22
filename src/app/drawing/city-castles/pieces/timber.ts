@@ -1,7 +1,6 @@
 /**
  * timber
- * Les ouvrages de bois : pont-levis, escalier de la motte, palissade de rondins, plateformes de guet, et la coque de
- * navire retournée qui sert de grande salle aux forbans.
+ * Les ouvrages de bois : pont-levis, escalier de la motte, palissade de rondins et plateformes de guet.
  */
 import { boxPoints, type HousePen, type Point } from '../../city-houses/house-pen.js';
 import { drawTower } from '../../city-houses/house-details.js';
