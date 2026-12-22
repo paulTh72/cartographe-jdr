@@ -110,8 +110,7 @@ function middleOf(c: RealmGen, cells: number[]): GridPoint {
 function seatOfZone(c: RealmGen, zone: LandZone): RealmSeat {
   const distanceToMiddle = (cell: number) => distanceBetween(cellPoint(c, cell), zone.center),
     ranks = townRanksIn(c, zone),
-    appeal = (cell: number) =>
-      (ranks.get(cell) ?? NO_TOWN) * DISTANCE_PER_TOWN_RANK * c.scale - distanceToMiddle(cell),
+    appeal = (cell: number) => (ranks.get(cell) ?? NO_TOWN) * DISTANCE_PER_TOWN_RANK * c.scale - distanceToMiddle(cell),
     candidates = ranks.size ? [...ranks.keys()] : zone.cells,
     cell = candidates.reduce((best, candidate) => (appeal(candidate) > appeal(best) ? candidate : best)),
     townRank = ranks.get(cell) ?? NO_TOWN;

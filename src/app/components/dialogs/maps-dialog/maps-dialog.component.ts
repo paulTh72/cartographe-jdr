@@ -58,7 +58,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg wrap" id="nPopulation" hidden>${POPULATION_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'normale' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
-      <div class="seg wrap" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${count === 1 ? 'Un seul royaume' : count + ' royaumes'}</button>`).join('')}</div>
+      <div class="seg" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${count === 1 ? '1 royaume' : count + ' royaumes'}</button>`).join('')}</div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
       <button class="btn" id="impBtn" style="justify-content:center">Importer un fichier .json</button>
