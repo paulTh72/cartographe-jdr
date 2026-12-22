@@ -7,12 +7,12 @@ import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
+import { fillZoneAt } from '../../../services/bucket-fill.service.js';
 import {
   brushLine,
   decorationAt,
   eraseAt,
   eraseRadius,
-  fillAt,
   itemAt,
   paintLine,
   shapeBrushEffect,
@@ -154,7 +154,7 @@ function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent
 function startPaintGesture(w: MapPoint) {
   pushUndo();
   if (toolOptions.bucketFill) {
-    if (fillAt(w)) {
+    if (fillZoneAt(w)) {
       pruneRangeLabels();
       markMapModified();
     } else {
