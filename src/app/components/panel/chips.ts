@@ -66,9 +66,9 @@ export function chipTerrain(kind, code) {
   return (swatchPreviewCache[key] = c.toDataURL());
 }
 
-/** Aperçu d'un type de tracé ; `look` : la matière d'un quai, le modèle d'une rue, ou le style d'une muraille. */
-export function chipPath(kind, t, look: { quayKind?: QuayKind; streetKind?: string; wallStyle?: string } = {}) {
-  const key = sk() + 'p' + kind + t + (look.quayKind || look.streetKind || look.wallStyle || '');
+/** Aperçu d'un type de tracé ; `look` : la matière d'un quai, le modèle d'une rue ou d'une route maritime, ou le style d'une muraille. */
+export function chipPath(kind, t, look: { quayKind?: QuayKind; streetKind?: string; crossingKind?: string; wallStyle?: string } = {}) {
+  const key = sk() + 'p' + kind + t + (look.quayKind || look.streetKind || look.crossingKind || look.wallStyle || '');
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
   const c = document.createElement('canvas');
   c.width = 128;
@@ -89,6 +89,7 @@ export function chipPath(kind, t, look: { quayKind?: QuayKind; streetKind?: stri
           [58, 8],
         ],
         w: 1.4,
+        ...look,
       },
       'world',
     );

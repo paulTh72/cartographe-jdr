@@ -10,9 +10,11 @@ import { drawDirtFootpath } from './footpaths/dirt-footpath.js';
 import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
+import { drawSeaCrossing } from './sea-crossings/crossing-drawing.js';
 import { drawStreet } from './streets/street-drawing.js';
 import { FOOTPATH } from '../models/city-automation.model.js';
 import { quayKindOf } from '../models/quay.model.js';
+import { crossingKindOf } from '../models/sea-crossing.model.js';
 import { streetKindOf } from '../models/street-kind.model.js';
 import { wallStyleOf } from '../models/wall-style.model.js';
 import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
@@ -140,6 +142,9 @@ export function drawPath(c, p, kind, pass?: number) {
   // de même pour une muraille : sans style choisi, le dessin d'origine
   const wallStyle = wallStyleOf(p);
   if (wallStyle) return drawStyledWall(c, p, wallStyle, pass);
+  // de même pour une route maritime : sans modèle, le dessin d'origine
+  const crossingKind = crossingKindOf(p);
+  if (crossingKind) return drawSeaCrossing(c, p, crossingKind);
   if (p.t === FOOTPATH) return drawDirtFootpath(c, p, pass);
   let idx = 0;
   const skip = () => {

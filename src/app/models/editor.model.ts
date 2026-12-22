@@ -8,6 +8,7 @@ import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } fro
 import type { CityReliefKind } from './city-relief.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
+import type { CrossingKind } from './sea-crossing.model.js';
 import type { StreetKind } from './street-kind.model.js';
 import { INK } from '../core/constants.js';
 
@@ -57,6 +58,8 @@ interface EditorOptions {
   quayKinds: Record<string, QuayKind>;
   /** Modèle des rues et des ruelles, pour chaque type de tracé (voir street-kind.model) ; vide : dessin d'origine. */
   streetKinds: Record<string, StreetKind | ''>;
+  /** Modèle des routes maritimes tracées à la main (voir sea-crossing.model) ; vide : dessin d'origine. */
+  crossingKind: CrossingKind | '';
   /** Épaisseur du tracé (1 = normale). */
   pathWidth: number;
   /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
@@ -195,6 +198,7 @@ export const toolOptions: EditorOptions = {
   cityPathType: 'rue',
   quayKinds: { quai: 'ashlar', ponton: 'oak' },
   streetKinds: { rue: 'arched', ruelle: 'rutted' },
+  crossingKind: 'dashes',
   pathWidth: 1,
   worldAssetType: 'ville',
   cityAssetType: 'maison',
