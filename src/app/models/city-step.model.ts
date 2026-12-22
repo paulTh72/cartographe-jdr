@@ -49,7 +49,7 @@ export const CITY_STEPS: Record<CityStep, CityStepDefinition> = {
     tools: ['main', 'trace', 'paint', 'place', 'erase'],
     mainTool: 'trace',
     soils: ['c', 'q', ...PAVING_LETTERS, 'd', 'g'],
-    pathTypes: ['rue', 'ruelle', 'rempart', 'palissade'],
+    pathTypes: ['rue', 'ruelle', 'sente', 'rempart', 'palissade'],
     traceTitle: 'Rues',
     assetCategories: CITY_ASSET_CATEGORIES.filter(isStreetCategory),
   },

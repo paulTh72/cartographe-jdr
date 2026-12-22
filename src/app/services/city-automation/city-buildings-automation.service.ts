@@ -53,7 +53,7 @@ export function clearBuildingParts(parts: CityBuildingPart[]): boolean {
     clearPart: Record<CityBuildingPart, () => boolean> = {
       monuments: () => removeItems(cityMap, isAutomaticMonument),
       harbor: () => clearHarbor(cityMap),
-      houses: () => removeItems(cityMap, isAutomaticHouse),
+      houses: () => clearHouses(cityMap),
       suburbs: () => clearSuburbs(cityMap),
       countryside: () => clearCountryside(cityMap),
       trades: () => closeShops(cityMap),
@@ -92,13 +92,20 @@ function rebuildSuburbs(cityMap: MapData): boolean {
   return cleared || built;
 }
 
+/** Ôte les maisons automatiques et leurs sentes. Renvoie faux s'il n'y en avait pas. */
+function clearHouses(cityMap: MapData): boolean {
+  const pathCountBefore = cityMap.paths.length;
+  cityMap.paths = cityMap.paths.filter((path) => path.auto !== CITY_MARKS.house);
+  return removeItems(cityMap, isAutomaticHouse) || cityMap.paths.length < pathCountBefore;
+}
+
 /** Remplace les maisons automatiques par d'autres, séparées ou en îlots serrés selon le réglage. */
 function buildHouses(cityMap: MapData): boolean {
   if (!cityMap.paths.some((path) => STREET_PATHS.includes(path.t))) {
     toast("Aucune rue : tracez-en à l'étape 2 pour y bâtir des maisons");
     return false;
   }
-  const removed = removeItems(cityMap, isAutomaticHouse),
+  const removed = clearHouses(cityMap),
     c = startBuildingDraft(cityMap, isAutomaticHouse);
   c.fabric = chooseCityFabric(toolOptions.cityFabric, c.rand);
   buildFabric(c);

@@ -6,9 +6,11 @@ import { activeMapStyle, pathColor } from '../core/render-style.js';
 import { RIVER_PASS_COUNT, drawEvenRiver, taperRiver } from './rivers/river-drawing.js';
 import { drawCityRiver } from './rivers/city-river.js';
 import { drawRampart } from './city-walls/rampart.js';
+import { drawDirtFootpath } from './footpaths/dirt-footpath.js';
 import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
+import { FOOTPATH } from '../models/city-automation.model.js';
 import { quayKindOf } from '../models/quay.model.js';
 import { wallStyleOf } from '../models/wall-style.model.js';
 import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
@@ -115,7 +117,7 @@ function arrowsAlong(c, pts, w) {
  * en deux passes, tous les dessous passent d'abord, puis tous les dessus : aux
  * confluences et aux carrefours, l'eau et les chaussées se rejoignent sans couture.
  */
-const UNDER: Record<string, number> = { riviere: 1, canal: 2, route: 1, rue: 1, ruelle: 1, rempart: 1, palissade: 1, quai: 1, ponton: 1 };
+const UNDER: Record<string, number> = { riviere: 1, canal: 2, route: 1, rue: 1, ruelle: 1, sente: 1, rempart: 1, palissade: 1, quai: 1, ponton: 1 };
 
 
 /** Dessine un tracé ; `pass` 0 ou 1 pour ne dessiner que ses dessous ou ses dessus (2 et plus : eau profonde des rivières, voir PATH_PASS_COUNT). */
@@ -133,6 +135,7 @@ export function drawPath(c, p, kind, pass?: number) {
   // de même pour une muraille : sans style choisi, le dessin d'origine
   const wallStyle = wallStyleOf(p);
   if (wallStyle) return drawStyledWall(c, p, wallStyle, pass);
+  if (p.t === FOOTPATH) return drawDirtFootpath(c, p, pass);
   let idx = 0;
   const skip = () => {
     const isUnder = idx < (under ?? 99);

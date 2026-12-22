@@ -17,7 +17,7 @@ export const CITY_MARKS = {
   square: 'citySquare',
   bridge: 'cityBridge',
   districtName: 'cityDistrictName',
-  /** Maison d'une rue ou d'un îlot, dans les murs ou au bord d'une route. */
+  /** Maison d'une rue ou d'un îlot, dans les murs ou au bord d'une route, et les sentes qui y mènent. */
   house: 'cityHouse',
   /** Quai, pontons, bateaux, entrepôts et marchandises. */
   harbor: 'cityHarbor',
@@ -79,6 +79,8 @@ export const isStreetMark = (path: MapPath) => path.auto === CITY_MARKS.mainStre
 /** Tracés d'enceinte et tracés de rues d'un plan de ville. */
 export const WALL_PATHS = ['rempart', 'palissade'];
 export const STREET_PATHS = ['rue', 'ruelle'];
+/** Sente : petit chemin qui dessert les maisons à l'écart des rues. Automatique, elle est refaite et effacée avec elles. */
+export const FOOTPATH = 'sente';
 /** Tours et portes d'une enceinte. */
 export const WALL_ITEMS = ['tour', 'porte', 'tour_guet', 'porte_palissade'];
 

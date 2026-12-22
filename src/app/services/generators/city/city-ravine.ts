@@ -6,6 +6,7 @@
  * Étapes : tracer le ravin (après le rempart), ouvrir le rempart le long du ravin (après les portes et les tours),
  * puis à la fin poser des ponts là où les rues et les routes le franchissent, et ôter les ruelles qui le coupent.
  */
+import { FOOTPATH } from '../../../models/city-automation.model.js';
 import { densify, round1 } from '../../../core/utils/math.util.js';
 import { RAVINE, type CityRelief } from '../../../models/city-relief.model.js';
 import type { MapPath } from '../../../models/map.model.js';
@@ -29,9 +30,9 @@ const RAVINE_LEAD_IN = 600;
 const WALL_GAP = 0.62;
 /** Écart entre deux points de la ligne du ravin enregistrée. */
 const RAVINE_LINE_STEP = 12;
-/** Tracés que l'on garde en leur posant un pont ; les autres (ruelles, chemins) qui coupent le ravin disparaissent. */
+/** Tracés que l'on garde en leur posant un pont ; les autres (ruelles, chemins, sentes) qui coupent le ravin disparaissent. */
 const BRIDGED_PATH_TYPES = ['rue', 'route'];
-const DROPPED_PATH_TYPES = ['ruelle', 'chemin'];
+const DROPPED_PATH_TYPES = ['ruelle', 'chemin', FOOTPATH];
 /** Un pont dépasse le ravin de cette longueur ; longueur d'un pont dessiné à l'échelle 1. */
 const BRIDGE_OVERHANG = 18;
 const DRAWN_BRIDGE_LENGTH = 30;

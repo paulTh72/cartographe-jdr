@@ -6,6 +6,7 @@
  * son plus long morceau et s'arrête avant la paroi, pour ne pas aligner les escaliers les uns contre les autres.
  * Étapes : couper les rues (juste après leur tracé), puis à la fin les chemins des faubourgs.
  */
+import { FOOTPATH } from '../../../models/city-automation.model.js';
 import { densify, newUniqueId } from '../../../core/utils/math.util.js';
 import { CLIFF, type CityRelief } from '../../../models/city-relief.model.js';
 import { findCliffStairs, REACH_BEYOND_FACE } from '../../city-relief/cliff-stairs.js';
@@ -16,7 +17,7 @@ import type { CityGen, CityStreet } from './city-context.js';
 /** Une rue s'arrête à cette distance du haut et du pied de la paroi : l'escalier fait le reste. */
 const STREET_STOP_MARGIN = 1.5;
 /** Tracés que l'on arrête au bord de la paroi. */
-const STOPPED_PATH_TYPES = ['rue', 'ruelle', 'route', 'chemin'];
+const STOPPED_PATH_TYPES = ['rue', 'ruelle', 'route', 'chemin', FOOTPATH];
 /** Deux escaliers de la falaise sont au moins à cette distance l'un de l'autre (sauf ceux des grandes rues). */
 const STAIR_SPACING = 70;
 /** Une rue sans escalier s'arrête à cette distance de la paroi, assez loin pour qu'aucun escalier n'y naisse. */
