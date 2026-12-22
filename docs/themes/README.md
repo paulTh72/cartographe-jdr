@@ -19,7 +19,7 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 | `icon` | Manière de peindre chaque forme : `wash` (lavis), `ink` (encre), `cel` (aplat contouré), `paint` (modelé) | `fillShapeInMapStyle()` et `wline()` dans `drawing/watercolor.ts` |
 | `world`, `city` | Couleur de chaque terrain (par lettre, voir `models/terrain.model.ts`) | `services/terrain-render.service.ts`, `drawing/terrain-decor.ts` |
 | `coast` | Trait de côte : liseré, trait, lignes d'eau parallèles (`ripples`) | `coast()` ; les côtes lissées viennent de `services/contour.service.ts` |
-| `realm` | Opacité du lavis des royaumes `[intérieur, bord]` sur 255 | `updateRealmTint()` |
+| `realm` | Opacité du lavis des royaumes `[intérieur, bord]` sur 255 ; une carte peut choisir la sienne (`lay.realmOpacity`) | `paintRealmTint()` |
 | `shade` | Force de l'ombrage du relief (0 à 1) | `renderRegion()` |
 | `label` | Couleur, halo et plaque des noms de lieux | `drawLabel()` dans `drawing/text.drawing.ts` |
 | `lettering` | Écriture des noms par défaut : identifiant d'une écriture de `models/lettering.model.ts` (polices des lieux, capitales, titres et écritures à la plume). Une carte peut en choisir une autre dans la fenêtre *Style*. Les polices sont livrées dans `src/assets/fonts/` et chargées par `core/map-fonts.ts` | `fontFor()` et `drawLabel()` dans `drawing/text.drawing.ts` |

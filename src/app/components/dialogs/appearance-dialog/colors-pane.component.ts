@@ -1,7 +1,8 @@
 /**
  * colors-pane.component
  * Onglet « Couleurs » de la fenêtre Apparence : la teinte de toute la carte, la couleur des noms
- * selon ce qu'ils désignent (mers, forêts, montagnes…) et la couleur de chaque royaume.
+ * selon ce qu'ils désignent (mers, forêts, montagnes…), la couleur de chaque royaume
+ * et l'opacité de ces couleurs.
  * Une couleur de nom choisie ici remplace celle du style, pour cette carte seulement.
  */
 import { ComponentDef } from '../../../core/component.js';
@@ -10,7 +11,14 @@ import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import type { NameKind } from '../../../models/name-colors.model.js';
 import { STYLES } from '../../../models/style.model.js';
-import { setLayoutOption, setNameKindColor } from '../../../services/layout.service.js';
+import {
+  resetRealmOpacity,
+  setLayoutOption,
+  setNameKindColor,
+  setRealmOpacity,
+} from '../../../services/layout.service.js';
+import { currentRealmOpacity, MAX_REALM_OPACITY } from '../../../services/realm-tint.js';
+import type { RealmOpacity } from '../../../services/realm-tint.js';
 import { setRealmColor } from '../../../services/realm.service.js';
 import { styleOf } from '../../../services/style.service.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
@@ -69,14 +77,37 @@ function realmColorsHtml(): string {
   return `<p class="lab" style="margin-top:16px">Couleur des royaumes</p>${rows}`;
 }
 
+/** Curseurs de transparence des royaumes : le fond du pays, et son bord le long des voisins. */
+function realmOpacityHtml(): string {
+  if (appState.currentMap.kind !== 'world' || !appState.currentMap.realms?.length) return '';
+  const opacity = currentRealmOpacity();
+  return `<p class="lab" style="margin-top:16px">Opacité des royaumes</p>
+  ${opacitySliderHtml('inside', 'Fond', opacity.inside)}
+  ${opacitySliderHtml('edge', 'Bord', opacity.edge)}
+  <p class="help">À 0 %, la couleur est transparente ; à ${MAX_REALM_OPACITY} %, elle cache le terrain. « Bord » règle la bande de couleur le long des pays voisins.</p>
+  <div class="btns"><button class="btn" data-reset-realm-opacity>Revenir au réglage du style</button></div>`;
+}
+
+/** Un curseur d'opacité, de 0 (invisible) à `MAX_REALM_OPACITY`. */
+function opacitySliderHtml(part: keyof RealmOpacity, label: string, opacity: number): string {
+  const percent = Math.round(opacity);
+  return `<label class="rng"><span>${label}</span><input type="range" data-realm-opacity="${part}" min="0" max="${MAX_REALM_OPACITY}" step="1" value="${percent}"><output>${percent} %</output></label>`;
+}
+
 /** Remplit l'onglet « Couleurs » selon la carte ouverte. */
 export function fillColorsPane(): void {
   const layout = currentMapLayout();
-  $('#colorsBody').innerHTML = mapTintHtml(layout.style) + nameColorsHtml(layout.nameColors) + realmColorsHtml();
+  $('#colorsBody').innerHTML =
+    mapTintHtml(layout.style) + nameColorsHtml(layout.nameColors) + realmColorsHtml() + realmOpacityHtml();
 }
 
-/** Applique la couleur choisie dans un sélecteur de couleur de l'onglet. */
-function applyPickedColor(input: HTMLInputElement): void {
+/** Applique le réglage changé dans l'onglet : une couleur choisie, ou un curseur de transparence relâché. */
+function applyChangedInput(input: HTMLInputElement): void {
+  if (input.dataset.realmOpacity) {
+    // l'onglet n'est pas rempli de nouveau : le curseur garde ainsi le focus pour les flèches du clavier
+    setRealmOpacity(input.dataset.realmOpacity as keyof RealmOpacity, Number(input.value));
+    return;
+  }
   if (input.dataset.nameKind) setNameKindColor(input.dataset.nameKind as NameKind, input.value);
   else if (input.dataset.realm) {
     setRealmColor(input.dataset.realm, input.value);
@@ -103,12 +134,17 @@ export const ColorsPaneComponent: ComponentDef = {
   init(): void {
     const body: HTMLElement = $('#colorsBody');
     // « change » et non « input » : une seule étape d'annulation quand on referme le sélecteur
-    body.addEventListener('change', (event: Event) => applyPickedColor(event.target as HTMLInputElement));
+    body.addEventListener('change', (event: Event) => applyChangedInput(event.target as HTMLInputElement));
+    body.addEventListener('input', (event: Event) => {
+      const slider = event.target as HTMLInputElement;
+      if (slider.dataset.realmOpacity) slider.parentElement.querySelector('output').textContent = `${slider.value} %`;
+    });
     body.addEventListener('click', (event: MouseEvent) => {
       const target = event.target as HTMLElement,
         tintButton = target.closest<HTMLElement>('button[data-tint]'),
         resetButton = target.closest<HTMLElement>('button[data-reset-name-kind]');
-      if (tintButton) setLayoutOption('style', tintButton.dataset.tint);
+      if (target.closest('button[data-reset-realm-opacity]')) resetRealmOpacity();
+      else if (tintButton) setLayoutOption('style', tintButton.dataset.tint);
       else if (resetButton) {
         // le bouton est dans le <label> du sélecteur : sans cela, le clic l'ouvrirait aussi
         event.preventDefault();

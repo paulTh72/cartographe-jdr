@@ -6,6 +6,7 @@ import { appState } from '../core/state.js';
 import { currentMapLayout, MAX_GRASS_AMOUNT } from '../models/layout.model.js';
 import type { NameKind } from '../models/name-colors.model.js';
 import { pushUndo } from './history.service.js';
+import type { RealmOpacity } from './realm-tint.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
@@ -21,8 +22,24 @@ export function setLayoutOption(k2, v) {
 /** Règle la quantité d'herbes des plaines et des marais, de 0 à `MAX_GRASS_AMOUNT`. */
 export function setGrassAmount(grassAmount: number): void {
   setLayoutOption('grassAmount', Math.max(0, Math.min(MAX_GRASS_AMOUNT, grassAmount)));
-  // les herbes sont peintes dans l'image du terrain : il faut la repeindre en entier
+  repaintTerrain();
+}
+
+/** Repeint toute l'image du terrain : les herbes et les royaumes sont peints dedans. */
+function repaintTerrain(): void {
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+}
+
+/** Règle l'opacité du fond ou du bord des royaumes, en pourcentage. */
+export function setRealmOpacity(part: keyof RealmOpacity, opacity: number): void {
+  setLayoutOption('realmOpacity', { ...currentMapLayout().realmOpacity, [part]: opacity });
+  repaintTerrain();
+}
+
+/** Rend aux royaumes l'opacité prévue par le style de la carte. */
+export function resetRealmOpacity(): void {
+  setLayoutOption('realmOpacity', {});
+  repaintTerrain();
 }
 
 /** Donne une couleur à tous les noms d'un type (mers, forêts…), ou leur rend celle du style avec `null`. */
