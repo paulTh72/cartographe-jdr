@@ -40,7 +40,7 @@ export interface CityOptions {
   terrain?: CityTerrainChoice;
 }
 
-/** Une rue tracée : type de tracé ('rue', 'ruelle'), points et largeur. */
+/** Une rue tracée : type de tracé ('rue', 'ruelle', 'sente'), points et largeur. */
 export interface CityStreet {
   t: string;
   pts: number[][];

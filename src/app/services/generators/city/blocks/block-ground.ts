@@ -42,7 +42,7 @@ export function findBlockGround(c: CityGen): BlockGround {
   keepBuildableCells(c, ground, roadside);
   for (const path of c.paths) {
     if (path.t === 'riviere') continue;
-    paintAlong(ground, ground.free, path.pts, halfWidthOfPath(path) + STREET_GAP, 0);
+    clearPath(ground, path);
   }
   c.footprints.forEach((_, i) => clearFootprint(c, ground, i));
   return ground;
@@ -122,8 +122,13 @@ function visitCells(
     }
 }
 
+/** Retire du sol la place d'un tracé (rue, sente, rempart…). */
+export function clearPath(ground: BlockGround, path: { t: string; pts: number[][]; w?: number }) {
+  paintAlong(ground, ground.free, path.pts, halfWidthOfPath(path) + STREET_GAP, 0);
+}
+
 /** Écrit `mark` dans les cases à moins de `reach` d'un tracé. */
-function paintAlong(ground: BlockGround, cells: Uint8Array, points: number[][], reach: number, mark: number) {
+export function paintAlong(ground: BlockGround, cells: Uint8Array, points: number[][], reach: number, mark: number) {
   for (let i = 1; i < points.length; i++) {
     const [ax, ay] = points[i - 1],
       [bx, by] = points[i],

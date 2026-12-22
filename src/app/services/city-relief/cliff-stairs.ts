@@ -27,7 +27,7 @@ interface MapPathLike {
 }
 
 /** Demi-largeur d'un escalier selon le chemin qui y mène. */
-const STAIR_HALF_WIDTH: Record<string, number> = { rue: 7.5, route: 4, chemin: 3, ruelle: 4 };
+const STAIR_HALF_WIDTH: Record<string, number> = { rue: 7.5, route: 4, chemin: 3, ruelle: 4, sente: 2.5 };
 /** Pas de suivi le long d'un chemin. */
 const PATH_STEP = 3;
 /** Un chemin qui passe à moins de cette distance de la paroi (au-dessus ou au pied) la descend. */

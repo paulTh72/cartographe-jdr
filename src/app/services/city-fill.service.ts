@@ -6,6 +6,7 @@ import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { distToPolyline, distToSegment, randomAt, pointInPolygon, round1, newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
+import { FOOTPATH, STREET_PATHS } from '../models/city-automation.model.js';
 import { toolOptions } from '../models/editor.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
@@ -15,7 +16,7 @@ import { toast } from '../shared/toast.service.js';
 
 export function fillZone(poly) {
   const kind = toolOptions.cityFillKind,
-    hwC = { rue: 8.5, ruelle: 4.5, rempart: 6, palissade: 2, riviere: 15, quai: 7, ponton: 4.5 };
+    hwC = { rue: 8.5, ruelle: 4.5, sente: 2.5, rempart: 6, palissade: 2, riviere: 15, quai: 7, ponton: 4.5 };
   pushUndo();
   let n = 0,
     cellsCh = false;
@@ -121,7 +122,7 @@ export function fillZone(poly) {
             ['forge', 13, 0.07],
           ];
     for (const p of appState.currentMap.paths) {
-      if (p.t !== 'rue' && p.t !== 'ruelle') continue;
+      if (![...STREET_PATHS, FOOTPATH].includes(p.t)) continue;
       for (let i = 1; i < p.pts.length; i++) {
         const a = p.pts[i - 1],
           b = p.pts[i],

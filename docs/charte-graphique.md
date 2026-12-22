@@ -127,6 +127,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les îlots serrés des plans de ville (`drawing/city-blocks/`) : toits mitoyens coupés par un faîte, masse gravée aux
   hachures irrégulières, et couronne de maisons autour d'un jardin. Traits fins, ombre du même côté pour tous. En
   pirate, c'est le lavis brun qui porte le dessin : traits encore plus fins, hachures courtes du seul côté à l'ombre.
+- la sente des plans de ville (`drawing/footpaths/`) : ruban de terre aux bords irréguliers, contour effilé interrompu,
+  milieu tassé plus clair, cailloux et touffes d'herbe qui mordent sur les bords.
 
 **Refusés** (à ne pas refaire) :
 

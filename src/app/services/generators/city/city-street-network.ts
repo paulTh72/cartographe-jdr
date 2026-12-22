@@ -95,7 +95,7 @@ function traceMainRoad(c: CityGen, earlierRoads: CityStreet[], direction: number
 }
 
 /** Le point le plus proche d'une ligne brisée. */
-function nearestPointOn(points: number[][], x: number, y: number): { x: number; y: number; distance: number } {
+export function nearestPointOn(points: number[][], x: number, y: number): { x: number; y: number; distance: number } {
   let best = { x: points[0][0], y: points[0][1], distance: Infinity };
   for (let i = 1; i < points.length; i++) {
     const [ax, ay] = points[i - 1],

@@ -1,18 +1,20 @@
 /**
  * city-houses
  * Génération d'une ville : les maisons.
- * 1. le long de chaque rue, des deux côtés, une maison tous les quelques pas (taverne, forge, demeure ou maison
+ * 1. des sentes, petits chemins de terre, là où un terrain est trop loin des rues (city-footpaths) ;
+ * 2. le long de chaque rue et de chaque sente, des deux côtés, une maison tous les quelques pas (taverne, forge, demeure ou maison
  *    selon le quartier), posée en long, sinon pignon sur rue si elle n'a pas la place ;
- * 2. des maisons posées au hasard pour remplir les îlots.
+ * 3. des maisons posées au hasard pour remplir les îlots.
  * Chaque maison n'est posée que si son dessin ne touche ni une rue ni un autre bâtiment (city-buildings).
  * Une ville bâtie en îlots serrés n'a pas ces maisons : ses îlots viennent de blocks/city-blocks.
  */
 import { TAU } from '../../../core/constants.js';
 import { distToSegment, pickRandom } from '../../../core/utils/math.util.js';
-import { CITY_MARKS } from '../../../models/city-automation.model.js';
+import { CITY_MARKS, FOOTPATH } from '../../../models/city-automation.model.js';
 import { SEPARATE_HOUSES } from '../../../models/city-block.model.js';
 import { placeCityBlocks } from './blocks/city-blocks.js';
 import type { CityGen, CityStreet } from './city-context.js';
+import { traceFootpaths } from './city-footpaths.js';
 import type { PopulationSettings } from './city-population.js';
 import { buildingBodyOf } from './city-building-footprints.js';
 
@@ -32,15 +34,19 @@ const DEFAULT_STREET_SETBACK = 10;
 /** Première maison à ce nombre d'unités du début de chaque morceau de rue. */
 const FIRST_HOUSE_ALONG_SEGMENT = 11;
 
+/** Le long d'une sente, on essaie une maison plus souvent : ses morceaux sont courts, et il resterait des trous. */
+const FOOTPATH_SPACING_SHARE = 1 / 3;
+
 /** Le bâti de la ville : ses maisons séparées, ou ses îlots serrés. */
 export function buildFabric(c: CityGen) {
   if (c.fabric === SEPARATE_HOUSES) placeHouses(c);
   else placeCityBlocks(c, c.fabric);
 }
 
-/** Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. */
+/** Les sentes, puis maisons, tavernes, forges et demeures le long des rues et des sentes, puis maisons pour remplir les îlots. */
 function placeHouses(c: CityGen) {
   const itemCountBefore = c.items.length;
+  traceFootpaths(c);
   for (const street of c.streets)
     for (let i = 1; i < street.pts.length; i++) placeHousesAlongSegment(c, street, street.pts[i - 1], street.pts[i]);
   fillBlocksWithHouses(c);
@@ -52,7 +58,8 @@ function placeHousesAlongSegment(c: CityGen, street: CityStreet, a: number[], b:
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
     streetAngle = Math.atan2(b[1] - a[1], b[0] - a[0]),
     normal = [-Math.sin(streetAngle), Math.cos(streetAngle)];
-  for (let t = FIRST_HOUSE_ALONG_SEGMENT; t < length; t += c.population.streetHouseSpacing) {
+  const spacing = c.population.streetHouseSpacing * (street.t === FOOTPATH ? FOOTPATH_SPACING_SHARE : 1);
+  for (let t = Math.min(FIRST_HOUSE_ALONG_SEGMENT, spacing); t < length; t += spacing) {
     const point = [a[0] + ((b[0] - a[0]) * t) / length, a[1] + ((b[1] - a[1]) * t) / length];
     for (const side of [-1, 1]) placeStreetHouse(c, street, point, [normal[0] * side, normal[1] * side], streetAngle);
   }
@@ -74,8 +81,12 @@ function chooseStreetHouseType(c: CityGen, [x, y]: number[]): { type: string; fo
 function placeStreetHouse(c: CityGen, street: CityStreet, point: number[], away: number[], streetAngle: number) {
   const { centerX, centerY, organic, population, rand } = c;
   const { type, footprint } = chooseStreetHouseType(c, point);
-  const offset =
-      c.STREET_HALF_WIDTH[street.t] * (street.w || 1) + (STREET_SETBACK[type] ?? DEFAULT_STREET_SETBACK) + rand() * 3,
+  // une ville peuplée a de petites maisons au bord des sentes, comme au fond de ses îlots
+  const scale = street.t === FOOTPATH ? population.fillHouseScale : 1,
+    offset =
+      c.STREET_HALF_WIDTH[street.t] * (street.w || 1) +
+      (STREET_SETBACK[type] ?? DEFAULT_STREET_SETBACK) * scale +
+      rand() * 3,
     x = point[0] + away[0] * offset,
     y = point[1] + away[1] * offset,
     distanceToCenter = Math.hypot(x - centerX, y - centerY),
@@ -86,8 +97,8 @@ function placeStreetHouse(c: CityGen, street: CityStreet, point: number[], away:
   }
   const label = type === 'taverne' ? 'Auberge ' + pickRandom(INN_NAMES) : '',
     angle = streetAngle + (rand() - 0.5) * 0.12;
-  if (c.tryPlaceBuilding(type, x, y, angle, 1, footprint, label)) return;
-  placeGableOnStreet(c, type, point, away, offset, angle, footprint, label);
+  if (c.tryPlaceBuilding(type, x, y, angle, scale, footprint, label)) return;
+  placeGableOnStreet(c, { type, footprint, label, scale }, point, away, offset, angle);
 }
 
 /**
@@ -96,23 +107,21 @@ function placeStreetHouse(c: CityGen, street: CityStreet, point: number[], away:
  */
 function placeGableOnStreet(
   c: CityGen,
-  type: string,
+  { type, footprint, label, scale }: { type: string; footprint: number; label: string; scale: number },
   [streetX, streetY]: number[],
   [awayX, awayY]: number[],
   offset: number,
   angle: number,
-  footprint: number,
-  label: string,
 ) {
   const body = buildingBodyOf(type);
   if (!body || body.halfWidth <= body.halfHeight) return;
-  const gableOffset = offset + body.halfWidth - body.halfHeight;
+  const gableOffset = offset + (body.halfWidth - body.halfHeight) * scale;
   c.tryPlaceBuilding(
     type,
     streetX + awayX * gableOffset,
     streetY + awayY * gableOffset,
     angle + Math.PI / 2,
-    1,
+    scale,
     footprint,
     label,
   );

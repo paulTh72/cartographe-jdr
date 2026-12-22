@@ -18,6 +18,7 @@ import { isOnReliefObstacle } from '../../city-relief/relief-geometry.js';
 const STREET_HALF_WIDTH: Record<string, number> = {
   rue: 8.5,
   ruelle: 4.5,
+  sente: 2.5,
   rempart: 6,
   palissade: 2,
   quai: 7,
@@ -71,7 +72,7 @@ export function definePlacementRules(c: CityGen) {
 }
 
 /** Demi-largeur dessinée d'un tracé (rue, rempart…), selon son épaisseur. */
-export function halfWidthOfPath(path: MapPath): number {
+export function halfWidthOfPath(path: Pick<MapPath, 't' | 'w'>): number {
   return (STREET_HALF_WIDTH[path.t] || OTHER_PATH_HALF_WIDTH) * (path.w || 1);
 }
 
