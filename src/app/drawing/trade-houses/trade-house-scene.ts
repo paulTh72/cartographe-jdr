@@ -25,12 +25,12 @@ export interface ScenePiece {
   draw: () => void;
 }
 
-export class TradeHouseScene {
+export class TradeHouseScene<Look = TradeHouseLook> {
   private readonly pieces: ScenePiece[] = [];
 
   constructor(
     readonly pen: SacredPen,
-    readonly look: TradeHouseLook,
+    readonly look: Look,
   ) {}
 
   add(piece: ScenePiece) {

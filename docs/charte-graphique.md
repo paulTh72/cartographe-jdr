@@ -154,6 +154,14 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   les cinq styles. Caisses aux planches et barres clouées une par une, tonneaux cerclés de fer, denrées bien visibles,
   bâche soulevée par ce qu'elle cache. Toile des tentes en pans, avec ses plis, l'ourlet cousu, les haubans et leurs
   piquets ; rayures de deux couleurs, et pièces cousues en pirate.
+- les cimetières des plans de ville (`drawing/graveyards/`) : cinq modèles, tous dans les cinq styles. Ce sont les stèles
+  qui font le style : arrondies et croix latines en aquarelle, ogives et croix celtiques en Brigandine, runes en DnD encre,
+  planches et têtes de mort en pirate. Elles sont dessinées de face, couchées vers le haut, pour qu'on les reconnaisse.
+  Contour plus fin que celui des maisons, parce que les pièces sont petites.
+- les puits, les fontaines, les statues et les étals des plans de ville (`drawing/street-furniture/`) : cinq modèles de
+  chacun, quatre pour les statues, tous dans les cinq styles. Pierres de margelle posées une par une, eau ridée à l'ombre
+  de son bord, filets d'eau aux éclaboussures en petits arcs ; statues de bronze (de bois en pirate) au trait plus fin que
+  les bâtiments, parce qu'elles sont petites ; étals garnis de marchandises reconnaissables.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
@@ -181,6 +189,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   de lames dentelées, et les conifères DnD encre trop noirs (branches frangées, pompons d'aiguilles, traits en rayons).
 - pour les ruelles : le gravier tenu par une bordure de briques.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
+- pour les statues des plans de ville : le dragon aux ailes ouvertes.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
 - pour les navires : les coques trop courbées « en sourire » ou ovales, et les châteaux en boîtes posées sur la coque.
