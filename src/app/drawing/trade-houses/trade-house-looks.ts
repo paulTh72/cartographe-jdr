@@ -37,6 +37,10 @@ export interface TradeHouseLook {
   sheepfoldRoof: Covering;
   /** Toits des moulins : la tour, la cabane sur pivot, la galerie et la maison du meunier, le moulin à voiles. */
   millRoofs: [Covering, Covering, Covering, Covering];
+  /** Toits des entrepôts : le grand magasin et la tour des douanes, les trois nefs, la cour, la halle, puis les douanes. */
+  warehouseRoofs: [Covering, Covering, Covering, Covering, Covering];
+  /** Toits des grues : la cabane des deux roues, et la tour. */
+  craneRoofs: [Covering, Covering];
   /** Toile des ailes et des sacs, et bandes de couleur des ailes. */
   sailCloth: string;
   sailTrim: string;
@@ -76,6 +80,14 @@ const WATERCOLOR: TradeHouseLook = {
     covering('slates', '#8093a3'),
     covering('thatch', '#d8ba78'),
   ],
+  warehouseRoofs: [
+    covering('slates', '#8093a3'),
+    covering('tiles', '#c4694b'),
+    covering('shingles', '#a98e72'),
+    covering('tiles', '#cf8560'),
+    covering('stoneSlabs', '#a7a9a4'),
+  ],
+  craneRoofs: [covering('tiles', '#c4694b'), covering('slates', '#8093a3')],
   sailCloth: '#f0e4ca',
   sailTrim: '#b8574a',
 };
@@ -109,6 +121,14 @@ const BRIGANDINE: TradeHouseLook = {
     covering('slates', '#8c8c89'),
     covering('thatch', '#c6c6c1'),
   ],
+  warehouseRoofs: [
+    covering('slates', '#777775'),
+    covering('tiles', '#a2a29f'),
+    covering('slates', '#8c8c89'),
+    covering('shingles', '#a2a29f'),
+    covering('stoneSlabs', '#b4b4b0'),
+  ],
+  craneRoofs: [covering('slates', '#8c8c89'), covering('slates', '#777775')],
   sailCloth: '#e4e4e0',
   sailTrim: '#8a8a86',
 };
@@ -142,6 +162,14 @@ const BLACK_INK: TradeHouseLook = {
     covering('tiles', '#c08e68'),
     covering('thatch', '#dcc591'),
   ],
+  warehouseRoofs: [
+    covering('shingles', '#b0936a'),
+    covering('tiles', '#c08e68'),
+    covering('thatch', '#dcc591'),
+    covering('shingles', '#c0a67c'),
+    covering('stoneSlabs', '#bdb6a8'),
+  ],
+  craneRoofs: [covering('shingles', '#b0936a'), covering('tiles', '#c08e68')],
   sailCloth: '#f3e8ca',
   sailTrim: '#b59a72',
 };
@@ -183,6 +211,14 @@ const PAINTED: TradeHouseLook = {
     covering('paintedTiles', '#3f8f95'),
     covering('thatch', '#e2b850'),
   ],
+  warehouseRoofs: [
+    covering('paintedTiles', '#4d6fa6'),
+    covering('paintedTiles', '#dd9a3c'),
+    covering('paintedTiles', '#3f8f95'),
+    covering('paintedTiles', '#c44b42'),
+    covering('stoneSlabs', '#8e96ac'),
+  ],
+  craneRoofs: [covering('paintedTiles', '#c44b42'), covering('paintedTiles', '#4d6fa6')],
   sailCloth: '#f6e6c0',
   sailTrim: '#c44b42',
 };
@@ -216,6 +252,14 @@ const PIRATE: TradeHouseLook = {
     covering('tiles', '#b56c42'),
     covering('palms', '#c9ab63'),
   ],
+  warehouseRoofs: [
+    covering('planks', '#a27042'),
+    covering('planks', '#b3834f'),
+    covering('tiles', '#b56c42'),
+    covering('palms', '#c9ab63'),
+    covering('stoneSlabs', '#b9ab8c'),
+  ],
+  craneRoofs: [covering('planks', '#b3834f'), covering('tiles', '#b56c42')],
   sailCloth: '#ecdcae',
   sailTrim: '#a5713f',
 };
