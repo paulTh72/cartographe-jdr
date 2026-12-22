@@ -13,6 +13,7 @@ import { brushLine } from './editing.service.js';
 import { cultureName, nameWithDe } from './names.service.js';
 import { NAME_BY_TYPE, generateInfrastructure } from './placement.service.js';
 import { requestMapRedraw } from './scene.service.js';
+import { refreshBorderPaths, traceBorderPaths } from './realm-borders/border-paths.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
@@ -31,7 +32,8 @@ export function cultureAtPoint(w) {
   return appState.currentMap.culture || 'generique';
 }
 
-function ensureRealm() {
+/** Prépare la carte à recevoir des royaumes, si elle n'en a pas encore. */
+export function ensureRealm() {
   if (!appState.currentMap.realm) appState.currentMap.realm = Array(appState.currentMap.w * appState.currentMap.h).fill('0');
   if (!appState.currentMap.realms) appState.currentMap.realms = [];
 }
@@ -101,85 +103,26 @@ export function realmFill(w) {
       }
     }
   }
+  refreshBorderPaths();
   renderRegion(0, 0, W - 1, H - 1);
   requestMapRedraw();
   return true;
 }
 
+/** Trace les frontières des royaumes et pose des postes là où une route les franchit. */
 export function realmBorders() {
   if (!appState.currentMap.realm) {
     toast("Peignez d'abord des royaumes");
     return false;
   }
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    R = appState.currentMap.realm,
-    C = appState.currentMap.cells,
-    adj = new Map(),
-    key = (x, y) => x + ',' + y,
-    addE = (a, b) => {
-      for (const [p, q] of [
-        [a, b],
-        [b, a],
-      ]) {
-        if (!adj.has(p)) adj.set(p, []);
-        adj.get(p).push(q);
-      }
-    };
-  appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== 'border');
-  const L = (i) => !isWater(C[i]);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      if (!L(i)) continue;
-      if (x < W - 1) {
-        const j = i + 1;
-        if (L(j) && R[i] !== R[j]) addE(key(x + 1, y), key(x + 1, y + 1));
-      }
-      if (y < H - 1) {
-        const j = i + W;
-        if (L(j) && R[i] !== R[j]) addE(key(x, y + 1), key(x + 1, y + 1));
-      }
-    }
-  const used = new Set(),
-    ek = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
-  let n = 0;
-  const f = Math.max(1, Math.round(16 / appState.cellSize));
-  for (const [start, ns] of adj) {
-    for (const nx of ns) {
-      if (used.has(ek(start, nx))) continue;
-      const chain = [start, nx];
-      used.add(ek(start, nx));
-      for (const dir of [1, -1]) {
-        let cur = dir === 1 ? chain[chain.length - 1] : chain[0],
-          prev = dir === 1 ? chain[chain.length - 2] : chain[1];
-        for (;;) {
-          const opts2 = (adj.get(cur) || []).filter((q) => q !== prev && !used.has(ek(cur, q)));
-          if (adj.get(cur).length !== 2 || !opts2.length) break;
-          const q = opts2[0];
-          used.add(ek(cur, q));
-          if (dir === 1) chain.push(q);
-          else chain.unshift(q);
-          prev = cur;
-          cur = q;
-        }
-      }
-      if (chain.length < 3) continue;
-      const pts = chain
-        .filter((k, i) => i % f === 0 || i === chain.length - 1)
-        .map((k) => {
-          const [x, y] = k.split(',').map(Number);
-          return [x * appState.cellSize, y * appState.cellSize];
-        });
-      appState.currentMap.paths.push({ id: newUniqueId(), t: 'frontiere', pts, w: 1, auto: 'border' });
-      n++;
-    }
-  }
-  const np = generateInfrastructure('poste', true);
+  const borderCount = traceBorderPaths(),
+    postCount = generateInfrastructure('poste', true);
   toast(
-    n ? 'Frontières tracées' + (np ? ' et postes posés aux routes' : '') : 'Aucune limite entre royaumes',
+    borderCount
+      ? 'Frontières tracées' + (postCount ? ' et postes posés aux routes' : '')
+      : 'Aucune limite entre royaumes',
   );
-  return n > 0;
+  return borderCount > 0;
 }
 
 export function realmNames() {

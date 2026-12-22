@@ -15,6 +15,7 @@ import { copyZone } from '../../services/clipboard.service.js';
 import { redo, undo } from '../../services/history.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { toast } from '../../shared/toast.service.js';
+import { runWireShortcut } from './gestures/realm-wire-gesture.js';
 import { keyboardHand } from './gestures/pointers.js';
 
 /** Branche les raccourcis clavier sur la fenêtre. */
@@ -44,6 +45,10 @@ function onKeyDown(e: KeyboardEvent) {
   }
   if (isTypingInField(e.target)) return;
   const key = (e.key || '').toLowerCase();
+  if (runWireShortcut(key, e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && runControlShortcut(e, key)) return;
   if ((key === 'delete' || key === 'backspace') && appState.selectedItem) {
     e.preventDefault();

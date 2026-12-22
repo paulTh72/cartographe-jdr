@@ -4,7 +4,7 @@
  */
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
-import { type ShipNaming, toolOptions } from '../../../models/editor.model.js';
+import { type RealmDrawMode, type ShipNaming, toolOptions } from '../../../models/editor.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -57,6 +57,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
         appState.selectedItem = null;
         toast('Tracez un cadre autour de la région à détailler');
       }
+      return true;
+    case 'realm-mode':
+      toolOptions.realmDrawMode = v as RealmDrawMode;
       return true;
     case 'rpick':
       toolOptions.realmCode = v;

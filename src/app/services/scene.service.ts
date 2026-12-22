@@ -43,6 +43,10 @@ import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
 import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
+import { isRealmWireMode, WIRE_SNAP_PIXELS } from '../components/map-canvas/gestures/realm-wire-gesture.js';
+import { drawBorderWires, drawWire } from '../drawing/realm-wire.drawing.js';
+import { currentBorderGraph } from './realm-borders/border-graph.service.js';
+import { currentWire, wirePreview } from './realm-borders/realm-wire.service.js';
 import { drawItemIcon } from '../drawing/mirror.drawing.js';
 
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
@@ -324,6 +328,7 @@ export function renderFrame() {
   const vis = [-appState.viewport.x / appState.viewport.s, -appState.viewport.y / appState.viewport.s, (w - appState.viewport.x) / appState.viewport.s, (h - appState.viewport.y) / appState.viewport.s];
   drawScene(appState.canvasCtx, false, vis);
   if (appState.activeTool === 'measure' || (appState.travelSteps && appState.travelSteps.length)) drawMeasure(appState.canvasCtx);
+  if (isRealmWireMode() && !appState.presentationMode) drawRealmWireMode();
   if (appState.selectedItem && !appState.presentationMode) {
     appState.canvasCtx.strokeStyle = '#e0503c';
     appState.canvasCtx.lineWidth = 1.6 / appState.viewport.s;
@@ -403,7 +408,7 @@ export function renderFrame() {
     !appState.presentationMode &&
     !appState.handMode &&
     ((appState.activeTool === 'paint' && !toolOptions.bucketFill) ||
-      (appState.activeTool === 'realm' && !toolOptions.bucketFill) ||
+      (appState.activeTool === 'realm' && toolOptions.realmDrawMode === 'brush') ||
       appState.activeTool === 'erase' ||
       (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       appState.activeTool === 'deco' ||
@@ -440,6 +445,19 @@ export function renderFrame() {
     appState.canvasCtx.stroke();
   }
   appState.canvasCtx.restore();
+}
+
+/** Mode « Fil de fer » des royaumes : les frontières à tirer, ou le fil en cours et son bout élastique. */
+function drawRealmWireMode() {
+  const context = appState.canvasCtx,
+    scale = appState.viewport.s,
+    gesture = appState.pointerGesture,
+    wire = currentWire(),
+    graph = currentBorderGraph();
+  drawBorderWires(context, graph, (gesture && gesture.borderDrag) || null, !wire, scale);
+  if (!wire) return;
+  const hover = appState.hoverPoint && !activePointers.size ? toWorld(appState.hoverPoint.x, appState.hoverPoint.y) : null;
+  drawWire(context, graph.grid, wire, hover ? wirePreview(hover, WIRE_SNAP_PIXELS / scale) : [], scale);
 }
 
 export const requestMapRedraw = () => {

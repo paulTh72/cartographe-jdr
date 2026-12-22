@@ -36,6 +36,8 @@ export function restoreFromHistory(str) {
     dist: d.dist,
     objs: d.objs,
     paths: d.paths,
+    realm: d.realm,
+    realms: d.realms,
     name: d.name,
     style: d.style,
     lettering: d.lettering,

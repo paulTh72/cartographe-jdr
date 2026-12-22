@@ -26,6 +26,9 @@ import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { activePointers } from './pointers.js';
 import type { MapPath } from '../../../models/map.model.js';
+import { snapBrushStroke } from '../../../services/realm-borders/brush-snap.service.js';
+import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
+import { finishRealmWireGesture, isRealmWireMode, tapRealmWire } from './realm-wire-gesture.js';
 import { finishShapePointGesture } from './shape-gesture.js';
 
 /** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
@@ -57,7 +60,8 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'portionbox' && !cancel) finishPortionBox(gesture);
   else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
-  else if (gesture.type === 'realm') keepUndoStepIfChanged(gesture.hit);
+  else if (gesture.type === 'wirepoint' || gesture.type === 'borderpoint') finishRealmWireGesture(gesture, cancel);
+  else if (gesture.type === 'realm') finishRealmStroke(gesture);
   else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
     finishEraseOrDecoration(gesture);
   appState.pointerGesture = null;
@@ -91,7 +95,8 @@ function finishTap(gesture: PointerGesture): boolean {
     const item = itemAt(gesture.w);
     if (item && item.t !== 'text') showFiche(item);
     else hideFiche();
-  } else if (gesture.tap) handleMapTap(gesture.w);
+  } else if (gesture.tap && isRealmWireMode()) tapRealmWire(gesture.w);
+  else if (gesture.tap) handleMapTap(gesture.w);
   else if (appState.activeTool === 'main') {
     const path = pathAt(gesture.w),
       shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
@@ -110,6 +115,16 @@ function keepUndoStepIfChanged(changed: boolean) {
     appState.undoStack.pop();
     updateUndoButtons();
   }
+}
+
+/** Fin d'un coup de pinceau de royaume : ses bords se calent sur la côte et les fleuves. */
+function finishRealmStroke(gesture: PointerGesture) {
+  if (gesture.hit) {
+    if (!toolOptions.realmEraseMode) snapBrushStroke(gesture.realmBefore, toolOptions.realmCode);
+    refreshBorderPaths();
+    renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  }
+  keepUndoStepIfChanged(gesture.hit);
 }
 
 /** Ajoute le tracé dessiné (route, rivière, rempart…) et le raccorde aux tracés voisins. */
