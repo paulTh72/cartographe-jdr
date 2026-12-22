@@ -1,18 +1,28 @@
 /**
  * trade-house-builder
- * Les mots dont se servent les modèles de taverne et de forge : chaque méthode ajoute une pièce à la scène et se laisse
- * enchaîner. Repère : centre du bâtiment, x le long de la façade, y vers le bas, où est la porte ; unités du plan de ville.
+ * Les mots dont se servent les modèles de taverne, de forge, de grange et de moulin : chaque méthode ajoute une pièce à
+ * la scène et se laisse enchaîner. Repère : centre du bâtiment, x le long de la façade, y vers le bas, où est la
+ * porte ; unités du plan de ville.
  */
 import { drawChimney, drawPatch, drawTower } from '../city-houses/house-details.js';
 import { chimney, dormers, leanTo, roof, type RoofPart, tower, wing, yard } from '../city-houses/house-parts.js';
-import { boxPoints, roundPoints } from '../city-houses/house-pen.js';
+import { boxPoints, type Point, roundPoints } from '../city-houses/house-pen.js';
 import { drawLeanTo, drawRoof } from '../city-houses/roof-drawing.js';
 import { drawAwning, drawBarrel, drawBush, drawCrate, drawDeck, drawPaving } from '../city-houses/yard-details.js';
+import { drawButtresses } from '../sacred-buildings/masonry.js';
 import { drawPool } from '../sacred-buildings/ornaments.js';
+import { drawSpire } from '../sacred-buildings/pointed-roofs.js';
+import { drawRoundPlatform } from '../sacred-buildings/round-masonry.js';
+import { buttresses, roundPlatform, spire } from '../sacred-buildings/sacred-builders.js';
+import { outlinesOf } from '../sacred-buildings/sacred-outlines.js';
 import type { Covering } from '../sacred-buildings/sacred-parts.js';
 import { addBrewingVat, addGiantBarrel, addKeg, addLongTable, addRoundTable } from './pieces/drinks.js';
+import { addBarnDoor, addFeedTrough, addFence, addSacks, addSheep } from './pieces/farmyard.js';
 import { addBigChimney, addBlastFurnace, addHearth, addSmoke } from './pieces/fire.js';
 import { addHangingSign, type SignEmblem } from './pieces/hanging-sign.js';
+import { addHayBale, addHayLoft, addHaystack, addPitchfork, addScatteredStraw } from './pieces/hay.js';
+import { addJibSails, addLatticeSails, type LatticeSailOptions } from './pieces/mill-sails.js';
+import { addGallery, addTailPole, addTrestle, addWoodenStairs } from './pieces/mill-timber.js';
 import {
   addAnvil,
   addBellows,
@@ -32,6 +42,9 @@ const WING_RISE = 2.6;
 const TOWER_RISE = 4;
 const LEAN_TO_RISE = 1.6;
 const DECK_RISE = 0.7;
+const STONE_TOWER_RISE = 5;
+const SILO_RISE = 4;
+const CAP_RISE = 1.5;
 const DORMER_SIZE = { width: 3, height: 2.8 };
 /** Bois des planches clouées sur un toit de planches. */
 const PATCH_WOOD: Covering = { texture: 'planks', color: '#c0935c' };
@@ -216,6 +229,114 @@ export class TradeHouseBuilder {
   }
   shoeingFrame(x: number, y: number, width: number): this {
     addShoeingFrame(this.scene, x, y, width);
+    return this;
+  }
+
+  // --- grange ---
+  scatteredStraw(x: number, y: number, width: number, height: number): this {
+    addScatteredStraw(this.scene, x, y, width, height);
+    return this;
+  }
+  /** Des bottes de foin, chacune à sa place et tournée de son angle. */
+  hayBales(places: [x: number, y: number, angle: number][]): this {
+    for (const place of places) addHayBale(this.scene, ...place);
+    return this;
+  }
+  haystack(x: number, y: number, radius: number): this {
+    addHaystack(this.scene, x, y, radius);
+    return this;
+  }
+  hayLoft(x: number, y: number, width: number, height: number): this {
+    addHayLoft(this.scene, x, y, width, height);
+    return this;
+  }
+  pitchfork(x: number, y: number, angle: number): this {
+    addPitchfork(this.scene, x, y, angle);
+    return this;
+  }
+  barnDoor(x: number, y: number, width: number): this {
+    addBarnDoor(this.scene, x, y, width);
+    return this;
+  }
+  fence(x: number, y: number, width: number, height: number): this {
+    addFence(this.scene, x, y, width, height);
+    return this;
+  }
+  sheep(x: number, y: number, angle: number, isDark = false): this {
+    addSheep(this.scene, x, y, angle, isDark);
+    return this;
+  }
+  feedTrough(x: number, y: number, length: number): this {
+    addFeedTrough(this.scene, x, y, length);
+    return this;
+  }
+  sacks(places: Point[]): this {
+    addSacks(this.scene, places);
+    return this;
+  }
+  buttresses(xs: number[], y: number, length: number): this {
+    const { pen } = this.scene,
+      part = buttresses(
+        xs.map((x): Point => [x, y]),
+        1.7,
+        length,
+      );
+    this.scene.add({ outlines: outlinesOf(part), rise: part.rise, draw: () => drawButtresses(pen, part) });
+    return this;
+  }
+
+  // --- pierre ronde et toits pointus ---
+  private stoneRound(x: number, y: number, radius: number, steps: number, rise: number): this {
+    const { pen } = this.scene,
+      part = roundPlatform(x, y, radius, steps);
+    this.scene.add({ outlines: outlinesOf(part), rise, draw: () => drawRoundPlatform(pen, part) });
+    return this;
+  }
+  private pointedRoof(x: number, y: number, radius: number, sides: number, covering: Covering, rise: number): this {
+    const { pen } = this.scene,
+      part = spire(x, y, radius, sides, covering);
+    this.scene.add({ outlines: outlinesOf(part), rise, draw: () => drawSpire(pen, part) });
+    return this;
+  }
+  /** Une tour à grain, ronde, sous son toit pointu. */
+  roundTower(x: number, y: number, radius: number, covering: Covering): this {
+    return this.stoneRound(x, y, radius, 1, SILO_RISE).pointedRoof(x, y, radius - 0.75, 12, covering, CAP_RISE);
+  }
+  /** Un petit toit carré qui aère le faîte. */
+  roofLantern(x: number, y: number, radius: number, covering: Covering): this {
+    return this.pointedRoof(x, y, radius, 4, covering, 2);
+  }
+
+  // --- moulin ---
+  /** La tour de pierre au centre ; `steps` : ressauts de son pied. */
+  millTower(radius: number, steps: number): this {
+    return this.stoneRound(0, 0, radius, steps, STONE_TOWER_RISE);
+  }
+  millCap(radius: number, sides: number, covering: Covering, rise = CAP_RISE): this {
+    return this.pointedRoof(0, 0, radius, sides, covering, rise);
+  }
+  latticeSails(angle: number, options?: LatticeSailOptions): this {
+    addLatticeSails(this.scene, angle, options);
+    return this;
+  }
+  jibSails(angle: number, count: number): this {
+    addJibSails(this.scene, angle, count);
+    return this;
+  }
+  tailPole(angle: number, length: number): this {
+    addTailPole(this.scene, angle, length);
+    return this;
+  }
+  gallery(radius: number): this {
+    addGallery(this.scene, radius);
+    return this;
+  }
+  trestle(length: number): this {
+    addTrestle(this.scene, length);
+    return this;
+  }
+  woodenStairs(x: number, top: number, bottom: number): this {
+    addWoodenStairs(this.scene, x, top, bottom);
     return this;
   }
 

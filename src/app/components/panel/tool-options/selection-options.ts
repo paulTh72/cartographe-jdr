@@ -137,7 +137,7 @@ function castleOptionsHtml(castle: MapItem) {
   return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
 }
 
-/** Choix du modèle d'une taverne ou d'une forge de plan de ville. */
+/** Choix du modèle d'une taverne, d'une forge, d'une grange ou d'un moulin de plan de ville. */
 function tradeHouseOptionsHtml(building: MapItem, type: TradeHouseType) {
   const current = tradeHouseModelOf(type, building.v),
     options = TRADE_HOUSE_MODEL_NAMES[type]

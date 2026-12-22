@@ -2,10 +2,10 @@
  * city-assets
  * Bâtiments vus du dessus pour les plans de ville.
  */
-import { INK, TAU } from '../core/constants.js';
+import { INK } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath } from './primitives.js';
-import { W_INK, W_GOLD, circPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { W_INK, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
@@ -46,43 +46,12 @@ function gable(c, w, h, col) {
   c.stroke();
 }
 
-function cone(c, x, y, R, col) {
-  c.globalAlpha = 0.24;
-  c.fillStyle = '#2a1f16';
-  c.beginPath();
-  c.arc(x + 2.5, y + 2.5, R, 0, TAU);
-  c.fill();
-  c.globalAlpha = 1;
-  fillShapeInMapStyle(c, circPath(c, x, y, R), col);
-  c.globalAlpha = 0.25;
-  c.fillStyle = '#1d140e';
-  c.beginPath();
-  c.moveTo(x, y);
-  c.arc(x, y, R, -0.3, Math.PI * 0.7);
-  c.closePath();
-  c.fill();
-  c.globalAlpha = 1;
-  const s = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4;
-    s.push([x, y, x + Math.cos(a) * R, y + Math.sin(a) * R]);
-  }
-  wline(c, '#2b231e', 0.45, 0.35, s);
-  fillShapeInMapStyle(c, circPath(c, x, y, 1), W_GOLD, false);
-}
-
 export const CITY_ASSETS = {
   ilot: { n: 'Îlot serré', r: 16, d: drawCityBlock },
   maison: houseAsset('Maison', 'maison', 12),
   maisonL: houseAsset('Maison longue', 'maisonL', 16),
   demeure: houseAsset('Demeure', 'demeure', 22),
-  grange: {
-    n: 'Grange',
-    r: 20,
-    d(c) {
-      gable(c, 40, 22, '#c9a85e');
-    },
-  },
+  grange: tradeHouseAsset('Grange', 'grange', 20),
   taverne: tradeHouseAsset('Taverne', 'taverne', 15),
   forge: tradeHouseAsset('Forge', 'forge', 13),
   eglise: sacredAsset('Église', 'eglise', 28),
@@ -219,26 +188,7 @@ export const CITY_ASSETS = {
       fillStroke(c, '#837b70', INK, 0.6);
     },
   },
-  moulin: {
-    n: 'Moulin',
-    r: 16,
-    d(c, o) {
-      cone(c, 0, 0, 9, '#8a6a4a');
-      c.save();
-      c.rotate(Math.PI / 4 + (o.v || 0));
-      for (let i = 0; i < 4; i++) {
-        c.fillStyle = '#ece2c8';
-        c.fillRect(2, -2, 15, 4);
-        c.strokeStyle = INK;
-        c.lineWidth = 0.7;
-        c.strokeRect(2, -2, 15, 4);
-        c.rotate(Math.PI / 2);
-      }
-      c.restore();
-      circlePath(c, 0, 0, 2);
-      fillStroke(c, INK);
-    },
-  },
+  moulin: tradeHouseAsset('Moulin', 'moulin', 16),
   arbre: treeAsset,
   buisson: bushAsset,
   masure: houseAsset('Masure', 'masure', 8),

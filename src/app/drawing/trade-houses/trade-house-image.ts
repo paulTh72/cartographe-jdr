@@ -1,7 +1,8 @@
 /**
  * trade-house-image
- * Les tavernes et les forges des plans de ville : cinq modèles de chacune, les mêmes dans tous les styles de carte. Le
- * modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme celui des maisons (building-images).
+ * Les tavernes, les forges, les granges et les moulins à vent des plans de ville : cinq modèles de chaque, les mêmes
+ * dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme
+ * celui des maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapItem } from '../../models/map.model.js';
@@ -11,6 +12,7 @@ import { HOUSE_LOOKS } from '../city-houses/house-looks.js';
 import type { Point } from '../city-houses/house-pen.js';
 import { SACRED_ACCENTS, SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
+import { buildGreatBarn, buildOpenHayLoft, buildSheepfold, buildSiloBarn, buildTitheBarn } from './designs/barns.js';
 import {
   buildBlastFurnaceForge,
   buildCourtyardForge,
@@ -25,6 +27,13 @@ import {
   buildTerraceTavern,
   buildTurretTavern,
 } from './designs/taverns.js';
+import {
+  buildGalleryMill,
+  buildJibMill,
+  buildMillerHouse,
+  buildPostMill,
+  buildTowerMill,
+} from './designs/windmills.js';
 import { TradeHouseBuilder } from './trade-house-builder.js';
 import { TRADE_HOUSE_LOOKS } from './trade-house-looks.js';
 import { TradeHouseScene } from './trade-house-scene.js';
@@ -51,19 +60,38 @@ const DESIGNS: Record<TradeHouseType, TradeHouseDesign[]> = {
     { build: buildFarrier, emblemPlace: [-1.6, -3.4] },
     { build: buildGreatForge, emblemPlace: [0, -2.4] },
   ],
+  grange: [
+    { build: buildGreatBarn, emblemPlace: [0, -3.4] },
+    { build: buildOpenHayLoft, emblemPlace: [-7.4, -3.4] },
+    { build: buildSiloBarn, emblemPlace: [4, -3.4] },
+    { build: buildSheepfold, emblemPlace: [2, -5.2] },
+    { build: buildTitheBarn, emblemPlace: [-9, -3.4] },
+  ],
+  moulin: [
+    { build: buildTowerMill, emblemPlace: [0, 0] },
+    { build: buildPostMill, emblemPlace: [0, 0] },
+    { build: buildGalleryMill, emblemPlace: [0, 0] },
+    { build: buildJibMill, emblemPlace: [0, 0] },
+    { build: buildMillerHouse, emblemPlace: [0, 0] },
+  ],
 };
 
 /** Demi-côtés de l'image, ombre portée et fumée comprises. */
-const IMAGE_BOX: ImageBox = { halfWidth: 24, halfHeight: 22 };
+const IMAGE_BOXES: Record<TradeHouseType, ImageBox> = {
+  taverne: { halfWidth: 24, halfHeight: 22 },
+  forge: { halfWidth: 24, halfHeight: 22 },
+  grange: { halfWidth: 26, halfHeight: 17 },
+  moulin: { halfWidth: 24, halfHeight: 24 },
+};
 
-/** Une taverne ou une forge à poser sur un plan de ville, dessinée selon le style de la carte. */
+/** Un de ces bâtiments à poser sur un plan de ville, dessiné selon le style de la carte. */
 export const tradeHouseAsset = (name: string, type: TradeHouseType, radius: number) => ({
   n: name,
   r: radius,
   d: (context: CanvasRenderingContext2D, item?: Partial<MapItem>) => drawTradeHouse(context, type, item),
 });
 
-/** Où peindre l'emblème du métier dans le repère d'un bâtiment : au milieu, sauf pour une taverne ou une forge. */
+/** Où peindre l'emblème du métier dans le repère d'un bâtiment : au milieu, sauf pour ceux de ce dossier. */
 export const emblemPlaceOf = ({ t: type, v: variantValue }: MapItem): Point =>
   isTradeHouse(type) ? DESIGNS[type][tradeHouseModelOf(type, variantValue)].emblemPlace : [0, 0];
 
@@ -71,7 +99,7 @@ export const emblemPlaceOf = ({ t: type, v: variantValue }: MapItem): Point =>
 function drawTradeHouse(context: CanvasRenderingContext2D, type: TradeHouseType, item?: Partial<MapItem>) {
   const styleId = activeMapStyle.current.id in TRADE_HOUSE_LOOKS ? activeMapStyle.current.id : 'aquarelle',
     model = tradeHouseModelOf(type, item?.v);
-  drawBuildingImage(context, `${type}/${model}`, IMAGE_BOX, (imageContext, light) => {
+  drawBuildingImage(context, `${type}/${model}`, IMAGE_BOXES[type], (imageContext, light) => {
     // la même graine pour tous les styles et tous les éclairages : le bâtiment garde ses détails
     const random = fixedSequence(type.charCodeAt(0) + model * 41 + 7),
       pen = new SacredPen(imageContext, HOUSE_LOOKS[styleId], SACRED_ACCENTS[styleId], random, light),
