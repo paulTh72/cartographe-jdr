@@ -12,6 +12,7 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
+import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
@@ -119,6 +120,15 @@ function tradeOptionsHtml(building: MapItem) {
       ([key, name]) => `<option value="${key}"${key === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
     ).join('');
   return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
+}
+
+/** Choix du modèle d'un château de plan de ville. */
+function castleOptionsHtml(castle: MapItem) {
+  const current = castleModelOf(castle.v),
+    options = CASTLE_MODEL_NAMES.map(
+      (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+    ).join('');
+  return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
 }
 
 /** Couleur des toits d'un îlot serré : la sienne, ou celle de toute la ville. */
@@ -245,6 +255,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
+    (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +

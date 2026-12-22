@@ -322,7 +322,8 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'o-reroll':
       editSelectedItem(changeItemAspect);
-      return false;
+      // le panneau montre le modèle d'un château : il suit le nouvel aspect
+      return true;
     case 'o-mk':
       cityMapOf(appState.selectedItem.item);
       return false;

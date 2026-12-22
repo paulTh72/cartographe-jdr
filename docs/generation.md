@@ -108,6 +108,9 @@ Le **toit des maisons séparées** (pierre, tuile, foin ou bois) se choisit au d
 automatique d'après le quartier et le nombre `v` de la maison. Le toit automatique n'est pas enregistré : repeindre un
 quartier change ses toits. Dessins : `drawing/city-houses/` ; parts de chaque quartier : `models/house-roof.model.ts`.
 
+Le **modèle du château** (quinze, les mêmes dans tous les styles) vient du nombre `v` que la génération tirait déjà : aucun
+tirage ni champ de plus. Dessins : `drawing/city-castles/` ; noms et ordre : `models/castle.model.ts`.
+
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
 l'eau à l'est ; `turned-draft.ts` lui montre donc la ville tournée, et remet ses points dans le sens de la carte.
 `city-water-automation.ts` prend la forme de `shapeWater` et l'écarte de la ville tant qu'elle noierait un bâtiment ou une
