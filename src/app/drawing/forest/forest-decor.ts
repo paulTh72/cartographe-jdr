@@ -42,9 +42,9 @@ const GROVE_SIZE = 4;
 /** Part des arbres qui ignorent l'essence de leur bosquet. */
 const STRAY_TREE_CHANCE = 0.22;
 /** Part des places laissées vides : plus grand, la forêt est plus clairsemée. */
-const MISSING_TREE_CHANCE = 0.25;
-/** Même chose pour la taïga, bien plus clairsemée : un pin pour deux blocs environ. */
-const TAIGA_MISSING_TREE_CHANCE = 0.72;
+const MISSING_TREE_CHANCE = 0.48;
+/** Même chose pour la taïga, bien plus clairsemée : deux pins pour cinq blocs environ. */
+const TAIGA_MISSING_TREE_CHANCE = 0.8;
 /**
  * Pied des arbres dans le bloc (16 unités), du fond vers l'avant. D'un bloc à l'autre, ces places forment un
  * quinconce régulier. Celle du fond reste à droite : le bloc suivant, dessiné après, recouvre alors le voisin
@@ -58,9 +58,9 @@ const TREE_SPOTS: [number, number][] = [
 const JITTER_X = 6;
 const JITTER_Y = 5;
 /** Taille d'un arbre : minimum (forêt, jungle) et écart au hasard ajouté. */
-const FOREST_TREE_SIZE = 4.9;
-const JUNGLE_TREE_SIZE = 5.2;
-const TREE_SIZE_SPREAD = 1.8;
+const FOREST_TREE_SIZE = 6.9;
+const JUNGLE_TREE_SIZE = 7.2;
+const TREE_SIZE_SPREAD = 2.4;
 /** Inclinaison maximale des palmiers, de part et d'autre. */
 const PALM_LEAN = 4;
 
