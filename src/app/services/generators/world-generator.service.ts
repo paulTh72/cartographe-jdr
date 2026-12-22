@@ -2,8 +2,8 @@
  * world-generator.service
  * Génération procédurale d'un monde. genWorld appelle les étapes dans l'ordre ; chaque étape
  * est dans le dossier world/ :
- *  1. raiseLand              le relief : une île tirée d'un bruit, à la côte faite de baies,
- *                            de criques et de plages (world-coast)
+ *  1. raiseLand              le relief : des terres tirées d'un bruit, en grande île, en îlots, en continents ou en
+ *                            région (world-landforms), à la côte faite de baies, de criques et de plages (world-coast)
  *     sinkSingleCellIslets   les îlots d'une seule case retournent à la mer
  *  2. fillInlandWaters       les flaques deviennent terre, les mares des lacs
  *  3. nameKingdom            le nom du royaume, qui est aussi celui de la carte
@@ -36,6 +36,7 @@ import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
 import { sowFarmland } from './world/world-farmland.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
+import { MAP_NAME_PREFIX, type WorldLandform } from './world/world-landforms.js';
 import type { WorldGen } from './world/world-context.js';
 
 /** Taille d'une case par défaut, en pixels. */
@@ -45,13 +46,13 @@ const REFERENCE_CELL_SIZE = 16;
 /** Chance que le nom du royaume ait trois syllabes plutôt que deux. */
 const LONG_KINGDOM_NAME_CHANCE = 0.4;
 
-/** Génère un monde de `width` × `height` cases (cases de `cellSize` pixels). */
-export function genWorld(width: number, height: number, cellSize?: number) {
+/** Génère un monde de `width` × `height` cases (cases de `cellSize` pixels), aux terres de la forme `landform`. */
+export function genWorld(width: number, height: number, cellSize?: number, landform: WorldLandform = 'ile') {
   cellSize = cellSize || DEFAULT_CELL_SIZE;
   // les étapes placent les lieux avec la taille de case du monde généré ; on remet celle de la carte ouverte à la fin
   const openMapCellSize = appState.cellSize;
   appState.cellSize = cellSize;
-  const c = startWorldMap(width, height, cellSize);
+  const c = startWorldMap(width, height, cellSize, landform);
   raiseLand(c);
   sinkSingleCellIslets(c);
   fillInlandWaters(c);
@@ -78,7 +79,7 @@ export function genWorld(width: number, height: number, cellSize?: number) {
 }
 
 /** Carte vide et données partagées par les étapes. */
-function startWorldMap(width: number, height: number, cellSize: number): WorldGen {
+function startWorldMap(width: number, height: number, cellSize: number, landform: WorldLandform): WorldGen {
   const worldMap = newMap('world', width, height, '', cellSize);
   return {
     worldMap,
@@ -88,6 +89,7 @@ function startWorldMap(width: number, height: number, cellSize: number): WorldGe
     scale: REFERENCE_CELL_SIZE / cellSize,
     seed: (Math.random() * 1e5) | 0,
     random: Math.random,
+    landform,
     elevation: new Float32Array(width * height),
     cells: worldMap.cells,
     items: worldMap.objs,
@@ -98,5 +100,5 @@ function startWorldMap(width: number, height: number, cellSize: number): WorldGe
 /** Le nom du royaume, qui devient aussi le nom de la carte. */
 function nameKingdom(c: WorldGen) {
   c.kingdom = randomName(c.random() < LONG_KINGDOM_NAME_CHANCE ? 3 : 2);
-  c.worldMap.name = 'Royaume ' + nameWithDe(c.kingdom);
+  c.worldMap.name = MAP_NAME_PREFIX[c.landform] + nameWithDe(c.kingdom);
 }

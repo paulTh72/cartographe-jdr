@@ -30,10 +30,13 @@ export async function genererEtRendre(cas, avecImage) {
   // une référence d'avant les îlots serrés ne connaît pas ce cas
   if (cas.bati && !(await import(base + 'models/city-block.model.js').catch(() => null))) return null;
 
+  // une référence d'avant les formes de terres ne connaît pas ce cas
+  if (cas.terres && !(await import(base + 'services/generators/world/world-landforms.js').catch(() => null))) return null;
+
   Math.random = graine(cas.graine * 7919 + 13);
   const carte =
     cas.type === 'monde'
-      ? genWorld(192, 128, 8)
+      ? genWorld(192, 128, 8, cas.terres)
       : genCity(72, 54, undefined, { shape: cas.forme, water: cas.eau, ...(cas.bati ? { fabric: cas.bati } : {}) });
   if (cas.style) carte.style = cas.style;
   if (cas.icones) carte.icons = cas.icones;

@@ -15,6 +15,7 @@ import { CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
 import { CITY_TERRAIN_CHOICES } from '../../../models/city-relief.model.js';
 import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layouts.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
+import { WORLD_LANDFORM_CHOICES } from '../../../services/generators/world/world-landforms.js';
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -60,6 +61,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg wrap" id="nFabric" hidden><button data-v="hasard" title="Un des bâtis ci-contre" class="on">Bâti au hasard</button>${CITY_FABRIC_CHOICES.map(([value, label, hint]) => `<button data-v="${value}" title="${hint}">${label}</button>`).join('')}</div>
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
+      <div class="seg" id="nLandform" hidden>${WORLD_LANDFORM_CHOICES.map(([value, label, hint], index) => `<button data-v="${value}" title="${hint}"${index === 0 ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${count === 1 ? '1 royaume' : count + ' royaumes'}</button>`).join('')}</div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
@@ -106,8 +108,10 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     appState.newCityFabric = segPick('#nFabric');
     appState.newCityTerrain = segPick('#nTerrain');
     appState.newWorldRealmCount = segPick('#nRealms');
+    appState.newWorldLandform = segPick('#nLandform');
     const shapeVis = () => {
-      $('#nRealms').hidden = appState.newMapKind() !== 'world' || appState.newMapGenerate() !== '1';
+      $('#nLandform').hidden = $('#nRealms').hidden =
+        appState.newMapKind() !== 'world' || appState.newMapGenerate() !== '1';
       $('#nShape').hidden =
         $('#nWater').hidden =
         $('#nPopulation').hidden =
@@ -145,7 +149,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       const [W, H] = D[sz];
       const m = gen
         ? kind === 'world'
-          ? genWorld(W, H, 8)
+          ? genWorld(W, H, 8, appState.newWorldLandform())
           : genCity(W, H, undefined, {
               shape: appState.newCityShape(),
               water: appState.newCityWater(),
