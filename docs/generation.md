@@ -86,11 +86,18 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 18 bis | `finishRelief` | `city-relief.ts`, `city-cliff-streets.ts`, `city-ravine.ts` | La fin du relief : chemins des faubourgs coupés à la falaise, ponts sur le ravin là où passent les rues et les routes (les ruelles qui le coupent disparaissent), plus rien sur la paroi ni dans le ravin, et quelques escaliers sans chemin le long de la falaise, dans la ville, loin des murs. |
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
+| 20 bis | `markGeneratedParts`, `rememberSquaresAndCenter` | `city-automatic-marks.ts` | Sans tirage : marque ce qui vient du générateur (champ `auto`), et retient à la toute fin le sol sous les places et le centre de la ville, pour que les boutons automatiques puissent les remplacer. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
 | 21 bis | `turnTowardWater` | `city-orientation.ts` | À la place de l'étape 21 pour un plan créé depuis la carte du monde : le plan tourne pour que la mer, le lac ou la rivière soient dans la même direction que sur le monde, puis il est découpé à la taille de la carte. |
 | 21 ter | `assignTrades` | `city-trades.ts` | Les métiers, après tout ce qui place quelque chose (leurs tirages ne déplacent aucune maison) : logo sur les tavernes et forges, puis des commerces selon la taille du lieu (une taverne au hameau, forgeron, magasin et boulangerie au village… jusqu'à l'orfèvre, le changeur et le mage de la capitale). Chacun prend la maison la mieux placée : quartier qui aime ce métier, près du marché (écurie et auberge près des portes, poissonnier au bord de l'eau), loin d'un commerce du même métier. Auberges et tavernes ont un nom, jamais deux fois le même dans une ville. |
 | 21 quater | `chooseQuayKind` | `city-quay-kinds.ts` | La matière du port, dernier tirage de la ville : une seule pour le quai et ses jetées, en bois dans un hameau ou un village, surtout en pierre dans une ville, une grande ville ou une capitale. Le quai est tourné pour que sa bordure soit du côté de l'eau, et les jetées partent de son bord. |
 | 22 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms des quartiers, des faubourgs et du marché s'écartent des lieux nommés, de leurs noms et des autres noms, comme sur le monde. |
+
+Les **rues et le rempart automatiques** (`services/city-automation/`) reprennent ces étapes sur un plan existant, une
+partie à la fois : `city-draft.ts` lit la carte (eau, ravin, centre, enceinte et rues déjà là) et prépare un brouillon,
+les étapes du générateur y travaillent, puis `city-streets-automation.service.ts` pose le résultat sur la carte avec sa
+marque. Ce qui n'a pas de marque est fait à la main et n'est jamais changé ; les tracés automatiques s'interrompent
+devant un bâtiment posé à la main ou un monument.
 
 Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
 (`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou

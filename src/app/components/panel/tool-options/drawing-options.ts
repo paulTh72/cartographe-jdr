@@ -24,6 +24,7 @@ import { currentPathType } from '../../../services/editing.service.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
 import { currentWire, MIN_WIRE_POINTS } from '../../../services/realm-borders/realm-wire.service.js';
 import { quayKindsHtml } from './quay-options.js';
+import { automaticCityStreetsHtml } from './city-streets-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Mode d'emploi de chaque façon de dessiner un territoire. */
@@ -120,7 +121,10 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     (world && toolOptions.worldBuildStep === RIVERS_STEP
       ? nextStepHtml('details', 'Rivières terminées : étape 4')
       : '') +
-    (!world && toolOptions.cityBuildStep === 'streets' ? nextStepHtml('districts', 'Rues terminées : étape 3') : '');
+    (!world && toolOptions.cityBuildStep === 'streets'
+      ? automaticBlockHtml('cityStreets', automaticCityStreetsHtml()) +
+        nextStepHtml('districts', 'Rues terminées : étape 3')
+      : '');
   return { title: traceToolTitle(world), html };
 }
 

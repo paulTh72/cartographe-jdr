@@ -23,6 +23,7 @@ import { definePlacementRules, placeGatesAndTowers, placeLandmarks } from './cit
 import { placeHouses } from './city/city-houses.js';
 import { addBoatsAndCrates, addBridges, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
+import { markGeneratedParts, rememberSquaresAndCenter } from './city/city-automatic-marks.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
@@ -76,11 +77,13 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   finishRelief(c);
   paintDistricts(c);
   addLabels(c);
+  markGeneratedParts(c);
   // L'eau du côté où elle est sur la carte du monde, sinon à l'est ou à l'ouest au hasard.
   if (c.turn) turnTowardWater(c);
   else maybeMirror(c);
   assignTrades(c);
   chooseQuayKind(c);
+  rememberSquaresAndCenter(c);
   spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;

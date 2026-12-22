@@ -99,6 +99,8 @@ export interface CityGen {
   plaza: { x0: number; y0: number; x1: number; y1: number };
   /** Y a-t-il des étals de marché sur la grande place ? (sinon elle s'appelle la Grand-Place) */
   plazaHasMarket: boolean;
+  /** Ce qui est au milieu de la grande place (city-automatic-marks). */
+  plazaCenterpiece?: MapItem;
   /** Autres places (parvis, grandes et petites places), et leurs cases. */
   squares: CitySquare[];
   squareCells: Set<number>;
@@ -219,7 +221,7 @@ export function startCityMap(c: CityGen) {
 }
 
 /** L'outil de pose des éléments : chaque élément posé note son emprise (cercle, et rectangles d'un bâtiment). */
-function prepareItemPlacing(c: CityGen) {
+export function prepareItemPlacing(c: CityGen) {
   const items = c.cityMap.objs,
     footprints: number[][] = [],
     footprintRectangles: (OrientedRectangle[] | null)[] = [];

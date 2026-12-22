@@ -16,6 +16,11 @@ import {
   roughenCoasts,
 } from '../../../services/editing.service.js';
 import { pushUndo } from '../../../services/history.service.js';
+import { CITY_STREET_PARTS, type CityStreetPart } from '../../../models/city-automation.model.js';
+import {
+  clearStreetParts,
+  generateStreetParts,
+} from '../../../services/city-automation/city-streets-automation.service.js';
 import { generateInfrastructure } from '../../../services/placement.service.js';
 import { addFieldsAroundPlace, linkPlaceByRoad } from '../../../services/place-surroundings.service.js';
 import { autoRivers, clearAutoRivers } from '../../../services/rivers.service.js';
@@ -34,6 +39,10 @@ function changeAroundSelectedPlace(addAround: (place: MapItem) => boolean) {
   // la retouche suivante du lieu aura sa propre étape d'annulation
   selection.pushed = false;
 }
+
+/** Les parties de l'étape « Rues et rempart » que désigne un bouton : une seule, ou toutes. */
+const streetPartsOf = (buttonValue: string) =>
+  buttonValue === 'all' ? CITY_STREET_PARTS : [buttonValue as CityStreetPart];
 
 /**
  * Boutons qui génèrent ou effacent automatiquement une partie de la carte : forme, relief, rivières, routes, lieux…
@@ -73,6 +82,14 @@ export function generationButtons(a: string, v: string): boolean | undefined {
     case 'autoposte':
       appState.selectedItem = null;
       editMapWithUndo(() => generateInfrastructure('poste'), null);
+      return true;
+    case 'citystreets':
+      appState.selectedItem = null;
+      editMapWithUndo(() => generateStreetParts(streetPartsOf(v)), null);
+      return true;
+    case 'clearcitystreets':
+      appState.selectedItem = null;
+      editMapWithUndo(() => clearStreetParts(streetPartsOf(v)), null);
       return true;
     case 'autosettle':
       appState.selectedItem = null;

@@ -33,6 +33,8 @@ export function restoreFromHistory(str) {
   Object.assign(appState.currentMap, {
     cells: d.cells,
     terrainUnderFields: d.terrainUnderFields,
+    terrainUnderSquares: d.terrainUnderSquares,
+    cityCenter: d.cityCenter,
     dist: d.dist,
     objs: d.objs,
     paths: d.paths,

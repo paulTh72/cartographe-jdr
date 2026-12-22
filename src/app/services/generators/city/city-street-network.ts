@@ -188,7 +188,7 @@ export function stopAtShore(c: CityGen, points: number[][]): number[][] {
 }
 
 /** Rues secondaires : des branches qui partent des rues existantes, jusqu'au nombre voulu par le type de lieu. */
-function growSideStreets(c: CityGen, streets: CityStreet[]) {
+export function growSideStreets(c: CityGen, streets: CityStreet[]) {
   const { axes, insideWalls, profile, rand } = c;
   const nearbyPoints: StreetPoint[] = [];
   streets.forEach((street, index) => addNearbyPoints(nearbyPoints, street, index));

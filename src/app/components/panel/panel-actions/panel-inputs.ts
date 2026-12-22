@@ -72,6 +72,18 @@ export function onPanelInput(e) {
       }
       break;
     }
+    case 'citysize':
+      toolOptions.citySize = n;
+      break;
+    case 'citystreetamount':
+      toolOptions.cityStreetAmount = n;
+      break;
+    case 'citysquareamount':
+      toolOptions.citySquareAmount = n;
+      break;
+    case 'citywallruined':
+      toolOptions.cityWallRuined = e.target.checked;
+      break;
     case 'mountains':
       toolOptions.mountainAmount = n;
       break;

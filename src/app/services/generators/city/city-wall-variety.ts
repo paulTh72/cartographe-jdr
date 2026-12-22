@@ -56,12 +56,16 @@ export function chooseWallState(c: CityGen) {
     return;
   }
   if (stateDraw >= shares.open + shares.ruined) return;
-  const count = BREACH_COUNT[0] + Math.floor(breachDraws[0] * (BREACH_COUNT[1] + 1));
-  for (let i = 0; i < count; i++)
-    c.breaches.push({
-      angle: breachDraws[1] * TAU + (i * TAU) / count,
-      halfWidth: (BREACH_WIDTH[0] + ((breachDraws[2] * (i + 1)) % 1) * BREACH_WIDTH[1]) / 2,
-    });
+  c.breaches = breachesFrom(breachDraws);
+}
+
+/** Les brèches d'une enceinte en ruine, d'après trois tirages : leur nombre, leur direction et leur largeur. */
+export function breachesFrom([countDraw, angleDraw, widthDraw]: number[]): Breach[] {
+  const count = BREACH_COUNT[0] + Math.floor(countDraw * (BREACH_COUNT[1] + 1));
+  return Array.from({ length: count }, (_, i) => ({
+    angle: angleDraw * TAU + (i * TAU) / count,
+    halfWidth: (BREACH_WIDTH[0] + ((widthDraw * (i + 1)) % 1) * BREACH_WIDTH[1]) / 2,
+  }));
 }
 
 /**
