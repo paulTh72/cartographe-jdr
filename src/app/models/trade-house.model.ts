@@ -1,19 +1,21 @@
 /**
  * trade-house.model
- * Les modèles de taverne et de forge d'un plan de ville, les mêmes dans tous les styles de carte. Le modèle vient du
+ * Les modèles de taverne, de forge, de grange et de moulin à vent d'un plan de ville, les mêmes dans tous les styles de carte. Le modèle vient du
  * nombre `v` déjà enregistré avec chaque élément : aucun champ de plus, et les anciennes cartes en reçoivent un aussi.
  */
 
-/** Types des deux bâtiments, valeurs enregistrées dans les cartes. */
-export type TradeHouseType = 'taverne' | 'forge';
+/** Types de ces bâtiments, valeurs enregistrées dans les cartes. */
+export type TradeHouseType = 'taverne' | 'forge' | 'grange' | 'moulin';
 
 /** Noms des modèles. L'ordre ne doit pas changer : c'est lui que retrouve le nombre `v` des cartes enregistrées. */
 export const TRADE_HOUSE_MODEL_NAMES: Record<TradeHouseType, string[]> = {
   taverne: ['À la terrasse', 'Relais aux chevaux', 'À la tourelle', 'Brasserie', 'Au grand tonneau'],
   forge: ['Au foyer ouvert', 'Forge dans la cour', 'Haut fourneau', 'Maréchal-ferrant', 'Grande forge'],
+  grange: ['Grande grange', 'Fenil ouvert', 'Grange aux silos', 'Bergerie', 'Grange dîmière'],
+  moulin: ['Moulin-tour', 'Moulin à pivot', 'Moulin à galerie', 'Moulin à six voiles', 'Moulin du meunier'],
 };
 
-/** Vrai si un élément de ce type est une taverne ou une forge. */
+/** Vrai si un élément de ce type est l'un de ces bâtiments. */
 export const isTradeHouse = (type: string): type is TradeHouseType => type in TRADE_HOUSE_MODEL_NAMES;
 
 /** Rang du modèle que choisit la valeur enregistrée `v` (entre 0 et 1). */

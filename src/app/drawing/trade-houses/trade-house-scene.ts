@@ -1,6 +1,6 @@
 /**
  * trade-house-scene
- * La scène où se construit une taverne ou une forge : on y ajoute des pièces, du sol vers le haut. Elle dessine d'abord
+ * La scène où se construit une taverne, une forge, une grange ou un moulin : on y ajoute des pièces, du sol vers le haut. Elle dessine d'abord
  * l'ombre de tout le bâtiment sur le sol, puis chaque pièce, précédée de son ombre sur celles déjà dessinées.
  */
 import { boxPoints, type Point } from '../city-houses/house-pen.js';
@@ -16,6 +16,8 @@ const SHADOW_STEP = 0.15;
 export interface ScenePiece {
   outlines: Point[][];
   rise: number;
+  /** Une pièce suspendue, comme les ailes d'un moulin : son ombre ne commence qu'à cette distance d'elle. */
+  shadowStart?: number;
   /** Une aile est à la hauteur de son toit : elle fait de l'ombre au sol, mais pas sur lui. */
   shadesGroundOnly?: boolean;
   draw: () => void;
@@ -59,8 +61,8 @@ export class TradeHouseScene {
   private fillShadow(pieces: ScenePiece[]) {
     const { context, light, look } = this.pen,
       shadow = new Path2D();
-    for (const { outlines, rise } of pieces)
-      for (let reach = 0; rise && reach <= rise; reach += SHADOW_STEP)
+    for (const { outlines, rise, shadowStart = 0 } of pieces)
+      for (let reach = shadowStart; rise && reach <= rise; reach += SHADOW_STEP)
         for (const outline of outlines)
           addOutline(
             shadow,

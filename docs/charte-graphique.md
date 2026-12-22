@@ -140,6 +140,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   styles. On les reconnaît à ce qui se passe dehors : tables et chopes, cuves de cuivre, tonneau géant, vigne ; foyer et
   braises, enclume, haut fourneau, travail à ferrer. Fumée ourlée, poussée par le même vent partout, et le milieu du toit
   laissé calme pour l'emblème du métier.
+- les granges et les moulins à vent des plans de ville (`drawing/trade-houses/`) : cinq modèles de chacun, tous dans les cinq
+  styles. La grange se reconnaît à ses portes ouvertes et à son foin (bottes, meule, fenil sans couverture), ou à ses
+  moutons ; le moulin à ses ailes de lattes et de toile, dont l'ombre se détache au sol. Toile à demi roulée, bandes de
+  couleur ou voiles triangulaires, et pièces cousues en pirate.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
