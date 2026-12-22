@@ -9,6 +9,7 @@
  */
 import { appState } from '../../../core/state.js';
 import { isSquarePaving } from '../../../models/terrain.model.js';
+import { CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import type { SettlementType } from './city-profiles.js';
 import type { CityGen } from './city-context.js';
@@ -81,7 +82,7 @@ const WATER_TRADES = ['e_poissonnier'];
 /** Portes de la ville : du rempart ou de la palissade. */
 const GATE_TYPES = ['porte', 'porte_palissade'];
 /** Maisons qui peuvent devenir un commerce. */
-const SHOP_HOUSES = ['maison', 'maisonL', 'demeure'];
+export const SHOP_HOUSES = ['maison', 'maisonL', 'demeure', CITY_BLOCK_TYPE];
 
 /** Bonus d'une maison dans un quartier qui aime ce métier (en points de score). */
 const DISTRICT_BONUS = 3;

@@ -6,6 +6,7 @@ import { INK } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { round1, newUniqueId, shuffle } from '../../../core/utils/math.util.js';
 import { CITY_MARKS, DISTRICT_NAME_SIZE, NO_DISTRICT } from '../../../models/city-automation.model.js';
+import { CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { isSquarePaving } from '../../../models/terrain.model.js';
 import { MARKET_KEYS, SQUARE_KEYS } from '../../../drawing/plazas/plaza-assets.js';
@@ -137,6 +138,8 @@ export function maybeMirror(c: CityGen) {
       o.x = round1(widthPx - o.x);
       if (PLAZA_KEYS.has(o.t)) o.r = -o.r || 0;
       else if (o.t !== 'text') o.r = round1((Math.PI - (o.r || 0)) * 1000) / 1000;
+      // un îlot n'est pas symétrique : avec le demi-tour de plus, son contour se retourne de haut en bas
+      if (o.t === CITY_BLOCK_TYPE) o.outline = o.outline.map(([x, y]: number[]) => [x, -y]);
     }
     for (const p of paths) p.pts = p.pts.map(([x, y]) => [round1(widthPx - x), y]);
     if (cityMap.deco) for (const d of cityMap.deco) d[1] = round1(widthPx - d[1]);

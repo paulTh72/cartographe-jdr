@@ -26,7 +26,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
 ];
 
 export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
-  ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],
+  ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente', 'ilot']],
   ['Bâtiments publics', ['taverne', 'forge', 'marche', 'entrepot', 'eglise', 'temple', 'chateau']],
   ['Commerces et artisans', SHOP_KEYS],
   ['Fortifications', ['tour', 'porte', 'tour_guet', 'porte_palissade']],

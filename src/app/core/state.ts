@@ -1,3 +1,4 @@
+import type { CityFabricChoice } from '../models/city-block.model.js';
 import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
@@ -121,6 +122,8 @@ interface AppState {
   newCityWater: (() => CityWater | 'hasard') | null;
   /** Population des villes générées : 'normale' par défaut. */
   newCityPopulation: (() => CityPopulation) | null;
+  /** Bâti des villes générées : 'hasard' par défaut, maisons séparées ou une sorte d'îlots serrés. */
+  newCityFabric: (() => CityFabricChoice) | null;
   /** Terrain des villes générées : 'hasard' par défaut (une ville sur trois plate). */
   newCityTerrain: (() => CityTerrainChoice) | null;
   /** Minuteries de la bulle d'information et de l'enregistrement automatique. */
@@ -187,5 +190,6 @@ export const appState: AppState = {
   newCityWater: null,
   newCityTerrain: null,
   newCityPopulation: null,
+  newCityFabric: null,
 };
 appState.terrainCtx = appState.terrainCanvas.getContext('2d');

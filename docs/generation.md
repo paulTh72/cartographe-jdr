@@ -80,7 +80,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 13 | `buildHarbor` | `city-harbor.ts`, `city-piers.ts`, `city-vessels.ts` | Le port : quai, pontons droits, en T, en L ou coudés, navires à quai le long des pontons (cogue, caravelle, caraque), barques serrées au pied des pontons, grue sur le quai d'un grand port, entrepôts (petit port fluvial, port lacustre ou grand port de mer). Un bateau n'est posé que s'il est tout entier dans l'eau et ne touche ni ponton, ni quai, ni pont, ni autre bateau. |
 | 14 | `addBoatsAndCrates` | `city-harbor.ts` | Les barques au mouillage, toutes tournées dans le même vent, les barques échouées sur la plage (mer), les barques sur la rivière, et les caisses de marchandises près de l'eau. |
 | 15 | `placeMill` | `city-outskirts.ts` | Un moulin hors les murs, du côté opposé à l'eau. |
-| 16 | `placeHouses` | `city-houses.ts` | Maisons, tavernes, forges et demeures le long des rues (en long, sinon pignon sur rue), puis maisons pour remplir les îlots. |
+| 16 | `buildFabric` | `city-houses.ts`, `blocks/` | Le bâti, choisi dans la fenêtre « Nouvelle carte ». Maisons séparées : maisons, tavernes, forges et demeures le long des rues (en long, sinon pignon sur rue), puis maisons pour remplir les îlots. Îlots serrés (toits, gravés ou à cour) : voir plus bas. |
 | 17 | `buildFaubourgs` | `city-outskirts.ts` | Les faubourgs hors les murs : masures devant les portes, le long des routes. |
 | 18 | `addFieldsAndTrees` | `city-outskirts.ts` | Champs, jardins et granges autour de la ville, et les arbres. |
 | 18 bis | `finishRelief` | `city-relief.ts`, `city-cliff-streets.ts`, `city-ravine.ts` | La fin du relief : chemins des faubourgs coupés à la falaise, ponts sur le ravin là où passent les rues et les routes (les ruelles qui le coupent disparaissent), plus rien sur la paroi ni dans le ravin, et quelques escaliers sans chemin le long de la falaise, dans la ville, loin des murs. |
@@ -92,6 +92,14 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 21 ter | `assignTrades` | `city-trades.ts` | Les métiers, après tout ce qui place quelque chose (leurs tirages ne déplacent aucune maison) : logo sur les tavernes et forges, puis des commerces selon la taille du lieu (une taverne au hameau, forgeron, magasin et boulangerie au village… jusqu'à l'orfèvre, le changeur et le mage de la capitale). Chacun prend la maison la mieux placée : quartier qui aime ce métier, près du marché (écurie et auberge près des portes, poissonnier au bord de l'eau), loin d'un commerce du même métier. Auberges et tavernes ont un nom, jamais deux fois le même dans une ville. |
 | 21 quater | `chooseQuayKind` | `city-quay-kinds.ts` | La matière du port, dernier tirage de la ville : une seule pour le quai et ses jetées, en bois dans un hameau ou un village, surtout en pierre dans une ville, une grande ville ou une capitale. Le quai est tourné pour que sa bordure soit du côté de l'eau, et les jetées partent de son bord. |
 | 22 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms des quartiers, des faubourgs et du marché s'écartent des lieux nommés, de leurs noms et des autres noms, comme sur le monde. |
+
+Les **îlots serrés** (`city/blocks/`) remplacent les maisons séparées. `block-ground.ts` quadrille la ville et garde les
+cases libres : dans les murs ou au bord d'une grande route, hors de l'eau, des places, des rues et des monuments.
+`block-cutting.ts` coupe chaque morceau entre les rues en deux par une ruelle, puis chaque moitié, jusqu'à la taille d'un
+îlot. `block-outline.ts` trace le contour de chacun, et `city-blocks.ts` les pose : un îlot est un élément `ilot`, avec son
+contour (`outline`) et sa façon d'être dessiné (`blockKind`), qu'on déplace ou qu'on efface comme une maison. Une ville peu
+peuplée laisse des îlots vides, une ville très peuplée en a de plus petits. Le tirage « bâti au hasard » n'a lieu que si on le
+demande : une ville en maisons séparées garde ses tirages d'avant. Dessins : `drawing/city-blocks/`.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
 l'eau à l'est ; `turned-draft.ts` lui montre donc la ville tournée, et remet ses points dans le sens de la carte.
@@ -112,7 +120,7 @@ n'est plus automatique. `district-names.ts` écrit un nom au milieu de chaque qu
 
 Les **bâtiments automatiques** (`city-buildings-automation.service.ts`, même dossier) : `building-draft.ts` prépare un
 brouillon qui connaît l'emprise de tout ce qui reste en place et les quartiers peints ; `city-monuments.ts` y pose les
-monuments, puis coupe les petites rues et ôte les maisons automatiques qu'ils recouvrent ; les maisons sont celles de l'étape `placeHouses` ;
+monuments, puis coupe les petites rues et ôte les maisons automatiques qu'ils recouvrent ; les maisons, ou les îlots serrés, sont ceux de l'étape `buildFabric` ;
 `city-shops.ts` donne les métiers aux seules maisons automatiques. `autoTrade` retient le métier donné : si `trade` est
 différent, il a été choisi à la main.
 

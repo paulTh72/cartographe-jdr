@@ -2,6 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
+import type { CityFabricChoice } from './city-block.model.js';
 import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } from './city-automation.model.js';
 import type { CityReliefKind } from './city-relief.model.js';
 import type { CityStep } from './city-step.model.js';
@@ -119,6 +120,8 @@ interface EditorOptions {
   /** Population (1 : dépeuplée, 5 : surpeuplée) et quantité de commerces (1 à 5). */
   cityPopulationLevel: number;
   cityShopAmount: number;
+  /** Bâti : maisons séparées, une sorte d'îlots serrés, ou au hasard. */
+  cityFabric: CityFabricChoice;
   /** Port, nombre de faubourgs (1 à 4) et quantité de champs (1 à 5). */
   cityHarborSize: HarborSize;
   citySuburbCount: number;
@@ -233,6 +236,7 @@ export const toolOptions: EditorOptions = {
   cityHasTemple: true,
   cityPopulationLevel: 3,
   cityShopAmount: 3,
+  cityFabric: 'maisons',
   cityHarborSize: 'medium',
   citySuburbCount: 2,
   cityFieldAmount: 3,

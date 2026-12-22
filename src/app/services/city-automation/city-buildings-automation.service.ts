@@ -11,9 +11,11 @@ import {
   isAutomaticMonument,
   STREET_PATHS,
 } from '../../models/city-automation.model.js';
+import { chooseCityFabric } from '../../models/city-block.model.js';
+import { toolOptions } from '../../models/editor.model.js';
 import type { MapData, MapItem } from '../../models/map.model.js';
 import { toast } from '../../shared/toast.service.js';
-import { placeHouses } from '../generators/city/city-houses.js';
+import { buildFabric } from '../generators/city/city-houses.js';
 import { mergeNewBuildings, startBuildingDraft } from './building-draft.js';
 import { clearCountryside, sowCountryside } from './city-countryside.js';
 import { buildAutomaticHarbor, clearHarbor, hasHandmadeQuay } from './city-harbor-automation.js';
@@ -90,7 +92,7 @@ function rebuildSuburbs(cityMap: MapData): boolean {
   return cleared || built;
 }
 
-/** Remplace les maisons automatiques par d'autres, le long des rues et dans les îlots. */
+/** Remplace les maisons automatiques par d'autres, séparées ou en îlots serrés selon le réglage. */
 function buildHouses(cityMap: MapData): boolean {
   if (!cityMap.paths.some((path) => STREET_PATHS.includes(path.t))) {
     toast("Aucune rue : tracez-en à l'étape 2 pour y bâtir des maisons");
@@ -98,7 +100,8 @@ function buildHouses(cityMap: MapData): boolean {
   }
   const removed = removeItems(cityMap, isAutomaticHouse),
     c = startBuildingDraft(cityMap, isAutomaticHouse);
-  placeHouses(c);
+  c.fabric = chooseCityFabric(toolOptions.cityFabric, c.rand);
+  buildFabric(c);
   mergeNewBuildings(c, cityMap);
   return removed || c.items.length > 0;
 }

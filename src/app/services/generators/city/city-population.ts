@@ -24,6 +24,8 @@ export interface PopulationSettings {
   fillHouseScale: number;
   /** Maisons mitoyennes ajoutées de chaque côté d'une maison des îlots, en rangée. */
   terraceLength: number;
+  /** Part des îlots laissés vides, dans une ville bâtie en îlots serrés. */
+  emptyBlockShare: number;
   /** Multiplie la chance de garder une maison bâtie hors des murs le long d'une grande rue. */
   outsideWallsHouseFactor: number;
   /** Multiplie le débordement de la ville hors des murs le long des grandes routes. */
@@ -44,6 +46,7 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseGapFactor: 1.3,
     fillHouseScale: 1,
     terraceLength: 0,
+    emptyBlockShare: 0.5,
     outsideWallsHouseFactor: 0,
     roadsideSprawlFactor: 0.3,
     extraFaubourgs: -9,
@@ -56,6 +59,7 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseGapFactor: 1.12,
     fillHouseScale: 1,
     terraceLength: 0,
+    emptyBlockShare: 0.25,
     outsideWallsHouseFactor: 0.4,
     roadsideSprawlFactor: 0.65,
     extraFaubourgs: -1,
@@ -68,6 +72,7 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseGapFactor: 1,
     fillHouseScale: 1,
     terraceLength: 1,
+    emptyBlockShare: 0,
     outsideWallsHouseFactor: 1,
     roadsideSprawlFactor: 1,
     extraFaubourgs: 0,
@@ -80,6 +85,7 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseGapFactor: 0.84,
     fillHouseScale: 0.85,
     terraceLength: 2,
+    emptyBlockShare: 0,
     outsideWallsHouseFactor: 3,
     roadsideSprawlFactor: 2,
     extraFaubourgs: 2,
@@ -92,6 +98,7 @@ export const POPULATION_SETTINGS: Record<CityPopulation, PopulationSettings> = {
     houseGapFactor: 0.8,
     fillHouseScale: 0.75,
     terraceLength: 3,
+    emptyBlockShare: 0,
     outsideWallsHouseFactor: 4,
     roadsideSprawlFactor: 3,
     extraFaubourgs: 5,

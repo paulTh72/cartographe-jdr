@@ -5,6 +5,7 @@
  */
 import { blockHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import type { CityBuildingPart } from '../../../models/city-automation.model.js';
+import { CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 
 /** Boutons d'une partie : la générer, et l'effacer. */
@@ -21,6 +22,9 @@ const HARBOR_SIZE_CHOICES = [
   ['medium', 'Moyen'],
   ['large', 'Grand'],
 ];
+
+/** Bâti : maisons séparées, îlots serrés, ou au hasard. */
+const FABRIC_CHOICES = [...CITY_FABRIC_CHOICES.map(([fabric, label]) => [fabric, label]), ['hasard', 'Au hasard']];
 
 /** Le contenu du cadre. */
 export function automaticCityBuildingsHtml(): string {
@@ -41,7 +45,8 @@ export function automaticCityBuildingsHtml(): string {
     ) +
     blockHtml(
       'Maisons',
-      rangeHtml('citypopulation', 'Population', 1, 5, 1, toolOptions.cityPopulationLevel, '') +
+      segmentedHtml('cityfabric', FABRIC_CHOICES, toolOptions.cityFabric).replace('class="seg"', 'class="seg wrap"') +
+        rangeHtml('citypopulation', 'Population', 1, 5, 1, toolOptions.cityPopulationLevel, '') +
         partButtonsHtml('houses', 'Bâtir les maisons'),
     ) +
     blockHtml(

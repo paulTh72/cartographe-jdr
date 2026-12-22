@@ -48,7 +48,8 @@ export function definePlacementRules(c: CityGen) {
     isInBuildableArea(c, x, y, r) &&
     c.paths.every(
       (path) =>
-        path.t === 'riviere' || distToPolyline(x, y, path.pts) >= halfWidthOf(path) + r * ROUND_FOOTPRINT_STREET_SHARE,
+        path.t === 'riviere' ||
+        distToPolyline(x, y, path.pts) >= halfWidthOfPath(path) + r * ROUND_FOOTPRINT_STREET_SHARE,
     ) &&
     !touchesFootprints(c, x, y, r);
   const placeIfItFits =
@@ -70,12 +71,12 @@ export function definePlacementRules(c: CityGen) {
 }
 
 /** Demi-largeur dessinée d'un tracé (rue, rempart…), selon son épaisseur. */
-function halfWidthOf(path: MapPath): number {
+export function halfWidthOfPath(path: MapPath): number {
   return (STREET_HALF_WIDTH[path.t] || OTHER_PATH_HALF_WIDTH) * (path.w || 1);
 }
 
 /** Le point est-il constructible pour un élément de ce rayon : dans la carte, hors de la place, de l'eau et de l'étang ? */
-function isInBuildableArea(c: CityGen, x: number, y: number, r: number): boolean {
+export function isInBuildableArea(c: CityGen, x: number, y: number, r: number): boolean {
   const { W, cityMap, heightPx, plaza, pond, shoreDistance, squareCells, widthPx } = c;
   if (x < r || y < r || x > widthPx - r || y > heightPx - r) return false;
   if (x > plaza.x0 - r * 0.7 && x < plaza.x1 + r * 0.7 && y > plaza.y0 - r * 0.7 && y < plaza.y1 + r * 0.7)
@@ -108,7 +109,7 @@ function buildingFits(c: CityGen, avoidStreets: boolean): boolean {
     [x, y, radius] = c.footprints[last];
   if (!rectangles) return !touchesFootprints(c, x, y, radius);
   const streets = c.paths.filter((path) => path.t !== 'riviere');
-  if (avoidStreets && rectanglesTouchPaths(rectangles, streets, halfWidthOf, ROOF_STREET_GAP)) return false;
+  if (avoidStreets && rectanglesTouchPaths(rectangles, streets, halfWidthOfPath, ROOF_STREET_GAP)) return false;
   const roofGap =
       ROOF_GAP *
       Math.max(0, Math.min(1, (c.population.houseGapFactor - TERRACED_GAP_FACTOR) / (1 - TERRACED_GAP_FACTOR))),
