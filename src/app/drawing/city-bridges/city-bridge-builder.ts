@@ -3,7 +3,7 @@
  * Les mots de plus dont se servent les modèles de pont d'un plan de ville. Même repère que les bâtiments de métier :
  * centre du pont, x le long de la rue qui passe dessus, y le long de l'eau.
  */
-import { boxPoints } from '../city-houses/house-pen.js';
+import { boxPoints, type Point } from '../city-houses/house-pen.js';
 import { drawBlock } from '../sacred-buildings/masonry.js';
 import { drawKnob, drawPennant } from '../trade-houses/pieces/tent-fittings.js';
 import { TradeHouseBuilder } from '../trade-houses/trade-house-builder.js';
@@ -18,7 +18,7 @@ import {
 } from './pieces/bridge-decay.js';
 import { addIronStraps, addLiftingFrame, type LiftingFrame } from './pieces/bridge-lifting.js';
 import { addBridgePier, addLanternPost, addStoneDeck, addStoneLanding } from './pieces/bridge-stonework.js';
-import { addBrackets, addHandrail, addPiles, addPlankDeck } from './pieces/bridge-timber.js';
+import { addBrackets, addHandrail, addPiles, addPlankDeck, addSlackRope } from './pieces/bridge-timber.js';
 
 /** Une tour carrée à cheval sur la chaussée : ombre, bord de pierre et écart des créneaux. */
 const BRIDGE_TOWER_RISE = 4.5;
@@ -88,6 +88,15 @@ export class CityBridgeBuilder extends TradeHouseBuilder {
   /** Une rambarde de chaque côté, à cette distance de l'axe. */
   handrails(halfWidth: number, from: number, to: number): this {
     for (const side of [-1, 1]) addHandrail(this.scene, side * halfWidth, from, to);
+    return this;
+  }
+  /** Un seul morceau de rambarde, à la hauteur `y`. */
+  handrail(y: number, from: number, to: number): this {
+    addHandrail(this.scene, y, from, to);
+    return this;
+  }
+  slackRope(from: Point, to: Point, sag: number): this {
+    addSlackRope(this.scene, from, to, sag);
     return this;
   }
   brackets(xs: number[], innerY: number, outerY: number): this {

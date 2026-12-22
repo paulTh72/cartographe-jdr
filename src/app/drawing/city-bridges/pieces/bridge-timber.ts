@@ -4,7 +4,8 @@
  */
 import { boxPoints, type Point, roundPoints, shiftTone } from '../../city-houses/house-pen.js';
 import type { SacredPen } from '../../sacred-buildings/sacred-pen.js';
-import { strokeBar } from '../../trade-houses/hand-shapes.js';
+import { pointBetween, strokeBar } from '../../trade-houses/hand-shapes.js';
+import { drawRope } from '../../trade-houses/pieces/goods-wrapping.js';
 import { IRON } from '../../trade-houses/trade-house-looks.js';
 import type { TradeHouseScene } from '../../trade-houses/trade-house-scene.js';
 
@@ -19,6 +20,9 @@ const RAIL_POST_STEP = 5;
 const RAIL_POST_RADIUS = 0.72;
 const HANDRAIL_WIDTH = 0.62;
 const RAIL_RISE = 1.1;
+/** Corde qui remplace une rambarde : morceaux de sa courbe, et épaisseur. */
+const ROPE_STEPS = 6;
+const ROPE_WIDTH = 0.42;
 /** Pieux dans l'eau : rayon, et distance au bord du tablier. */
 const PILE_RADIUS = 1.05;
 const PILE_DISTANCE = 1.9;
@@ -100,6 +104,20 @@ export function addHandrail(scene: TradeHouseScene, y: number, from: number, to:
       pen.detail([from + 1, y - 0.1], [to - 1, y - 0.05], 0.6, 0.45, 0.003);
       for (let i = 0; i <= count; i++) drawPostHead(pen, from + ((to - from) * i) / count, y, RAIL_POST_RADIUS);
     },
+  });
+}
+
+/** Ajoute une corde détendue, qui remplace un morceau de rambarde ; `sag` : ce dont elle pend, vers la rue ou l'eau. */
+export function addSlackRope(scene: TradeHouseScene, from: Point, to: Point, sag: number) {
+  const { pen } = scene,
+    line = Array.from({ length: ROPE_STEPS + 1 }, (_, i): Point => {
+      const share = i / ROPE_STEPS,
+        [x, y] = pointBetween(from, to, share);
+      return [x, y + 4 * share * (1 - share) * sag];
+    });
+  scene.addDetail(() => {
+    for (let i = 1; i < line.length; i++) drawRope(pen, line[i - 1], line[i], ROPE_WIDTH);
+    for (const [x, y] of [from, to]) drawPostHead(pen, x, y, RAIL_POST_RADIUS);
   });
 }
 

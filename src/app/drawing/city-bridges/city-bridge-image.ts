@@ -1,6 +1,6 @@
 /**
  * city-bridge-image
- * Les ponts des plans de ville : sept modèles, les mêmes dans tous les styles de carte. Le modèle suit la variante du
+ * Les ponts des plans de ville : huit modèles, les mêmes dans tous les styles de carte. Le modèle suit la variante du
  * pont, et son dessin est gardé en mémoire comme celui des maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
@@ -18,7 +18,8 @@ import {
   buildDrawbridge,
   buildFortifiedBridge,
   buildInhabitedBridge,
-  buildRundownBridge,
+  buildRundownStoneBridge,
+  buildRundownWoodenBridge,
   buildStoneBridge,
   buildWoodenBridge,
 } from './city-bridge-designs.js';
@@ -31,13 +32,14 @@ const DESIGNS: ((bridge: CityBridgeBuilder) => void)[] = [
   buildCoveredBridge,
   buildFortifiedBridge,
   buildDrawbridge,
-  buildRundownBridge,
+  buildRundownStoneBridge,
+  buildRundownWoodenBridge,
 ];
 
 /** Demi-côtés de l'image, ombre portée comprise. */
 const IMAGE_BOX: ImageBox = { halfWidth: 24, halfHeight: 17 };
 
-/** Première graine des modèles, et écart d'un modèle au suivant : ce sont celles de la planche validée par Paul. */
+/** Première graine des modèles, et écart d'un modèle au suivant : ce sont celles des planches montrées à Paul. */
 const FIRST_SEED = 119;
 const SEED_STEP = 41;
 

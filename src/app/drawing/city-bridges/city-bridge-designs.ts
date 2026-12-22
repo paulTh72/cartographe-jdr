@@ -1,6 +1,6 @@
 /**
  * city-bridge-designs
- * Les sept modèles de pont des plans de ville. Tous font 36 unités de long et portent une rue de 12 de large, comme
+ * Les huit modèles de pont des plans de ville. Tous font 36 unités de long et portent une rue de 12 de large, comme
  * l'ancien pont de bois : ils se remplacent sans rien déplacer.
  */
 import type { CityBridgeBuilder } from './city-bridge-builder.js';
@@ -113,8 +113,8 @@ const REPAIR_PLANKS: MakeshiftPlank[] = [
   [11.6, 2.2, 6, 1.5, -0.35, 0.24],
 ];
 
-/** Pont délabré : un vieux pont de pierre rompu au milieu, réparé avec des planches dépareillées. */
-export function buildRundownBridge(bridge: CityBridgeBuilder) {
+/** Pont de pierre délabré : un vieux pont de pierre rompu au milieu, réparé avec des planches dépareillées. */
+export function buildRundownStoneBridge(bridge: CityBridgeBuilder) {
   bridge
     .rubble(FALLEN_STONES)
     .piers([-7.5, 7.5], HALF_WIDTH, 4.4)
@@ -144,5 +144,60 @@ export function buildRundownBridge(bridge: CityBridgeBuilder) {
       [10.4, 5.1, 1.5],
       [14.1, -5, 1.3],
       [-12.4, -0.6, 0.9],
+    ]);
+}
+
+/** Planches tombées, qui flottent sous le pont. */
+const FLOATING_PLANKS: MakeshiftPlank[] = [
+  [-6.2, 9.4, 6, 1.3, 0.5, -0.06],
+  [5.6, -9.2, 5.2, 1.3, -0.4, 0.02],
+];
+
+/** Les trois poutres qui portent le tablier : on les voit là où il manque des planches. */
+const DECK_BEAMS: MakeshiftPlank[] = [
+  [0, -4.2, 35, 1.3, 0.008, -0.16],
+  [0.2, 0.2, 35, 1.3, -0.006, -0.2],
+  [-0.2, 4.1, 35, 1.3, 0.004, -0.16],
+];
+
+/** Ce qui reste du tablier : planches de travers, cassées ou manquantes, et une planche neuve clouée en long. */
+const WORN_PLANKS: MakeshiftPlank[] = [
+  [-17.1, 0.1, 12.4, 1.7, 1.56, 0.1],
+  [-15.3, -0.2, 12, 1.6, 1.6, 0.2],
+  [-13.6, 0.3, 12.5, 1.6, 1.55, 0.04],
+  [-11.8, 0, 11.8, 1.7, 1.62, 0.16],
+  [-9.9, -2.6, 6.8, 1.6, 1.5, 0.08],
+  [-6.6, 0.2, 12.3, 1.7, 1.52, 0.24],
+  [-4.8, -0.2, 12, 1.6, 1.6, 0.06],
+  [-2.8, 0.4, 12.6, 1.6, 1.68, 0.14],
+  [1.7, 0.1, 12.2, 1.7, 1.5, 0.02],
+  [3.6, 2.7, 6.6, 1.6, 1.6, 0.2],
+  [7, -0.2, 12.3, 1.7, 1.61, 0.12],
+  [8.8, 0.2, 12, 1.6, 1.55, 0.26],
+  [10.7, 0, 12.5, 1.7, 1.64, 0.05],
+  [13.6, 0.1, 12.1, 1.7, 1.53, 0.18],
+  [15.4, -0.1, 12.4, 1.6, 1.58, 0.08],
+  [17.1, 0.1, 12, 1.6, 1.56, 0.2],
+  [4.2, -1.9, 9.6, 1.6, 0.1, 0.44],
+];
+
+/** Pont de bois délabré : planches manquantes, rambardes cassées et une corde pour tout garde-corps. */
+export function buildRundownWoodenBridge(bridge: CityBridgeBuilder) {
+  const railY = HALF_WIDTH - 0.5;
+  bridge
+    .makeshiftPlanks(FLOATING_PLANKS)
+    .piles([-10.5, 0.6, 10.2], HALF_WIDTH)
+    .makeshiftPlanks(DECK_BEAMS)
+    .makeshiftPlanks(WORN_PLANKS)
+    .handrail(-railY, 0.7 - HALF_LENGTH, -7)
+    .slackRope([-7, -railY], [6.6, -railY], -1.6)
+    .handrail(-railY, 6.6, HALF_LENGTH - 0.7)
+    .handrail(railY, 0.7 - HALF_LENGTH, -12)
+    .makeshiftPlanks([[-8.6, 6.5, 7, 0.9, 0.32, 0.3]])
+    .handrail(railY, 1.4, 11.6)
+    .moss([
+      [-14.6, 5, 1.3],
+      [12.4, -4.9, 1.4],
+      [15.6, 4.9, 1.2],
     ]);
 }

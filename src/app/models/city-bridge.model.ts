@@ -1,6 +1,6 @@
 /**
  * city-bridge.model
- * Les sept modèles de pont d'un plan de ville, les mêmes dans tous les styles de carte. Le modèle vient du nombre `v`
+ * Les huit modèles de pont d'un plan de ville, les mêmes dans tous les styles de carte. Le modèle vient du nombre `v`
  * déjà enregistré avec chaque élément : aucun champ de plus, et les anciennes cartes en reçoivent un aussi. Les ponts
  * de la carte du monde, du même type, ont leurs propres sortes (bridge.model).
  */
@@ -16,7 +16,8 @@ export const CITY_BRIDGE_MODEL_NAMES = [
   'Pont couvert',
   'Pont fortifié',
   'Pont-levis',
-  'Pont délabré',
+  'Pont de pierre délabré',
+  'Pont de bois délabré',
 ];
 
 /** Rang du modèle que choisit la valeur enregistrée `v` (entre 0 et 1) d'un pont. */

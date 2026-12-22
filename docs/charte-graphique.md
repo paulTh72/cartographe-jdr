@@ -151,9 +151,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   les cinq styles. Caisses aux planches et barres clouées une par une, tonneaux cerclés de fer, denrées bien visibles,
   bâche soulevée par ce qu'elle cache. Toile des tentes en pans, avec ses plis, l'ourlet cousu, les haubans et leurs
   piquets ; rayures de deux couleurs, et pièces cousues en pirate.
-- les ponts des plans de ville (`drawing/city-bridges/`) : sept modèles, tous dans les cinq styles. On les reconnaît à leur
+- les ponts des plans de ville (`drawing/city-bridges/`) : huit modèles, tous dans les cinq styles. On les reconnaît à leur
   silhouette : pieux et rambardes, parapets évasés et lanternes, maisons en surplomb, long toit, tours crénelées, chaînes
-  du pont-levis. Le pont délabré est rompu au milieu et réparé de planches dépareillées, avec mousse et pierres à l'eau.
+  du pont-levis. Deux sont délabrés : l'un de pierre, rompu et réparé de planches dépareillées ; l'autre de
+  bois, avec des planches manquantes et une corde pour rambarde.
 - les cimetières des plans de ville (`drawing/graveyards/`) : cinq modèles, tous dans les cinq styles. Ce sont les stèles
   qui font le style : arrondies et croix latines en aquarelle, ogives et croix celtiques en Brigandine, runes en DnD encre,
   planches et têtes de mort en pirate. Elles sont dessinées de face, couchées vers le haut, pour qu'on les reconnaisse.
