@@ -6,13 +6,13 @@
  * Étapes : tracer le ravin (après le rempart), ouvrir le rempart le long du ravin (après les portes et les tours),
  * puis à la fin poser des ponts là où les rues et les routes le franchissent, et ôter les ruelles qui le coupent.
  */
-import { densify, newUniqueId, round1 } from '../../../core/utils/math.util.js';
+import { densify, round1 } from '../../../core/utils/math.util.js';
 import { RAVINE, type CityRelief } from '../../../models/city-relief.model.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { nearestOnLine } from '../../city-relief/relief-geometry.js';
-import { FORTIFICATIONS } from './city-buildings.js';
 import { distanceToPond } from './city-water.js';
 import type { CityGen } from './city-context.js';
+import { openWallsWhere } from './city-wall-variety.js';
 
 /** Largeur du ravin. */
 export const RAVINE_WIDTH = 38;
@@ -118,37 +118,7 @@ function isInWallGap(c: CityGen, x: number, y: number): boolean {
 /** Ouvre l'enceinte le long du ravin : murs, tours et portes ôtés de l'ouverture, une tour à chaque bout du mur. */
 export function openWallAlongRavine(c: CityGen) {
   if (!c.relief || c.relief.kind !== RAVINE || c.profile.walls === 'none') return;
-  const fortification = FORTIFICATIONS[c.profile.walls],
-    kept = c.cityMap.objs.filter(
-      (item) => !((item.t === fortification.tower || item.t === fortification.gate) && isInWallGap(c, item.x, item.y)),
-    );
-  c.cityMap.objs.splice(0, c.cityMap.objs.length, ...kept);
-  const walls = c.paths.filter((path) => path.t === 'rempart' || path.t === 'palissade'),
-    others = c.paths.filter((path) => !walls.includes(path));
-  const pieces = walls.flatMap((wall) => splitWallAtGap(c, wall));
-  c.paths.splice(0, c.paths.length, ...others, ...pieces);
-  for (const piece of pieces)
-    for (const [x, y] of [piece.pts[0], piece.pts[piece.pts.length - 1]])
-      c.addItem(fortification.tower, x, y, 0, fortification.towerScale, fortification.towerFootprint);
-}
-
-/** Les morceaux d'une enceinte (boucle fermée) hors de l'ouverture du ravin. */
-function splitWallAtGap(c: CityGen, wall: MapPath): MapPath[] {
-  const loop = densify(wall.pts, 4).slice(0, -1),
-    gapStart = loop.findIndex(([x, y]) => isInWallGap(c, x, y));
-  if (gapStart < 0) return [wall];
-  // On part d'un point de l'ouverture : aucun morceau ne fait le tour de la boucle.
-  const ordered = [...loop.slice(gapStart), ...loop.slice(0, gapStart)],
-    pieces: number[][][] = [];
-  let piece: number[][] = [];
-  for (const point of ordered) {
-    if (isInWallGap(c, point[0], point[1])) {
-      if (piece.length > 1) pieces.push(piece);
-      piece = [];
-    } else piece.push(point);
-  }
-  if (piece.length > 1) pieces.push(piece);
-  return pieces.map((pts, index) => ({ ...wall, id: index ? newUniqueId() : wall.id, pts }));
+  openWallsWhere(c, (x, y) => isInWallGap(c, x, y));
 }
 
 /** Ponts sur le ravin là où passent les rues et les routes ; les ruelles et les chemins qui le coupent disparaissent. */
