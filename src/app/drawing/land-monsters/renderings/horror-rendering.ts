@@ -13,11 +13,19 @@ import type { BeastRendering } from './beast-rendering.js';
 import { drawHorrorExtras } from './horror-extras.js';
 import { strokeEvenOutline, tubesOf, visiblePointsAlong } from './rendering-brush.js';
 
+/** Force de l'ombre et de la lumière sur le corps. */
 const HORROR_WASH = { shade: 0.5, glow: 0.2 };
 /** Côtes sous la peau : écart, et largeur du membre à partir de laquelle elles se voient. */
 const RIBS = { spacing: 3.6, thinnestLimb: 7.5, width: 0.62 };
 /** Halo autour d'un œil, en part de son rayon. */
 const HALO_RADIUS = 2.9;
+/** Pelage plus long et plus rare que sur le dessin détaillé. */
+const MATTED_FUR = { lengthScale: 1.4, spacing: 1.2 };
+/** Épaisseur ajoutée au contour, et taille des yeux par rapport au dessin détaillé. */
+const EXTRA_OUTLINE = 0.6;
+const EYE_SCALE = 1.25;
+/** Veines rouges dans un œil. */
+const VEIN_COUNT = 5;
 /** Ronces mortes sous la bête. */
 const BRAMBLE_COUNT = 19;
 
@@ -31,7 +39,7 @@ export function drawGlowingEye(pen: BeastPen, x: number, y: number, radius: numb
   pen.dot(x, y, radius * 1.2, tones.mouth);
   pen.dot(x, y, radius, tones.eye);
   pen.dot(x, y, radius * 0.34, tones.ink);
-  for (let vein = 0; vein < 5; vein++) {
+  for (let vein = 0; vein < VEIN_COUNT; vein++) {
     const angle = vein * 1.26 + 0.3;
     pen.line(
       [
@@ -82,6 +90,7 @@ function drawBramble(pen: BeastPen, x: number, y: number, nextRandom: () => numb
   }
 }
 
+/** Un os : la tige et ses deux bouts, cernés d'encre. */
 function drawBone(pen: BeastPen, x: number, y: number, angle: number) {
   pen.placed(x, y, angle, 0.7, () => {
     for (const [scale, color] of [
@@ -102,16 +111,18 @@ function drawBone(pen: BeastPen, x: number, y: number, angle: number) {
   });
 }
 
+/** Le style horrifique. */
 export const HORROR_RENDERING: BeastRendering = {
   hasSmoothEdges: false,
   lineScale: 1,
   toothScale: 1.7,
   strokeOutline(pen, volume, width) {
-    strokeEvenOutline(pen, volume, width + 0.6, pen.tones.ink);
+    strokeEvenOutline(pen, volume, width + EXTRA_OUTLINE, pen.tones.ink);
   },
   dressSkin(pen, relief, volumes, { furLength }) {
     paintWash(pen, relief, HORROR_WASH);
-    if (furLength) drawFur(pen, relief, volumes, { length: furLength * 1.4, spacing: 1.2 });
+    if (furLength)
+      drawFur(pen, relief, volumes, { length: furLength * MATTED_FUR.lengthScale, spacing: MATTED_FUR.spacing });
     for (const { body, rank } of tubesOf(volumes))
       for (const i of visiblePointsAlong(relief, body, rank, 0, RIBS.spacing)) {
         if (body.widths[i] < RIBS.thinnestLimb) continue;
@@ -119,7 +130,7 @@ export const HORROR_RENDERING: BeastRendering = {
         pen.line([tubePoint(body, i, -0.6), [bentX, bentY], tubePoint(body, i, 0.72)], RIBS.width, pen.tones.line);
       }
   },
-  drawEye: (pen, x, y, radius) => drawGlowingEye(pen, x, y, radius * 1.25),
+  drawEye: (pen, x, y, radius) => drawGlowingEye(pen, x, y, radius * EYE_SCALE),
   drawGround: drawDeadGround,
   finish: (pen, beast) => drawHorrorExtras(pen, beast, drawGlowingEye),
 };

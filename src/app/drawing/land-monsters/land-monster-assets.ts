@@ -3,20 +3,22 @@
  * Les monstres terrestres, comme éléments à poser à la main sur la carte du monde. Ils regardent à gauche ou à
  * droite selon le nombre tiré à la pose, comme les monstres marins.
  *
- * Un dessin demande beaucoup de calculs (relief, ombres, écailles) : il est fait une seule fois par bête et par
- * style, dans une image gardée en mémoire, puis recopié sur la carte.
+ * Un dessin demande beaucoup de calculs (relief, ombres, écailles) : il est fait une seule fois par bête, par
+ * style de monstre et par style de carte, dans une image gardée en mémoire, puis recopié sur la carte.
  */
 import { activeMapStyle } from '../../core/render-style.js';
+import { currentMapLayout } from '../../models/layout.model.js';
 import type { MapItem } from '../../models/map.model.js';
 import { drawChineseDragon } from './chinese-dragon.js';
 import { drawDragon } from './dragon.js';
-import { BeastPen } from './engraving/beast-pen.js';
+import type { BeastPen } from './engraving/beast-pen.js';
 import { drawGiantWolf } from './giant-wolf.js';
 import { drawGiantSpider } from './giant-spider.js';
 import { drawGriffin } from './griffin.js';
 import { drawHeraldicDragon } from './heraldic-dragon.js';
 import { drawHydra } from './hydra.js';
-import { BeastName, beastTonesFor } from './land-monster-tones.js';
+import { drawBeastInStyle, LandMonsterStyle, landMonsterStyleOf } from './land-monster-styles.js';
+import type { BeastName } from './land-monster-tones.js';
 import { drawMinotaur } from './minotaur.js';
 import { drawSandWorm } from './sand-worm.js';
 import { drawTroll } from './troll.js';
@@ -38,13 +40,23 @@ interface BeastImage {
   resolution: number;
 }
 
-/** Une image par bête et par style, remplacée quand il en faut une plus fine. */
+/** Une image par bête, style de monstre et style de carte, remplacée quand il en faut une plus fine. */
 const beastImages = new Map<string, BeastImage>();
 
-/** L'image d'une bête dans le style courant, au moins aussi fine que demandé (dans la limite du possible). */
-function beastImage(beast: BeastName, drawBeast: (pen: BeastPen) => void, neededResolution: number) {
+/** Le style de dessin d'un monstre terrestre : le sien s'il en a un, sinon celui de la carte. */
+function landMonsterStyleOfItem(item: Partial<MapItem>): LandMonsterStyle {
+  return landMonsterStyleOf(item.monsterStyle || currentMapLayout().landMonsterStyle);
+}
+
+/** L'image d'une bête dans ce style et celui de la carte, au moins aussi fine que demandé (dans la limite du possible). */
+function beastImage(
+  beast: BeastName,
+  drawBeast: (pen: BeastPen) => void,
+  monsterStyle: LandMonsterStyle,
+  neededResolution: number,
+) {
   const style = activeMapStyle.current,
-    key = beast + '/' + style.id,
+    key = [beast, monsterStyle, style.id].join('/'),
     finest = IMAGE_RESOLUTIONS[IMAGE_RESOLUTIONS.length - 1],
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     known = beastImages.get(key);
@@ -55,7 +67,7 @@ function beastImage(beast: BeastName, drawBeast: (pen: BeastPen) => void, needed
   const context = canvas.getContext('2d');
   context.scale(resolution, resolution);
   context.translate(-FRAME.left, -FRAME.top);
-  drawBeast(new BeastPen(context, beastTonesFor(beast, style)));
+  drawBeastInStyle(context, beast, drawBeast, monsterStyle, style);
   beastImages.set(key, { canvas, resolution });
   return canvas;
 }
@@ -70,7 +82,7 @@ function landMonsterAsset(beast: BeastName, name: string, drawBeast: (pen: Beast
       c.save();
       c.scale(DRAWING_SCALE * facing, DRAWING_SCALE);
       const { a, b } = c.getTransform(),
-        image = beastImage(beast, drawBeast, Math.hypot(a, b));
+        image = beastImage(beast, drawBeast, landMonsterStyleOfItem(item), Math.hypot(a, b));
       c.imageSmoothingEnabled = true;
       c.imageSmoothingQuality = 'high';
       c.drawImage(image, FRAME.left, FRAME.top - FRAME.centerY, FRAME.width, FRAME.height);

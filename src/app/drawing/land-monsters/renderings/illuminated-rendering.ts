@@ -11,13 +11,17 @@ import type { Relief } from '../engraving/relief.js';
 import type { BeastRendering } from './beast-rendering.js';
 import { scatterMotif, strokeEvenOutline, tubesOf, visiblePointsAlong } from './rendering-brush.js';
 
+/** Force de l'ombre et de la lumière sur les aplats. */
 const ILLUMINATED_WASH = { shade: 0.24, glow: 0.12 };
+/** Écailles plus grandes que sur le dessin détaillé. */
 const SCALE_LOOK = { sizeScale: 1.7, lineWidth: 0.4 };
 /** Rehauts blancs le long du dos d'un membre. */
 const HIGHLIGHTS = { spacing: 2.6, side: -0.62, reach: 1.5, width: 0.42, thinnestLimb: 4 };
 /** Semis de points d'or sur une peau nue, et de petites virgules sur un pelage. */
 const DOT_PATTERN = { spacing: 3.1, radius: 0.34 };
 const FUR_PATTERN = { spacing: 2.3, length: 1.5, width: 0.42 };
+/** Contour : part de la largeur détaillée, et largeur ajoutée. */
+const OUTLINE = { scale: 1.5, extra: 0.9 };
 /** Rinceau : longueur d'une volute. */
 const SCROLL_LENGTH = 11;
 
@@ -60,8 +64,8 @@ function drawFurPattern(pen: BeastPen, relief: Relief) {
 function drawScrollGround(pen: BeastPen, fromX: number, toX: number, y: number) {
   const count = Math.max(3, Math.round((toX - fromX) / SCROLL_LENGTH)),
     step = (toX - fromX) / count,
-    { tones } = pen;
-  const hill = `${fromX - 5},${y + 2}! ${fromX + 8},${y - 0.6} ${(fromX + toX) / 2},${y - 1.6} ${toX - 8},${y - 0.6} ${toX + 5},${y + 2}! ${(fromX + toX) / 2},${y + 4.4}`;
+    { tones } = pen,
+    hill = `${fromX - 5},${y + 2}! ${fromX + 8},${y - 0.6} ${(fromX + toX) / 2},${y - 1.6} ${toX - 8},${y - 0.6} ${toX + 5},${y + 2}! ${(fromX + toX) / 2},${y + 4.4}`;
   pen.fillShape(hill, tones.grass);
   pen.line(
     [
@@ -99,12 +103,13 @@ function drawScroll(pen: BeastPen, side: number, flower: number) {
   pen.context.restore();
 }
 
+/** Le style bestiaire enluminé. */
 export const ILLUMINATED_RENDERING: BeastRendering = {
   hasSmoothEdges: true,
   lineScale: 1.3,
   toothScale: 1,
   strokeOutline(pen, volume, width) {
-    strokeEvenOutline(pen, volume, width * 1.5 + 0.9, pen.tones.ink);
+    strokeEvenOutline(pen, volume, width * OUTLINE.scale + OUTLINE.extra, pen.tones.ink);
   },
   dressSkin(pen, relief, volumes, { furLength, tone = 'base' }) {
     paintWash(pen, relief, ILLUMINATED_WASH);

@@ -1,9 +1,8 @@
 /**
  * land-monster-styles
- * Les styles de dessin des monstres terrestres : détaillé (le dessin d'origine), naïf, encre de Chine, horrifique, bestiaire
- * enluminé et ombre dans la brume. L'encre de Chine a ses propres dessins au lavis
- * (ink-wash/) ; les autres styles associent des couleurs (rendering-tones) et une façon de dessiner (renderings/) aux
- * volumes de la bête.
+ * Les styles de dessin des monstres terrestres : détaillé (le dessin d'origine), naïf, encre de Chine, horrifique,
+ * bestiaire enluminé et ombre dans la brume. L'encre de Chine a ses propres dessins au lavis (ink-wash/) ; les autres
+ * styles associent des couleurs (rendering-tones) et une façon de dessiner (renderings/) aux volumes de la bête.
  */
 import type { MapStyle } from '../../models/style.model.js';
 import { BeastPen } from './engraving/beast-pen.js';
@@ -16,8 +15,26 @@ import { createMistRendering } from './renderings/mist-rendering.js';
 import { NAIVE_RENDERING } from './renderings/naive-rendering.js';
 import { horrorTones, illuminatedTones, mistTones, naiveTones } from './renderings/rendering-tones.js';
 
-/** Les styles ; les mêmes valeurs que pour les monstres marins, sauf la brume. */
+/** Les styles, sous la valeur enregistrée dans les cartes. Les mêmes que sur mer, sauf la brume. */
 export type LandMonsterStyle = 'detaille' | 'naif' | 'encre' | 'horrifique' | 'enlumine' | 'brume';
+
+/** Style des cartes enregistrées avant ce réglage. */
+export const DEFAULT_LAND_MONSTER_STYLE: LandMonsterStyle = 'detaille';
+
+/** Choix proposés : valeur enregistrée et libellé. */
+export const LAND_MONSTER_STYLE_CHOICES: [LandMonsterStyle, string][] = [
+  ['detaille', 'Détaillé'],
+  ['naif', 'Naïf'],
+  ['encre', 'Encre de Chine'],
+  ['horrifique', 'Horrifique'],
+  ['enlumine', 'Bestiaire enluminé'],
+  ['brume', 'Ombre dans la brume'],
+];
+
+/** Le style enregistré, ou le style par défaut s'il est absent ou inconnu (carte d'une version plus récente). */
+export function landMonsterStyleOf(savedStyle: string | undefined): LandMonsterStyle {
+  return LAND_MONSTER_STYLE_CHOICES.find(([style]) => style === savedStyle)?.[0] ?? DEFAULT_LAND_MONSTER_STYLE;
+}
 
 /** Couleurs et façon de dessiner d'un style. */
 interface StyleRecipe {
@@ -25,6 +42,7 @@ interface StyleRecipe {
   createRendering?: () => BeastRendering;
 }
 
+/** Recette de chaque style ; l'encre de Chine n'en a pas, ses dessins sont à part. */
 const STYLE_RECIPES: Record<Exclude<LandMonsterStyle, 'encre'>, StyleRecipe> = {
   detaille: { tonesFor: beastTonesFor },
   naif: { tonesFor: naiveTones, createRendering: () => NAIVE_RENDERING },

@@ -27,6 +27,7 @@ function featherFan(arm: [number, number][], angles: [first: number, last: numbe
   });
 }
 
+/** Griffon au lavis. */
 export const INK_GRIFFIN: InkPainting = {
   ground: [-28, 28],
   steps: [
@@ -95,6 +96,7 @@ export const INK_GRIFFIN: InkPainting = {
   ],
 };
 
+/** Loup géant au lavis. */
 export const INK_GIANT_WOLF: InkPainting = {
   ground: [-34, 34],
   steps: [
@@ -137,6 +139,7 @@ export const INK_GIANT_WOLF: InkPainting = {
   ],
 };
 
+/** Ver des sables au lavis. */
 export const INK_SAND_WORM: InkPainting = {
   ground: [-50, 34],
   steps: [
@@ -207,6 +210,7 @@ function spiderLeg(path: string, width: number, isBehind: boolean): InkStep {
   };
 }
 
+/** Araignée géante au lavis. */
 export const INK_GIANT_SPIDER: InkPainting = {
   ground: [-48, 48],
   steps: [
@@ -249,6 +253,7 @@ function clawedHand(x: number, y: number, angles: number[]): InkStep {
   return { dabs: angles.map((angle) => [x, y, angle, 8.4, 2.2]), shade: 'dark' };
 }
 
+/** Troll à la massue au lavis. */
 export const INK_TROLL: InkPainting = {
   ground: [-34, 28],
   steps: [
@@ -304,6 +309,7 @@ export const INK_TROLL: InkPainting = {
   ],
 };
 
+/** Minotaure à la hache au lavis. */
 export const INK_MINOTAUR: InkPainting = {
   ground: [-26, 24],
   steps: [

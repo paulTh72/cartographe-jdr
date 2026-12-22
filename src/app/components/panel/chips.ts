@@ -10,6 +10,8 @@ import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
 import { fitSettlementInBox } from '../../drawing/settlements/settlement-assets.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
+import { LAND_MONSTER_ASSETS } from '../../drawing/land-monsters/land-monster-assets.js';
+import { currentMapLayout } from '../../models/layout.model.js';
 import { MONSTER_ASSETS } from '../../drawing/sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from '../../drawing/ship-assets.js';
 import { SEA_PATHS } from '../../models/path.model.js';
@@ -119,7 +121,8 @@ const SETTLEMENT_CHIP_HEIGHT = 80;
 /** Vignette d'un élément à placer, dessinée dans le style de la carte ouverte. */
 export function assetChipHtml(t) {
   const kd = appState.currentMap ? appState.currentMap.kind : 'world',
-    key = sk() + 'a' + kd + t;
+    landMonsterStyle = t in LAND_MONSTER_ASSETS ? currentMapLayout().landMonsterStyle : '',
+    key = sk() + 'a' + kd + t + landMonsterStyle;
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
   return (swatchPreviewCache[key] = itemPreviewUrl(t, { v: 0.3, s: 1 }));
 }

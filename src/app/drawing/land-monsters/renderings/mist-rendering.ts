@@ -99,6 +99,7 @@ function drawMistBank(pen: BeastPen, [x, y, halfLength, halfHeight]: (typeof MIS
   }
 }
 
+/** Œil de braise : un point clair dans une lueur. */
 function lightEye(pen: BeastPen, { place, radius }: EyeGlow) {
   const { context, tones } = pen,
     glow = context.createRadialGradient(0, 0, 0, 0, 0, radius * 3);

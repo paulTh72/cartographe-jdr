@@ -73,6 +73,7 @@ function wingRays(wrist: string, tips: string[], width: number, shade: BrushStro
   });
 }
 
+/** Dragon au lavis. */
 export const INK_DRAGON: InkPainting = {
   ground: [-38, 34],
   steps: [
@@ -110,6 +111,7 @@ export const INK_DRAGON: InkPainting = {
   ],
 };
 
+/** Dragon héraldique au lavis. */
 export const INK_HERALDIC_DRAGON: InkPainting = {
   ground: [-34, 28],
   steps: [
@@ -153,6 +155,7 @@ export const INK_HERALDIC_DRAGON: InkPainting = {
   ],
 };
 
+/** Dragon chinois au lavis. */
 export const INK_CHINESE_DRAGON: InkPainting = {
   ground: [-46, 42],
   steps: [
@@ -213,6 +216,7 @@ function hydraNeck(path: string, widths: number[], isBehind: boolean, opening: n
   ];
 }
 
+/** Hydre à cinq têtes au lavis. */
 export const INK_HYDRA: InkPainting = {
   ground: [-42, 36],
   steps: [

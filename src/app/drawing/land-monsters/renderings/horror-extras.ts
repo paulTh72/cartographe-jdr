@@ -18,6 +18,7 @@ interface HorrorExtras {
   holes?: [x: number, y: number, radius: number][];
 }
 
+/** Ce qui s'ajoute à chaque bête. */
 const HORROR_EXTRAS: Record<BeastName, HorrorExtras> = {
   dragon: {
     eyes: [
@@ -189,6 +190,9 @@ const HORROR_EXTRAS: Record<BeastName, HorrorExtras> = {
   },
 };
 
+/** Largeur d'une épine d'os. */
+const BONE_WIDTH = 1.7;
+
 /** Ajoute à la bête ses yeux, épines, bave et trous. */
 export function drawHorrorExtras(
   pen: BeastPen,
@@ -197,7 +201,7 @@ export function drawHorrorExtras(
 ) {
   const { eyes, bones, drool, holes = [] } = HORROR_EXTRAS[beast];
   for (const hole of holes) tearHole(pen, ...hole);
-  for (const [x, y, angle, length] of bones) drawClaw(pen, [x, y], angle, length, 1.7, 'tooth');
+  for (const [x, y, angle, length] of bones) drawClaw(pen, [x, y], angle, length, BONE_WIDTH, 'tooth');
   for (const [x, y, length] of drool) {
     pen.flick(
       [

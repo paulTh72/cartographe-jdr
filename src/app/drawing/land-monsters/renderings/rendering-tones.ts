@@ -1,6 +1,7 @@
 /**
  * rendering-tones
- * Couleurs des monstres terrestres dans chaque style de dessin. Le naïf éclaircit les couleurs de la bête ; l'horrifique et la brume ont une palette sombre ; l'enluminé a ses propres couleurs vives, en gris sur la brigandine.
+ * Couleurs des monstres terrestres dans chaque style de dessin. Le naïf éclaircit les couleurs de la bête ;
+ * l'horrifique et la brume ont une palette sombre ; l'enluminé a ses propres couleurs vives, en gris sur la brigandine.
  */
 import type { MapStyle } from '../../../models/style.model.js';
 import { BeastName, BeastTones, beastTonesFor } from '../land-monster-tones.js';
@@ -24,27 +25,39 @@ function mixColors(first: string, second: string, share: number): string {
   );
 }
 
-/** Même clarté, sans couleur : pour la brigandine. */
-function toGrey(color: string): string {
-  if (!color.startsWith('#')) return color;
-  const [red, green, blue] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16)),
-    channel = Math.round(red * 0.3 + green * 0.59 + blue * 0.11)
-      .toString(16)
-      .padStart(2, '0');
-  return '#' + channel + channel + channel;
+/** Clarté d'une couleur, de 0 à 255 : l'œil voit surtout le vert. */
+function lightnessOf([red, green, blue]: number[]): number {
+  return Math.round(red * 0.3 + green * 0.59 + blue * 0.11);
 }
 
+/** Même clarté, sans couleur : pour la brigandine. Accepte « #rrggbb » et « rgba(…) ». */
+function toGrey(color: string): string {
+  const isHexadecimal = color.startsWith('#'),
+    channels = isHexadecimal
+      ? [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16))
+      : color.match(/[\d.]+/g).map(Number),
+    lightness = lightnessOf(channels),
+    opacity = isHexadecimal ? 1 : (channels[3] ?? 1);
+  return `rgba(${lightness},${lightness},${lightness},${opacity})`;
+}
+
+/** Les mêmes couleurs, passées en gris si le style de la carte est sans couleur. */
 function inMapStyle(tones: BeastTones, style: MapStyle): BeastTones {
   if (!style.mono) return tones;
-  return Object.fromEntries(
-    Object.entries(tones).map(([part, color]) => [part, typeof color === 'string' ? toGrey(color) : [90, 90, 90]]),
-  ) as unknown as BeastTones;
+  const greyTones = Object.entries(tones).map(([part, color]: [string, string | number[]]) => [
+    part,
+    typeof color === 'string' ? toGrey(color) : Array(3).fill(lightnessOf(color)),
+  ]);
+  return Object.fromEntries(greyTones) as BeastTones;
 }
+
+/** Papier mêlé aux couleurs naïves. */
+const NAIVE_PAPER = '#fbf1d6';
 
 /** Couleurs naïves : celles de la bête, plus claires. */
 export function naiveTones(beast: BeastName, style: MapStyle): BeastTones {
   const tones = beastTonesFor(beast, style),
-    lighten = (color: string) => mixColors(color, '#fbf1d6', NAIVE_LIGHTENING);
+    lighten = (color: string) => mixColors(color, NAIVE_PAPER, NAIVE_LIGHTENING);
   return {
     ...tones,
     base: lighten(tones.base),
@@ -95,6 +108,7 @@ export function horrorTones(beast: BeastName, style: MapStyle): BeastTones {
   );
 }
 
+/** Pigments du bestiaire enluminé. */
 const RED = '#b8432f',
   BLUE = '#3f62a8',
   GREEN = '#4f8a5b',

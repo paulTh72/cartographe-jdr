@@ -17,6 +17,8 @@ import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.j
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
+import { LAND_MONSTER_ASSETS } from '../../../drawing/land-monsters/land-monster-assets.js';
+import { LAND_MONSTER_STYLE_CHOICES } from '../../../drawing/land-monsters/land-monster-styles.js';
 import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
 import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
 import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
@@ -35,21 +37,21 @@ import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
 import type { PathShapeEdit } from '../../../services/path-shape/path-shape-edit.service.js';
 
+/** Choix du style de dessin d'un monstre ; le premier choix suit celui de la carte. */
+function monsterStyleHtml(monster: MapItem, styles: [string, string][]): string {
+  const choices: [string, string][] = [['', 'Comme la carte'], ...styles];
+  return blockHtml(
+    'Style',
+    segmentedHtml('o-monster-style', choices, monster.monsterStyle || '').replace('class="seg"', 'class="seg wrap"'),
+  );
+}
+
 /**
- * Réglages d'un monstre marin : son style de dessin (le premier choix suit celui de la carte), puis son humeur,
+ * Réglages d'un monstre marin : son style de dessin, puis son humeur,
  * qui ne se voit que sur le dessin naïf.
  */
 function monsterOptionsHtml(monster: MapItem) {
-  const styleChoices: [string, string][] = [['', 'Comme la carte'], ...MONSTER_STYLE_CHOICES],
-    styleHtml = hasStyledDrawings(monster.t)
-      ? blockHtml(
-          'Style',
-          segmentedHtml('o-monster-style', styleChoices, monster.monsterStyle || '').replace(
-            'class="seg"',
-            'class="seg wrap"',
-          ),
-        )
-      : '',
+  const styleHtml = hasStyledDrawings(monster.t) ? monsterStyleHtml(monster, MONSTER_STYLE_CHOICES) : '',
     moodHtml =
       monsterStyleOfItem(monster) === 'naif' || !hasStyledDrawings(monster.t)
         ? blockHtml('Humeur', segmentedHtml('o-mood', MOOD_CHOICES, monster.mood || ''))
@@ -255,6 +257,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
+    (item.t in LAND_MONSTER_ASSETS ? monsterStyleHtml(item, LAND_MONSTER_STYLE_CHOICES) : '') +
     blockHtml(
       'Notes',
       `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>`,

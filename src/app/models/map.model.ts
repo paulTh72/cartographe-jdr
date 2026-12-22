@@ -68,7 +68,7 @@ export interface MapItem {
   autoTrade?: string;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
-  /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */
+  /** Style de dessin d'un monstre marin ou terrestre ('detaille', 'encre'…) ; absent, il suit celui de la carte. */
   monsterStyle?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
