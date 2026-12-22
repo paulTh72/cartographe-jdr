@@ -16,7 +16,7 @@ import { PAVING_LETTERS } from '../../models/terrain.model.js';
 import type { MapData, MapPath } from '../../models/map.model.js';
 
 /** Points de la grille fine dans le côté d'une case. */
-const DISTRICT_GRID_STEPS_PER_CELL = 4;
+export const DISTRICT_GRID_STEPS_PER_CELL = 4;
 /** Rayon, en points de grille, du voisinage qui arrondit les coins des quartiers. */
 const CORNER_ROUNDING_RADIUS = 3;
 /** Un pâté plus grand que ce nombre de cases n'est pas fermé par les rues (campagne, grande place) : il garde ses cases. */

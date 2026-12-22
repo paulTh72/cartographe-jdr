@@ -73,11 +73,13 @@ export const currentPathType = () => (appState.currentMap.kind === 'world' ? too
 
 export const currentAssetType = () => (appState.currentMap.kind === 'world' ? toolOptions.worldAssetType : toolOptions.cityAssetType);
 
-function layerArr() {
+/** Les cases que peint l'outil Peindre : le sol, ou les quartiers d'un plan de ville. */
+export function paintedLayer() {
   return appState.currentMap.kind === 'city' && toolOptions.cityPaintLayer === 'quartiers' ? appState.currentMap.dist : appState.currentMap.cells;
 }
 
-function layerVal() {
+/** Le code (terrain ou quartier) choisi pour l'outil Peindre. */
+export function chosenPaintCode() {
   return appState.currentMap.kind === 'world' ? toolOptions.worldTerrain : toolOptions.cityPaintLayer === 'quartiers' ? toolOptions.cityDistrict : toolOptions.cityTerrain;
 }
 
@@ -125,14 +127,14 @@ export function brushLine(a, b, size, arr, f, okc?) {
 }
 
 function paintF() {
-  const v = layerVal();
+  const v = chosenPaintCode();
   return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
 }
 
 export const shapeBrushEffect = () => (toolOptions.landShapeAdds ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
 
 export function paintLine(a, b) {
-  brushLine(a, b, toolOptions.brushSize, layerArr(), paintF());
+  brushLine(a, b, toolOptions.brushSize, paintedLayer(), paintF());
 }
 
 export function fillLasso(pts) {
@@ -333,47 +335,6 @@ export function editMapWithUndo(fn, msg) {
   markMapModified();
   requestMapRedraw();
   if (msg) toast(msg);
-}
-
-export function fillAt(w) {
-  const arr = layerArr(),
-    v = layerVal(),
-    W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    x = Math.floor(w.x / appState.cellSize),
-    y = Math.floor(w.y / appState.cellSize);
-  if (x < 0 || y < 0 || x >= W || y >= H) return false;
-  const from = arr[y * W + x];
-  if (from === v) return false;
-  if (appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && isWater(from) && !isWater(v)) {
-    toast("C'est la mer : dessinez la forme à l'étape 1");
-    return false;
-  }
-  const stack = [y * W + x];
-  arr[y * W + x] = v;
-  while (stack.length) {
-    const k = stack.pop(),
-      cx = k % W,
-      cy = (k / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = cx + dx,
-        ny = cy + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (arr[j] === from) {
-        arr[j] = v;
-        stack.push(j);
-      }
-    }
-  }
-  renderRegion(0, 0, W - 1, H - 1);
-  requestMapRedraw();
-  return true;
 }
 
 /** Ce que gomme la gomme à chaque étape d'une carte du monde (voir eraseAt). */

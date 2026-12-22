@@ -134,8 +134,13 @@ function cityPaintOptionsHtml(): string {
       toolOptions.bucketFill ? 1 : 0,
     ),
   );
+  const fillHelp =
+    toolOptions.cityPaintLayer === 'sol'
+      ? "Touchez une zone : le sol change jusqu'au bord du quartier coloré, de la muraille ou d'un autre sol."
+      : "Touchez une zone : la couleur s'arrête aux murailles et aux autres quartiers.";
   return (
     fillChoice +
+    (toolOptions.bucketFill ? `<p class="help">${fillHelp}</p>` : '') +
     (toolOptions.cityPaintLayer === 'sol' ? citySoilChoicesHtml() : cityDistrictChoicesHtml()) +
     (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')) +
     cityPaintNextStepHtml()
