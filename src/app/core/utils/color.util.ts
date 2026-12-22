@@ -1,6 +1,6 @@
 /**
  * color.util
- * Couleurs : éclaircir/assombrir, conversion hex → rgb.
+ * Couleurs : éclaircir/assombrir, conversion hex → rgb, mélange, clarté.
  */
 const shadeCache: Record<string, any> = {};
 
@@ -28,3 +28,23 @@ export const hexToRgb = (h) => {
   const n = parseInt(h.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
 };
+
+/** Mélange deux couleurs « #rrggbb » ; `share` est la part de la seconde. */
+export function mixHexColors(first: string, second: string, share: number): string {
+  const other = hexToRgb(second);
+  return (
+    '#' +
+    hexToRgb(first)
+      .map((channel, i) =>
+        Math.round(channel + (other[i] - channel) * share)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+/** Clarté d'une couleur, de 0 à 255 : l'œil voit surtout le vert. */
+export function lightnessOf([red, green, blue]: number[]): number {
+  return Math.round(red * 0.3 + green * 0.59 + blue * 0.11);
+}

@@ -4,6 +4,7 @@
  * l'atlas, l'encre brune sur parchemin du pirate, l'encre noire des autres encres, les gris de la brigandine.
  */
 import type { MapStyle } from '../../models/style.model.js';
+import { recolorBeast } from './beast-recoloring.js';
 
 /** Couleurs des parties du corps. */
 interface BodyTones {
@@ -269,9 +270,15 @@ const BODY_COLORS: Record<BeastName, Partial<BodyTones>> = {
   },
 };
 
-/** Les couleurs d'une bête pour un style de carte. */
-export function beastTonesFor(beast: BeastName, style: MapStyle): BeastTones {
+/** Les couleurs d'origine d'une bête pour un style de carte. */
+function originalTonesFor(beast: BeastName, style: MapStyle): BeastTones {
   if (style.mono) return { ...GREY_BODY, ...GREY_INK };
   if (style.icon === 'ink') return { ...PARCHMENT_BODY, ...(style.id === 'pirate' ? PIRATE_INK : BLACK_INK) };
   return { ...PARCHMENT_BODY, ...BODY_COLORS[beast], ...COLOR_INK };
+}
+
+/** Les couleurs d'une bête pour un style de carte, accordées à `bodyColor` (« #rrggbb ») si elle est choisie. */
+export function beastTonesFor(beast: BeastName, style: MapStyle, bodyColor?: string): BeastTones {
+  const tones = originalTonesFor(beast, style);
+  return bodyColor ? recolorBeast(tones, bodyColor, style) : tones;
 }

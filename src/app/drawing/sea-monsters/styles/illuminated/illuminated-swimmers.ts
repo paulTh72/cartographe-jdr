@@ -155,7 +155,7 @@ function drawGapingBody(c: CanvasRenderingContext2D, tones: IlluminatedTones) {
 
 /** Monstre à gueule ouverte de bestiaire : cou rouge à ventre d'or, queue en acanthe, gueule rouge. */
 export function drawIlluminatedGapingMonster(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones);
+  const tones = illuminatedTones(waveTones, ['red']);
   drawFanFin(c, tones, [-1, -19], GAPING_BACK_FIN_TIPS, 31);
   drawGapingBody(c, tones);
   fillClosedCurve(c, GAPING_HEAD, tones.red);
@@ -193,7 +193,7 @@ const DOLPHIN_TAIL_TIPS: Point[] = [
 
 /** Dauphin de bestiaire : corps azur à écailles, ventre blanc, nageoires d'or, museau retroussé. */
 export function drawIlluminatedDolphin(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones);
+  const tones = illuminatedTones(waveTones, ['azure']);
   drawFanFin(c, tones, [-24, -13], DOLPHIN_TAIL_TIPS, 33);
   drawFanFin(c, tones, [1, -15], DOLPHIN_DORSAL_FIN_TIPS, 34);
   drawIlluminatedBody(c, tones, DOLPHIN_BODY, (t) => 2 + 10 * t ** 1.3, {
@@ -226,7 +226,7 @@ export function drawIlluminatedDolphin(c: CanvasRenderingContext2D, waveTones: W
 
 /** Dorade de bestiaire : corps d'or, nageoires rouges, ventre blanc, opercule azur. */
 export function drawIlluminatedDorado(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones),
+  const tones = illuminatedTones(waveTones, ['gold']),
     widthAt = (t: number) => 2.5 + 9.5 * t ** 0.8,
     curve = smoothCenterline(DORADO_BODY, 8);
   drawRedFin(c, tones, [-19, 3.5], DORADO_TAIL_FIN_TIPS);

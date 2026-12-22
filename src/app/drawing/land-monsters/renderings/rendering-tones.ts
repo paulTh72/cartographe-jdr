@@ -4,37 +4,17 @@
  * l'horrifique et la brume ont une palette sombre ; l'enluminé a ses propres couleurs vives, en gris sur la brigandine.
  */
 import type { MapStyle } from '../../../models/style.model.js';
+import { hexToRgb, lightnessOf, mixHexColors } from '../../../core/utils/color.util.js';
 import { BeastName, BeastTones, beastTonesFor } from '../land-monster-tones.js';
 
 /** Part de papier mêlée aux couleurs du dessin naïf. */
 const NAIVE_LIGHTENING = 0.24;
 
-/** Mélange deux couleurs « #rrggbb » ; `share` est la part de la seconde. */
-function mixColors(first: string, second: string, share: number): string {
-  const channels = (color: string) => [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16)),
-    other = channels(second);
-  return (
-    '#' +
-    channels(first)
-      .map((channel, i) =>
-        Math.round(channel + (other[i] - channel) * share)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
-}
-
-/** Clarté d'une couleur, de 0 à 255 : l'œil voit surtout le vert. */
-function lightnessOf([red, green, blue]: number[]): number {
-  return Math.round(red * 0.3 + green * 0.59 + blue * 0.11);
-}
-
 /** Même clarté, sans couleur : pour la brigandine. Accepte « #rrggbb » et « rgba(…) ». */
 function toGrey(color: string): string {
   const isHexadecimal = color.startsWith('#'),
     channels = isHexadecimal
-      ? [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16))
+      ? hexToRgb(color)
       : color.match(/[\d.]+/g).map(Number),
     lightness = lightnessOf(channels),
     opacity = isHexadecimal ? 1 : (channels[3] ?? 1);
@@ -55,9 +35,9 @@ function inMapStyle(tones: BeastTones, style: MapStyle): BeastTones {
 const NAIVE_PAPER = '#fbf1d6';
 
 /** Couleurs naïves : celles de la bête, plus claires. */
-export function naiveTones(beast: BeastName, style: MapStyle): BeastTones {
-  const tones = beastTonesFor(beast, style),
-    lighten = (color: string) => mixColors(color, NAIVE_PAPER, NAIVE_LIGHTENING);
+export function naiveTones(beast: BeastName, style: MapStyle, bodyColor?: string): BeastTones {
+  const tones = beastTonesFor(beast, style, bodyColor),
+    lighten = (color: string) => mixHexColors(color, NAIVE_PAPER, NAIVE_LIGHTENING);
   return {
     ...tones,
     base: lighten(tones.base),
@@ -69,25 +49,32 @@ export function naiveTones(beast: BeastName, style: MapStyle): BeastTones {
   };
 }
 
+/** Part de nuit mêlée au corps horrifique : moins quand sa couleur est choisie, pour qu'on la reconnaisse. */
+const HORROR_DARKENING = { own: 0.8, chosen: 0.58 };
+/** Couleur des ailes horrifiques, en chair. */
+const FLESH = '#6d2b25';
+
 /** Horrifique : la couleur de la bête presque éteinte, chair rouge et os. */
-export function horrorTones(beast: BeastName, style: MapStyle): BeastTones {
-  const own = beastTonesFor(beast, style),
+export function horrorTones(beast: BeastName, style: MapStyle, bodyColor?: string): BeastTones {
+  const own = beastTonesFor(beast, style, bodyColor),
     night = '#1c1716',
-    darken = (color: string, share: number) => mixColors(color, night, share),
-    bone = '#d9cfb4';
+    darken = (color: string, share: number) => mixHexColors(color, night, share),
+    bone = '#d9cfb4',
+    darkening = bodyColor ? HORROR_DARKENING.chosen : HORROR_DARKENING.own,
+    wing = bodyColor ? own.wing : FLESH;
   return inMapStyle(
     {
       ...own,
-      base: darken(own.base, 0.8),
-      baseBehind: darken(own.baseBehind, 0.9),
+      base: darken(own.base, darkening),
+      baseBehind: darken(own.baseBehind, darkening + 0.1),
       belly: '#5a211d',
       horn: '#b9ab8c',
       claw: bone,
       tooth: '#ece3cc',
       tongue: '#a02a24',
       eye: '#f2efe2',
-      wing: darken('#6d2b25', 0.45),
-      wingBehind: darken('#6d2b25', 0.65),
+      wing: darken(wing, 0.45),
+      wingBehind: darken(wing, 0.65),
       mane: darken(own.mane, 0.72),
       plumage: '#6f675c',
       sand: darken(own.sand, 0.5),
@@ -138,11 +125,30 @@ const ILLUMINATED_BODIES: Record<BeastName, Partial<BeastTones>> = {
   },
 };
 
+/** Écart entre deux couleurs « #rrggbb ». */
+function colorDistance(first: string, second: string): number {
+  const other = hexToRgb(second);
+  return Math.hypot(...hexToRgb(first).map((channel, i) => channel - other[i]));
+}
+
+/** Corps enluminé de la couleur choisie ; les ailes prennent le pigment, bleu ou rouge, qui tranche le plus. */
+function chosenIlluminatedBody(tones: BeastTones, bodyColor?: string): Partial<BeastTones> {
+  if (!bodyColor) return {};
+  const wing = colorDistance(bodyColor, BLUE) > colorDistance(bodyColor, RED) ? BLUE : RED;
+  return {
+    base: tones.base,
+    baseBehind: tones.baseBehind,
+    wing,
+    wingBehind: mixHexColors(wing, '#000000', 0.16),
+  };
+}
+
 /** Bestiaire enluminé : rouge, bleu, vert, or et ivoire. */
-export function illuminatedTones(beast: BeastName, style: MapStyle): BeastTones {
+export function illuminatedTones(beast: BeastName, style: MapStyle, bodyColor?: string): BeastTones {
+  const tones = beastTonesFor(beast, style, bodyColor);
   return inMapStyle(
     {
-      ...beastTonesFor(beast, style),
+      ...tones,
       belly: GOLD,
       horn: GOLD,
       claw: GOLD,
@@ -160,19 +166,23 @@ export function illuminatedTones(beast: BeastName, style: MapStyle): BeastTones 
       mouth: '#7c211a',
       grass: '#6d9a58',
       ...ILLUMINATED_BODIES[beast],
+      ...chosenIlluminatedBody(tones, bodyColor),
     },
     style,
   );
 }
 
+/** Part de la couleur choisie dans l'ombre : au-delà, ce n'est plus une ombre. */
+const MIST_TINT = 0.3;
+
 /** Ombre dans la brume : une seule couleur sombre, brume claire et yeux de braise. */
-export function mistTones(beast: BeastName, style: MapStyle): BeastTones {
-  const own = beastTonesFor(beast, style),
+export function mistTones(beast: BeastName, style: MapStyle, bodyColor?: string): BeastTones {
+  const own = beastTonesFor(beast, style, bodyColor),
     shadow = style.mono ? '#2b2b2b' : style.icon === 'ink' ? '#35281b' : '#28333a';
   return inMapStyle(
     {
       ...own,
-      base: shadow,
+      base: bodyColor ? mixHexColors(shadow, own.base, MIST_TINT) : shadow,
       line: 'rgba(255,255,250,.38)',
       halo: 'rgba(252,251,243,.6)',
       eye: '#fff3c4',

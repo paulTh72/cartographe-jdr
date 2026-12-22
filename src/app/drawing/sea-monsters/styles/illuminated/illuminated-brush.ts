@@ -33,16 +33,55 @@ export interface IlluminatedTones {
   gold: string;
   goldDark: string;
   white: string;
+  /** L'eau des manuscrits, bleue même quand la couleur du monstre est choisie. */
+  water: string;
+  waterDark: string;
+  waterLight: string;
 }
 
-/** Les couleurs de l'enluminure, adoucies par celle de la mer pour aller avec le style de la carte. */
-export function illuminatedTones(tones: WaveTones): IlluminatedTones {
+/** Couleurs de l'enluminure que la couleur choisie peut remplacer sur le corps d'une bête. */
+type BodyPigment = 'azure' | 'green' | 'red' | 'gold';
+
+/** Éclaircissement et assombrissement de la couleur choisie pour les nuances du corps. */
+const BODY_LIGHT_SHARE = 0.38;
+const BODY_DARK_SHARE = 0.42;
+
+/** Les nuances qui remplacent celles de `pigment` par la couleur choisie. */
+function chosenPigment(pigment: BodyPigment, body: number[]): Partial<IlluminatedTones> {
+  const plain = rgbaColor(body, 0.97),
+    dark = rgbaColor(mixColors(body, [22, 16, 14], BODY_DARK_SHARE), 0.97),
+    light = rgbaColor(mixColors(body, [252, 248, 238], BODY_LIGHT_SHARE), 0.97);
+  return {
+    azure: { azure: plain, azureDark: dark, azureLight: light },
+    green: { green: plain, greenDark: dark, greenLight: light },
+    red: { red: plain, redDark: dark, rose: light },
+    gold: { gold: plain, goldDark: dark },
+  }[pigment];
+}
+
+/**
+ * Les couleurs de l'enluminure, adoucies par celle de la mer pour aller avec le style de la carte.
+ * Si la couleur du monstre est choisie, elle prend la place des pigments de son corps (`bodyPigments`).
+ */
+export function illuminatedTones(monsterTones: WaveTones, bodyPigments: BodyPigment[]): IlluminatedTones {
+  const { chosen } = monsterTones,
+    pigments = manuscriptTones(chosen?.sea ?? monsterTones);
+  return chosen
+    ? Object.assign({}, pigments, ...bodyPigments.map((pigment) => chosenPigment(pigment, chosen.body)))
+    : pigments;
+}
+
+/** Les pigments du manuscrit, sans couleur choisie. */
+function manuscriptTones(tones: WaveTones): IlluminatedTones {
   const soften = (channels: number[], amount = 0.28) => rgbaColor(mixColors(channels, tones.wash, amount), 0.97);
   return {
     line: rgbaColor(mixColors(tones.ink, [22, 16, 14], 0.5), 0.95),
     azure: soften([52, 88, 160]),
     azureDark: soften([30, 50, 108]),
     azureLight: soften([120, 150, 200]),
+    water: soften([52, 88, 160]),
+    waterDark: soften([30, 50, 108]),
+    waterLight: soften([120, 150, 200]),
     green: soften([66, 120, 82]),
     greenDark: soften([36, 74, 50]),
     greenLight: soften([130, 170, 110]),
@@ -119,12 +158,12 @@ export function drawIlluminatedWaves(c: CanvasRenderingContext2D, tones: Illumin
       top.push([x, y + ripple - fade * 0.9]);
       bottom.push([x, y + ripple + fade * 0.9]);
     }
-    fillPolygon(c, [...top, ...bottom.reverse()], band % 2 ? tones.azureLight : tones.azure);
+    fillPolygon(c, [...top, ...bottom.reverse()], band % 2 ? tones.waterLight : tones.water);
     thinLine(
       c,
       top.filter((_, i) => i % 2 === 0),
       0.3,
-      band % 2 ? tones.azureDark : tones.white,
+      band % 2 ? tones.waterDark : tones.white,
       2,
     );
   }

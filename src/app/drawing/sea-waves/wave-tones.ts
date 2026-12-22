@@ -5,7 +5,7 @@
  */
 import { appState } from '../../core/state.js';
 import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
-import { hexToRgb } from '../../core/utils/color.util.js';
+import { hexToRgb, lightnessOf } from '../../core/utils/color.util.js';
 import { WORLD_TERRAINS } from '../../models/terrain.model.js';
 
 /** Couleurs d'une vague. */
@@ -24,6 +24,8 @@ export interface WaveTones {
   deep: string;
   /** Spirales et traits d'écume des vagues peintes. */
   foam: string;
+  /** Pour un monstre dont la couleur est choisie : cette couleur (rouge, vert, bleu), et les tons de la mer sous lui. */
+  chosen?: { body: number[]; sea: WaveTones };
 }
 
 /** Demi-largeur et demi-hauteur (unités de carte) de la zone de mer dont on prend la couleur moyenne. */
@@ -53,6 +55,13 @@ export function waveTonesAt(x: number | undefined, y: number | undefined): WaveT
     tonesCache.set(key, tones);
   }
   return tones;
+}
+
+/** Les tons d'un monstre de couleur choisie (« #rrggbb »), posé sur la mer `sea` ; il est gris sur la brigandine. */
+export function monsterTonesFromColor(color: string, sea: WaveTones): WaveTones {
+  const channels = hexToRgb(color),
+    body = activeMapStyle.current.mono ? Array(3).fill(lightnessOf(channels)) : channels;
+  return { ...tonesFromSea(body), chosen: { body, sea } };
 }
 
 /** Couleur moyenne du terrain déjà peint autour du point, ou null hors de la carte. */

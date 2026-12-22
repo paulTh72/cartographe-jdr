@@ -53,7 +53,7 @@ const LATTICE_SPACING = 4.5;
 
 /** Tortue de bestiaire. */
 export function drawIlluminatedTurtle(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones),
+  const tones = illuminatedTones(waveTones, ['green']),
     neck = tubeOutline(TURTLE_NECK, () => 5.5);
   fillClosedCurve(c, neck, tones.rose);
   outlineShape(c, tones, neck, 0.5);
@@ -119,7 +119,7 @@ function drawShellLattice(c: CanvasRenderingContext2D, tones: IlluminatedTones) 
 
 /** Crabe de bestiaire. */
 export function drawIlluminatedCrab(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones);
+  const tones = illuminatedTones(waveTones, ['red']);
   c.save();
   // Le crabe est un peu enfoncé : le bas de sa carapace et ses pattes trempent.
   c.translate(0, 1.5);

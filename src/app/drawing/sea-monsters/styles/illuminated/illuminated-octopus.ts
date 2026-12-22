@@ -115,7 +115,7 @@ const SUCKER_EVERY = 4;
 
 /** Pieuvre de bestiaire. */
 export function drawIlluminatedOctopus(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones);
+  const tones = illuminatedTones(waveTones, ['red', 'azure']);
   ORNAMENT_ARMS.forEach((arm, i) => {
     const radius = CURL_RADIUS - i * CURL_SHRINK,
       left = curledArm(arm, -1, radius),
