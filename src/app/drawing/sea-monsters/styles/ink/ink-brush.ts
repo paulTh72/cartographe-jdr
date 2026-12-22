@@ -73,10 +73,19 @@ export function drawWashStroke(
   width: number,
   options: WashOptions,
 ) {
-  const curve = smoothCurve(points, 12),
-    widthAt = (t: number) => (options.blunt ? bluntBrushWidth : brushWidth)(width, t);
-  taperedStroke(c, points, widthAt, ink.faint, 12);
-  taperedStroke(c, points, (t) => widthAt(t) * 0.85, options.tone, 12);
+  paintWash(c, ink, smoothCurve(points, 12), (t) => (options.blunt ? bluntBrushWidth : brushWidth)(width, t), options);
+}
+
+/** Le même coup de lavis le long d'une courbe déjà lissée, avec une largeur donnée à chaque endroit du trait. */
+export function paintWash(
+  c: CanvasRenderingContext2D,
+  ink: InkTones,
+  curve: Point[],
+  widthAt: (t: number) => number,
+  options: WashOptions,
+) {
+  taperedStroke(c, curve, widthAt, ink.faint, 1);
+  taperedStroke(c, curve, (t) => widthAt(t) * 0.85, options.tone, 1);
   for (const side of [-1, 1]) {
     const edge = curve.map((_, i) => offsetPoint(curve, widthAt, i, side * 0.8));
     taperedStroke(c, edge, (t) => 0.5 * Math.min(1, t * 4) * (1 - t), ink.dark, 2);

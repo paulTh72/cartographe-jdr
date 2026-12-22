@@ -1,7 +1,6 @@
 /**
  * rendering-tones
- * Couleurs des monstres terrestres dans chaque style de dessin. Le naïf éclaircit les couleurs de la bête ; l'encre,
- * l'horrifique et la brume ont une palette sombre ; l'enluminé a ses propres couleurs vives, en gris sur la brigandine.
+ * Couleurs des monstres terrestres dans chaque style de dessin. Le naïf éclaircit les couleurs de la bête ; l'horrifique et la brume ont une palette sombre ; l'enluminé a ses propres couleurs vives, en gris sur la brigandine.
  */
 import type { MapStyle } from '../../../models/style.model.js';
 import { BeastName, BeastTones, beastTonesFor } from '../land-monster-tones.js';
@@ -54,42 +53,6 @@ export function naiveTones(beast: BeastName, style: MapStyle): BeastTones {
     wing: lighten(tones.wing),
     wingBehind: lighten(tones.wingBehind),
     hatch: tones.ink,
-  };
-}
-
-/** Encre de Chine : noir et papier, quelle que soit la bête. */
-export function inkTones(_beast: BeastName, style: MapStyle): BeastTones {
-  const paper = style.mono ? '#f1f1ef' : '#f3e9cf',
-    ink = style.mono ? '#161616' : '#1d1915',
-    grey = mixColors(ink, paper, 0.2);
-  return {
-    base: ink,
-    baseBehind: mixColors(ink, paper, 0.1),
-    belly: paper,
-    horn: paper,
-    claw: paper,
-    tooth: paper,
-    tongue: mixColors(ink, paper, 0.55),
-    eye: paper,
-    wing: grey,
-    wingBehind: mixColors(ink, paper, 0.3),
-    mane: ink,
-    plumage: paper,
-    sand: mixColors(ink, paper, 0.72),
-    cloth: mixColors(ink, paper, 0.5),
-    wood: mixColors(ink, paper, 0.35),
-    hair: ink,
-    metal: paper,
-    ink,
-    line: paper,
-    hatch: ink,
-    shade: [22, 18, 14],
-    glow: [243, 233, 207],
-    mouth: ink,
-    groundShadow: 'rgba(29,25,21,.35)',
-    halo: 'rgba(243,233,207,.3)',
-    grass: ink,
-    stone: paper,
   };
 }
 
