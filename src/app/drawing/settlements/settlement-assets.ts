@@ -1,7 +1,7 @@
 /**
  * settlement-assets
  * Icônes des lieux habités, du château et de la tour sur la carte du monde. Chaque style de carte a trois ou quatre
- * architectures ; chaque lieu garde la sienne, et le bouton « Aspect » passe à la suivante.
+ * architectures ; chaque lieu garde la sienne, et le bouton « Aspect » montre les autres.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapItem } from '../../models/map.model.js';

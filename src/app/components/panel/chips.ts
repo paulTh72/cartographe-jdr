@@ -16,6 +16,8 @@ import { SEA_PATHS } from '../../models/path.model.js';
 import { appState } from '../../core/state.js';
 import { assetDefinition } from '../../drawing/assets.js';
 import { drawDeco } from '../../drawing/deco.drawing.js';
+import { drawItemIcon } from '../../drawing/mirror.drawing.js';
+import type { MapItem } from '../../models/map.model.js';
 import type { QuayKind } from '../../models/quay.model.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
 import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
@@ -119,7 +121,13 @@ export function assetChipHtml(t) {
   const kd = appState.currentMap ? appState.currentMap.kind : 'world',
     key = sk() + 'a' + kd + t;
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
-  const d = assetDefinition(t, kd),
+  return (swatchPreviewCache[key] = itemPreviewUrl(t, { v: 0.3, s: 1 }));
+}
+
+/** Image d'un élément de type `t` tel qu'il est réglé (`item`), dans le style de la carte ouverte ; sans mise en mémoire. */
+export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
+  const kd = appState.currentMap ? appState.currentMap.kind : 'world',
+    d = assetDefinition(t, kd),
     c = document.createElement('canvas');
   c.width = 112;
   c.height = 88;
@@ -134,12 +142,12 @@ export function assetChipHtml(t) {
     chipScale = fit?.scale ?? radiusScale;
   x.translate(56, fit ? CHIP_MIDDLE_Y + fit.centerOffset : 46);
   x.scale(chipScale, chipScale);
-  seedIconRandom({ v: 0.3 });
+  seedIconRandom(item);
   // même rendu que sur la carte : blason ou icône illustrée
-  if (isCoatOfArms) drawBlason(x, { t, v: 0.3 }, null);
-  else d.d(x, { v: 0.3, s: 1 });
+  if (isCoatOfArms) drawBlason(x, { t, v: item.v }, null);
+  else drawItemIcon(x, item as MapItem, () => d.d(x, item));
   mono(c);
-  return (swatchPreviewCache[key] = c.toDataURL());
+  return c.toDataURL();
 }
 
 export function chipDeco(t) {

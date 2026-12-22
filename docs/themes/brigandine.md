@@ -26,13 +26,13 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 ## Éléments
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : le ruban gris, qui ne se pose pas sur le coin de l'échelle ni sur celui de la légende ; échelle en damier noir et blanc sur deux lignes, dans un cadre noir épais.
-- **Rose des vents** (`drawing/compass/`) : huit branches grises dans une couronne en damier (par défaut), quatre branches sur un cercle gradué, ou disque à moitié hachuré. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
+- **Rose des vents** (`drawing/compass/`) : huit branches grises dans une couronne en damier (par défaut), quatre branches sur un cercle gradué, ou disque à moitié hachuré. On en choisit une autre en sélectionnant la rose, bouton *Aspect*.
 - **Relief des terres :** lavis peint (`drawing/painted-wash/`) au lieu de l'ombrage flou : flaques de gris par paliers, au bord irrégulier et plus foncé là où le lavis a séché, puis touches de pinceau légères qui suivent les courbes du relief (grises à l'ombre, blanches au soleil, lumière en haut à gauche).
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, dessinés pour ce style : chênes trapus, épicéas étroits, bouleaux sans feuilles, peupliers en flamme ; en jungle, banians, palmiers à éventails, fougères arborescentes.
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
-- **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* passe de l'une à l'autre.
+- **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* les montre toutes.
 - **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
 - **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.

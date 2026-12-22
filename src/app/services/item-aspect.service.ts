@@ -1,23 +1,46 @@
 /**
  * item-aspect.service
- * Le bouton « Autre aspect » d'un élément posé : une rose des vents passe à la rose suivante de son style, un lieu
- * habité à l'architecture suivante, un château, un pont, un bâtiment de métier, une grue, des caisses, une tente, un
- * cimetière, un puits, une fontaine, une statue ou des étals de plan de ville au modèle suivant. Les autres éléments
- * tirent un nouvel aspect au hasard.
+ * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
+ * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
+ * architectures, un château, un pont, un bâtiment de métier ou un puits ses modèles ; les autres éléments ont des
+ * dessins tirés du nombre `v` enregistré avec eux.
  */
 import { appState } from '../core/state.js';
-import { nextCompassDesign } from '../drawing/compass/compass-rose.js';
+import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
 import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
-import { nextSettlementDesign } from '../drawing/settlements/settlement-designs.js';
-import { CASTLE_TYPE, castleModelOf, valueOfCastleModel } from '../models/castle.model.js';
-import { BRIDGE_TYPE, cityBridgeModelOf, valueOfCityBridgeModel } from '../models/city-bridge.model.js';
+import { nextSettlementDesign, settlementDesignsOf } from '../drawing/settlements/settlement-designs.js';
+import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf, valueOfCastleModel } from '../models/castle.model.js';
+import {
+  BRIDGE_TYPE,
+  CITY_BRIDGE_MODEL_NAMES,
+  cityBridgeModelOf,
+  valueOfCityBridgeModel,
+} from '../models/city-bridge.model.js';
 import type { MapItem } from '../models/map.model.js';
 import {
   isStreetFurniture,
+  STREET_FURNITURE_MODEL_NAMES,
   streetFurnitureModelOf,
   valueOfStreetFurnitureModel,
 } from '../models/street-furniture.model.js';
-import { isTradeHouse, tradeHouseModelOf, valueOfTradeHouseModel } from '../models/trade-house.model.js';
+import {
+  isTradeHouse,
+  TRADE_HOUSE_MODEL_NAMES,
+  tradeHouseModelOf,
+  valueOfTradeHouseModel,
+} from '../models/trade-house.model.js';
+
+/** Aspects proposés pour un élément sans modèles nommés ; plus haut, la galerie est plus longue à dessiner. */
+const SAMPLED_ASPECT_COUNT = 12;
+
+/** Les champs enregistrés qui décident de l'aspect d'un élément. */
+export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign'>;
+
+/** Un aspect proposé ; sans nom quand le modèle n'en a pas. */
+export interface AspectChoice {
+  name?: string;
+  aspect: ItemAspect;
+}
 
 /** Vrai si l'élément est un lieu de la carte du monde qui a plusieurs architectures (sur un plan, une tour n'en a pas). */
 function hasSettlementDesigns(item: MapItem): boolean {
@@ -39,4 +62,43 @@ export function changeItemAspect(item: MapItem) {
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
+}
+
+/** L'aspect actuel d'un élément. */
+export function aspectOf({ v, settlementDesign, compassDesign }: MapItem): ItemAspect {
+  return { v, settlementDesign, compassDesign };
+}
+
+/** Donne cet aspect à l'élément `item`. */
+export function applyItemAspect(item: MapItem, aspect: ItemAspect) {
+  Object.assign(item, aspect);
+  // un champ absent le reste : la carte enregistrée est la même qu'avant l'essai d'un autre aspect
+  for (const field of Object.keys(aspect)) if (aspect[field] === undefined) delete item[field];
+}
+
+/** Les modèles nommés, dans l'ordre, avec la valeur `v` qui donne chacun. */
+function namedChoices(names: string[], valueOfModel: (model: number) => number): AspectChoice[] {
+  return names.map((name, model) => ({ name, aspect: { v: valueOfModel(model) } }));
+}
+
+/**
+ * Tous les aspects que l'élément `item` peut prendre, dans l'ordre. Pour un élément tiré du hasard, ce sont des valeurs
+ * de `v` bien réparties : plusieurs peuvent donner le même dessin.
+ */
+export function aspectChoicesOf(item: MapItem): AspectChoice[] {
+  const { t: type } = item;
+  if (type === 'text') return [];
+  if (type === 'rose')
+    return Array.from({ length: ROSES_PER_STYLE }, (_, compassDesign) => ({ aspect: { v: item.v, compassDesign } }));
+  if (hasSettlementDesigns(item))
+    return settlementDesignsOf(appState.currentMap.style).map((_, settlementDesign) => ({
+      aspect: { v: item.v, settlementDesign },
+    }));
+  if (type === CASTLE_TYPE) return namedChoices(CASTLE_MODEL_NAMES, valueOfCastleModel);
+  if (isCityBridge(item)) return namedChoices(CITY_BRIDGE_MODEL_NAMES, valueOfCityBridgeModel);
+  if (isTradeHouse(type))
+    return namedChoices(TRADE_HOUSE_MODEL_NAMES[type], (model) => valueOfTradeHouseModel(type, model));
+  if (isStreetFurniture(type))
+    return namedChoices(STREET_FURNITURE_MODEL_NAMES[type], (model) => valueOfStreetFurnitureModel(type, model));
+  return Array.from({ length: SAMPLED_ASPECT_COUNT }, (_, i) => ({ aspect: { v: (i + 0.5) / SAMPLED_ASPECT_COUNT } }));
 }

@@ -12,21 +12,7 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
-import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
-import { BRIDGE_TYPE, CITY_BRIDGE_MODEL_NAMES, cityBridgeModelOf } from '../../../models/city-bridge.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
-import {
-  isStreetFurniture,
-  STREET_FURNITURE_MODEL_NAMES,
-  streetFurnitureModelOf,
-  type StreetFurnitureType,
-} from '../../../models/street-furniture.model.js';
-import {
-  isTradeHouse,
-  TRADE_HOUSE_MODEL_NAMES,
-  tradeHouseModelOf,
-  type TradeHouseType,
-} from '../../../models/trade-house.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { harborOf } from '../../../services/harbor.service.js';
@@ -39,6 +25,7 @@ import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
 import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
+import { aspectGalleryHtml, isAspectGalleryOpen } from './aspect-gallery.js';
 import { houseRoofOptionsHtml } from './house-roof-options.js';
 import { quaySelectionHtml } from './quay-options.js';
 import { streetSelectionHtml } from './street-options.js';
@@ -138,37 +125,6 @@ function tradeOptionsHtml(building: MapItem) {
   return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
 }
 
-/** Choix du modèle d'un château de plan de ville. */
-function castleOptionsHtml(castle: MapItem) {
-  const current = castleModelOf(castle.v),
-    options = CASTLE_MODEL_NAMES.map(
-      (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
-    ).join('');
-  return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
-}
-
-/** Liste des modèles d'un élément ; `action` est l'action du panneau qui enregistre le choix. */
-function modelSelectHtml(modelNames: string[], current: number, action: string) {
-  const options = modelNames
-    .map(
-      (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
-    )
-    .join('');
-  return blockHtml('Modèle', `<select class="txt" data-act="${action}">${options}</select>`);
-}
-
-/** Choix du modèle d'un bâtiment de métier, d'une grue, de marchandises, d'une tente ou d'un cimetière de plan de ville. */
-const tradeHouseOptionsHtml = (building: MapItem, type: TradeHouseType) =>
-  modelSelectHtml(TRADE_HOUSE_MODEL_NAMES[type], tradeHouseModelOf(type, building.v), 'o-trade-house-model');
-
-/** Choix du modèle d'un pont de plan de ville. */
-const cityBridgeOptionsHtml = (bridge: MapItem) =>
-  modelSelectHtml(CITY_BRIDGE_MODEL_NAMES, cityBridgeModelOf(bridge.v), 'o-city-bridge-model');
-
-/** Choix du modèle d'un puits, d'une fontaine, d'une statue ou d'étals de plan de ville. */
-const streetFurnitureOptionsHtml = (item: MapItem, type: StreetFurnitureType) =>
-  modelSelectHtml(STREET_FURNITURE_MODEL_NAMES[type], streetFurnitureModelOf(type, item.v), 'o-street-furniture-model');
-
 /** Couleur des toits d'un îlot serré : la sienne, ou celle de toute la ville. */
 function blockRoofOptionsHtml(block: MapItem) {
   return (
@@ -223,7 +179,7 @@ const ACTION_ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 
-/** Actions d'un élément sélectionné : plan de ville, tourner, miroir, autre aspect, dupliquer, mettre devant, supprimer. */
+/** Actions d'un élément sélectionné : plan de ville, tourner, miroir, aspects, dupliquer, mettre devant, supprimer. */
 function itemActionsHtml(item: MapItem, world: boolean): string {
   const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link),
     cityAction =
@@ -240,7 +196,9 @@ function itemActionsHtml(item: MapItem, world: boolean): string {
     selectionActionHtml('o-turn-left', ACTION_ICONS.turnLeft, 'À gauche') +
     selectionActionHtml('o-turn-right', ACTION_ICONS.turnRight, 'À droite') +
     (canBeMirrored(item) ? selectionActionHtml('o-mirror', ACTION_ICONS.mirror, 'Miroir') : '') +
-    (item.t !== 'text' ? selectionActionHtml('o-reroll', ACTION_ICONS.aspect, 'Aspect') : '') +
+    (item.t !== 'text'
+      ? selectionActionHtml('o-aspects', ACTION_ICONS.aspect, 'Aspect', isAspectGalleryOpen(item) ? ' on' : '')
+      : '') +
     selectionActionHtml('o-dup', ACTION_ICONS.duplicate, 'Dupliquer') +
     selectionActionHtml('o-front', ACTION_ICONS.front, 'Devant') +
     selectionActionHtml('o-del', ACTION_ICONS.trash, 'Supprimer', ' dng') +
@@ -255,6 +213,7 @@ function itemSelectionHtml(item: MapItem, world: boolean): string {
   return (
     selectionHeaderHtml(name, kindName) +
     itemActionsHtml(item, world) +
+    aspectGalleryHtml(item) +
     (item.t === 'text' ? textSelectionHtml(item) : iconSelectionHtml(item, world))
   );
 }
@@ -293,10 +252,6 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
-    (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
-    (!world && item.t === BRIDGE_TYPE ? cityBridgeOptionsHtml(item) : '') +
-    (!world && isTradeHouse(item.t) ? tradeHouseOptionsHtml(item, item.t) : '') +
-    (!world && isStreetFurniture(item.t) ? streetFurnitureOptionsHtml(item, item.t) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
