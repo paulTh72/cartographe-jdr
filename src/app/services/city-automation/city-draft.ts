@@ -129,7 +129,10 @@ function chooseProfile() {
 export function copyMapIntoDraft(draft: CityDraft, cityMap: MapData) {
   const { c } = draft,
     copyOf = (path: MapPath): MapPath => ({ ...path, pts: path.pts.map((point) => point.slice()) }),
-    remaining = cityMap.paths.filter((path) => STREET_PATHS.includes(path.t)).map(copyOf),
+    // les venelles d'un faubourg ne sont pas des rues de la ville : l'enceinte ne les entoure pas
+    remaining = cityMap.paths
+      .filter((path) => STREET_PATHS.includes(path.t) && path.auto !== CITY_MARKS.suburb)
+      .map(copyOf),
     automaticMainStreets = remaining.filter((path) => path.auto === CITY_MARKS.mainStreet),
     // sans grande rue automatique, les rues pavées tracées à la main servent de grandes rues
     mainStreets = automaticMainStreets.length

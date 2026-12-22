@@ -1,9 +1,9 @@
 /**
  * city-buildings-options
  * Cadre « Faire automatiquement » de l'étape « Bâtiments » d'un plan de ville : un bouton pour toute l'étape,
- * puis les monuments, les maisons et les métiers, chacun avec ses réglages, son bouton et son effacement.
+ * puis les monuments, le port, les maisons, les faubourgs, la campagne et les métiers, chacun avec ses réglages, son bouton et son effacement.
  */
-import { blockHtml, rangeHtml } from '../panel-ui.js';
+import { blockHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import type { CityBuildingPart } from '../../../models/city-automation.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 
@@ -14,6 +14,13 @@ const partButtonsHtml = (part: CityBuildingPart, label: string) =>
 /** Case à cocher d'un monument. */
 const monumentCheckHtml = (action: string, label: string, isChecked: boolean) =>
   `<label class="chk"><input type="checkbox" data-act="${action}" ${isChecked ? 'checked' : ''}>${label}</label>`;
+
+/** Taille du port. */
+const HARBOR_SIZE_CHOICES = [
+  ['small', 'Petit'],
+  ['medium', 'Moyen'],
+  ['large', 'Grand'],
+];
 
 /** Le contenu du cadre. */
 export function automaticCityBuildingsHtml(): string {
@@ -28,9 +35,24 @@ export function automaticCityBuildingsHtml(): string {
         partButtonsHtml('monuments', 'Placer les monuments'),
     ) +
     blockHtml(
+      'Port',
+      segmentedHtml('cityharborsize', HARBOR_SIZE_CHOICES, toolOptions.cityHarborSize) +
+        partButtonsHtml('harbor', 'Bâtir le port'),
+    ) +
+    blockHtml(
       'Maisons',
       rangeHtml('citypopulation', 'Population', 1, 5, 1, toolOptions.cityPopulationLevel, '') +
         partButtonsHtml('houses', 'Bâtir les maisons'),
+    ) +
+    blockHtml(
+      'Faubourgs',
+      rangeHtml('citysuburbcount', 'Nombre', 1, 4, 1, toolOptions.citySuburbCount, '') +
+        partButtonsHtml('suburbs', 'Bâtir les faubourgs'),
+    ) +
+    blockHtml(
+      'Champs et arbres',
+      rangeHtml('cityfieldamount', 'Champs', 1, 5, 1, toolOptions.cityFieldAmount, '') +
+        partButtonsHtml('countryside', 'Semer la campagne'),
     ) +
     blockHtml(
       'Métiers',

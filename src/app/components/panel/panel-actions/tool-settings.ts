@@ -5,7 +5,7 @@
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { type RealmDrawMode, type ShipNaming, toolOptions } from '../../../models/editor.model.js';
-import type { AutomaticWallKind } from '../../../models/city-automation.model.js';
+import type { AutomaticWallKind, HarborSize } from '../../../models/city-automation.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -44,6 +44,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'citywallkind':
       toolOptions.cityWallKind = v as AutomaticWallKind;
+      return true;
+    case 'cityharborsize':
+      toolOptions.cityHarborSize = v as HarborSize;
       return true;
     case 'fillk':
       toolOptions.cityFillKind = v;

@@ -29,7 +29,7 @@ export function automaticCityStreetsHtml(): string {
         partButtonsHtml('squares', 'Aménager les places'),
     ) +
     blockHtml('Ponts', partButtonsHtml('bridges', 'Poser les ponts')) +
-    `<p class="help">Refaire les rues refait aussi les places, les portes et les ponts automatiques, et ôte les maisons automatiques qui gênent.</p>`
+    `<p class="help">Refaire les rues refait aussi les places, les portes, les ponts et les faubourgs automatiques, et ôte les maisons automatiques qui gênent.</p>`
   );
 }
 

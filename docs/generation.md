@@ -86,7 +86,7 @@ Chef d'orchestre : `genCity` dans `services/generators/city-generator.service.ts
 | 18 bis | `finishRelief` | `city-relief.ts`, `city-cliff-streets.ts`, `city-ravine.ts` | La fin du relief : chemins des faubourgs coupés à la falaise, ponts sur le ravin là où passent les rues et les routes (les ruelles qui le coupent disparaissent), plus rien sur la paroi ni dans le ravin, et quelques escaliers sans chemin le long de la falaise, dans la ville, loin des murs. |
 | 19 | `paintDistricts` | `city-finishing.ts` | Les quartiers (noble, marchand, artisans…) à l'intérieur du rempart. |
 | 20 | `addLabels` | `city-finishing.ts` | Les noms : la ville, ses quartiers, ses faubourgs et le marché. |
-| 20 bis | `markGeneratedParts`, `rememberSquaresAndCenter` | `city-automatic-marks.ts` | Sans tirage : marque ce qui vient du générateur (champ `auto`), et retient à la toute fin le sol sous les places et le centre de la ville, pour que les boutons automatiques puissent les remplacer. |
+| 20 bis | `markGeneratedParts`, `rememberGroundAndCenter` | `city-automatic-marks.ts` | Sans tirage : marque ce qui vient du générateur (champ `auto`), et retient à la toute fin le sol sous les places, les faubourgs et les champs, et le centre de la ville, pour que les boutons automatiques puissent les remplacer. |
 | 21 | `maybeMirror` | `city-finishing.ts` | Une fois sur deux, le plan est retourné de gauche à droite : l'eau n'est pas toujours à l'est. |
 | 21 bis | `turnTowardWater` | `city-orientation.ts` | À la place de l'étape 21 pour un plan créé depuis la carte du monde : le plan tourne pour que la mer, le lac ou la rivière soient dans la même direction que sur le monde, puis il est découpé à la taille de la carte. |
 | 21 ter | `assignTrades` | `city-trades.ts` | Les métiers, après tout ce qui place quelque chose (leurs tirages ne déplacent aucune maison) : logo sur les tavernes et forges, puis des commerces selon la taille du lieu (une taverne au hameau, forgeron, magasin et boulangerie au village… jusqu'à l'orfèvre, le changeur et le mage de la capitale). Chacun prend la maison la mieux placée : quartier qui aime ce métier, près du marché (écurie et auberge près des portes, poissonnier au bord de l'eau), loin d'un commerce du même métier. Auberges et tavernes ont un nom, jamais deux fois le même dans une ville. |
@@ -109,6 +109,12 @@ brouillon qui connaît l'emprise de tout ce qui reste en place et les quartiers 
 monuments, puis coupe les petites rues et ôte les maisons automatiques qu'ils recouvrent ; les maisons sont celles de l'étape `placeHouses` ;
 `city-shops.ts` donne les métiers aux seules maisons automatiques. `autoTrade` retient le métier donné : si `trade` est
 différent, il a été choisi à la main.
+
+Le **port, les faubourgs et la campagne automatiques** passent par le même brouillon. `city-harbor-spot.ts` cherche une
+rive assez large près du quartier du port et y trace le quai, puis `furnishHarbor` et `buildPiers` le meublent comme
+dans une ville générée. `city-suburbs.ts` et `city-countryside.ts` reprennent `buildFaubourgs`, `placeMill` et
+`addFieldsAndTrees`. `painted-ground.ts` ne peint que sur l'herbe sans quartier, et retient ce qu'il recouvre dans
+`terrainUnderFields`. Refaire les rues ou l'enceinte refait les faubourgs, qui les bordent.
 
 Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
 (`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou

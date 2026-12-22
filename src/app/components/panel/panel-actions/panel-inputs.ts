@@ -96,6 +96,12 @@ export function onPanelInput(e) {
     case 'cityshopamount':
       toolOptions.cityShopAmount = n;
       break;
+    case 'citysuburbcount':
+      toolOptions.citySuburbCount = n;
+      break;
+    case 'cityfieldamount':
+      toolOptions.cityFieldAmount = n;
+      break;
     case 'citycastle':
       toolOptions.cityHasCastle = e.target.checked;
       break;
@@ -177,7 +183,7 @@ export function onPanelInput(e) {
       editSelectedItem((o) => {
         o.text = String(v).slice(0, 80);
         // un nom de chaîne ou de quartier retouché à la main est gardé quand on les renomme tous
-        if (o.auto === 'range' || o.auto === CITY_MARKS.districtName) o.hand = true;
+        if (o.auto === 'range' || o.auto === CITY_MARKS.districtName || o.auto === CITY_MARKS.suburb) o.hand = true;
       });
       break;
     case 'o-label':

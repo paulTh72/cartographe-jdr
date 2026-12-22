@@ -15,6 +15,7 @@
  * changerait toutes les villes générées (le test « npm run test:rendu » le vérifie).
  */
 import { appState } from '../../core/state.js';
+import { CITY_MARKS } from '../../models/city-automation.model.js';
 import type { MapData } from '../../models/map.model.js';
 import { chooseCityBasics, startCityMap, type CityGen, type CityOptions } from './city/city-context.js';
 import { addPond, layOutWater } from './city/city-water.js';
@@ -23,7 +24,7 @@ import { definePlacementRules, placeGatesAndTowers, placeLandmarks } from './cit
 import { placeHouses } from './city/city-houses.js';
 import { addBoatsAndCrates, addBridges, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
-import { markGeneratedParts, rememberSquaresAndCenter } from './city/city-automatic-marks.js';
+import { buildMarkedPart, markGeneratedParts, rememberGroundAndCenter } from './city/city-automatic-marks.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
@@ -68,12 +69,11 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   breakWalls(c);
   openWallAlongRavine(c);
   addBridges(c);
-  buildHarbor(c);
-  addBoatsAndCrates(c);
-  placeMill(c);
+  buildMarkedPart(c, CITY_MARKS.harbor, buildHarbor, addBoatsAndCrates);
+  buildMarkedPart(c, CITY_MARKS.countryside, placeMill);
   placeHouses(c);
-  buildFaubourgs(c);
-  addFieldsAndTrees(c);
+  buildMarkedPart(c, CITY_MARKS.suburb, buildFaubourgs);
+  buildMarkedPart(c, CITY_MARKS.countryside, addFieldsAndTrees);
   finishRelief(c);
   paintDistricts(c);
   addLabels(c);
@@ -83,7 +83,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   else maybeMirror(c);
   assignTrades(c);
   chooseQuayKind(c);
-  rememberSquaresAndCenter(c);
+  rememberGroundAndCenter(c);
   spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;
