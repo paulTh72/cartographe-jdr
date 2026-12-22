@@ -8,6 +8,7 @@ import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { houseAsset } from './city-houses/house-image.js';
+import { bushAsset, treeAsset } from './city-plants/plant-image.js';
 import { sacredAsset } from './sacred-buildings/sacred-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
@@ -310,44 +311,8 @@ export const CITY_ASSETS = {
       fillStroke(c, INK);
     },
   },
-  arbre: {
-    n: 'Arbre',
-    r: 10,
-    d(c, o) {
-      const v = o.v || 0,
-        R = 9,
-        g = ['#5f8f4c', '#6e9c55', '#4f7f45', '#7aa65c', '#86a85a', '#567f40'][Math.floor(v * 6) % 6];
-      c.globalAlpha = 0.22;
-      c.fillStyle = '#1d2a14';
-      c.beginPath();
-      c.arc(3, 3, R, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      for (let k = 0; k < 6; k++) {
-        const a = (k * Math.PI) / 3 + v * 6;
-        fillShapeInMapStyle(c, circPath(c, Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, R * 0.52), lightenOrDarken(g, ((k % 3) - 1) * 0.06));
-      }
-      fillShapeInMapStyle(c, circPath(c, 0, 0, R * 0.55), g, false);
-      c.globalAlpha = 0.3;
-      c.fillStyle = '#eef6cf';
-      c.beginPath();
-      c.arc(-R * 0.3, -R * 0.3, R * 0.3, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-    },
-  },
-  buisson: {
-    n: 'Buisson',
-    r: 6,
-    d(c) {
-      for (const [x, y] of [
-        [-2.5, 0],
-        [2.5, -1],
-        [0, 2.5],
-      ])
-        fillShapeInMapStyle(c, circPath(c, x, y, 3.4), '#6f9a5a');
-    },
-  },
+  arbre: treeAsset,
+  buisson: bushAsset,
   masure: houseAsset('Masure', 'masure', 8),
   tente: {
     n: 'Tente',

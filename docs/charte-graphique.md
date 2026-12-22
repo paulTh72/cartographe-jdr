@@ -137,6 +137,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
   Brigandine, têtes de dragon en DnD encre, coupoles dorées en DnD peint, coque retournée et totems à bec en pirate.
+- les arbres et les buissons des plans de ville (`drawing/city-plants/`), vus du dessus : couronnes faites de touffes
+  peintes à la manière du style, conifères en étoile à plusieurs étages, et un arbre propre à chaque style. En aquarelle,
+  trois feuillus mélangés, avec leurs branches visibles au milieu. Ils restent droits quand on les tourne, pour garder
+  la lumière en haut à gauche.
 
 **Refusés** (à ne pas refaire) :
 
@@ -152,6 +156,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la jungle : le fromager, haut tronc nu et feuillage en parasol.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
+- pour les arbres des plans de ville : le feuillu aquarelle en grosses touffes pointues, le conifère Brigandine en étoile
+  de lames dentelées, et les conifères DnD encre trop noirs (branches frangées, pompons d'aiguilles, traits en rayons).
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
