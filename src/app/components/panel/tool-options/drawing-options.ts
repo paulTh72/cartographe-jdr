@@ -16,19 +16,28 @@ import {
 import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
+import type { RealmDrawMode } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
+import { currentWire, MIN_WIRE_POINTS } from '../../../services/realm-borders/realm-wire.service.js';
 import { quayKindsHtml } from './quay-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
+
+/** Mode d'emploi de chaque façon de dessiner un territoire. */
+const REALM_MODE_HELP: Record<RealmDrawMode, string> = {
+  wire: 'Touchez la carte pour poser des points autour du territoire, puis touchez le premier point pour fermer : la terre entourée se remplit, la mer est ignorée. Pour modifier une frontière, tirez un de ses points, ou la ligne elle-même.',
+  brush: 'Peignez les territoires sur les terres. Au lâcher, les petits bouts oubliés le long de la côte se remplissent.',
+  bucket: 'Touchez une terre pour la donner tout entière au royaume choisi.',
+};
 
 /** Outil « Royaumes » : peindre et nommer les royaumes. */
 export function realmToolOptions(world: boolean): ToolOptionsPanel {
   const realms = appState.currentMap.realms || [];
   const html =
-    `<p class="help">Peignez les territoires de chaque royaume sur les terres. Chaque royaume a sa culture, qui donne le style des noms de ses lieux.</p>` +
-    (realms.length ? realmBrushHtml() : '') +
+    `<p class="help">${REALM_MODE_HELP[toolOptions.realmDrawMode]}</p>` +
+    realmDrawModeHtml() +
     blockHtml('Royaumes', realms.map(realmRowHtml).join('') + realmButtonsHtml(realms.length > 0)) +
     (realms.length
       ? automaticBlockHtml(
@@ -39,21 +48,36 @@ export function realmToolOptions(world: boolean): ToolOptionsPanel {
   return { title: 'Royaumes', html };
 }
 
-/** Pinceau ou remplissage, et taille du pinceau des royaumes. */
-function realmBrushHtml(): string {
+/** Façon de dessiner un territoire, avec les réglages qui vont avec. */
+function realmDrawModeHtml(): string {
+  const mode = toolOptions.realmDrawMode;
   return (
     blockHtml(
       '',
       segmentedHtml(
-        'fill',
+        'realm-mode',
         [
-          ['0', 'Pinceau'],
-          ['1', 'Remplir une zone'],
+          ['wire', 'Fil de fer'],
+          ['brush', 'Pinceau'],
+          ['bucket', 'Remplir'],
         ],
-        toolOptions.bucketFill ? 1 : 0,
+        mode,
       ),
-    ) + (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, ''))
+    ) +
+    (mode === 'wire' ? wireButtonsHtml() : '') +
+    (mode === 'brush' ? rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '') : '') +
+    (mode === 'bucket'
+      ? ''
+      : `<label class="chk"><input type="checkbox" data-act="natural-borders" ${toolOptions.followNaturalBorders ? 'checked' : ''}>${mode === 'wire' ? 'Suivre les fleuves et les crêtes de montagnes' : "S'arrêter aux fleuves"}</label>`)
   );
+}
+
+/** Boutons du fil en cours : fermer le tour, revenir d'un point, abandonner. */
+function wireButtonsHtml(): string {
+  const wire = currentWire();
+  if (!wire) return '';
+  const canClose = wire.points.length >= MIN_WIRE_POINTS;
+  return `<div class="btns"><button class="btn pri" data-act="wire" data-v="close"${canClose ? '' : ' disabled'}>Fermer le tour</button><button class="btn" data-act="wire" data-v="back">Retirer le dernier point</button><button class="btn" data-act="wire" data-v="drop">Abandonner</button></div>`;
 }
 
 /** Une ligne de la liste : la couleur à peindre, le nom, la culture et la suppression du royaume. */

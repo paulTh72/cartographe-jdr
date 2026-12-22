@@ -107,6 +107,9 @@ export function onPanelInput(e) {
     case 'smartTrace':
       toolOptions.autoConnectPaths = !!v;
       break;
+    case 'natural-borders':
+      toolOptions.followNaturalBorders = !!v;
+      break;
     case 'landOnly':
       toolOptions.paintLandOnly = v;
       break;

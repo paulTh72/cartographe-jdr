@@ -4,6 +4,7 @@
  * Tous les gestes partagent ce type ; chaque champ dit pour quels gestes il sert.
  */
 import type { MapItem } from './map.model.js';
+import type { BorderDrag } from '../services/realm-borders/border-drag.service.js';
 import type { Viewport } from '../core/state.js';
 
 /** Un point de la carte (coordonnées de la carte, pas de l'écran). */
@@ -20,7 +21,8 @@ export interface MapPoint {
  * 'paint' pinceau de terrain, 'shapebrush' pinceau de forme, 'erase' gomme, 'pathsmooth' pinceau « Lisser » des tracés, 'deco' pinceau de décor, 'realm' pinceau de royaume,
  * 'trace' tracé, 'lasso' lasso de forme, 'flasso' lasso de remplissage d'un plan de ville,
  * 'annot' annotation à main levée, 'acirc' annotation en cercle,
- * 'shapepoint' point tiré en mode « Modifier la forme » d'un tracé.
+ * 'shapepoint' point tiré en mode « Modifier la forme » d'un tracé,
+ * 'wirepoint' point tiré du fil de fer d'un royaume, 'borderpoint' point tiré d'une frontière de royaume.
  */
 export type PointerGestureType =
   | 'pan'
@@ -41,7 +43,9 @@ export type PointerGestureType =
   | 'flasso'
   | 'annot'
   | 'acirc'
-  | 'shapepoint';
+  | 'shapepoint'
+  | 'wirepoint'
+  | 'borderpoint';
 
 export interface PointerGesture {
   type: PointerGestureType;
@@ -50,7 +54,7 @@ export interface PointerGesture {
   sy?: number;
   /** pan, pinch : la vue au début du geste. */
   v?: Viewport;
-  /** pan : le doigt a assez glissé pour que ce ne soit plus un toucher. */
+  /** pan, wirepoint, borderpoint : le doigt a assez glissé pour que ce ne soit plus un toucher. */
   moved?: boolean;
   /** pan : déplacement de la vue voulu (main, clic droit…), jamais un toucher. */
   free?: boolean;
@@ -89,9 +93,13 @@ export interface PointerGesture {
   hinted?: boolean;
   /** trace, lasso, flasso, annot : les points du trait. */
   pts?: number[][];
-  /** shapepoint : index du point tiré, et son décalage au début du geste [dx, dy]. */
+  /** shapepoint, wirepoint : index du point tiré ; shapepoint : son décalage au début du geste [dx, dy]. */
   pointIndex?: number;
   shiftAtStart?: number[];
+  /** borderpoint : la frontière tirée. */
+  borderDrag?: BorderDrag;
+  /** realm : royaume de chaque case avant le coup de pinceau. */
+  realmBefore?: string[];
   /** acirc : centre et rayon du cercle. */
   x?: number;
   y?: number;

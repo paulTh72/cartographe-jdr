@@ -22,6 +22,7 @@ import { requestMapRedraw } from '../../../services/scene.service.js';
 import { clampZoom, toWorld } from '../../../services/view.service.js';
 import { activePointers, pointerScreenPos } from './pointers.js';
 import type { ScreenPoint } from './pointers.js';
+import { dragRealmWirePoint } from './realm-wire-gesture.js';
 import { dragShapePoint } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -70,6 +71,9 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
       return dragItems(gesture, w);
     case 'shapepoint':
       return dragShapePoint(gesture, w);
+    case 'wirepoint':
+    case 'borderpoint':
+      return dragRealmWirePoint(gesture, w);
     case 'paint':
       paintLine(gesture.last, w);
       gesture.last = w;

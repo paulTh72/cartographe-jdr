@@ -20,7 +20,7 @@ import {
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
 import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
-import { realmFill, realmLine } from '../../../services/realm.service.js';
+import { ensureRealm, realmFill, realmLine } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toWorld } from '../../../services/view.service.js';
@@ -29,6 +29,7 @@ import { activePointers, keyboardHand, pointerScreenPos } from './pointers.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import type { ScreenPoint } from './pointers.js';
+import { startRealmWireGesture } from './realm-wire-gesture.js';
 import { startShapePointGesture } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -181,15 +182,19 @@ function startDecorationGesture(w: MapPoint) {
   decorationAt(w, true);
 }
 
-/** Outil Royaumes : seau ou pinceau du royaume choisi. */
-function startRealmGesture(w: MapPoint) {
+/** Outil Royaumes : fil de fer, seau ou pinceau du royaume choisi. */
+function startRealmGesture(w: MapPoint, screen: ScreenPoint) {
+  if (toolOptions.realmDrawMode === 'wire') {
+    if (!startRealmWireGesture(w)) startPan(screen, w, { tap: true });
+    return;
+  }
   if (!toolOptions.realmEraseMode && !(appState.currentMap.realms || []).some((r) => r.c === toolOptions.realmCode)) {
     toast("Créez ou choisissez d'abord un royaume");
     appState.pointerGesture = null;
     return;
   }
   pushUndo();
-  if (toolOptions.bucketFill) {
+  if (toolOptions.realmDrawMode === 'bucket') {
     if (realmFill(w)) markMapModified();
     else {
       appState.undoStack.pop();
@@ -197,7 +202,8 @@ function startRealmGesture(w: MapPoint) {
     }
     appState.pointerGesture = null;
   } else {
-    appState.pointerGesture = { type: 'realm', last: w, hit: false };
+    ensureRealm();
+    appState.pointerGesture = { type: 'realm', last: w, hit: false, realmBefore: appState.currentMap.realm.slice() };
     realmLine(w, w);
   }
 }

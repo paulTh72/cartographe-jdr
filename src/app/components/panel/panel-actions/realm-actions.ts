@@ -7,9 +7,11 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { editMapWithUndo } from '../../../services/editing.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
 import { addRealm, realmBorders, realmNames, realmRename } from '../../../services/realm.service.js';
+import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
+import { runWireButton } from '../../map-canvas/gestures/realm-wire-gesture.js';
 import { toast } from '../../../shared/toast.service.js';
 
 /**
@@ -36,10 +38,14 @@ export function realmAndNoteButtons(a: string, v: string): boolean | undefined {
       appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto === 'realm' && o.text && 0));
       if (toolOptions.realmCode === v)
         toolOptions.realmCode = appState.currentMap.realms[0] ? appState.currentMap.realms[0].c : '';
+      refreshBorderPaths();
       renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
       markMapModified();
       return true;
     }
+    case 'wire':
+      runWireButton(v);
+      return true;
     case 'rborders':
       appState.selectedItem = null;
       editMapWithUndo(realmBorders, null);

@@ -11,6 +11,9 @@ export const RIVERS_STEP = 'rivieres';
 /** Nom d'un navire qu'on pose : aucun, tiré au hasard ou écrit dans le panneau. */
 export type ShipNaming = 'none' | 'random' | 'written';
 
+/** Façon de dessiner un territoire : pinceau, remplissage d'un coup, ou fil de fer (des points reliés). */
+export type RealmDrawMode = 'brush' | 'bucket' | 'wire';
+
 /** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
   // --- Étapes et peinture du terrain ---
@@ -101,6 +104,10 @@ interface EditorOptions {
   /** Royaume peint (code) et mode gomme. */
   realmCode: string;
   realmEraseMode: boolean;
+  /** Façon de dessiner un territoire : pinceau, remplissage d'une zone, ou fil de fer (points reliés). */
+  realmDrawMode: RealmDrawMode;
+  /** Les frontières se calent sur les fleuves et les crêtes de montagnes. */
+  followNaturalBorders: boolean;
   /** Culture d'un nouveau royaume. */
   newRealmCulture: string;
 
@@ -162,6 +169,8 @@ export const toolOptions: EditorOptions = {
   shapePointCount: 5,
   realmCode: '',
   realmEraseMode: false,
+  realmDrawMode: 'brush',
+  followNaturalBorders: true,
   annotationType: 'arrow',
   annotationColor: '#c0392b',
   annotationText: '',
