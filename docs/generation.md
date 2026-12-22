@@ -23,7 +23,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 
 | # | Étape | Fichier | Ce qu'elle fait |
 |---|---|---|---|
-| 1 | `raiseLand` | `world-terrain.ts` | Le relief : un bruit fractal, abaissé vers les bords, dessine une grande île. Selon l'altitude, chaque case devient océan, eaux côtières, plage ou terre. |
+| 1 | `raiseLand` | `world-terrain.ts` | Le relief : un bruit fractal, abaissé là où la forme des terres veut de la mer (voir plus bas). Selon l'altitude, chaque case devient océan, eaux côtières, plage ou terre. |
 | 1 bis | `shapeCoastElevation`, `sinkSingleCellIslets` | `world-coast.ts` | La côte à plusieurs échelles : près du niveau de la mer, un second bruit creuse de grandes baies et avance des caps. La côte alterne des passages calmes (plage large, côte lisse) et des passages déchiquetés (criques, pointes rocheuses, îlots, pas de plage). Un îlot d'une seule case retourne à la mer. Au dessin (`contour.service.ts`, pour toutes les cartes, aussi celles peintes à la main), le trait de côte est presque lisse le long d'une plage, plus découpé au pied du relief, et ailleurs tantôt calme, tantôt découpé. |
 | 2 | `fillInlandWaters` | `world-terrain.ts` | Les flaques enclavées deviennent de la terre, les mares plus grandes des lacs. Sinon, les rivières les prendraient pour la mer. |
 | 3 | `nameKingdom` | `world-generator.service.ts` | Le nom du royaume, qui devient aussi le nom de la carte. |
@@ -32,7 +32,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 6 | `placeCapital` | `world-places.ts` | La capitale, près du centre, à l'intérieur des terres. |
 | 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes (avec un navire si elles sont au bord de l'eau), puis les villages, espacés. |
 | 8 | `placeLandmarks` | `world-places.ts` | Château, ruines, tour, antre, temple et campement, chacun sur son terrain. |
-| 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres. |
+| 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres (entre des continents : de celui de la capitale). |
 | 10 | `writeSeaName` | `world-water-names.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre (il passe au large à l'étape 18). |
 | 11 | `writeMountainRangeName` | `world-labels.ts` | Le nom d'une chaîne de montagnes. |
 | 12 | `writeForestName` | `world-labels.ts` | Le nom d'une forêt, au cœur d'un bois. |
@@ -44,6 +44,17 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 18 | `writeWaterNames` | `world-water-names.ts` | Les noms de l'eau : le nom de la mer passe au milieu du large (ni collé à la côte, ni dans un coin) ; une seconde mer s'il reste une grande étendue loin de la première ; jusqu'à deux détroits (passage étroit entre deux terres plus grandes qu'un îlot, nom le long du chenal) et deux golfes ou baies (eau que la terre ferme presque tout autour), en lettres espacées. Un nom n'est écrit que s'il tient tout entier sur l'eau. Ses tirages viennent après tous les autres : le reste de la carte ne change pas. |
 | 19 | `sowFarmland` | `world-farmland.ts` | La campagne qui nourrit les villes. Chaque lieu habité cultive des champs (case « Champs cultivés ») selon son rang, peu pour un hameau, beaucoup pour une capitale. Les champs gagnent de proche en proche depuis le lieu, d'abord le long des rivières et des routes, ensuite sur la prairie, puis sur les collines, la savane, le marais drainé, la forêt, la taïga ou la jungle défrichées et la toundra. Ils s'arrêtent aux montagnes, à l'eau et au marais des embouchures. Environ un lieu sur dix ne cultive rien : le lieu voisin le plus proche cultive davantage pour lui, ce qui montre qu'il en dépend. Chaque lieu qui cultive assez a un moulin : à eau sur une rivière qui traverse ses champs, à vent sinon (`world-mills.ts`). Des fermes sans nom sont semées au bord des champs, loin des routes et des autres lieux. Seuls les moulins et les fermes tirent au hasard (leur dessin) ; la forme des champs suit un bruit fixé par la graine. |
 | 20 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms écrits (royaume, mers, golfes, détroits, montagnes, forêt, fleuves) s'écartent des icônes, de la place des noms de lieux et des autres noms, du plus petit pas possible, de préférence le long de leur axe. Sans tirage au hasard. |
+
+**La forme des terres** (champ `landform`, fichier `world-landforms.ts`) se choisit dans la fenêtre « Nouvelle carte ».
+Elle ne change que l'altitude de départ : toutes les étapes suivantes sont les mêmes. Elle ne dépend que de la graine
+du relief, sans tirage au hasard en plus.
+
+| Forme | Valeur | Comment |
+|---|---|---|
+| Grande île | `ile` (par défaut) | Le relief s'abaisse en s'éloignant du centre de la carte. |
+| Îlots | `ilots` | Un bruit plus fin, dont seuls les sommets sortent de l'eau. |
+| Continents | `continents` | Deux ou trois centres côte à côte ; le relief s'abaisse en s'éloignant du plus proche, avec un contour irrégulier. |
+| Région | `region` | Des terres jusqu'aux bords, sauf du côté de la mer, dont la direction et la distance changent d'une carte à l'autre. Il y a toujours une mer : les rivières s'y jettent. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.

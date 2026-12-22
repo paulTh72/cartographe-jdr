@@ -4,6 +4,7 @@ import type { PointerGesture } from '../models/pointer-gesture.model.js';
 import type { CityShape, CityWater } from '../services/generators/city-generator.service.js';
 import type { CityPopulation } from '../services/generators/city/city-population.js';
 import type { CityTerrainChoice } from '../models/city-relief.model.js';
+import type { WorldLandform } from '../services/generators/world/world-landforms.js';
 import type { SinuosityEdit } from '../services/path-sinuosity.service.js';
 import type { PathShapeEdit } from '../services/path-shape/path-shape-edit.service.js';
 
@@ -116,6 +117,7 @@ interface AppState {
   newMapGenerate: (() => string) | null;
   /** Nombre de royaumes d'un monde généré : '1' par défaut. */
   newWorldRealmCount: (() => string) | null;
+  newWorldLandform: (() => WorldLandform) | null;
   /** Forme des villes générées : 'hasard' par défaut, 'organique', 'ronde' ou un plan de city-layouts. */
   newCityShape: (() => CityShape) | null;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
@@ -186,6 +188,7 @@ export const appState: AppState = {
   newMapSize: null,
   newMapGenerate: null,
   newWorldRealmCount: null,
+  newWorldLandform: null,
   newCityShape: null,
   newCityWater: null,
   newCityTerrain: null,
