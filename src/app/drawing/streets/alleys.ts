@@ -1,7 +1,7 @@
 /**
  * alleys
  * Les cinq modèles de ruelle des plans de ville (#170) : terre à ornières, pavés à rigole, dalles dans l'herbe,
- * gravier bordé de briques, plancher de bois.
+ * gravier, plancher de bois.
  */
 import { blendColors, fadeColor } from '../plazas/plaza-colors.js';
 import { insetCell, stoneCells } from '../quays/stone-cells.js';
@@ -20,11 +20,13 @@ import {
 } from './street-ground.js';
 import { layCrossCourses } from './street-paving.js';
 
-/** Largeur du contour d'une ruelle de terre ou de gravier. */
+/** Largeur du contour d'une ruelle de terre. */
 const EDGE_OUTLINE = 0.75;
-/** Largeur de la rigole au milieu des pavés, et de la bordure de briques du gravier. */
+/** Largeur de la rigole au milieu des pavés. */
 const GUTTER_WIDTH = 1.5;
-const BRICK_EDGE = 1.1;
+/** Teintes des grains de gravier, et jusqu'où ils roulent hors de la ruelle. */
+const GRAVEL_COLORS = ['#f0e6cd', '#c9b892', '#e4d6b4', '#b3a68c', '#a99f8e'];
+const GRAVEL_SPILL = 1.6;
 /** Une planche : largeur moyenne et variation, et part des planches manquantes. */
 const PLANK_WIDTH = 2;
 const PLANK_WIDTH_SPREAD = 0.6;
@@ -112,25 +114,25 @@ export const GRASSY_FLAGS_ALLEY: StreetDesign = {
   },
 };
 
-/** Gravier clair ratissé, tenu par une bordure de briques. */
+/** Gravier clair, sans bordure : plus fin au passage des roues, il s'éparpille dans l'herbe des deux côtés. */
 export const GRAVEL_ALLEY: StreetDesign = {
   drawUnderside(strip) {
+    const { width } = strip;
     drawWornVerge(strip);
-    for (const start of [0, strip.width - BRICK_EDGE]) {
-      strip.fillArea([0, start, strip.length, start + BRICK_EDGE], strip.tone('#8a7258'));
-      layCourses(strip, start, start + BRICK_EDGE, ['#b5735a', '#a56450', '#c08468'], {
-        rowHeight: BRICK_EDGE,
-        pieceLength: 2.3,
-        gap: 0.12,
-        outline: 0.22,
-      });
-    }
+    strewGravel(strip, -GRAVEL_SPILL, 0.8, 0.3, GRAVEL_COLORS);
+    strewGravel(strip, width - 0.8, width + GRAVEL_SPILL, 0.3, GRAVEL_COLORS);
   },
   drawSurface(strip) {
-    const end = strip.width - BRICK_EDGE;
-    strip.fillArea([0, BRICK_EDGE, strip.length, end], strip.tone('#d0c09d'));
-    for (const share of [0.3, 0.5, 0.7]) drawRut(strip, strip.width * share, 1, strip.tone('#b8a37c'), 0.35);
-    strewGravel(strip, BRICK_EDGE + 0.3, end - 0.3, 0.75, ['#f0e6cd', '#c9b892', '#e4d6b4', '#b3a68c']);
+    const { width } = strip,
+      ground = strip.tone('#d0c09d');
+    fillBetween(strip, unevenEdge(strip, 0.7, 0.8), unevenEdge(strip, width - 0.7, 0.8), ground);
+    for (const share of [0.28, 0.72]) drawRut(strip, width * share, 1.7, strip.tone('#a8946c'), 0.45);
+    strewGravel(strip, 0.5, width - 0.5, 1.1, GRAVEL_COLORS);
+    // les grains repoussés par les roues font deux bourrelets sur les bords, et un au milieu
+    for (const across of [1.1, width / 2, width - 1.1])
+      strewGravel(strip, across - 0.7, across + 0.7, 1.2, GRAVEL_COLORS);
+    growTufts(strip, 0, 14, 1.8);
+    growTufts(strip, width, 14, 1.8);
   },
 };
 
