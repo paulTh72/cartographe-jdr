@@ -253,19 +253,6 @@ function wship(c, x, y, tier, dir, k, flag) {
 
 /** Couleurs des fanions et des croix de voile, tirées au hasard pour chaque icône. */
 const SHIP_FLAG_COLORS = [W_RED, '#3d6c9c', W_GOLD];
-/** Profondeur du reflet sous la ligne de flottaison, pour centrer un navire seul sur son point. */
-const SHIP_REFLECTION_DEPTH = 4;
-
-/**
- * Navire seul posé en mer (outil Lieux), avec le même dessin que dans les ports :
- * `tier` 0 barque, 1 cogue, 2 caravelle, 3 galion. Le navire est centré sur le point du lieu.
- */
-export function drawLoneShip(c: CanvasRenderingContext2D, tier: number) {
-  const direction = iconRandom() < 0.5 ? -1 : 1,
-    flag = SHIP_FLAG_COLORS[(iconRandom() * SHIP_FLAG_COLORS.length) | 0],
-    waterlineY = (MAST_H[tier] - SHIP_REFLECTION_DEPTH) / 2;
-  wship(c, 0, waterlineY, tier, direction, 1, flag);
-}
 
 /** Lavis d'eau avec deux vaguelettes. */
 function water(c, x, y, rx, ry) {

@@ -1,41 +1,68 @@
 /**
  * ship-assets
- * Navires qu'on pose à la main sur la carte du monde (outil Lieux, étape Détails) :
- * barque, cogue, caravelle et galion. Ce sont les mêmes dessins que les navires
- * des ports des villes, tirés de `city-roles`.
+ * Navires qu'on pose à la main sur la carte du monde (outil Lieux, étape Détails) : dix modèles, de la barque de
+ * pêche au vaisseau fantôme, aux couleurs du style de la carte. Chaque modèle a son fichier dans `ships/`.
  */
-import { drawLoneShip } from './city-roles.js';
-import { seedIconRandom } from './watercolor.js';
+import type { MapItem } from '../models/map.model.js';
+import { drawCaravel } from './ships/caravel.js';
+import { drawCarrack } from './ships/carrack.js';
+import { drawCog } from './ships/cog.js';
+import { drawFishingBoat } from './ships/fishing-boat.js';
+import { drawGalleon } from './ships/galleon.js';
+import { drawGalley } from './ships/galley.js';
+import { drawGhostShip } from './ships/ghost-ship.js';
+import { drawJunk } from './ships/junk.js';
+import { drawLongship } from './ships/longship.js';
+import { drawPirateShip } from './ships/pirate-ship.js';
+import { SHIP_FRAME, shipImage, type ShipModel } from './ships/ship-image.js';
+import { iconRandom, seedIconRandom } from './watercolor.js';
 
 /** Icône d'un navire : nom affiché, rayon (pour la sélection) et dessin. */
 interface ShipAsset {
   n: string;
   r: number;
-  d(c: CanvasRenderingContext2D, o: object): void;
+  d(c: CanvasRenderingContext2D, item: Partial<MapItem>): void;
 }
 
-/** Fabrique l'icône d'un navire de taille `tier` (0 barque … 3 galion). */
-function shipAsset(name: string, tier: number, radius: number): ShipAsset {
+/** Taille sur la carte : unités de carte pour une unité de dessin. */
+const DRAWING_SCALE = 0.5;
+
+/** Fabrique l'icône d'un navire ; `height` est celle de son dessin, pour le centrer sur le point du lieu. */
+function shipAsset(name: string, radius: number, height: number, model: ShipModel): ShipAsset {
   return {
     n: name,
     r: radius,
-    d(c, o) {
-      seedIconRandom(o);
-      drawLoneShip(c, tier);
+    d(c, item) {
+      seedIconRandom(item);
+      const facing = iconRandom() < 0.5 ? -1 : 1;
+      c.save();
+      c.scale(DRAWING_SCALE * facing, DRAWING_SCALE);
+      const { a, b } = c.getTransform(),
+        image = shipImage(model, Math.hypot(a, b));
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(image, SHIP_FRAME.left, SHIP_FRAME.top + height / 2, SHIP_FRAME.width, SHIP_FRAME.height);
+      c.restore();
     },
   };
 }
 
 /**
- * Navires de la carte du monde, du plus petit au plus grand.
- * `navire` est la clé des cartes déjà enregistrées (et des navires de la génération) :
- * elle ne change pas, et dessine désormais une cogue.
+ * Navires de la carte du monde, du plus petit au plus grand, puis les navires de légende.
+ * Leurs clés sont enregistrées dans les cartes et ne changent pas ; `navire`, celle des navires de la génération,
+ * dessine une cogue.
  */
 export const SHIP_ASSETS: Record<string, ShipAsset> = {
-  barque: shipAsset('Barque', 0, 8),
-  navire: shipAsset('Cogue', 1, 11),
-  caravelle: shipAsset('Caravelle', 2, 15),
-  galion: shipAsset('Galion', 3, 19),
+  barque: shipAsset('Barque de pêche', 11, 36, { key: 'barque', seed: 3, draw: drawFishingBoat }),
+  navire: shipAsset('Cogue', 20, 78, { key: 'navire', seed: 4, draw: drawCog }),
+  drakkar: shipAsset('Drakkar', 23, 66, { key: 'drakkar', seed: 5, draw: drawLongship }),
+  galere: shipAsset('Galère', 26, 70, { key: 'galere', seed: 6, draw: drawGalley }),
+  caravelle: shipAsset('Caravelle', 24, 88, { key: 'caravelle', seed: 7, draw: drawCaravel }),
+  caraque: shipAsset('Caraque', 26, 97, { key: 'caraque', seed: 3, draw: drawCarrack }),
+  galion: shipAsset('Galion', 28, 103, { key: 'galion', seed: 3, draw: drawGalleon }),
+  jonque: shipAsset('Jonque', 26, 101, { key: 'jonque', seed: 4, draw: drawJunk }),
+  navirepirate: shipAsset('Navire pirate', 28, 102, { key: 'navirepirate', seed: 5, draw: drawPirateShip }),
+  vaisseaufantome: shipAsset('Vaisseau fantôme', 26, 90, { key: 'vaisseaufantome', seed: 6, draw: drawGhostShip }),
 };
 
 /** Clés des navires, dans l'ordre de la palette. */
