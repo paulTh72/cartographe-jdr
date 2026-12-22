@@ -30,6 +30,8 @@ Dans cet ordre, comme le fait un illustrateur :
 **Ce qui est devant passe par-dessus.** Un membre posé sur le corps couvre ce qu'il y a derrière : la patte d'un
 dragon passe devant la couleur de son ventre, qui ne se voit jamais à travers.
 
+**Exception : l'encre de Chine** a ses propres règles (section 8), avec peu de coups de pinceau et sans contour fermé.
+
 Un dessin peut sauter une couche si son style le veut (le pirate n'a pas de couleurs vives), mais jamais se
 réduire au seul contour.
 
@@ -210,3 +212,30 @@ La planche montre les modèles seuls, sur un fond uni de la couleur du style : p
 dessin à côté. L'élément n'est placé sur une carte que si Paul le demande.
 
 Avant d'envoyer la planche, l'auteur vérifie chaque proposition avec les sections 1 à 6 ci-dessus.
+
+## 8. Les styles de dessin des monstres
+
+Règles demandées par Paul le 22 décembre 2026 : une première encre de Chine des monstres terrestres reprenait le dessin
+détaillé avec un corps noir et des écailles blanches. Ce n'était pas une encre de Chine.
+
+### Reprendre un style qui existe déjà
+
+- **Partir du dessin de référence.** Avant de dessiner, on affiche en grand le modèle validé dans ce style, et on lit
+  le code qui le dessine. On réutilise ses outils et ses encres au lieu d'en refaire.
+- **Redessiner, pas recolorier.** Changer les couleurs d'un dessin détaillé ne donne pas un autre style : c'est la façon
+  de poser les traits qui le fait. Si le geste est différent, la bête a son propre dessin.
+- **Comparer avant de montrer.** On regarde le nouveau dessin et le modèle l'un après l'autre. S'ils n'ont pas l'air de la même
+  main, on recommence avant de présenter la planche.
+
+### Encre de Chine : le modèle est la baleine
+
+Référence : `drawing/sea-monsters/styles/ink/ink-whale.ts`. Pour les bêtes terrestres : `drawing/land-monsters/ink-wash/`.
+
+- **Peu de grands coups de pinceau** : un seul fait la queue, le dos et le cou ; un par patte, un par corne.
+- **Du lavis gris et transparent**, qui laisse voir la carte. Un second coup plus chargé suit le dos. Jamais un corps noir plein.
+- **Le noir est rare** : l'œil, la bouche, les griffes, les cornes, la crinière.
+- **Pas d'écailles, pas de pelage dessiné poil par poil, pas de contour fermé.** Le poil se suggère par quelques touches sèches au bord.
+- **Les traces du pinceau** : voile pâle autour du coup, encre accumulée aux bords, traînées claires du pinceau sec, bouts
+  arrondis ou effilés, jamais coupés net.
+- **Un membre posé devant le corps dilue l'encre du dessous** : les gris ne s'additionnent pas jusqu'au noir.
+- **Le sol** : trois longs traits couchés et quelques gouttes. Pas d'herbe ni de cailloux.

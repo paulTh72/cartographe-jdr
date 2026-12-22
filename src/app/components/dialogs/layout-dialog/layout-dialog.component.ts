@@ -9,6 +9,7 @@ import { currentMapLayout } from '../../../models/layout.model.js';
 import { setLayoutOption } from '../../../services/layout.service.js';
 import { setPaperWearLevel } from '../../../services/paper-marks.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
+import { LAND_MONSTER_STYLE_CHOICES } from '../../../drawing/land-monsters/land-monster-styles.js';
 import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
 import {
   BOTTOM_LEFT,
@@ -102,6 +103,13 @@ function scaleRows(layout: ReturnType<typeof currentMapLayout>) {
  )}</div></div>`;
 }
 
+/** Style de dessin des monstres marins et des monstres terrestres de la carte. */
+function monsterRows(layout: ReturnType<typeof currentMapLayout>) {
+  const S = segmentButtons;
+  return `<p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S('monsterStyle', MONSTER_STYLE_CHOICES, layout.monsterStyle, 'seg wrap')}
+ <p class="lab">Monstres terrestres (chacun peut en changer quand on le sélectionne)</p>${S('landMonsterStyle', LAND_MONSTER_STYLE_CHOICES, layout.landMonsterStyle, 'seg wrap')}`;
+}
+
 /** Remplit l'onglet « Cadre et papier » selon la carte ouverte. */
 export function fillLayoutPane() {
   const L = currentMapLayout(),
@@ -128,12 +136,7 @@ export function fillLayoutPane() {
    L.paper,
  )}
  ${wornPaperRows(L)}
- <p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S(
-   'monsterStyle',
-   MONSTER_STYLE_CHOICES,
-   L.monsterStyle,
-   'seg wrap',
- )}
+ ${monsterRows(L)}
  <label class="chk"><input type="checkbox" data-l="cart" ${L.cart ? 'checked' : ''}>Cartouche de titre</label>
  <input class="txt" data-l="title" placeholder="Titre (sinon le nom de la carte)" value="${escapeHtml(L.title)}" maxlength="60"><input class="txt" data-l="sub" placeholder="Sous-titre, par exemple : Troisième Âge" value="${escapeHtml(L.sub)}" maxlength="80">
  ${scaleRows(L)}</div>`;

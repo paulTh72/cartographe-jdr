@@ -4,7 +4,7 @@
  * Ordre du dessin : pattes du fond, abdomen, thorax, crochets, yeux, puis pattes de devant.
  */
 import { BeastPoint, readPoints } from './engraving/beast-points.js';
-import { drawClaw } from './engraving/beast-details.js';
+import { drawClaw, drawRoundEye } from './engraving/beast-details.js';
 import { drawBeastGround } from './engraving/beast-ground.js';
 import type { BeastPen } from './engraving/beast-pen.js';
 import { engraveBody } from './engraving/engrave-body.js';
@@ -146,12 +146,4 @@ function drawFangs(pen: BeastPen) {
   engraveBody(pen, [hairyLimb('21,3 25,7 25.4,12', [7, 6.6, 4.4])], { furLength: 1 });
   drawClaw(pen, [25.4, 13], 1.75, 8, 3);
   engraveBody(pen, [hairyLimb('26,2 34,-2 37,6 36,13', [3.4, 3.2, 2.8, 1.8])], { furLength: 1 });
-}
-
-/** Œil rond et brillant. */
-function drawRoundEye(pen: BeastPen, x: number, y: number, radius: number) {
-  pen.dot(x, y, radius + 0.45);
-  pen.dot(x, y, radius, pen.tones.eye);
-  pen.dot(x + radius * 0.2, y + radius * 0.2, radius * 0.55);
-  pen.dot(x - radius * 0.3, y - radius * 0.4, radius * 0.26, pen.tones.tooth);
 }

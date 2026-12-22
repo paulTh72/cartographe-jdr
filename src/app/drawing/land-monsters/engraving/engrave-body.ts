@@ -47,22 +47,36 @@ const FUR_HATCH = { width: 0.22, startDarkness: 0.62, spacing: 0.8, extraAngle: 
 const SHAGGY_LINE_WIDTH = 0.42;
 
 /** Dessine un groupe de volumes et rend son relief. */
-export function engraveBody(pen: BeastPen, volumes: Volume[], settings: EngravingSettings = {}): Relief {
+export function engraveBody(pen: BeastPen, parts: Volume[], settings: EngravingSettings = {}): Relief {
   const { tone = 'base', outline = 0.55, smoothing = 2 } = settings,
+    { rendering } = pen,
+    volumes = rendering?.hasSmoothEdges ? parts.map(withoutShaggyEdge) : parts,
     relief = computeRelief(volumes, smoothing + EXTRA_SMOOTHING),
     fillVolume = (volume: Volume) => pen.fillOutline(volume.outline, pen.tones[volume.tone || tone]);
-  for (const volume of volumes) strokeOutline(pen, volume, outline);
+  for (const volume of volumes) {
+    if (rendering) rendering.strokeOutline(pen, volume, outline);
+    else strokeOutline(pen, volume, outline);
+  }
   volumes.forEach(fillVolume);
   if (settings.paintMarkings) {
     pen.inside(volumes, settings.paintMarkings);
     volumes.filter((volume) => volume.coversBelly).forEach(fillVolume);
   }
   pen.inside(volumes, () => {
-    paintWash(pen, relief);
+    if (rendering) {
+      rendering.dressSkin(pen, relief, volumes, settings);
+      return;
+    }
+    paintWash(pen, relief, WASH);
     dressSkin(pen, relief, volumes, settings);
   });
   for (const volume of volumes) if (volume.creaseReach) drawCrease(pen, relief, volume, volumes, outline * 1.25);
   return relief;
+}
+
+/** Le même volume avec un bord lisse, pour les styles sans mèches. */
+function withoutShaggyEdge(volume: Volume): Volume {
+  return { ...volume, outline: reliefOutline(volume), smoothOutline: undefined };
 }
 
 /** Contour d'un volume, plus épais du côté de l'ombre (à droite et dessous). */
@@ -85,7 +99,7 @@ function strokeOutline(pen: BeastPen, volume: Volume, width: number) {
 }
 
 /** Lavis d'ombre et de lumière : une petite image, une case par point, agrandie en douceur sur le corps. */
-function paintWash(pen: BeastPen, relief: Relief) {
+export function paintWash(pen: BeastPen, relief: Relief, wash: { shade: number; glow: number }) {
   const { left, top, columns, rows } = relief.area,
     { shade, glow } = pen.tones,
     canvas = document.createElement('canvas');
@@ -95,8 +109,8 @@ function paintWash(pen: BeastPen, relief: Relief) {
     pixels = canvasContext.createImageData(columns, rows);
   relief.owners.forEach((owner, cell) => {
     const darkness = owner === NO_VOLUME ? TUFT_DARKNESS : relief.darkness[cell],
-      shadeAlpha = smoothRamp(SHADE_RANGE.start, SHADE_RANGE.full, darkness) * WASH.shade,
-      glowAlpha = smoothRamp(GLOW_RANGE.gone, GLOW_RANGE.full, darkness) * WASH.glow;
+      shadeAlpha = smoothRamp(SHADE_RANGE.start, SHADE_RANGE.full, darkness) * wash.shade,
+      glowAlpha = smoothRamp(GLOW_RANGE.gone, GLOW_RANGE.full, darkness) * wash.glow;
     pixels.data.set(shadeAlpha > 0 ? shade : glow, cell * 4);
     pixels.data[cell * 4 + 3] = 255 * Math.max(shadeAlpha, glowAlpha);
   });
@@ -147,7 +161,7 @@ function drawCrease(pen: BeastPen, relief: Relief, limb: Volume, volumes: Volume
       widths.push(width * (1 - depths[i] / limb.creaseReach) ** 0.7 * strength);
       continue;
     }
-    if (stroke.length >= shortest) strokeWithWidths(pen, stroke, widths);
+    if (stroke.length >= shortest) strokeWithWidths(pen, stroke, widths, pen.tones.line);
     [stroke, widths] = [[], []];
   }
 }
@@ -193,10 +207,11 @@ export function paintBellyPlates(pen: BeastPen, body: Tube, belly: BellySettings
     travelled += Math.hypot(x - previousX, y - previousY);
     if (travelled < spacing || i < fadeLength / 2) continue;
     travelled = 0;
-    pen.line([upper[i], tubePoint(body, Math.min(upper.length - 1, i + 2), (from + 1) / 2), lower[i]], 0.34);
+    pen.line([upper[i], tubePoint(body, Math.min(upper.length - 1, i + 2), (from + 1) / 2), lower[i]], 0.34, tones.ink);
   }
   pen.line(
     upper.slice(fadeLength).filter((_, i) => i % 6 === 0),
     0.3,
+    tones.ink,
   );
 }

@@ -33,6 +33,8 @@ const DEFAULT_LAYOUT = {
   grassAmount: 3,
   /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
   monsterStyle: 'naif',
+  /** Style de dessin des monstres terrestres (voir drawing/land-monsters/land-monster-styles) : `detaille`, `naif`… */
+  landMonsterStyle: 'detaille',
   /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */
   nameColors: {} as Partial<Record<NameKind, string>>,
   /**
