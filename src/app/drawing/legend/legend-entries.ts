@@ -87,7 +87,7 @@ function terrainEntries(): LegendEntry[] {
 /** Dessine un bout de tracé qui ondule doucement d'un bord à l'autre de la case. */
 function drawPathSample(
   c: CanvasRenderingContext2D,
-  { t, quayKind }: MapPath,
+  { t, quayKind, wallStyle }: MapPath,
   x: number,
   y: number,
   width: number,
@@ -103,7 +103,7 @@ function drawPathSample(
   c.save();
   c.translate(x + width / 2, y + height / 2);
   c.scale(scale, scale);
-  const samplePath = { t, quayKind, pts: points, w: 1, taper: false };
+  const samplePath = { t, quayKind, wallStyle, pts: points, w: 1, taper: false };
   drawPath(c, samplePath, kind, 0);
   drawPath(c, samplePath, kind, 1);
   c.restore();
@@ -113,7 +113,7 @@ function drawPathSample(
 function pathEntries(): LegendEntry[] {
   const map = appState.currentMap,
     catalog = map.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
-    // un quai est montré dans la matière du premier de la carte
+    // un quai est montré dans la matière du premier de la carte, une muraille dans son style
     samples = new Map(map.paths.map((path): [string, MapPath] => [path.t, path]).reverse());
   return Object.entries(catalog)
     .filter(([pathType]) => samples.has(pathType))

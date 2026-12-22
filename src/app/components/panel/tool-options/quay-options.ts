@@ -14,7 +14,7 @@ export function quayKindsHtml(action: string, pathType: string, chosen: string |
       action,
       kind,
       kind === chosen,
-      `<img src="${chipPath('city', pathType, kind)}" alt="">`,
+      `<img src="${chipPath('city', pathType, { quayKind: kind })}" alt="">`,
       QUAY_KIND_NAMES[kind],
     ),
   );

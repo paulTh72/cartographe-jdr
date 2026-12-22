@@ -20,7 +20,10 @@ import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
 import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { WALL_PATHS } from '../../../models/city-automation.model.js';
+import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { quaySelectionHtml } from './quay-options.js';
+import { wallStyleHtml } from './wall-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
@@ -93,6 +96,7 @@ function pathSelectionOptionsHtml(world: boolean): string {
         : '';
   return (
     (QUAY_PATH_TYPES.includes(path.t) ? quaySelectionHtml(path) : '') +
+    (WALL_PATHS.includes(path.t) ? wallStyleHtml(path) : '') +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
     `<div class="btns blk"><button class="btn pri" data-act="p-shape">Modifier la forme (points à tirer)</button></div>` +
     blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
@@ -217,6 +221,7 @@ function textSelectionHtml(text: MapItem): string {
 
 /** Réglages d'une icône sélectionnée (lieu, bâtiment, monstre…). */
 function iconSelectionHtml(item: MapItem, world: boolean): string {
+  const wall = wallUnderItem(item);
   return (
     `<p class="help"><b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
     blockHtml(
@@ -225,6 +230,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     ) +
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
+    (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
     blockHtml(
       'Notes',
