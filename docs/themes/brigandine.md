@@ -32,8 +32,8 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
-- **Villes :** étoile noire à six branches cernée de blanc, taille selon le rang ; capitale cerclée.
-- **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'étoile (titres et capitales aussi en « Spectral SC »).
+- **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* passe de l'une à l'autre.
+- **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
 - **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.
 - **Mise en page :** cadre en damier noir et blanc, ruban de titre gris avec la rose des vents, grain de papier.
@@ -43,7 +43,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - Palette et réglages : `models/style.model.ts` (`brigandine`).
 - Décor : `drawing/brigandine-decor.ts` (`range`, `cypress`, `spruce`, `palm`, `hill`).
 - Ruban, navires, grain : `drawing/brigandine-extras.drawing.ts`.
-- Étoiles : `townStar()` dans `services/scene.service.ts`.
+- Lieux habités : `drawing/settlements/` (`cities/brigandine-cities.ts`, `families/brigandine-families.ts`).
 - Lavis peint du relief : `drawing/painted-wash/` (`relief.ts`, `wash-puddles.ts`, `brush-strokes.ts`), activé par `paintedWash` dans la palette.
 
 ## À garder

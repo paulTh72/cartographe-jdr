@@ -39,7 +39,8 @@ export class ShipPen {
   private sequence: number;
 
   constructor(
-    readonly context: CanvasRenderingContext2D,
+    /** Remplaçable : un dessin fondu sur les bords se fait d'abord dans une image à part. */
+    public context: CanvasRenderingContext2D,
     readonly style: ShipStyle,
     seed: number,
   ) {

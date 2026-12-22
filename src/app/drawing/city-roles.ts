@@ -3,7 +3,7 @@
  * Vocation des lieux habités : ville côtière (port), place forte, cité sainte,
  * cité minière. Chaque vocation ajoute des éléments à l'icône de la ville,
  * dans le style courant (aquarelle, encre, peint…), ou un petit signe à côté
- * de l'étoile / du point / du blason pour les styles qui n'illustrent pas les villes.
+ * du blason pour les cartes qui n'illustrent pas les villes.
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
@@ -360,6 +360,11 @@ const RIVER_PONTOON_IN_WATER = 1.5;
 const RIVER_PATH_ANCHOR_Y = 0.3;
 const RIVER_PATH_START = 0.85;
 
+/** Hauteur du pied des maisons, en part du rayon : un bassin plus haut que cette ligne est derrière la ville. */
+const TOWN_FOOT_Y = 0.5;
+/** Place forte : hauteur de l'enceinte devant la ville, en part du rayon, au ras des dernières maisons. */
+const FORT_WALL_Y = 0.82;
+
 /** Bassin dragué au bord d'une rivière, pour que le navire flotte vraiment. */
 function basin(c, x, y, rx, ry) {
   fillShapeInMapStyle(c, ellipsePath(c, x, y, rx, ry), '#7fb0c8');
@@ -372,10 +377,12 @@ function basin(c, x, y, rx, ry) {
  * En mer, les navires grandissent avec la ville jusqu'au galion ; sur un lac ou une rivière,
  * la caravelle au plus. Une jetée en bois relie toujours la ville à son grand navire, amarré à son bout ;
  * si l'eau est loin, un chemin de terre mène à la jetée. Sur une rivière, le chemin mène à un ponton au bassin.
- * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord), 'front' le reste.
+ * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord, rivière au-dessus du pied des maisons),
+ * 'front' le reste.
  */
 export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWater | null, layer: 'back' | 'front') {
-  if ((h.side === 2) !== (layer === 'back')) return;
+  const isBehindTown = h.river ? h.river[1] < R * TOWN_FOOT_Y : h.side === 2;
+  if (isBehindTown !== (layer === 'back')) return;
   const wet = water ? water.isOpenWater : null;
   const fleet = chooseFleet(rank, h.sea);
   if (h.river) return drawRiverMooring(c, R, h.river, fleet);
@@ -590,7 +597,7 @@ export function drawFortBack(c, R, rank) {
 export function drawFortFront(c, R, rank) {
   const k = 0.8 + rank * 0.07,
     hw = R * 1.08,
-    y = R * 0.98;
+    y = R * FORT_WALL_Y;
   wwall(c, hw, y, 5 * k, 3);
   for (const s of [-1, 1]) {
     // bastion en pointe
@@ -690,7 +697,7 @@ export function drawMineFront(c, R, rank, side) {
   }
 }
 
-/* ---- signes (étoiles, points, blasons) ------------------------------ */
+/* ---- signes (blasons) ---------------------------------------- */
 
 /** Signe de vocation centré en (0, 0), d'environ 2 × s de côté. */
 export function roleGlyph(c, role: CityRole, s: number, ink: string, halo: string) {

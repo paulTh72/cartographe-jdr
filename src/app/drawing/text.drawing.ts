@@ -6,7 +6,6 @@
  * La taille du nom d'un lieu dit son rang : de la capitale, en lettres espacées, au hameau.
  * Les mesures des noms servent aussi à la mise en page qui les empêche de se chevaucher (drawing/labels/).
  */
-import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
 import { activeMapStyle } from '../core/render-style.js';
 import { INK } from '../core/constants.js';
 import { appState } from '../core/state.js';
@@ -67,25 +66,8 @@ export function placeLabelSize(place: MapItem, kind: string, exported: boolean):
   return (size * MIN_READABLE_SCREEN_SIZE) / townScreenSize;
 }
 
-/** Vrai si le lieu est dessiné par une étoile ou un point (styles atlas et encre) plutôt que par son icône. */
-export function isDrawnAsMarker(place: MapItem, kind: string): boolean {
-  const style = activeMapStyle.current;
-  return (
-    !!(style.stars || style.dots) &&
-    kind === 'world' &&
-    SETTLE.includes(place.t) &&
-    appState.currentMap.icons !== 'blason'
-  );
-}
-
-/** Distance du centre de l'étoile ou du point au haut du nom écrit dessous, avant la mise à l'échelle. */
-function markerLabelGap(place: MapItem): number {
-  return (activeMapStyle.current.dots ? 5 : 9) + (TOWN_RANK[place.t] ?? 2);
-}
-
-/** Hauteur où s'écrit le nom : sous l'étoile ou le point des styles qui en ont, sinon sous l'icône. */
-export function placeLabelY(place: MapItem, iconRadius: number, kind: string, scale: number, size: number): number {
-  if (isDrawnAsMarker(place, kind)) return place.y + markerLabelGap(place) * scale + size * 0.35;
+/** Hauteur où s'écrit le nom : sous l'icône. */
+export function placeLabelY(place: MapItem, iconRadius: number, scale: number, size: number): number {
   return place.y + iconRadius * scale * 0.95 + size * 0.7;
 }
 
@@ -178,7 +160,7 @@ export function drawLabel(
   c.textBaseline = 'middle';
   c.lineJoin = 'round';
   const x = position ? position.x : place.x,
-    y = position ? position.y : placeLabelY(place, definition.r, kind, scale, size);
+    y = position ? position.y : placeLabelY(place, definition.r, scale, size);
   // les lieux d'intérêt et le relief prennent la couleur de leur type ; les villes gardent l'encre du style
   const color = styleNameColor(placeNameKind(place, kind), isLight(label.col)) ?? label.col;
   if (label.plate) writeOnPlate(c, place.label, x, y, size, color);

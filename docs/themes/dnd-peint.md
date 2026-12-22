@@ -42,7 +42,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
   l'humidité, `meadow-dabs.ts` pour les touches, `canvas-weave.ts` pour la toile). Pas d'herbe dessinée.
 - **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
 - **Taïga :** fond vert bleuté de conifères, sapins vert sombre.
-- **Villes :** point noir cerclé de blanc, double cercle pour les grandes villes. Les autres lieux (temples, ruines…) gardent leur icône peinte.
+- **Villes :** quatre architectures peintes (cité blanche, cité des dômes, cité en terrasses, cité du désert), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* passe de l'une à l'autre.
 - **Noms de lieux :** « Almendra » gras, blanc cerné de brun ; titres et capitales en « Almendra SC », mers et reliefs en « Almendra » italique.
 - **Royaumes :** lavis léger ; nom en grandes capitales blanches, orienté et légèrement courbé.
 - **Mise en page :** bordure rouge sombre filetée d'or (réglée en choisissant le thème).
@@ -51,7 +51,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
 
 - Palette et réglages : `models/style.model.ts` (`dnd_atlas`).
 - Décor : `drawing/dnd-decor.ts` (`paintedPeak`, `bushyTree`, `fir`, `palm` ; volcans via `range()` et la palette `VOLC`).
-- Points des villes : `townDot()` dans `services/scene.service.ts`.
+- Lieux habités : `drawing/settlements/` (`cities/painted-cities.ts`, `families/painted-families.ts`).
 
 ## À garder
 

@@ -256,30 +256,6 @@ export function wtower(c, x, y, w, h, roof) {
   }
 }
 
-export function wspire(c, x, y, w, h, roof) {
-  wtower(c, x, y, w, h, null);
-  const r = w / 2,
-    t = y - h - w * 2.5;
-  fillShapeInMapStyle(c, polyPath(c, [x - r - 0.6, y - h, x, t, x + r + 0.6, y - h]), roof);
-  c.globalAlpha = 0.25;
-  c.fillStyle = '#2a1f18';
-  c.beginPath();
-  c.moveTo(x, t);
-  c.lineTo(x + r + 0.6, y - h);
-  c.lineTo(x + r * 0.15, y - h);
-  c.closePath();
-  c.fill();
-  c.globalAlpha = 1;
-  wline(c, W_GOLD, 1, 1, [
-    [x, t, x, t - 3.8],
-    [x - 1.6, t - 2.5, x + 1.6, t - 2.5],
-  ]);
-  c.fillStyle = 'rgba(60,75,90,.8)';
-  c.beginPath();
-  c.arc(x, y - h * 0.7, 1.2, 0, TAU);
-  c.fill();
-}
-
 export function wwall(c, hw, y, h, sag) {
   fillShapeInMapStyle(
     c,
@@ -308,24 +284,6 @@ export function wwall(c, hw, y, h, sag) {
   }
 }
 
-export function wgate(c, x, y) {
-  fillShapeInMapStyle(
-    c,
-    () => {
-      c.moveTo(x - 2.6, y);
-      c.lineTo(x - 2.6, y - 3.4);
-      c.arc(x, y - 3.4, 2.6, Math.PI, 0);
-      c.lineTo(x + 2.6, y);
-      c.closePath();
-    },
-    W_DARK,
-  );
-  wline(c, '#9a7050', 0.5, 0.8, [
-    [x - 1.3, y, x - 1.3, y - 4.5],
-    [x + 1.3, y, x + 1.3, y - 4.5],
-  ]);
-}
-
 export function wtree(c, x, y, R, col) {
   col = col || W_GREEN;
   c.strokeStyle = '#6b4e34';
@@ -350,29 +308,6 @@ export function wbanner(c, x, y, col) {
   fillShapeInMapStyle(c, polyPath(c, [x, y - 5, x + 7.5, y - 3.6, x + 5.8, y - 2.4, x + 7.5, y - 1.2, x, y - 1.2]), col);
 }
 
-export function wstakes(c, hw, y, h) {
-  for (let i = -hw; i <= hw; i += 2.2) {
-    const yy = y + (1 - (i / hw) ** 2) * 2.2;
-    fillShapeInMapStyle(
-      c,
-      polyPath(c, [i - 0.85, yy, i - 0.85, yy - h + 1, i, yy - h, i + 0.85, yy - h + 1, i + 0.85, yy]),
-      W_WOOD,
-      false,
-    );
-  }
-  wline(c, '#5b4128', 0.5, 0.7, [[-hw, y - h * 0.45 + 1, hw, y - h * 0.45 + 1]]);
-}
-
-export function wfence(c, x1, y1, x2, y2) {
-  const s = [[x1, y1 - 1.6, x2, y2 - 1.6]];
-  for (let t = 0; t <= 1.001; t += 0.25) {
-    const x = x1 + (x2 - x1) * t,
-      y = y1 + (y2 - y1) * t;
-    s.push([x, y, x, y - 2.8]);
-  }
-  wline(c, '#7a5535', 0.8, 0.9, s);
-}
-
 export function wwater(c, x, y, rx, ry) {
   c.globalAlpha = 0.4;
   c.fillStyle = '#7fb0c8';
@@ -391,8 +326,7 @@ export function wwater(c, x, y, rx, ry) {
 }
 
 const W_ROOFS = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'];
-export const W_TREES = ['#7fa66a', '#6f9a5a', '#8db06a', '#5f8c52', '#9ab46e'],
-  W_BANNERS = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
+export const W_BANNERS = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
 
 export const randomRoof = () => W_ROOFS[(iconRandom() * W_ROOFS.length) | 0];
 
@@ -410,7 +344,3 @@ export function scatterPoints(n, rx, ry, cy, minD) {
   return out;
 }
 
-export function drawSorted(it) {
-  it.sort((a, b) => a[0] - b[0]);
-  for (const x of it) x[1]();
-}

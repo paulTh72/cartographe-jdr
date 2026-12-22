@@ -85,8 +85,8 @@ function listLabelsBySize(c: CanvasRenderingContext2D, kind: string, exported: b
 function labelCandidates(pending: PendingLabel, kind: string, exported: boolean): LabelPosition[] {
   const { place, metrics } = pending,
     definition = assetDefinition(place.t),
-    below = placeLabelY(place, definition.r, kind, iconScale(place, definition, exported), metrics.size) - place.y,
-    side = placeSymbolRadius(place, kind, exported) + metrics.size * SIDE_GAP_SHARE + metrics.width / 2,
+    below = placeLabelY(place, definition.r, iconScale(place, definition, exported), metrics.size) - place.y,
+    side = placeSymbolRadius(place, exported) + metrics.size * SIDE_GAP_SHARE + metrics.width / 2,
     halfWidth = metrics.width / 2;
   // dessous, dessus, à droite, à gauche, puis en biais
   const directions: [number, number, number, number][] = [
