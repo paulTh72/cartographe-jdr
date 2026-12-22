@@ -1,11 +1,11 @@
 /**
  * tree-image
- * Un arbre de forêt demande des centaines de traits, et une forêt des milliers d'arbres : chaque dessin est fait une
+ * Un arbre demande des centaines de traits, et une forêt des milliers d'arbres : chaque dessin est fait une
  * seule fois par style et par finesse, dans une image gardée en mémoire, puis recopié sur la carte.
  */
 import { activeMapStyle } from '../../../core/render-style.js';
 import { fixedSequence } from '../../sea-monsters/styles/style-brush.js';
-import { canMirrorTrees, type ForestSpecies, type TreeDesign, treeDesignsOf } from './tree-designs.js';
+import { canMirrorTrees, type TreeDesign, treeDesignsOf, type TreeSpecies } from './tree-designs.js';
 import { TreePen } from './tree-pen.js';
 
 /** Cadre d'un dessin, en unités de dessin, autour du pied de l'arbre posé en (0, 0). */
@@ -17,7 +17,7 @@ const DRAWING_SCALE = 0.029;
 /** Finesses possibles des images, en pixels par unité de dessin : au-delà, le zoom est un peu flou. */
 const IMAGE_RESOLUTIONS = [0.25, 0.5, 1, 2, 4];
 /** Images gardées : assez pour les arbres de deux styles à deux zooms ; au-delà, la plus ancienne est oubliée. */
-const MAX_IMAGES = 48;
+const MAX_IMAGES = 80;
 
 const treeImages = new Map<string, HTMLCanvasElement>();
 
@@ -29,10 +29,10 @@ export interface TreeLook {
   mirrorChoice: number;
 }
 
-/** Dessine un arbre de forêt, le pied en (x, y), dans le style courant. */
-export function drawForestTree(
+/** Dessine un arbre de la forêt ou de la jungle, le pied en (x, y), dans le style courant. */
+export function drawTree(
   context: CanvasRenderingContext2D,
-  species: ForestSpecies,
+  species: TreeSpecies,
   x: number,
   y: number,
   size: number,

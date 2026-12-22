@@ -8,7 +8,7 @@ import { leafTone, type LeafTones, type TreePen } from './tree-pen.js';
 import { drawBirchMarks, drawLimb, drawTrunk } from './tree-trunks.js';
 import { createTuft, drawFallenLeaf, scatterDabs, traceRoundTuft, type TuftSpot } from './tree-tufts.js';
 
-const INK = '#26351a';
+export const PAINTED_INK = '#26351a';
 const TRUNK_COLOR = '#6d4427';
 /** Veines claires de l'écorce brune. */
 const TRUNK_GRAIN = '#a0703f';
@@ -34,18 +34,18 @@ interface PaintLook {
 }
 
 /** Ombre au sol des arbres peints. */
-function paintShadow(pen: TreePen, width: number) {
+export function paintPaintedShadow(pen: TreePen, width: number) {
   pen.groundShadow(width, SHADOW_COLOR, SHADOW_STRENGTH);
 }
 
 /** Couronne peinte : contour de toutes les touffes, puis touches pleines touffe par touffe. */
-function paintCrown(pen: TreePen, spots: TuftSpot[], tones: LeafTones, look: PaintLook) {
+export function paintCrown(pen: TreePen, spots: TuftSpot[], tones: LeafTones, look: PaintLook) {
   const context = pen.context,
     tufts = spots.map((spot) => createTuft(pen, spot, 10, 0.32));
   context.globalAlpha = 0.85;
   for (const tuft of tufts) {
     traceRoundTuft(context, tuft);
-    pen.outlinePath(INK, 3);
+    pen.outlinePath(PAINTED_INK, 3);
   }
   context.globalAlpha = 1;
   spots.forEach(([centerX, centerY, radiusX, radiusY], i) => {
@@ -76,13 +76,13 @@ function drawInkedLimb(
   widths: [number, number],
   color: string,
 ) {
-  drawLimb(pen, points, ...inkWidths, INK);
+  drawLimb(pen, points, ...inkWidths, PAINTED_INK);
   drawLimb(pen, points, ...widths, color);
 }
 
 /** Chêne rond et plein, au gros tronc. */
 export function drawPaintedOak(pen: TreePen, variant: number) {
-  paintShadow(pen, 36);
+  paintPaintedShadow(pen, 36);
   const grain = { barkLines: 7, barkColor: TRUNK_GRAIN, barkWidth: 1.6 };
   drawTrunk(
     pen,
@@ -95,7 +95,7 @@ export function drawPaintedOak(pen: TreePen, variant: number) {
       startWidth: 13,
       endWidth: 10,
       color: TRUNK_COLOR,
-      ink: INK,
+      ink: PAINTED_INK,
       ...grain,
     },
   );
@@ -123,8 +123,15 @@ export function drawPaintedOak(pen: TreePen, variant: number) {
 
 /** Sapin bleu-vert : jupes de branches qui se recouvrent, de bas en haut. */
 export function drawPaintedPine(pen: TreePen, variant: number) {
-  paintShadow(pen, 28);
-  const look = { startWidth: 9, endWidth: 8, color: TRUNK_COLOR, ink: INK, barkLines: 3, barkColor: TRUNK_GRAIN };
+  paintPaintedShadow(pen, 28);
+  const look = {
+    startWidth: 9,
+    endWidth: 8,
+    color: TRUNK_COLOR,
+    ink: PAINTED_INK,
+    barkLines: 3,
+    barkColor: TRUNK_GRAIN,
+  };
   drawTrunk(
     pen,
     [
@@ -143,7 +150,7 @@ export function drawPaintedPine(pen: TreePen, variant: number) {
 function paintPineSkirt(pen: TreePen, y: number, halfWidth: number, height: number) {
   const context = pen.context;
   tracePineSkirt(context, y, halfWidth, height);
-  pen.outlinePath(INK, 3);
+  pen.outlinePath(PAINTED_INK, 3);
   context.fillStyle = leafTone(PINE_TONES, 0.15);
   context.fill();
   context.save();
@@ -196,8 +203,8 @@ export function drawPaintedBirch(pen: TreePen, variant: number) {
       [-13, -58],
       [14, -62],
     ];
-  paintShadow(pen, 24);
-  drawTrunk(pen, trunk, { startWidth: 8, endWidth: 4.5, color: BIRCH_BARK, ink: INK, barkLines: 0 });
+  paintPaintedShadow(pen, 24);
+  drawTrunk(pen, trunk, { startWidth: 8, endWidth: 4.5, color: BIRCH_BARK, ink: PAINTED_INK, barkLines: 0 });
   drawBirchMarks(pen, trunk, 8, '#33291e', 8);
   for (const end of branchEnds) drawInkedLimb(pen, [[1, -38], [end[0] * 0.5, -48], end], [5, 3], [3, 1.4], BIRCH_BARK);
   const spots: TuftSpot[] = [
@@ -216,8 +223,15 @@ export function drawPaintedBirch(pen: TreePen, variant: number) {
 
 /** Peuplier : colonne de touffes aux touches qui montent. */
 export function drawPaintedPoplar(pen: TreePen, variant: number) {
-  paintShadow(pen, 18);
-  const look = { startWidth: 7, endWidth: 6, color: TRUNK_COLOR, ink: INK, barkLines: 2, barkColor: TRUNK_GRAIN };
+  paintPaintedShadow(pen, 18);
+  const look = {
+    startWidth: 7,
+    endWidth: 6,
+    color: TRUNK_COLOR,
+    ink: PAINTED_INK,
+    barkLines: 2,
+    barkColor: TRUNK_GRAIN,
+  };
   drawTrunk(
     pen,
     [

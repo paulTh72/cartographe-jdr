@@ -10,7 +10,7 @@ import { bentLine, leafTone, type LeafTones, type TreePen } from './tree-pen.js'
 import { drawBirchMarks, drawFork, drawTrunk, type Branch } from './tree-trunks.js';
 import { createTuft, fillTuft, scatterDabs, tracePointedTuft, type TuftSpot } from './tree-tufts.js';
 
-const INK = '#222222';
+export const BRIGANDINE_INK = '#222222';
 const TRUNK_COLOR = '#555552';
 const BIRCH_BARK = '#e2e2df';
 const OAK_TONES: LeafTones = { light: '#c4c4c0', mid: '#94948f', dark: '#676764' };
@@ -30,16 +30,16 @@ const POPLAR_SPIKES = 13;
 const POPLAR_WISPS = 26;
 
 /** Ombre au sol des arbres de Brigandine. */
-function paintShadow(pen: TreePen, width: number) {
+export function paintBrigandineShadow(pen: TreePen, width: number) {
   pen.groundShadow(width, SHADOW_COLOR, SHADOW_STRENGTH);
 }
 
 /** Touffe à feuilles pointues : contour, dégradé de gris, feuilles claires à gauche et plis d'encre. */
-function drawGreyTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones) {
+export function drawGreyTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones) {
   const [centerX, centerY, radiusX, radiusY] = spot,
     context = pen.context;
   tracePointedTuft(context, createTuft(pen, spot, 21, 0.5));
-  pen.outlinePath(INK, 2.7);
+  pen.outlinePath(BRIGANDINE_INK, 2.7);
   const lightCorner: Point = [centerX - radiusX * 0.6, centerY - radiusY],
     darkCorner: Point = [centerX + radiusX * 0.5, centerY + radiusY];
   fillTuft(pen, lightCorner, darkCorner, tones, 0.5);
@@ -48,7 +48,7 @@ function drawGreyTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones) {
   const contrasted: LeafTones = {
       light: blendColors(tones.light, '#ffffff', 0.25),
       mid: tones.mid,
-      dark: blendColors(tones.dark, INK, 0.25),
+      dark: blendColors(tones.dark, BRIGANDINE_INK, 0.25),
     },
     leaves = scatterDabs(pen, 34, { across: 0.4, down: 0.6, spread: 0.25 });
   for (const { across, down, light, size } of leaves) {
@@ -63,7 +63,7 @@ function drawGreyTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones) {
   for (const { across, down } of leaves.slice(0, 7)) {
     const x = centerX + across * radiusX * 0.85,
       y = centerY + down * radiusY * 0.85;
-    pen.stroke(bentLine([x, y], [x + 4, y + 3.5], 0.25), 1.2, INK, 0.2);
+    pen.stroke(bentLine([x, y], [x + 4, y + 3.5], 0.25), 1.2, BRIGANDINE_INK, 0.2);
   }
   context.restore();
 }
@@ -81,9 +81,9 @@ export function drawBrigandineOak(pen: TreePen, variant: number) {
       [32, -54],
       [4 * side, -66],
     ];
-  paintShadow(pen, 38);
+  paintBrigandineShadow(pen, 38);
   const branches = branchEnds.map((end): Branch => [[[-side, -22], [end[0] * 0.45, -35], end], 7, 2]);
-  drawFork(pen, [[trunk, 14, 10], ...branches], TRUNK_COLOR, INK);
+  drawFork(pen, [[trunk, 14, 10], ...branches], TRUNK_COLOR, BRIGANDINE_INK);
   drawTrunk(pen, trunk, { startWidth: 13, endWidth: 9, color: TRUNK_COLOR, barkLines: 9, barkColor: '#93938f' });
   const spots: TuftSpot[] = variant
     ? [
@@ -105,8 +105,8 @@ export function drawBrigandineOak(pen: TreePen, variant: number) {
 
 /** Épicéa en flèche, étroit et sombre, aux branches courtes qui tombent. */
 export function drawBrigandineSpruce(pen: TreePen, variant: number) {
-  paintShadow(pen, 17);
-  const look = { startWidth: 5.5, endWidth: 4.5, color: TRUNK_COLOR, ink: INK, barkLines: 0 };
+  paintBrigandineShadow(pen, 17);
+  const look = { startWidth: 5.5, endWidth: 4.5, color: TRUNK_COLOR, ink: BRIGANDINE_INK, barkLines: 0 };
   drawTrunk(
     pen,
     [
@@ -117,7 +117,7 @@ export function drawBrigandineSpruce(pen: TreePen, variant: number) {
   );
   for (let tier = 0; tier < SPRUCE_TIERS; tier++)
     for (const side of (tier + variant) % 2 ? [1, -1] : [-1, 1]) drawSpruceBough(pen, tier / (SPRUCE_TIERS - 1), side);
-  drawConiferTip(pen, SPRUCE_TONES.light, SPRUCE_TONES.dark, INK);
+  drawConiferTip(pen, SPRUCE_TONES.light, SPRUCE_TONES.dark, BRIGANDINE_INK);
 }
 
 /** Une branche tombante de l'épicéa ; `share` va de 0 en bas à 1 en haut. */
@@ -137,7 +137,7 @@ function drawSpruceBough(pen: TreePen, share: number, side: number) {
     [-side * 3, y - 2],
   ];
   pen.traceOutline(smoothCurve(outline, 4));
-  pen.outlinePath(INK, 2);
+  pen.outlinePath(BRIGANDINE_INK, 2);
   pen.fillGradient(
     [0, y - height * 0.8],
     [side * 3, y + 6],
@@ -154,7 +154,7 @@ function drawSpruceBough(pen: TreePen, share: number, side: number) {
         [x, y - 1],
         [x * 1.12, y + 3],
       ];
-    pen.stroke(crease, 1.1, side < 0 ? '#c6c6c2' : INK);
+    pen.stroke(crease, 1.1, side < 0 ? '#c6c6c2' : BRIGANDINE_INK);
   }
 }
 
@@ -169,13 +169,13 @@ interface BareTwig {
 export function drawBrigandineBirch(pen: TreePen, variant: number) {
   const side = variant ? -1 : 1,
     twigs: BareTwig[] = [];
-  paintShadow(pen, 24);
+  paintBrigandineShadow(pen, 24);
   growTwigs(pen, twigs, { start: [0, 0], angle: -Math.PI / 2 + 0.05 * side, length: 36, width: 7, depth: 0 });
   pen.context.save();
   pen.context.scale(BIRCH_WIDTH_SCALE, 1);
   for (const { points, width, depth } of twigs) {
     const inkMargin = depth < 2 ? 2.5 : depth < 3 ? 1.3 : 0.25;
-    pen.ribbon(points, (t) => width * (1.05 - t * 0.35) + inkMargin, INK);
+    pen.ribbon(points, (t) => width * (1.05 - t * 0.35) + inkMargin, BRIGANDINE_INK);
   }
   for (const { points, width, depth } of twigs)
     if (depth < 3) pen.ribbon(points, (t) => width * (1 - t * 0.35), depth < 2 ? BIRCH_BARK : '#c9c9c5');
@@ -187,7 +187,7 @@ export function drawBrigandineBirch(pen: TreePen, variant: number) {
       [1.5 * side, -36],
     ],
     7,
-    INK,
+    BRIGANDINE_INK,
     7,
   );
   pen.context.restore();
@@ -233,18 +233,18 @@ export function drawBrigandinePoplar(pen: TreePen, variant: number) {
   const height = variant ? 104 : 112,
     halfWidth = variant ? 14 : 12,
     { light, mid, dark } = POPLAR_TONES;
-  paintShadow(pen, 17);
+  paintBrigandineShadow(pen, 17);
   drawTrunk(
     pen,
     [
       [0, 1],
       [0, -14],
     ],
-    { startWidth: 6, endWidth: 5, color: TRUNK_COLOR, ink: INK, barkLines: 0 },
+    { startWidth: 6, endWidth: 5, color: TRUNK_COLOR, ink: BRIGANDINE_INK, barkLines: 0 },
   );
   pen.traceOutline(poplarOutline(height, halfWidth));
   pen.context.miterLimit = 3;
-  pen.outlinePath(INK, 3, 'miter');
+  pen.outlinePath(BRIGANDINE_INK, 3, 'miter');
   pen.fillGradient(
     [-halfWidth, 0],
     [halfWidth, 0],
@@ -263,7 +263,7 @@ export function drawBrigandinePoplar(pen: TreePen, variant: number) {
 /** Mèches de feuillage du peuplier, claires à gauche et sombres à droite. */
 function drawPoplarWisps(pen: TreePen, height: number, halfWidth: number) {
   const litWisp = blendColors(POPLAR_TONES.light, '#ffffff', 0.3),
-    shadedWisp = blendColors(POPLAR_TONES.dark, INK, 0.5);
+    shadedWisp = blendColors(POPLAR_TONES.dark, BRIGANDINE_INK, 0.5);
   for (let i = 0; i < POPLAR_WISPS; i++) {
     const share = pen.random() * 0.86,
       y = -10 - share * (height - 10),

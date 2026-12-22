@@ -9,7 +9,7 @@ import { bentLine, type LeafTones, type TreePen } from './tree-pen.js';
 import { drawBirchMarks, drawFork, drawRoots, drawTrunk, type Branch } from './tree-trunks.js';
 import { createTuft, drawLeaf, fillTuft, scallopLine, traceRoundTuft, type TuftSpot } from './tree-tufts.js';
 
-const INK = '#241a12';
+export const DND_INK = '#241a12';
 const TRUNK_COLOR = '#d8c9a4';
 const BIRCH_BARK = '#faf4e2';
 const OAK_TONES: LeafTones = { light: '#f6eed8', mid: '#ece0c0', dark: '#cdbf9b' };
@@ -27,8 +27,8 @@ const LEAVES_PER_BRANCH = 17;
 const POPLAR_TIERS = 8;
 
 /** Sol : ombre légère et petits traits de plume à droite du pied. */
-function drawGround(pen: TreePen, width: number) {
-  pen.groundShadow(width, INK, SHADOW_STRENGTH);
+export function drawInkGround(pen: TreePen, width: number) {
+  pen.groundShadow(width, DND_INK, SHADOW_STRENGTH);
   for (let i = 0; i < GROUND_LINES; i++) {
     const x = width * (0.1 + pen.random() * 0.95),
       length = 5 + pen.random() * 9,
@@ -40,13 +40,13 @@ function drawGround(pen: TreePen, width: number) {
         [x + length, y],
       ],
       1.2,
-      INK,
+      DND_INK,
     );
   }
 }
 
 /** Touffe à la plume : aplat dégradé, festons repassés plus épais à l'ombre, bouclettes et plis. */
-function drawInkTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones, look: { scallops: number; curls: number }) {
+export function drawInkTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones, look: { scallops: number; curls: number }) {
   const [centerX, centerY, radiusX, radiusY] = spot,
     tuft = createTuft(pen, spot, look.scallops, 0.42);
   traceRoundTuft(pen.context, tuft);
@@ -55,7 +55,7 @@ function drawInkTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones, look: { sca
   for (const scallop of tuft) {
     const [peakX, peakY] = scallop.peak,
       shade = ((peakX - centerX) / radiusX) * 0.4 + ((peakY - centerY) / radiusY) * 0.5;
-    pen.stroke(scallopLine(scallop), 2.5 + shade * 1.2, INK, 0.45);
+    pen.stroke(scallopLine(scallop), 2.5 + shade * 1.2, DND_INK, 0.45);
   }
   for (let i = 0; i < look.curls; i++) drawCurl(pen, spot);
   for (let i = 0; i < 4; i++) {
@@ -63,7 +63,7 @@ function drawInkTuft(pen: TreePen, spot: TuftSpot, tones: LeafTones, look: { sca
       x = centerX + Math.cos(angle) * radiusX * 0.86,
       y = centerY + Math.sin(angle) * radiusY * 0.86;
     const end: Point = [x - radiusX * 0.2 - pen.random() * 3, y - radiusY * 0.22 - pen.random() * 2];
-    pen.stroke(bentLine([x, y], end, 0.15), 1.1, INK, 0.2);
+    pen.stroke(bentLine([x, y], end, 0.15), 1.1, DND_INK, 0.2);
   }
 }
 
@@ -75,9 +75,9 @@ function drawCurl(pen: TreePen, [centerX, centerY, radiusX, radiusY]: TuftSpot) 
     y = centerY + Math.sin(angle) * radiusY * distance,
     width = 3.6 + pen.random() * 2.4,
     middle: Point = [x, y + width * 0.1];
-  pen.stroke([[x - width, y - 1], [x - width * 0.6, y + width * 0.55], middle], 1.5, INK, 0.25);
+  pen.stroke([[x - width, y - 1], [x - width * 0.6, y + width * 0.55], middle], 1.5, DND_INK, 0.25);
   if (pen.random() < 0.7)
-    pen.stroke([middle, [x + width * 0.45, y + width * 0.6], [x + width * 0.9, y - 0.4]], 1.3, INK, 0.2);
+    pen.stroke([middle, [x + width * 0.45, y + width * 0.6], [x + width * 0.9, y - 0.4]], 1.3, DND_INK, 0.2);
 }
 
 /** Vieux chêne tordu, avec ses racines et un trou dans le tronc. */
@@ -95,13 +95,13 @@ export function drawInkOak(pen: TreePen, variant: number) {
       [-10, -62],
       [8, -60],
     ];
-  drawGround(pen, 34);
-  drawRoots(pen, [-13, -7, 8, 14], 6.5, 4, TRUNK_COLOR, INK);
+  drawInkGround(pen, 34);
+  drawRoots(pen, [-13, -7, 8, 14], 6.5, 4, TRUNK_COLOR, DND_INK);
   const branches = branchEnds.map((end): Branch => [[[2 * side, -26], [end[0] * 0.5, -40], end], 6.5, 2]);
-  drawFork(pen, [[trunk, 13, 8], ...branches], TRUNK_COLOR, INK);
-  const bark = { barkLines: 10, barkWidth: 1.2, barkColor: INK };
+  drawFork(pen, [[trunk, 13, 8], ...branches], TRUNK_COLOR, DND_INK);
+  const bark = { barkLines: 10, barkWidth: 1.2, barkColor: DND_INK };
   drawTrunk(pen, trunk, { startWidth: 12, endWidth: 7, color: TRUNK_COLOR, ...bark });
-  pen.dab(-2 * side, -17, 2.2, 3.4, 0.2, INK);
+  pen.dab(-2 * side, -17, 2.2, 3.4, 0.2, DND_INK);
   const spots: TuftSpot[] = variant
     ? [
         [-4, -84, 18, 14],
@@ -124,15 +124,15 @@ export function drawInkOak(pen: TreePen, variant: number) {
 
 /** Pin aux étages de branches souples, frangées d'aiguilles. */
 export function drawInkPine(pen: TreePen, variant: number) {
-  drawGround(pen, 22);
+  drawInkGround(pen, 22);
   const trunk: Point[] = [
     [0, 1],
     [variant ? 1 : -1, -50],
     [0, -101],
   ];
-  drawTrunk(pen, trunk, { startWidth: 5.5, endWidth: 1, color: TRUNK_COLOR, ink: INK, barkLines: 4 });
+  drawTrunk(pen, trunk, { startWidth: 5.5, endWidth: 1, color: TRUNK_COLOR, ink: DND_INK, barkLines: 4 });
   drawBoughs(pen, variant, PINE_TIERS, (bough) => drawNeedledBough(pen, bough));
-  drawConiferTip(pen, PINE_TONES.light, PINE_TONES.dark, INK);
+  drawConiferTip(pen, PINE_TONES.light, PINE_TONES.dark, DND_INK);
 }
 
 /** Une branche du pin : aplat, dessus à la plume, frange d'aiguilles plus épaisse à droite. */
@@ -147,7 +147,7 @@ function drawNeedledBough(pen: TreePen, { side, top, bottom, share }: Bough) {
       [1, isShaded ? PINE_TONES.dark : PINE_TONES.mid],
     ],
   );
-  pen.stroke([top[4], top[14], top[21]], (isShaded ? 2.4 : 1.9) * (1 - share * 0.2), INK, 0.4);
+  pen.stroke([top[4], top[14], top[21]], (isShaded ? 2.4 : 1.9) * (1 - share * 0.2), DND_INK, 0.4);
   for (let i = 1; i < 15; i += share > 0.5 ? 2 : 1) {
     const [x, y] = bottom[i],
       length = (7 - share * 2.5) * (0.7 + pen.random() * 0.6);
@@ -156,7 +156,7 @@ function drawNeedledBough(pen: TreePen, { side, top, bottom, share }: Bough) {
       [x - side * 0.2, y - length * 0.1],
       [x + side * 1.4, y + length * 0.45],
     ];
-    pen.stroke(needle, (isShaded ? 1.7 : 1.25) * (1 - share * 0.25), INK, 0.2);
+    pen.stroke(needle, (isShaded ? 1.7 : 1.25) * (1 - share * 0.25), DND_INK, 0.2);
   }
 }
 
@@ -178,9 +178,9 @@ export function drawInkBirch(pen: TreePen, variant: number) {
       [23, -58],
       [2 * side, -110],
     ];
-  drawGround(pen, 20);
-  drawTrunk(pen, trunk, { startWidth: 7, endWidth: 2, color: BIRCH_BARK, ink: INK, barkLines: 0 });
-  drawBirchMarks(pen, trunk, 7, INK, 10);
+  drawInkGround(pen, 20);
+  drawTrunk(pen, trunk, { startWidth: 7, endWidth: 2, color: BIRCH_BARK, ink: DND_INK, barkLines: 0 });
+  drawBirchMarks(pen, trunk, 7, DND_INK, 10);
   for (const [x, y] of branchEnds)
     pen.stroke(
       [
@@ -189,7 +189,7 @@ export function drawInkBirch(pen: TreePen, variant: number) {
         [x, y],
       ],
       2,
-      INK,
+      DND_INK,
       0.5,
     );
   for (const end of branchEnds) for (let i = 0; i < LEAVES_PER_BRANCH; i++) drawBirchLeaf(pen, end);
@@ -203,20 +203,20 @@ function drawBirchLeaf(pen: TreePen, [endX, endY]: Point) {
     isShaded = across * 0.4 + down * 0.6 > 0.25,
     color = isShaded ? BIRCH_TONES.dark : pen.random() < 0.5 ? BIRCH_TONES.light : BIRCH_TONES.mid;
   const stem: Point = [endX + across * 12.5, endY + down * 11 + 2];
-  drawLeaf(pen, stem, angle, { length, widthShare: 0.42, lineWidth: 1.05 }, color, INK);
+  drawLeaf(pen, stem, angle, { length, widthShare: 0.42, lineWidth: 1.05 }, color, DND_INK);
 }
 
 /** Peuplier : étages de deux touffes serrées, de la cime au pied. */
 export function drawInkPoplar(pen: TreePen, variant: number) {
   const side = variant ? 1 : -1;
-  drawGround(pen, 16);
+  drawInkGround(pen, 16);
   drawTrunk(
     pen,
     [
       [0, 1],
       [0, -22],
     ],
-    { startWidth: 6, endWidth: 5, color: TRUNK_COLOR, ink: INK, barkLines: 4 },
+    { startWidth: 6, endWidth: 5, color: TRUNK_COLOR, ink: DND_INK, barkLines: 4 },
   );
   for (let tier = POPLAR_TIERS - 1; tier >= 0; tier--) {
     const share = tier / (POPLAR_TIERS - 1),
