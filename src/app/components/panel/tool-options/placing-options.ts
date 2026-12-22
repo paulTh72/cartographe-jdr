@@ -14,7 +14,7 @@ import {
 } from '../panel-ui.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
-import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
+import { CITY_ASSET_CATEGORIES, PLACEABLE_WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { currentAssetType } from '../../../services/editing.service.js';
@@ -36,7 +36,7 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
 /** Les éléments à poser, par catégorie. */
 function assetChoicesHtml(world: boolean): string {
   const current = currentAssetType();
-  return (world ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES)
+  return (world ? PLACEABLE_WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES)
     .map(([categoryTitle, types]) =>
       blockHtml(
         categoryTitle,
