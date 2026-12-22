@@ -15,8 +15,6 @@ import {
   type NameKind,
 } from '../models/name-colors.model.js';
 
-/** Lieux du monde dont le nom prend la couleur du relief. */
-const RELIEF_PLACES = ['pic', 'massif', 'volcan'];
 /** Lieux d'intérêt du monde : leur nom se distingue de celui des villes. */
 const LANDMARK_PLACES = ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere'];
 
@@ -38,7 +36,6 @@ export function textNameKind(text: MapItem): NameKind | null {
 /** Ce que désigne le nom d'un lieu du monde, ou null pour une ville (qui garde l'encre du style). */
 export function placeNameKind(place: MapItem, kind: string): NameKind | null {
   if (kind !== 'world') return null;
-  if (RELIEF_PLACES.includes(place.t)) return 'relief';
   if (LANDMARK_PLACES.includes(place.t)) return 'landmark';
   return null;
 }

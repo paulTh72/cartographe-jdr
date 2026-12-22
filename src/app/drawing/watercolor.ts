@@ -373,45 +373,6 @@ export function wfence(c, x1, y1, x2, y2) {
   wline(c, '#7a5535', 0.8, 0.9, s);
 }
 
-export function wpeak(c, x, b, hw, h, snow) {
-  const px = x - hw * 0.08,
-    py = b - h,
-    rx = x + hw * 0.12;
-  fillShapeInMapStyle(c, polyPath(c, [x - hw, b, px, py, x + hw, b]), W_ROCK, false);
-  fillShapeInMapStyle(c, polyPath(c, [px, py, x + hw, b, rx, b]), W_ROCKS, false);
-  const rl = [];
-  for (const t of [0.35, 0.6, 0.82])
-    rl.push([px + (x - hw - px) * t * 0.55, py + h * t * 0.55, px + (x - hw - px) * t, py + h * t]);
-  for (const t of [0.45, 0.75])
-    rl.push([px + (x + hw - px) * t * 0.5, py + h * t * 0.5, px + (x + hw - px) * t * 0.95, py + h * t]);
-  wline(c, '#5e5042', 0.5, 0.55, rl);
-  const ys = py + h * snow,
-    xl = px + (x - hw - px) * snow,
-    xr = px + (x + hw - px) * snow,
-    xm = px + (rx - px) * snow,
-    n = 6,
-    cap = [px, py],
-    L = [px, py, xl, ys];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n,
-      xx = xl + (xr - xl) * t,
-      yy = ys + (i % 2 ? h * 0.07 : -h * 0.02);
-    cap.push(xx, yy);
-    if (i > 0 && xx < xm) L.push(xx, yy);
-  }
-  L.push(xm, ys + h * 0.04);
-  fillShapeInMapStyle(c, polyPath(c, cap), '#c3d3e2', false);
-  fillShapeInMapStyle(c, polyPath(c, L), '#ffffff', false);
-  c.strokeStyle = W_INK;
-  c.lineWidth = 0.8;
-  c.lineJoin = 'round';
-  c.beginPath();
-  c.moveTo(x - hw, b);
-  c.lineTo(px, py);
-  c.lineTo(x + hw, b);
-  c.stroke();
-}
-
 export function wwater(c, x, y, rx, ry) {
   c.globalAlpha = 0.4;
   c.fillStyle = '#7fb0c8';
