@@ -13,11 +13,12 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { drawFlagstones } from './city-ground/city-flagstones.js';
-import { HillPlacement, placeHill } from './hill-placement.js';
+import { drawBiomeLandmark } from './biomes/biome-landmarks.js';
+import { isModeledBiome } from './biomes/biome-models.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
-import { W_INK, circPath, ellipsePath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { W_INK, circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
 import {
   CLASSIC_MOUNTAIN,
@@ -40,11 +41,6 @@ import { drawSnowDrift } from './snow-field/snow-drifts.js';
 /** Les montagnes aquarelle débordent un peu de la place prévue : leur pied se fond dans le lavis. */
 const WASH_WIDTH_FACTOR = 1.12;
 const WASH_HEIGHT_FACTOR = 1.08;
-/** Part des cases de collines qui portent un dôme dans les styles ordinaires. */
-const PLAIN_HILL_DENSITY = 0.12;
-/** Demi-largeur et hauteur d'appui d'un dôme de colline de taille normale, en unités de décor. */
-const PLAIN_HILL_HALF_WIDTH = 7;
-const PLAIN_HILL_HEIGHT = 10;
 /** Lettre de la toundra dans les cartes enregistrées. */
 const TUNDRA = 'u';
 
@@ -469,44 +465,6 @@ function cityFieldCell(i, j) {
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
-/**
- * Colline ordinaire (aquarelle, encre, pirate) : un dôme cerné d'encre avec un trait d'ombre,
- * posé, agrandi et penché selon `placement` pour ne pas former de rangées.
- */
-function drawPlainHill(
-  c: CanvasRenderingContext2D,
-  cellX: number,
-  cellY: number,
-  shapeRandom: number,
-  placement: HillPlacement | null,
-) {
-  if (!placement) return;
-  const scale = placement.scale,
-    centerX = cellX + placement.centerX,
-    baseY = cellY + placement.baseY,
-    halfWidth = PLAIN_HILL_HALF_WIDTH * scale,
-    controlX = centerX + placement.skew * halfWidth,
-    controlY = baseY - (PLAIN_HILL_HEIGHT - shapeRandom * 2) * scale;
-  const traceOutline = () => {
-    c.moveTo(centerX - halfWidth, baseY);
-    c.quadraticCurveTo(controlX, controlY, centerX + halfWidth, baseY);
-  };
-  const traceShape = () => {
-    traceOutline();
-    c.closePath();
-  };
-  fillShapeInMapStyle(c, traceShape, '#b9b277', false);
-  c.strokeStyle = W_INK;
-  c.lineWidth = 0.7;
-  c.beginPath();
-  traceOutline();
-  c.stroke();
-  // Le trait d'ombre suit l'inclinaison du sommet, sinon il sort du dôme.
-  const shadowStartX = centerX + (1 + placement.skew * 3) * scale,
-    shadowStartY = baseY - (5 - shapeRandom) * scale;
-  wline(c, '#7d7646', 0.45, 0.45, [[shadowStartX, shadowStartY, centerX + 4 * scale, baseY - scale]]);
-}
-
 export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
@@ -517,6 +475,8 @@ export function drawWorldCellDecor(c, ch, x, y) {
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
+  // Collines, volcans, canyons, savane et déserts : un sol coloré et de rares repères, dans tous les styles.
+  if (isModeledBiome(ch)) return drawBiomeLandmark(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
     case 'm': {
@@ -534,72 +494,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
       wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true, variant);
       break;
     }
-    case 'h':
-      drawPlainHill(c, X, Y, q, placeHill(x, y, PLAIN_HILL_DENSITY));
-      break;
-    case 'v':
-      if (r < 0.4) {
-        wMountain(c, X + 8, Y + 13, 9, 12, false);
-        c.globalAlpha = 0.6;
-        c.fillStyle = '#f08a3c';
-        c.beginPath();
-        c.ellipse(X + 7.2, Y + 1.6, 2.6, 1.1, 0, 0, TAU);
-        c.fill();
-        c.globalAlpha = 1;
-        wline(c, '#e0612f', 1.1, 1, [
-          [X + 7.5, Y + 2, X + 9, Y + 6],
-          [X + 9, Y + 6, X + 9.4, Y + 10],
-        ]);
-        c.globalAlpha = 0.4;
-        c.fillStyle = '#8e8984';
-        c.beginPath();
-        c.arc(X + 8, Y - 2.5, 2.6, 0, TAU);
-        c.arc(X + 10.5, Y - 5.5, 3.2, 0, TAU);
-        c.fill();
-        c.globalAlpha = 1;
-      } else if (q < 0.55)
-        wline(c, '#e0612f', 0.9, 0.85, [
-          [X + 2, Y + 6 + r * 4, X + 6, Y + 8],
-          [X + 6, Y + 8, X + 9, Y + 6 + q * 5],
-          [X + 9, Y + 6 + q * 5, X + 14, Y + 9],
-        ]);
-      break;
-    case 'd':
-      if (r < 0.55) {
-        fillShapeInMapStyle(
-          c,
-          () => {
-            c.moveTo(X + 1, Y + 11);
-            c.quadraticCurveTo(X + 7, Y + 5 + q * 2, X + 14, Y + 10);
-            c.quadraticCurveTo(X + 8, Y + 8.5, X + 1, Y + 11);
-            c.closePath();
-          },
-          '#cfa866',
-          false,
-        );
-      }
-      c.fillStyle = 'rgba(150,115,60,.4)';
-      c.fillRect(X + q * 14, Y + r * 14, 1, 1);
-      break;
-    case 's':
-      if (r < 0.22) {
-        wline(c, '#5b4128', 0.9, 1, [
-          [X + 8, Y + 13, X + 8, Y + 8],
-          [X + 8, Y + 10, X + 6, Y + 8],
-        ]);
-        fillShapeInMapStyle(c, ellipsePath(c, X + 7.5, Y + 7.6, 5.2, 1.9), ['#7c9446', '#869a44', '#6b8a40'][(q * 3) | 0]);
-      } else if (r < 0.6) tuft(c, X + 3 + q * 10, Y + 5 + r * 12, '#a5953f');
-      break;
-    case 'k':
-      wline(c, '#a6653f', 0.7, 0.75, [
-        [X, Y + 5 + r * 3, X + 16, Y + 5 + r * 2],
-        [X, Y + 11 + q * 2, X + 16, Y + 11 + q * 1.5],
-      ]);
-      if (r < 0.25) {
-        fillShapeInMapStyle(c, polyPath(c, [X + 3, Y + 13, X + 5, Y + 7.5, X + 11, Y + 7.5, X + 13, Y + 13]), '#d39a68');
-        fillShapeInMapStyle(c, rectPath(c, X + 5, Y + 7.5, 6, 1.4), '#ecc293', false);
-      }
-      break;
     case 'c':
       drawFieldParcel(c, x, y, worldFieldBlock);
       break;

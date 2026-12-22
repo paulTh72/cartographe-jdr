@@ -2,32 +2,12 @@
  * dnd-decor
  * Décor du terrain du style « DnD · peint », façon cartes de campagne peintes :
  * chaînes de montagnes brun-rouge serrées, forêts en houppiers ronds et touffus,
- * collines ocre, palmiers, dunes et marais en couleurs chaudes.
+ * palmiers et marais en couleurs chaudes.
  */
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
-import { RangePal, mountainRange } from './brigandine-decor.js';
 import { decorBlockSize, mountScale, mountShift } from './terrain-decor.js';
-import { placeHill } from './hill-placement.js';
 import { MountainVariant, buildMountainOutline, chooseMountainVariant } from './mountains/mountain-silhouettes.js';
 import { drawPaintedMountain } from './mountains/painted-mountain.js';
-
-/** Part des cases de collines qui portent un petit relief peint. */
-const PAINTED_HILL_DENSITY = 0.08;
-/** Demi-largeur d'un petit relief peint de taille normale, en unités de décor. */
-const PAINTED_HILL_HALF_WIDTH = 6.5;
-
-const ROCK: RangePal = {
-  light: '#c98a5c',
-  dark: '#7a3f28',
-  snowL: '#f4f1ea',
-  snowD: '#b7aea6',
-  line: 'rgba(74,36,20,.55)',
-  detail: 'rgba(74,36,20,.4)',
-  ink: '#4a2414',
-  hatch: false,
-};
-
-const VOLC: RangePal = { ...ROCK, light: '#8a6a5a', dark: '#3e2a24' };
 
 /**
  * Sommet peint (sans contour noir) : versant éclairé en dégradé rose-ocre,
@@ -224,27 +204,7 @@ export function dndDecor(c, ch: string, x: number, y: number) {
       shapedPeak(c, chooseMountainVariant(x, y, 0), cx, b, hw, h, x * 131 + y, true);
       return true;
     }
-    case 'v':
-      if (r < 0.5) {
-        mountainRange(c, X + 8, Y + 13, 10, 13, false, x * 131 + y, VOLC);
-        c.fillStyle = '#e8622c';
-        c.beginPath();
-        c.ellipse(X + 7.4, Y + 1.5, 2.2, 0.9, 0, 0, Math.PI * 2);
-        c.fill();
-      }
-      return true;
-    case 'h':
-      // collines : petits reliefs bruns épars, comme sur les cartes peintes
-      {
-        const placement = placeHill(x, y, PAINTED_HILL_DENSITY);
-        if (!placement) return true;
-        const halfWidth = PAINTED_HILL_HALF_WIDTH * placement.scale;
-        paintedPeak(c, X + placement.centerX, Y + placement.baseY, halfWidth, (5 + q * 3) * placement.scale, x * 61 + y, false);
-      }
-      return true;
     case 'p':
-    case 's':
-    case 'd':
     case 'b':
       // dans les nappes verdoyantes des prairies, quelques buissons
       if (ch === 'p' && r < 0.16) {

@@ -15,12 +15,15 @@ import { paintCityGround } from '../drawing/city-ground/city-ground.js';
 import { includeWholeRosettes } from '../drawing/city-ground/city-pavings.js';
 import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
 import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
-import { updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
+import { updateMountDepth } from '../drawing/terrain-decor.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
+import { biomeGroundPainter } from './biome-ground.js';
+import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
+import { includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
-import { TERRAIN_HEIGHT, NEIGHBORS_8, SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { TERRAIN_HEIGHT, NEIGHBORS_8, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 import { meadowWetness } from '../drawing/meadow/meadow-wetness.js';
@@ -50,7 +53,7 @@ function tcol(ch) {
 }
 
 /** Terrains qui prennent le dégradé des prairies (la toundra a ses plaques de neige, voir tundra-ground). */
-const MEADOW = 'pcs';
+const MEADOW = 'pc';
 /** Peint une case par pixel dans `tiny`. `meadow` : humidité et tons des prairies en dégradé (DnD peint). */
 function updateTiny(meadow: MeadowColoring | null) {
   const W = appState.currentMap.w,
@@ -61,6 +64,7 @@ function updateTiny(meadow: MeadowColoring | null) {
     DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
     // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
     TUNDRA_TONES = meadow ? [meadow.tones.mid, meadow.tones.lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
+  const biomeGrounds = new Map<BiomeLetter, (cellX: number, cellY: number) => number[]>();
   updateTundraSnowCover();
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -71,6 +75,10 @@ function updateTiny(meadow: MeadowColoring | null) {
         // dégradé sec → verdoyant selon l'eau et le relief (voir meadow-wetness)
         col = mixMeadowTone(meadow.tones, meadow.wetness[i]);
         if (ch === 'c') col = col.map((v, k2) => v + (tcol('c')[k2] - v) * 0.4);
+      }
+      if (isModeledBiome(ch)) {
+        if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, biomeGroundPainter(ch));
+        col = biomeGrounds.get(ch)(x, y);
       }
       if (ch === 'u') col = tundraGroundColor(i, TUNDRA_TONES[0], TUNDRA_TONES[1], TUNDRA_TONES[2]);
       if (ch === 'o' || ch === 'x' || ch === 'z') {
@@ -218,40 +226,6 @@ export function terrainMipmapFor(scale) {
   return src;
 }
 
-/** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
-const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
-/** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
-const TREETOP_CLEARANCE = 1;
-/** Blocs redessinés sous la zone repeinte : les plus grands arbres montent jusqu'à deux blocs au-dessus du leur. */
-const BLOCKS_REDRAWN_BELOW = 2;
-
-/**
- * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
- * sinon la rivière les coupe ou les cache à moitié.
- */
-function riverBlocks(B: number, nx: number) {
-  const out = new Set<number>();
-  for (const p of appState.currentMap.paths) {
-    if (p.t !== 'riviere' || !p.pts || p.pts.length < 2) continue;
-    const P = p.pts,
-      wd = Array.isArray(p.wd) && p.wd.length === P.length ? p.wd : null;
-    for (let i = 1; i < P.length; i++) {
-      const a = P[i - 1],
-        b = P[i],
-        half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + B * 0.3,
-        L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        n = Math.max(1, Math.ceil(L / (B / 3)));
-      for (let k = 0; k <= n; k++) {
-        const x = a[0] + ((b[0] - a[0]) * k) / n,
-          y = a[1] + ((b[1] - a[1]) * k) / n;
-        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half + B * TREETOP_CLEARANCE) / B); by++)
-          for (let bx = Math.floor((x - half) / B); bx <= Math.floor((x + half) / B); bx++) out.add(by * nx + bx);
-      }
-    }
-  }
-  return out;
-}
-
 export function renderRegion(x0, y0, x1, y1) {
   useStyle(appState.currentMap.style);
   appState.terrainMipmapsDirty = true;
@@ -273,7 +247,9 @@ export function renderRegion(x0, y0, x1, y1) {
     }
   }
   const W = appState.currentMap.w,
-    H = appState.currentMap.h;
+    H = appState.currentMap.h,
+    decorBlocks = appState.currentMap.kind === 'world' ? readDecorBlocks() : null;
+  if (decorBlocks) ({ x0, y0, x1, y1 } = includeChangedLandmarks(decorBlocks, { x0, y0, x1, y1 }));
   // une rosace est centrée sur sa place : dès que la place change, on la redessine en entier
   if (appState.currentMap.kind === 'city') ({ x0, y0, x1, y1 } = includeWholeRosettes({ x0, y0, x1, y1 }));
   x0 = Math.max(0, x0);
@@ -329,55 +305,7 @@ export function renderRegion(x0, y0, x1, y1) {
     }
     paintCoast(appState.terrainCtx, x0 - 1, y0 - 1, x1, y1);
     autoBorders(appState.terrainCtx);
-    if (appState.cellSize >= 16) {
-      const rb = riverBlocks(appState.cellSize, W + 2);
-      for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + BLOCKS_REDRAWN_BELOW); y++)
-        for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
-          const ch = appState.currentMap.cells[y * W + x];
-          if (TREES.includes(ch) && rb.has(y * (W + 2) + x)) continue;
-          drawWorldCellDecor(appState.terrainCtx, ch, x, y);
-        }
-    } else {
-      const ds = appState.currentMap.dscale || 1,
-        f = Math.max(1, Math.round((16 * ds) / appState.cellSize)),
-        C = appState.currentMap.cells,
-        nbx = Math.ceil(W / f) + 2,
-        rb = riverBlocks(f * appState.cellSize, nbx);
-      for (
-        let by = Math.max(0, Math.floor(y0 / f) - 1);
-        by <= Math.min(Math.ceil(H / f) - 1, Math.floor(y1 / f) + BLOCKS_REDRAWN_BELOW);
-        by++
-      )
-        for (
-          let bx = Math.max(0, Math.floor(x0 / f) - 1);
-          bx <= Math.min(Math.ceil(W / f) - 1, Math.floor(x1 / f) + 1);
-          bx++
-        ) {
-          let wc = 0,
-            n = 0,
-            ch = null;
-          for (let dy = 0; dy < f; dy++)
-            for (let dx = 0; dx < f; dx++) {
-              const x = bx * f + dx,
-                y = by * f + dy;
-              if (x >= W || y >= H) continue;
-              const v = C[y * W + x];
-              n++;
-              if (isWater(v)) wc++;
-              if (ch === null || (dx === f - 1 && dy === f - 1)) ch = v;
-            }
-          if (!n) continue;
-          if (!isWater(ch) && wc * 2 >= n) continue;
-          if (isWater(ch) && wc * 2 < n) continue;
-          if (TREES.includes(ch) && rb.has(by * nbx + bx)) continue;
-          if (ds !== 1) {
-            appState.terrainCtx.save();
-            appState.terrainCtx.scale((f * appState.cellSize) / 16, (f * appState.cellSize) / 16);
-            drawWorldCellDecor(appState.terrainCtx, ch, bx, by);
-            appState.terrainCtx.restore();
-          } else drawWorldCellDecor(appState.terrainCtx, ch, bx, by);
-        }
-    }
+    paintWorldDecor(appState.terrainCtx, decorBlocks, { x0, y0, x1, y1 });
   } else {
     paintCityGround(appState.terrainCtx, x0, y0, x1, y1);
     if (!toolOptions.hiddenLayers.quartiers) paintCityDistricts(appState.terrainCtx);
