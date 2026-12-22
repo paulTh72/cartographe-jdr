@@ -81,12 +81,20 @@ function drawPlant(
   context.save();
   context.setTransform(scale, 0, 0, scale, e, f);
   drawBuildingImage(context, `${plantKey}/${model}`, box, (imageContext) => {
-    const { draw, seed, skippedNumbers = 0 } = designs[model],
-      random = plantSequence(seed);
-    for (let i = 0; i < skippedNumbers; i++) random();
-    draw(new PlantPen(imageContext, random, PLANT_PALETTES[style]));
+    paintPlantDesign(imageContext, style, designs[model]);
   });
   context.restore();
+}
+
+/** Peint un modèle de plante autour de l'origine, sans passer par l'image gardée en mémoire. */
+export function paintPlantDesign(
+  context: CanvasRenderingContext2D,
+  style: PlantStyle,
+  { draw, seed, skippedNumbers = 0 }: PlantDesign,
+) {
+  const random = plantSequence(seed);
+  for (let i = 0; i < skippedNumbers; i++) random();
+  draw(new PlantPen(context, random, PLANT_PALETTES[style]));
 }
 
 /** Suite fixe de nombres entre 0 et 1 : c'est celle des planches validées, un modèle garde donc ses détails. */

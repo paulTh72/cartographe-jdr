@@ -153,7 +153,7 @@ function modelSelectHtml(modelNames: string[], current: number, action: string) 
   return blockHtml('Modèle', `<select class="txt" data-act="${action}">${options}</select>`);
 }
 
-/** Choix du modèle d'un bâtiment de métier, d'une grue, d'un tas de marchandises ou d'une tente de plan de ville. */
+/** Choix du modèle d'un bâtiment de métier, d'une grue, de marchandises, d'une tente ou d'un cimetière de plan de ville. */
 const tradeHouseOptionsHtml = (building: MapItem, type: TradeHouseType) =>
   modelSelectHtml(TRADE_HOUSE_MODEL_NAMES[type], tradeHouseModelOf(type, building.v), 'o-trade-house-model');
 
