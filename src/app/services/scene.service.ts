@@ -30,6 +30,7 @@ import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
 import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
 import { keepsTrueLength } from '../models/bridge.model.js';
+import { decorationBrushRadius } from './decoration-brush.service.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
@@ -396,7 +397,7 @@ export function renderFrame() {
       appState.activeTool === 'erase' || appState.activeTool === 'trace'
         ? eraseRadius()
         : appState.activeTool === 'deco'
-          ? toolOptions.brushSize * 16 * 0.5
+          ? decorationBrushRadius()
           : (brushRadius(toolOptions.brushSize) + 0.6) * appState.cellSize;
     circlePath(appState.canvasCtx, w2.x, w2.y, R);
     appState.canvasCtx.strokeStyle = 'rgba(255,255,255,.85)';

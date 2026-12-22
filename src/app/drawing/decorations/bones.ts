@@ -24,24 +24,24 @@ export function drawBones(pen: TreePen, look: DecorationLook, variant: number) {
   else drawScatteredBones(pen, look);
 }
 
+/** Une côte, du fond (`isFar`) ou de devant : elle part de l'échine et se courbe jusqu'au sol. */
+function ribAt([x, height]: [number, number], isFar: boolean): RoundPiece {
+  const spineY = -height * 0.92 - 2,
+    foot = isFar ? -9 : 5,
+    bends = isFar ? [9, 12, 7] : [-9, -13, -7];
+  const points: Point[] = [
+    [x, spineY],
+    [x + bends[0], spineY + height * 0.22],
+    [x + bends[1], foot - height * 0.38],
+    [x + bends[2], foot],
+  ];
+  return [points, 4.4, 1.8];
+}
+
 /** Cage thoracique : côtes du fond, échine, côtes de devant, puis un crâne au sol. */
 function drawRibCage(pen: TreePen, look: DecorationLook) {
-  const ribAt = ([x, height]: [number, number], side: number): RoundPiece => {
-    const spineY = -height * 0.92 - 2,
-      foot = side < 0 ? -9 : 5;
-    return [
-      [
-        [x, spineY],
-        [x + (side < 0 ? 9 : -9), spineY + height * 0.22],
-        [x + (side < 0 ? 12 : -13), foot - height * 0.38],
-        [x + (side < 0 ? 7 : -7), foot],
-      ],
-      4.4,
-      1.8,
-    ];
-  };
   const shaded = { light: look.bone.mid, mid: look.bone.dark, dark: look.bone.dark };
-  for (const rib of RIBS) paintRoundPieces(pen, look, [ribAt(rib, -1)], shaded);
+  for (const rib of RIBS) paintRoundPieces(pen, look, [ribAt(rib, true)], shaded);
   const spine: Point[] = [
     [-46, -10],
     ...RIBS.map(([x, height]): Point => [x, -height * 0.92 - 2]),
@@ -67,7 +67,7 @@ function drawRibCage(pen: TreePen, look: DecorationLook) {
       look.bone,
     );
   }
-  for (const rib of RIBS) paintRoundPieces(pen, look, [ribAt(rib, 1)], look.bone);
+  for (const rib of RIBS) paintRoundPieces(pen, look, [ribAt(rib, false)], look.bone);
   drawFootBlades(pen, look, [
     [-44, 5],
     [-10, 9],
@@ -81,6 +81,23 @@ function pointAlong(points: Point[], share: number): Point {
     part = place - index;
   return [0, 1].map((axis) => points[index][axis] * (1 - part) + points[index + 1][axis] * part) as Point;
 }
+
+/** Silhouette du grand crâne. */
+const BEAST_SKULL: Point[] = [
+  [-13, -36],
+  [0, -40],
+  [13, -36],
+  [17, -27],
+  [12, -19],
+  [9, -9],
+  [10, 1],
+  [4, 5],
+  [-4, 5],
+  [-10, 1],
+  [-9, -9],
+  [-12, -19],
+  [-17, -27],
+];
 
 /** Grand crâne de bête vu de face, un peu tourné, avec ses deux cornes. */
 function drawHornedSkull(pen: TreePen, look: DecorationLook, [x, y]: Point, size: number) {
@@ -107,21 +124,7 @@ function drawHornedSkull(pen: TreePen, look: DecorationLook, [x, y]: Point, size
       );
     }
   }
-  const outline = place([
-    [-13, -36],
-    [0, -40],
-    [13, -36],
-    [17, -27],
-    [12, -19],
-    [9, -9],
-    [10, 1],
-    [4, 5],
-    [-4, 5],
-    [-10, 1],
-    [-9, -9],
-    [-12, -19],
-    [-17, -27],
-  ]);
+  const outline = place(BEAST_SKULL);
   paintMass(pen, look, { outline, tones: look.bone, smoothness: 4, isPlain: true });
   drawSkullHollows(pen, look, place);
   drawFootBlades(pen, look, [
@@ -130,51 +133,77 @@ function drawHornedSkull(pen: TreePen, look: DecorationLook, [x, y]: Point, size
   ]);
 }
 
-/** Orbites, naseaux, fêlure et dents. */
-function drawSkullHollows(pen: TreePen, look: DecorationLook, place: (points: Point[]) => Point[]) {
-  const hollow = look.texture === 'wash' ? '#5a4c3c' : look.ink;
-  const fill = (points: Point[]) => {
-    pen.traceOutline(smoothCurve(place([...points, points[0]]), 5));
-    pen.context.fillStyle = hollow;
-    pen.context.fill();
-  };
-  fill([
+/** Creux du grand crâne : orbites, puis naseaux. */
+const SKULL_HOLLOWS: Point[][] = [
+  [
     [-13, -26],
     [-9, -29],
     [-4, -24],
     [-6, -20],
     [-11, -21],
-  ]);
-  fill([
+  ],
+  [
     [13, -26],
     [9, -29],
     [4, -24],
     [6, -20],
     [11, -21],
-  ]);
-  fill([
+  ],
+  [
     [-1, -9],
     [-4, -4],
     [-3, -1],
     [-1, -3],
-  ]);
-  fill([
+  ],
+  [
     [1, -9],
     [4, -4],
     [3, -1],
     [1, -3],
-  ]);
-  pen.stroke(
-    place([
+  ],
+];
+/** Traits du grand crâne et leur largeur : fêlure du front, puis joues. */
+const SKULL_LINES: [Point[], number][] = [
+  [
+    [
       [2, -39],
       [0, -34],
       [3, -31],
       [1, -27],
-    ]),
+    ],
     1.3,
-    hollow,
-    0.1,
-  );
+  ],
+  [
+    [
+      [-6, -17],
+      [-5, -11],
+      [-6, -4],
+    ],
+    1,
+  ],
+  [
+    [
+      [7, -17],
+      [6, -11],
+      [7, -4],
+    ],
+    1.3,
+  ],
+];
+/** Couleur des creux d'un os en aquarelle ; les autres styles prennent leur encre. */
+const WASH_HOLLOW = '#5a4c3c';
+
+const hollowColor = (look: DecorationLook) => (look.texture === 'wash' ? WASH_HOLLOW : look.ink);
+
+/** Orbites, naseaux, fêlure et dents. */
+function drawSkullHollows(pen: TreePen, look: DecorationLook, place: (points: Point[]) => Point[]) {
+  const color = hollowColor(look);
+  for (const hollow of SKULL_HOLLOWS) {
+    pen.traceOutline(smoothCurve(place([...hollow, hollow[0]]), 5));
+    pen.context.fillStyle = color;
+    pen.context.fill();
+  }
+  for (const [line, width] of SKULL_LINES) pen.stroke(place(line), width, color, 0.1);
   for (const x of [-6, -2, 2, 6])
     pen.stroke(
       place([
@@ -182,29 +211,9 @@ function drawSkullHollows(pen: TreePen, look: DecorationLook, place: (points: Po
         [x * 0.96, 5],
       ]),
       1.1,
-      hollow,
+      color,
       0.4,
     );
-  pen.stroke(
-    place([
-      [-6, -17],
-      [-5, -11],
-      [-6, -4],
-    ]),
-    1,
-    hollow,
-    0.1,
-  );
-  pen.stroke(
-    place([
-      [7, -17],
-      [6, -11],
-      [7, -4],
-    ]),
-    1.3,
-    hollow,
-    0.1,
-  );
 }
 
 /** Un os long, avec ses deux têtes rondes. */
@@ -220,6 +229,54 @@ function drawLongBone(pen: TreePen, look: DecorationLook, from: Point, to: Point
   for (const [x, y] of knobs) pen.dab(x, y, 3.8, 3.4, 0, look.texture === 'wash' ? look.bone.dark : look.ink);
   paintRoundPieces(pen, look, [[[from, middle, to], 3.6, 3.6]], look.bone);
   for (const [x, y] of knobs) pen.dab(x, y, 2.6, 2.3, 0, look.bone.light);
+}
+
+/** Silhouette du crâne humain. */
+const HUMAN_SKULL: Point[] = [
+  [-11, -14],
+  [-9, -24],
+  [0, -29],
+  [10, -26],
+  [14, -17],
+  [12, -9],
+  [7, -6],
+  [7, 1],
+  [-5, 2],
+  [-6, -5],
+  [-10, -8],
+];
+
+/** Orbites, nez, dents et fêlure du crâne humain. */
+function drawHumanFace(pen: TreePen, color: string) {
+  pen.dab(-5, -13, 3, 3.6, 0.2, color);
+  pen.dab(4.5, -13, 3.3, 3.6, -0.2, color);
+  pen.traceOutline([
+    [-1, -8.5],
+    [0, -10.5],
+    [1.8, -7],
+  ]);
+  pen.context.fillStyle = color;
+  pen.context.fill();
+  for (const x of [-3, 0, 3])
+    pen.stroke(
+      [
+        [x, -3.5],
+        [x, 1],
+      ],
+      1,
+      color,
+      0.4,
+    );
+  pen.stroke(
+    [
+      [6, -27],
+      [5, -23],
+      [8, -21],
+    ],
+    1.1,
+    color,
+    0.1,
+  );
 }
 
 /** Crâne humain posé dans l'herbe, entouré d'os épars. */
@@ -244,50 +301,8 @@ function drawScatteredBones(pen: TreePen, look: DecorationLook) {
       ],
       look.bone,
     );
-  const outline: Point[] = [
-    [-11, -14],
-    [-9, -24],
-    [0, -29],
-    [10, -26],
-    [14, -17],
-    [12, -9],
-    [7, -6],
-    [7, 1],
-    [-5, 2],
-    [-6, -5],
-    [-10, -8],
-  ];
-  paintMass(pen, look, { outline, tones: look.bone, smoothness: 4, isPlain: true });
-  const hollow = look.texture === 'wash' ? '#5a4c3c' : look.ink;
-  pen.dab(-5, -13, 3, 3.6, 0.2, hollow);
-  pen.dab(4.5, -13, 3.3, 3.6, -0.2, hollow);
-  pen.traceOutline([
-    [-1, -8.5],
-    [0, -10.5],
-    [1.8, -7],
-  ]);
-  pen.context.fillStyle = hollow;
-  pen.context.fill();
-  for (const x of [-3, 0, 3])
-    pen.stroke(
-      [
-        [x, -3.5],
-        [x, 1],
-      ],
-      1,
-      hollow,
-      0.4,
-    );
-  pen.stroke(
-    [
-      [6, -27],
-      [5, -23],
-      [8, -21],
-    ],
-    1.1,
-    hollow,
-    0.1,
-  );
+  paintMass(pen, look, { outline: HUMAN_SKULL, tones: look.bone, smoothness: 4, isPlain: true });
+  drawHumanFace(pen, hollowColor(look));
   drawFootBlades(pen, look, [
     [-12, 6],
     [14, 5],

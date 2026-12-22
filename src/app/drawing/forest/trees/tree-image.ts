@@ -41,16 +41,25 @@ export function drawTree(
   const styleId = activeMapStyle.current.id,
     designs = treeDesignsOf(styleId, species),
     designIndex = Math.floor(designChoice * designs.length),
-    isMirrored = canMirrorTrees(styleId) && mirrorChoice > 0.5,
-    scale = size * DRAWING_SCALE;
+    mirrored = canMirrorTrees(styleId) && mirrorChoice > 0.5;
+  drawDesignImage(context, [styleId, species, designIndex].join('/'), designs[designIndex], { x, y, size, mirrored });
+}
+
+/** Recopie l'image d'un dessin fait à la plume des arbres, le pied en (x, y) ; `designKey` le nomme dans la mémoire. */
+export function drawDesignImage(
+  context: CanvasRenderingContext2D,
+  designKey: string,
+  design: TreeDesign,
+  { x, y, size, mirrored }: { x: number; y: number; size: number; mirrored: boolean },
+) {
+  const scale = size * DRAWING_SCALE;
   context.save();
   context.translate(x, y);
-  context.scale(isMirrored ? -scale : scale, scale);
-  const { a, b } = context.getTransform(),
-    imageKey = [styleId, species, designIndex].join('/');
+  context.scale(mirrored ? -scale : scale, scale);
+  const { a, b } = context.getTransform();
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
-  const image = treeImage(imageKey, designs[designIndex], Math.hypot(a, b));
+  const image = treeImage(designKey, design, Math.hypot(a, b));
   context.drawImage(image, -FRAME.left, -FRAME.above, FRAME_WIDTH, FRAME_HEIGHT);
   context.restore();
 }

@@ -2,6 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
+import type { DecorationPlacing, DecorationType } from './deco.model.js';
 import type { CityFabricChoice } from './city-block.model.js';
 import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } from './city-automation.model.js';
 import type { CityReliefKind } from './city-relief.model.js';
@@ -153,7 +154,9 @@ interface EditorOptions {
 
   // --- Décor (arbres, rochers…) ---
   /** Type de décor posé, densité, taille et mode gomme. */
-  decorType: string;
+  decorType: DecorationType;
+  /** Un par un, ou semés au pinceau. */
+  decorPlacing: DecorationPlacing;
   decorDensity: number;
   decorScale: number;
 
@@ -245,6 +248,7 @@ export const toolOptions: EditorOptions = {
   citySuburbCount: 2,
   cityFieldAmount: 3,
   decorType: 'arbre',
+  decorPlacing: 'single',
   decorDensity: 3,
   decorScale: 1,
   hiddenLayers: {},

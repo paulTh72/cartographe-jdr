@@ -16,7 +16,7 @@ import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
 import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
-import { DECORATIONS } from '../../../models/deco.model.js';
+import { DECORATION_FAMILIES, DECORATIONS, type DecorationType } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
 import { currentAssetType } from '../../../services/editing.service.js';
@@ -143,26 +143,31 @@ function automaticCityFillHtml(): string {
   );
 }
 
-/** Outil « Décors » : petits détails peints semés au pinceau (arbres isolés, rochers, roseaux…). */
-export function decorationToolOptions(world: boolean): ToolOptionsPanel {
-  const decorationChoices = Object.keys(DECORATIONS)
-    .map((type) =>
-      swatchHtml(
-        'decot',
-        type,
-        toolOptions.decorType === type,
-        `<img src="${chipDeco(type)}" alt="">`,
-        DECORATIONS[type].n,
-      ),
-    )
-    .join('');
+/** Outil « Décors » : arbres, rochers, ossements… posés un par un, ou semés au pinceau. */
+export function decorationToolOptions(): ToolOptionsPanel {
+  const isBrush = toolOptions.decorPlacing === 'brush',
+    placings = [
+      ['single', 'Un par un'],
+      ['brush', 'Au pinceau'],
+    ];
   const html =
-    `<p class="help">Passez le doigt pour semer de petits détails, sans changer le terrain. Pour en effacer, prenez la Gomme.</p>` +
-    blockHtml('Détail', `<div class="grid">${decorationChoices}</div>`) +
-    rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
+    `<p class="help">Posez un arbre ou un rocher seul, sans changer le terrain. Pour en effacer, prenez la Gomme.</p>` +
+    blockHtml('Poser', segmentedHtml('decoplacing', placings, toolOptions.decorPlacing)) +
+    DECORATION_FAMILIES.map(([title, types]) =>
+      blockHtml(title, `<div class="grid">${types.map(decorationChoiceHtml).join('')}</div>`),
+    ).join('') +
     rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decorScale * 100), '%') +
-    rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '');
+    (isBrush
+      ? rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
+        rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')
+      : '');
   return { title: 'Décors', html };
+}
+
+/** Bouton d'un décor : sa vignette et son nom. */
+function decorationChoiceHtml(type: DecorationType): string {
+  const isChosen = toolOptions.decorType === type;
+  return swatchHtml('decot', type, isChosen, `<img src="${chipDeco(type)}" alt="">`, DECORATIONS[type].n);
 }
 
 /** Outil « Texte » : écrire un nom sur la carte. */

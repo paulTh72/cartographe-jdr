@@ -203,6 +203,11 @@ export function paintRoundPieces(pen: TreePen, look: DecorationLook, pieces: Rou
   }
 }
 
+/** Le style dessine-t-il à l'encre, sans couleurs ? */
+export function isInkOnly(look: DecorationLook): boolean {
+  return look.texture === 'pen' || look.texture === 'sepia' || look.texture === 'engraving';
+}
+
 /** Brins d'herbe au pied d'un décor, un petit bouquet par abscisse de `places`. */
 export function drawFootBlades(pen: TreePen, look: DecorationLook, places: Point[]) {
   for (const [x, y] of places)
@@ -214,7 +219,7 @@ export function drawFootBlades(pen: TreePen, look: DecorationLook, places: Point
           [x + (i - 2) * 1.2 + lean * 0.3, y - height * 0.6],
           [x + (i - 2) * 1.2 + lean, y - height],
         ];
-      const isInked = look.texture === 'pen' || look.texture === 'sepia' || look.texture === 'engraving',
+      const isInked = isInkOnly(look),
         color = isInked ? look.ink : leafTone(look.leaf, 0.75 - i * 0.16);
       pen.ribbon(blade, (t) => (isInked ? 1.5 : 2.3) * (1 - t * 0.9), color);
     }

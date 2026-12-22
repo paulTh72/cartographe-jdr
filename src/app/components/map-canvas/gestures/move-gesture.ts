@@ -3,13 +3,13 @@
  * Le doigt glisse sur la carte : on prolonge le geste en cours (vue déplacée ou zoomée,
  * icône déplacée, coup de pinceau, tracé ou lasso qui s'allonge…).
  */
+import { decorationAt } from '../../../services/decoration-brush.service.js';
 import { appState } from '../../../core/state.js';
 import type { PointerGesture, MapPoint } from '../../../models/pointer-gesture.model.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import {
   brushLine,
-  decorationAt,
   eraseLine,
   eraseRadius,
   paintLine,

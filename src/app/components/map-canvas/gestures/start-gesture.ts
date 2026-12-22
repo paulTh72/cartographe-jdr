@@ -3,6 +3,7 @@
  * Début d'un geste sur la carte (doigt posé, bouton de souris enfoncé) : selon l'outil actif,
  * on commence un tracé, un coup de pinceau, un déplacement d'icône, un cadre, ou on déplace la vue.
  */
+import { decorationAt } from '../../../services/decoration-brush.service.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
@@ -10,7 +11,6 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { fillZoneAt } from '../../../services/bucket-fill.service.js';
 import {
   brushLine,
-  decorationAt,
   eraseAt,
   eraseRadius,
   itemAt,

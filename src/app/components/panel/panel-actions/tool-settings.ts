@@ -13,6 +13,7 @@ import type {
   WaterSide,
 } from '../../../models/city-automation.model.js';
 import type { CityReliefKind } from '../../../models/city-relief.model.js';
+import type { DecorationPlacing, DecorationType } from '../../../models/deco.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import type { StreetKind } from '../../../models/street-kind.model.js';
 import { pushUndo } from '../../../services/history.service.js';
@@ -143,7 +144,10 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       toolOptions.landShapeAdds = v === '1';
       return true;
     case 'decot':
-      toolOptions.decorType = v;
+      toolOptions.decorType = v as DecorationType;
+      return true;
+    case 'decoplacing':
+      toolOptions.decorPlacing = v as DecorationPlacing;
       return true;
     case 'next':
       setEditStep(v);
