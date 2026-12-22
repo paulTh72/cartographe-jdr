@@ -15,7 +15,9 @@ export const CITY_MARKS = {
   square: 'citySquare',
   bridge: 'cityBridge',
   districtName: 'cityDistrictName',
-  /** Maison, monument, arbre… posé par la génération d'une ville entière. */
+  /** Maison d'une rue ou d'un îlot, dans les murs ou au bord d'une route. */
+  house: 'cityHouse',
+  /** Monument, port, faubourg, arbre… */
   building: 'cityBuilding',
 };
 
@@ -31,6 +33,10 @@ export const CITY_DISTRICT_PARTS: CityDistrictPart[] = ['districts', 'names'];
 export const NO_DISTRICT = '0';
 /** Taille du nom d'un quartier. */
 export const DISTRICT_NAME_SIZE = 17;
+
+/** Les parties de l'étape « Bâtiments ». */
+export type CityBuildingPart = 'monuments' | 'houses' | 'trades';
+export const CITY_BUILDING_PARTS: CityBuildingPart[] = ['monuments', 'houses', 'trades'];
 
 /** Enceinte à construire : rempart de pierre ou palissade de bois. */
 export type AutomaticWallKind = 'rampart' | 'palisade';
@@ -48,6 +54,13 @@ export const WALL_ITEMS = ['tour', 'porte', 'tour_guet', 'porte_palissade'];
 
 /** Monuments qu'une rue ou un rempart contourne, même quand la génération les a posés. */
 const LANDMARKS = ['eglise', 'chateau', 'temple'];
+
+/** Un monument posé automatiquement, avec le cimetière de l'église. */
+export const isAutomaticMonument = (item: MapItem) => !!item.auto && [...LANDMARKS, 'tombes'].includes(item.t);
+
+/** Un bâtiment ou un arbre automatique, qu'une rue ou un monument peut remplacer. */
+export const isReplaceable = (item: MapItem) =>
+  (item.auto === CITY_MARKS.building || item.auto === CITY_MARKS.house) && !LANDMARKS.includes(item.t);
 
 /** Un élément que la génération des rues n'a pas le droit d'ôter : posé à la main, ou monument. */
 export const isKeptBuilding = (item: MapItem) =>

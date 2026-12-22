@@ -12,9 +12,7 @@ import type { MapData } from '../../models/map.model.js';
 import { isSquarePaving } from '../../models/terrain.model.js';
 import { toast } from '../../shared/toast.service.js';
 import type { CityGen } from '../generators/city/city-context.js';
-import { chooseMainAxes } from '../generators/city/city-streets.js';
-import { copyMapIntoDraft, startCityDraft } from './city-draft.js';
-import { shapeCity } from './city-outline.js';
+import { readCity } from './city-outline.js';
 import { isAutomaticName, nameDistricts } from './district-names.js';
 import { chooseDistrictPlan, meanAngle, plannedDistrictAt } from './district-plan.js';
 
@@ -74,7 +72,7 @@ function clearNames(cityMap: MapData): boolean {
 
 /** Répartit et peint les quartiers, sur les cases de la ville que rien n'occupe : ni couleur, ni place, ni eau. */
 function paintAutomaticDistricts(cityMap: MapData) {
-  const c = readCity(cityMap),
+  const { c } = readCity(cityMap),
     cellCenters = cityMap.cells.map((_, cell) => [
       ((cell % cityMap.w) + 0.5) * cityMap.cs,
       (Math.floor(cell / cityMap.w) + 0.5) * cityMap.cs,
@@ -93,15 +91,6 @@ function paintAutomaticDistricts(cityMap: MapData) {
     return plannedDistrictAt(c, plan, cellCenters[cell][0], cellCenters[cell][1]) ?? NO_DISTRICT;
   });
   cityMap.dist = cityMap.dist.map((code, cell) => (code === NO_DISTRICT ? cityMap.automaticDistricts[cell] : code));
-}
-
-/** Lit le contour, les rues et les places de la ville, sans rien changer à la carte. */
-function readCity(cityMap: MapData): CityGen {
-  const draft = startCityDraft(cityMap);
-  copyMapIntoDraft(draft, cityMap);
-  if (!draft.c.axes.length) chooseMainAxes(draft.c);
-  shapeCity(draft, false);
-  return draft.c;
 }
 
 /** Les quartiers peints à la main dans la ville, et leur direction vue du centre. */

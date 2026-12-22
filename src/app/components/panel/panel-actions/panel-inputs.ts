@@ -85,6 +85,21 @@ export function onPanelInput(e) {
     case 'citydistrictcount':
       toolOptions.cityDistrictCount = n;
       break;
+    case 'citypopulation':
+      toolOptions.cityPopulationLevel = n;
+      break;
+    case 'cityshopamount':
+      toolOptions.cityShopAmount = n;
+      break;
+    case 'citycastle':
+      toolOptions.cityHasCastle = e.target.checked;
+      break;
+    case 'citychurch':
+      toolOptions.cityHasChurch = e.target.checked;
+      break;
+    case 'citytemple':
+      toolOptions.cityHasTemple = e.target.checked;
+      break;
     case 'citywallruined':
       toolOptions.cityWallRuined = e.target.checked;
       break;

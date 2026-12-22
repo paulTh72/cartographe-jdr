@@ -38,6 +38,7 @@ export function markGeneratedParts(c: CityGen) {
 
 /** La marque d'un élément, selon sa sorte et l'endroit où il est. */
 function markOfItem(c: CityGen, item: MapItem, pavedCells: Set<number>): string {
+  if (item.auto === CITY_MARKS.house) return CITY_MARKS.house;
   if (WALL_ITEMS.includes(item.t)) return CITY_MARKS.wall;
   if (item.t === 'pont') return CITY_MARKS.bridge;
   const cell = Math.floor(item.y / c.cityMap.cs) * c.W + Math.floor(item.x / c.cityMap.cs);

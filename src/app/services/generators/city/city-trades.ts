@@ -124,7 +124,12 @@ export function assignTrades(c: CityGen) {
     house.trade = trade;
     if (INN_PREFIXES[trade]) house.label = innName(c, items, INN_PREFIXES[trade]);
   }
+  for (const item of items) if (item.trade) item.autoTrade = item.trade;
 }
+
+/** Le nom d'auberge ou de taverne que la génération a donné avec le métier, s'il n'a pas été changé. */
+export const isGeneratedInnName = (label: string) =>
+  Object.values(INN_PREFIXES).some((prefix) => INN_NAMES.some((name) => label === prefix + name));
 
 /** Les auberges déjà bâties gardent leur nom s'il est unique ; sinon elles en reçoivent un autre. */
 function nameInnsWithoutDuplicates(c: CityGen, items: MapItem[]) {

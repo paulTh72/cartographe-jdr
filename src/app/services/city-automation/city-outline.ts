@@ -3,8 +3,9 @@
  * Le contour d'une ville déjà commencée : l'enceinte qu'elle a, sinon une limite autour de ses rues et de ses places.
  */
 import { appState } from '../../core/state.js';
-import { shapeOutline } from '../generators/city/city-streets.js';
-import { type CityDraft, followTracedWall } from './city-draft.js';
+import type { MapData } from '../../models/map.model.js';
+import { chooseMainAxes, shapeOutline } from '../generators/city/city-streets.js';
+import { type CityDraft, copyMapIntoDraft, followTracedWall, startCityDraft } from './city-draft.js';
 
 /** Une nouvelle enceinte passe au moins à cette distance des rues secondaires déjà tracées. */
 const WALL_DISTANCE_FROM_STREETS = 26;
@@ -44,4 +45,13 @@ function surroundStreetsAndSquares(c: CityDraft['c']) {
           : radius,
       outline(angle),
     );
+}
+
+/** Lit le contour, les rues et les places de la ville dans un brouillon, sans rien changer à la carte. */
+export function readCity(cityMap: MapData): CityDraft {
+  const draft = startCityDraft(cityMap);
+  copyMapIntoDraft(draft, cityMap);
+  if (!draft.c.axes.length) chooseMainAxes(draft.c);
+  shapeCity(draft, false);
+  return draft;
 }

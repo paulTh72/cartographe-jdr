@@ -8,6 +8,7 @@
  */
 import { TAU } from '../../../core/constants.js';
 import { distToSegment, pickRandom } from '../../../core/utils/math.util.js';
+import { CITY_MARKS } from '../../../models/city-automation.model.js';
 import type { CityGen, CityStreet } from './city-context.js';
 import type { PopulationSettings } from './city-population.js';
 import { buildingBodyOf } from './city-building-footprints.js';
@@ -30,9 +31,11 @@ const FIRST_HOUSE_ALONG_SEGMENT = 11;
 
 /** Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. */
 export function placeHouses(c: CityGen) {
+  const itemCountBefore = c.items.length;
   for (const street of c.streets)
     for (let i = 1; i < street.pts.length; i++) placeHousesAlongSegment(c, street, street.pts[i - 1], street.pts[i]);
   fillBlocksWithHouses(c);
+  for (const house of c.items.slice(itemCountBefore)) house.auto = CITY_MARKS.house;
 }
 
 /** Les maisons des deux côtés d'un morceau de rue, de a à b. */

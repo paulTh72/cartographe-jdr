@@ -4,12 +4,13 @@
  * d'un lac, et ôtent de leur chemin les maisons et les arbres automatiques.
  */
 import { densify, distToPolyline, newUniqueId } from '../../core/utils/math.util.js';
-import { CITY_MARKS, isKeptBuilding } from '../../models/city-automation.model.js';
+import { CITY_MARKS, isReplaceable } from '../../models/city-automation.model.js';
 import type { MapData, MapItem, MapPath } from '../../models/map.model.js';
 import { CITY_PATH_TYPES } from '../../models/path.model.js';
 import {
   buildingRectanglesOf,
   distanceToRectangle,
+  rectanglesTouch,
   rectanglesTouchPaths,
 } from '../generators/city/city-building-footprints.js';
 import { type CityDraft, groundRadiusOf } from './city-draft.js';
@@ -35,7 +36,10 @@ function distanceToItem(item: MapItem, x: number, y: number): number {
 }
 
 /** Les morceaux d'un tracé où l'on peut passer. Un tracé que rien ne gêne revient tel quel. */
-export function piecesClearOfObstacles(draft: CityDraft, path: MapPath): MapPath[] {
+export function piecesClearOfObstacles(
+  draft: Pick<CityDraft, 'keptBuildings' | 'lakeDistance'>,
+  path: MapPath,
+): MapPath[] {
   const margin = halfWidthOf(path) + BUILDING_GAP,
     nearbyBuildings = draft.keptBuildings.filter(
       (item) => distToPolyline(item.x, item.y, path.pts) < margin + 2 * groundRadiusOf(item) + TEST_STEP,
@@ -77,7 +81,21 @@ export function removeBuildingsInTheWay(cityMap: MapData, newPaths: MapPath[], n
       ? rectanglesTouchPaths(rectangles, newPaths, halfWidthOf, 0)
       : newPaths.some((path) => distToPolyline(item.x, item.y, path.pts) < halfWidthOf(path) + radius);
   };
+  cityMap.objs = cityMap.objs.filter((item) => !isReplaceable(item) || !isInTheWay(item));
+}
+
+/** Ôte les maisons et les arbres automatiques qui sont à la place des nouveaux monuments. */
+export function removeBuildingsUnder(cityMap: MapData, monuments: MapItem[]) {
+  const isUnder = (item: MapItem, monument: MapItem) => {
+    const rectangles = buildingRectanglesOf(item),
+      monumentRectangles = buildingRectanglesOf(monument);
+    if (rectangles && monumentRectangles)
+      return rectangles.some((one) => monumentRectangles.some((other) => rectanglesTouch(one, other, BUILDING_GAP)));
+    return rectangles
+      ? distanceToItem(item, monument.x, monument.y) < groundRadiusOf(monument) * ROUND_ITEM_SHARE
+      : distanceToItem(monument, item.x, item.y) < groundRadiusOf(item) * ROUND_ITEM_SHARE;
+  };
   cityMap.objs = cityMap.objs.filter(
-    (item) => item.auto !== CITY_MARKS.building || isKeptBuilding(item) || !isInTheWay(item),
+    (item) => !isReplaceable(item) || !monuments.some((monument) => isUnder(item, monument)),
   );
 }
