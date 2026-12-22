@@ -220,6 +220,10 @@ export function terrainMipmapFor(scale) {
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
+/** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
+const TREETOP_CLEARANCE = 1;
+/** Blocs redessinés sous la zone repeinte : les plus grands arbres montent jusqu'à deux blocs au-dessus du leur. */
+const BLOCKS_REDRAWN_BELOW = 2;
 
 /**
  * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
@@ -240,7 +244,7 @@ function riverBlocks(B: number, nx: number) {
       for (let k = 0; k <= n; k++) {
         const x = a[0] + ((b[0] - a[0]) * k) / n,
           y = a[1] + ((b[1] - a[1]) * k) / n;
-        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half) / B); by++)
+        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half + B * TREETOP_CLEARANCE) / B); by++)
           for (let bx = Math.floor((x - half) / B); bx <= Math.floor((x + half) / B); bx++) out.add(by * nx + bx);
       }
     }
@@ -327,7 +331,7 @@ export function renderRegion(x0, y0, x1, y1) {
     autoBorders(appState.terrainCtx);
     if (appState.cellSize >= 16) {
       const rb = riverBlocks(appState.cellSize, W + 2);
-      for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++)
+      for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + BLOCKS_REDRAWN_BELOW); y++)
         for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
           const ch = appState.currentMap.cells[y * W + x];
           if (TREES.includes(ch) && rb.has(y * (W + 2) + x)) continue;
@@ -341,7 +345,7 @@ export function renderRegion(x0, y0, x1, y1) {
         rb = riverBlocks(f * appState.cellSize, nbx);
       for (
         let by = Math.max(0, Math.floor(y0 / f) - 1);
-        by <= Math.min(Math.ceil(H / f) - 1, Math.floor(y1 / f) + 1);
+        by <= Math.min(Math.ceil(H / f) - 1, Math.floor(y1 / f) + BLOCKS_REDRAWN_BELOW);
         by++
       )
         for (
