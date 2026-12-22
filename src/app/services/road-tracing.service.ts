@@ -65,7 +65,7 @@ const MAX_WATER_CELLS = 3;
  * Largeur d'eau la plus grande qu'un seul pont peut franchir, d'une rive à l'autre (en cases de 16 pixels).
  * Au-delà, c'est un bras de mer ou un détroit : le pont paraît démesuré, et la liaison est abandonnée.
  */
-const MAX_BRIDGE_CELLS = 2;
+const MAX_BRIDGE_CELLS = 1;
 /** Un point de route toutes les tant de cases (de 16 pixels). */
 const CELLS_BETWEEN_POINTS = 3;
 /** Une nouvelle route se raccorde à une route qui passe à moins de tant de cases (de 16 pixels). */
