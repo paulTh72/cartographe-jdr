@@ -7,6 +7,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
+import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
@@ -219,32 +220,7 @@ export const CITY_ASSETS = {
   chateau: {
     n: 'Château fort',
     r: 30,
-    d(c) {
-      shadowRect(c, 52, 52);
-      c.fillStyle = '#8f877a';
-      c.fillRect(-26, -26, 52, 52);
-      c.fillStyle = '#cdc4b2';
-      c.fillRect(-21, -21, 42, 42);
-      c.strokeStyle = INK;
-      c.lineWidth = 0.9;
-      c.strokeRect(-26, -26, 52, 52);
-      c.strokeRect(-21, -21, 42, 42);
-      c.strokeStyle = '#5f594f';
-      c.setLineDash([2, 2]);
-      c.strokeRect(-23.5, -23.5, 47, 47);
-      c.setLineDash([]);
-      c.save();
-      c.translate(0, -2);
-      hip(c, 20, 20, '#4f5961');
-      c.restore();
-      for (const [x, y] of [
-        [-24, -24],
-        [24, -24],
-        [-24, 24],
-        [24, 24],
-      ])
-        cone(c, x, y, 7.5, '#5b656d');
-    },
+    d: drawCastle,
   },
   porte: {
     n: 'Porte de ville',

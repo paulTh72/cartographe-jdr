@@ -133,6 +133,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   en Brigandine, poutres croisées en DnD encre, tourelles en DnD peint, terrasses et voiles en pirate. Quatre matières de
   toit : lauzes irrégulières, tuiles posées une par une, chaume cousu sous le faîte (palmes en pirate), et bois en DnD
   encre et en pirate. La lumière reste en haut à gauche de la carte, quel que soit le sens de la maison.
+- les châteaux des plans de ville (`drawing/city-castles/`) : quinze plans très différents (douves, donjon carré, triangle,
+  motte, nid d'aigle, palais, fort en étoile…), tous dans les cinq styles ; ce sont les matières qui font le style. Créneaux
+  posés un par un, cour vivante (puits, chapelle, dépendances), et une ombre plus longue pour le donjon.
 
 **Refusés** (à ne pas refaire) :
 
