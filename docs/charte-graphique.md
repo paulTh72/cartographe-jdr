@@ -96,8 +96,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens et saule nain,
   rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé ;
 - les phares de mer et de terre (`drawing/lighthouses/`) : ombre qui tourne avec la tour, assises de pierre, lanterne vitrée ;
-- les arbres des forêts (`drawing/forest/`) : une essence par silhouette, couronne en couches ; la taïga reprend
-  les pins de la pinède.
+- les arbres des forêts (`drawing/forest/trees/`) : chêne, pin, bouleau et peuplier ont un dessin **propre à chaque
+  style**, reconnaissable d'un style à l'autre. Pin en petits coups de pinceau et bouleaux jaunes ou verts en aquarelle,
+  épicéa étroit et bouleau nu en Brigandine, branches frangées d'aiguilles en DnD encre, sapin en jupes en DnD peint,
+  bouleau dentelé et peuplier penché par le vent en pirate. La taïga reprend les pins de la pinède.
 - les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois
   silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
 - la neige de l'aquarelle (`drawing/mountains/watercolor-snow.ts`, `drawing/snow-field/`) : manteau en doigts sur
@@ -130,6 +132,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour l'herbe : la touffe gravée tout à l'encre, les hautes herbes au vent et l'herbe rase en coussinet ;
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
+- pour les arbres des forêts : le même pin dans tous les styles, le pin au tronc courbé, et le bouleau pirate en grappes.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
