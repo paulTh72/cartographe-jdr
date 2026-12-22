@@ -2,8 +2,8 @@
  * city-quay-kinds
  * Génération d'une ville : la matière du port (pierre ou bois), la même pour le quai et ses jetées.
  *
- * C'est la dernière étape qui tire au hasard, après les métiers : son tirage ne déplace donc rien dans les villes
- * déjà générées, il ne change que le dessin du port.
+ * Cette étape tire au hasard après les métiers, et avant le modèle des rues (city-street-kinds) : son tirage ne
+ * déplace donc rien dans les villes déjà générées, il ne change que le dessin du port.
  * Étapes : choix de la matière selon le type du lieu, quai tourné vers l'eau, pied des jetées ramené au bord du quai.
  */
 import type { MapData, MapPath } from '../../../models/map.model.js';

@@ -168,6 +168,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les arbres et les buissons des plans de ville | `drawing/city-plants/` (liste des modèles et leurs graines dans `plant-designs.ts`, choix du modèle dans `plant-image.ts`, couleurs dans `plant-palettes.ts` ; dessins dans `foliage/`, `conifers/` et `species/`) |
 | modifier les îlots serrés des plans de ville | `drawing/city-blocks/` (les trois dessins), `services/generators/city/blocks/` (leur découpe), `models/city-block.model.ts` (noms) |
 | modifier les sentes (petits chemins entre les maisons) | `drawing/footpaths/` (dessin), `services/generators/city/city-footpaths.ts` (tracé) |
+| modifier les rues et les ruelles des plans de ville (cinq modèles de chacune) | `drawing/streets/` (un modèle par constante, dans `main-streets.ts` et `alleys.ts` ; images par carreaux dans `street-tiles.ts`), `models/street-kind.model.ts` (noms), `services/generators/city/city-street-kinds.ts` (modèle selon le lieu) ; le dessin d'origine est dans `drawing/paths.drawing.ts` |
 | modifier les quais et les jetées (douze matières) | `drawing/quays/` (une matière par constante, dans `stone-quays.ts`, `rubble-quays.ts`, `plank-quays.ts` et `timber-quays.ts`), `models/quay.model.ts` (noms), `services/generators/city/city-quay-kinds.ts` (matière selon le lieu) |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies et marais | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |

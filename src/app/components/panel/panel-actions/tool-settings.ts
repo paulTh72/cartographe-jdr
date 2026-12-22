@@ -14,6 +14,7 @@ import type {
 } from '../../../models/city-automation.model.js';
 import type { CityReliefKind } from '../../../models/city-relief.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
+import type { StreetKind } from '../../../models/street-kind.model.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { chooseCityRoof, chooseDistrictRoof } from './house-roof-actions.js';
@@ -40,6 +41,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'quay-kind':
       toolOptions.quayKinds[toolOptions.cityPathType] = v as QuayKind;
+      return true;
+    case 'street-kind':
+      toolOptions.streetKinds[toolOptions.cityPathType] = v as StreetKind | '';
       return true;
     case 'asset':
       appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);

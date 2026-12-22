@@ -31,6 +31,7 @@ import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
 import { assignTrades } from './city/city-trades.js';
 import { chooseQuayKind } from './city/city-quay-kinds.js';
+import { chooseStreetKinds } from './city/city-street-kinds.js';
 import { chooseSides } from './city/city-layouts.js';
 import { buildOldWall } from './city/city-old-wall.js';
 import { breakWalls, chooseWallState } from './city/city-wall-variety.js';
@@ -83,6 +84,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   else maybeMirror(c);
   assignTrades(c);
   chooseQuayKind(c);
+  chooseStreetKinds(c);
   rememberGroundAndCenter(c);
   spreadNamesApart(c.cityMap);
 

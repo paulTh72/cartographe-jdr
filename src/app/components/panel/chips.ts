@@ -60,9 +60,9 @@ export function chipTerrain(kind, code) {
   return (swatchPreviewCache[key] = c.toDataURL());
 }
 
-/** Aperçu d'un type de tracé ; `look` : la matière d'un quai, ou le style d'une muraille. */
-export function chipPath(kind, t, look: { quayKind?: QuayKind; wallStyle?: string } = {}) {
-  const key = sk() + 'p' + kind + t + (look.quayKind || look.wallStyle || '');
+/** Aperçu d'un type de tracé ; `look` : la matière d'un quai, le modèle d'une rue, ou le style d'une muraille. */
+export function chipPath(kind, t, look: { quayKind?: QuayKind; streetKind?: string; wallStyle?: string } = {}) {
+  const key = sk() + 'p' + kind + t + (look.quayKind || look.streetKind || look.wallStyle || '');
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
   const c = document.createElement('canvas');
   c.width = 128;
