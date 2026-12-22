@@ -45,6 +45,8 @@ interface RibbonEdges {
 /** Dessine une sente ; `pass` 0 pour ses dessous, 1 pour ses dessus, rien pour les deux. */
 export function drawDirtFootpath(c: CanvasRenderingContext2D, path: MapPath, pass?: number) {
   if (pass !== undefined && pass > 1) return;
+  // un tracé à peine commencé, dont les points sont confondus, n'a encore rien à dessiner
+  if (startPen(c, path).samples.length < 2) return;
   c.save();
   c.setLineDash([]);
   if (pass !== 1) drawUnderside(startPen(c, path));
