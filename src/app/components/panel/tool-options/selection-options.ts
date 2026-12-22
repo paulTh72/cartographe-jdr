@@ -15,6 +15,12 @@ import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-
 import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import {
+  isStreetFurniture,
+  STREET_FURNITURE_MODEL_NAMES,
+  streetFurnitureModelOf,
+  type StreetFurnitureType,
+} from '../../../models/street-furniture.model.js';
+import {
   isTradeHouse,
   TRADE_HOUSE_MODEL_NAMES,
   tradeHouseModelOf,
@@ -137,16 +143,23 @@ function castleOptionsHtml(castle: MapItem) {
   return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
 }
 
-/** Choix du modèle d'un élément de plan de ville qui en a cinq : bâtiment de métier, grue, tas de marchandises ou tente. */
-function tradeHouseOptionsHtml(building: MapItem, type: TradeHouseType) {
-  const current = tradeHouseModelOf(type, building.v),
-    options = TRADE_HOUSE_MODEL_NAMES[type]
-      .map(
-        (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
-      )
-      .join('');
-  return blockHtml('Modèle', `<select class="txt" data-act="o-trade-house-model">${options}</select>`);
+/** Liste des modèles d'un élément ; `action` est l'action du panneau qui enregistre le choix. */
+function modelSelectHtml(modelNames: string[], current: number, action: string) {
+  const options = modelNames
+    .map(
+      (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+    )
+    .join('');
+  return blockHtml('Modèle', `<select class="txt" data-act="${action}">${options}</select>`);
 }
+
+/** Choix du modèle d'un bâtiment de métier, d'une grue, d'un tas de marchandises ou d'une tente de plan de ville. */
+const tradeHouseOptionsHtml = (building: MapItem, type: TradeHouseType) =>
+  modelSelectHtml(TRADE_HOUSE_MODEL_NAMES[type], tradeHouseModelOf(type, building.v), 'o-trade-house-model');
+
+/** Choix du modèle d'un puits, d'une fontaine, d'une statue ou d'étals de plan de ville. */
+const streetFurnitureOptionsHtml = (item: MapItem, type: StreetFurnitureType) =>
+  modelSelectHtml(STREET_FURNITURE_MODEL_NAMES[type], streetFurnitureModelOf(type, item.v), 'o-street-furniture-model');
 
 /** Couleur des toits d'un îlot serré : la sienne, ou celle de toute la ville. */
 function blockRoofOptionsHtml(block: MapItem) {
@@ -274,6 +287,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
     (!world && isTradeHouse(item.t) ? tradeHouseOptionsHtml(item, item.t) : '') +
+    (!world && isStreetFurniture(item.t) ? streetFurnitureOptionsHtml(item, item.t) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
