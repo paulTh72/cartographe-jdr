@@ -8,6 +8,8 @@ import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
 import { newMap, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
+import { generateRealms } from '../../../services/generators/realm-generator.service.js';
+import { withTemporaryMap } from '../../../services/rivers.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { CITY_TERRAIN_CHOICES } from '../../../models/city-relief.model.js';
 import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layouts.js';
@@ -25,6 +27,9 @@ export function renderMapList() {
       `<div class="mi${m === appState.currentMap ? ' cur' : ''}" data-id="${escapeHtml(m.id)}"><button class="mo" data-act="open"><b>${escapeHtml(m.name)}</b><small>${m.kind === 'world' ? 'Carte du monde' : 'Plan de ville'} · ${m.w}×${m.h}${m.sample ? ' · exemple généré' : ''} · ${new Date(m.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></button><button class="ib" data-act="ren" title="Renommer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="ib" data-act="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><button class="ib" data-act="del" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
   ).join('');
 }
+
+/** Nombres de royaumes proposés pour un monde généré. Avec un seul, le monde entier est un royaume sans frontière. */
+const WORLD_REALM_CHOICES = [1, 3, 5, 7];
 
 function segPick(id) {
   const el = $(id);
@@ -53,6 +58,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg wrap" id="nPopulation" hidden>${POPULATION_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'normale' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
+      <div class="seg wrap" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${count === 1 ? 'Un seul royaume' : count + ' royaumes'}</button>`).join('')}</div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
       <button class="btn" id="impBtn" style="justify-content:center">Importer un fichier .json</button>
@@ -96,12 +102,15 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     appState.newCityWater = segPick('#nWater');
     appState.newCityPopulation = segPick('#nPopulation');
     appState.newCityTerrain = segPick('#nTerrain');
-    const shapeVis = () =>
-      ($('#nShape').hidden =
+    appState.newWorldRealmCount = segPick('#nRealms');
+    const shapeVis = () => {
+      $('#nRealms').hidden = appState.newMapKind() !== 'world' || appState.newMapGenerate() !== '1';
+      $('#nShape').hidden =
         $('#nWater').hidden =
         $('#nPopulation').hidden =
         $('#nTerrain').hidden =
-          appState.newMapKind() !== 'city' || appState.newMapGenerate() !== '1');
+          appState.newMapKind() !== 'city' || appState.newMapGenerate() !== '1';
+    };
     $('#nKind').addEventListener('click', shapeVis);
     $('#nGen').addEventListener('click', shapeVis);
     $('#mapBtn').onclick = () => {
@@ -140,6 +149,8 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
               terrain: appState.newCityTerrain(),
             })
         : newMap(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
+      const realmCount = +appState.newWorldRealmCount();
+      if (gen && kind === 'world' && realmCount > 1) withTemporaryMap(m, () => generateRealms(realmCount));
       const nm = $('#nName').value.trim();
       if (nm) m.name = nm.slice(0, 80);
       appState.savedMaps.push(m);

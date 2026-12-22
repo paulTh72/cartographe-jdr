@@ -5,7 +5,7 @@
  */
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
-import { NO_REALM } from '../../../services/realm-borders/realm-lattice.js';
+import { currentRealmGrid, NO_REALM } from '../../../services/realm-borders/realm-lattice.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
 import { applyBorderDrag, grabBorder, moveBorderDrag } from '../../../services/realm-borders/border-drag.service.js';
@@ -20,7 +20,7 @@ import {
   removeLastWirePoint,
   wirePointAt,
 } from '../../../services/realm-borders/realm-wire.service.js';
-import { addRealm, ensureRealm, realmByColor } from '../../../services/realm.service.js';
+import { addRealm, ensureRealm, keepReshapedRealms, realmByColor } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
@@ -97,8 +97,10 @@ export function closeWire() {
 /** Applique un changement de territoire en une étape d'annulation, retirée si rien n'a changé (renvoie alors false). */
 function changeRealms(change: () => boolean): boolean {
   pushUndo();
-  const changed = change();
+  const realmBefore = currentRealmGrid().realm.slice(),
+    changed = change();
   if (changed) {
+    keepReshapedRealms(realmBefore);
     refreshBorderPaths();
     renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
     markMapModified();

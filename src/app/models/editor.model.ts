@@ -131,6 +131,8 @@ interface EditorOptions {
   realmDrawMode: RealmDrawMode;
   /** Les frontières se calent sur les fleuves et les crêtes de montagnes. */
   followNaturalBorders: boolean;
+  /** Royaumes automatiques : nombre de royaumes voulus sur la carte (2 à 8). */
+  realmCount: number;
   /** Culture d'un nouveau royaume. */
   newRealmCulture: string;
 
@@ -199,6 +201,7 @@ export const toolOptions: EditorOptions = {
   annotationText: '',
   placeNameCulture: 'auto',
   shipNaming: 'none',
+  realmCount: 4,
   newRealmCulture: 'generique',
   regionDrawMode: false,
   cityFillKind: 'maisons',

@@ -8,7 +8,7 @@ import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { editMapWithUndo } from '../../../services/editing.service.js';
 import { pushUndo } from '../../../services/history.service.js';
-import { realmByColor } from '../../../services/realm.service.js';
+import { keepRealm, realmByColor } from '../../../services/realm.service.js';
 import { autoRivers } from '../../../services/rivers.service.js';
 import { autoRoads } from '../../../services/roads.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
@@ -61,6 +61,7 @@ export function onPanelInput(e) {
       const r = realmByColor(t.dataset.c);
       if (r) {
         r.name = String(v).slice(0, 50);
+        keepRealm(r);
         markMapModified();
       }
       break;
@@ -69,10 +70,14 @@ export function onPanelInput(e) {
       const r = realmByColor(t.dataset.c);
       if (r) {
         r.cul = v;
+        keepRealm(r);
         markMapModified();
       }
       break;
     }
+    case 'realmcount':
+      toolOptions.realmCount = n;
+      break;
     case 'citysize':
       toolOptions.citySize = n;
       break;

@@ -41,13 +41,20 @@ export function realmToolOptions(world: boolean): ToolOptionsPanel {
     `<p class="help">${REALM_MODE_HELP[toolOptions.realmDrawMode]}</p>` +
     realmDrawModeHtml() +
     blockHtml('Royaumes', realms.map(realmRowHtml).join('') + realmButtonsHtml(realms.length > 0)) +
-    (realms.length
-      ? automaticBlockHtml(
-          'realms',
-          `<div class="btns"><button class="btn" data-act="rborders">Tracer les frontières et les postes</button><button class="btn" data-act="rnames">Écrire les noms des royaumes</button><button class="btn" data-act="rrename">Renommer les lieux selon leur culture</button></div>`,
-        )
-      : '');
+    (world ? automaticBlockHtml('realms', automaticRealmsHtml(realms.length > 0)) : '');
   return { title: 'Royaumes', html };
+}
+
+/** Contenu du cadre « Faire automatiquement » : générer les royaumes, puis, s'il y en a, chaque finition à part. */
+function automaticRealmsHtml(hasRealms: boolean): string {
+  return (
+    rangeHtml('realmcount', 'Nombre de royaumes', 2, 8, 1, toolOptions.realmCount, '') +
+    `<div class="btns"><button class="btn pri" data-act="realmgen">Générer les royaumes</button><button class="btn" data-act="realmclear">Effacer</button></div>` +
+    `<p class="help">Chaque royaume s'étend autour d'une de vos villes, et ses frontières suivent si possible les fleuves et les montagnes. Les royaumes peints ou retouchés à la main sont gardés, et comptés dans le nombre.</p>` +
+    (hasRealms
+      ? `<div class="btns"><button class="btn" data-act="rborders">Tracer les frontières et les postes</button><button class="btn" data-act="rnames">Écrire les noms des royaumes</button><button class="btn" data-act="rrename">Renommer les lieux selon leur culture</button></div>`
+      : '')
+  );
 }
 
 /** Façon de dessiner un territoire, avec les réglages qui vont avec. */

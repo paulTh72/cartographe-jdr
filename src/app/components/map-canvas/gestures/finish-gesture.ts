@@ -27,6 +27,7 @@ import { toast } from '../../../shared/toast.service.js';
 import { activePointers } from './pointers.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { snapBrushStroke } from '../../../services/realm-borders/brush-snap.service.js';
+import { keepReshapedRealms } from '../../../services/realm.service.js';
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { finishRealmWireGesture, isRealmWireMode, tapRealmWire } from './realm-wire-gesture.js';
 import { finishShapePointGesture } from './shape-gesture.js';
@@ -121,6 +122,7 @@ function keepUndoStepIfChanged(changed: boolean) {
 function finishRealmStroke(gesture: PointerGesture) {
   if (gesture.hit) {
     if (!toolOptions.realmEraseMode) snapBrushStroke(gesture.realmBefore, toolOptions.realmCode);
+    keepReshapedRealms(gesture.realmBefore);
     refreshBorderPaths();
     renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
   }
