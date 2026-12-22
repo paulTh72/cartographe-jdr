@@ -14,6 +14,12 @@ import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
+import {
+  isTradeHouse,
+  TRADE_HOUSE_MODEL_NAMES,
+  tradeHouseModelOf,
+  type TradeHouseType,
+} from '../../../models/trade-house.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { harborOf } from '../../../services/harbor.service.js';
@@ -129,6 +135,17 @@ function castleOptionsHtml(castle: MapItem) {
       (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
     ).join('');
   return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
+}
+
+/** Choix du modèle d'une taverne ou d'une forge de plan de ville. */
+function tradeHouseOptionsHtml(building: MapItem, type: TradeHouseType) {
+  const current = tradeHouseModelOf(type, building.v),
+    options = TRADE_HOUSE_MODEL_NAMES[type]
+      .map(
+        (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+      )
+      .join('');
+  return blockHtml('Modèle', `<select class="txt" data-act="o-trade-house-model">${options}</select>`);
 }
 
 /** Couleur des toits d'un îlot serré : la sienne, ou celle de toute la ville. */
@@ -256,6 +273,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
+    (!world && isTradeHouse(item.t) ? tradeHouseOptionsHtml(item, item.t) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +

@@ -8,6 +8,7 @@
 import { CITY_ASSET_CATEGORIES } from '../models/asset.model.js';
 import type { MapItem } from '../models/map.model.js';
 import { SHOPS, SHOP_KEYS } from './shop-assets.js';
+import { emblemPlaceOf } from './trade-houses/trade-house-image.js';
 
 /** Taille du logo par rapport à l'enseigne posée seule : il tient dans la profondeur d'une maison. */
 const ROOF_LOGO_SCALE = 0.7;
@@ -38,6 +39,7 @@ export function drawTradeLogo(c: CanvasRenderingContext2D, building: MapItem) {
   const shop = building.trade && SHOPS[building.trade];
   if (!shop || !canCarryTradeLogo(building.t)) return;
   c.save();
+  c.translate(...emblemPlaceOf(building));
   c.scale(ROOF_LOGO_SCALE, ROOF_LOGO_SCALE);
   shop.d(c, building);
   c.restore();

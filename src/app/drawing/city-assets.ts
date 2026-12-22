@@ -4,13 +4,14 @@
  */
 import { INK, TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
-import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { circlePath, fillStroke, polygonPath } from './primitives.js';
+import { W_INK, W_GOLD, circPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
 import { bushAsset, treeAsset } from './city-plants/plant-image.js';
 import { sacredAsset } from './sacred-buildings/sacred-image.js';
+import { tradeHouseAsset } from './trade-houses/trade-house-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
@@ -42,31 +43,6 @@ function gable(c, w, h, col) {
   c.beginPath();
   c.moveTo(-w / 2, 0);
   c.lineTo(w / 2, 0);
-  c.stroke();
-}
-
-function hip(c, w, h, col) {
-  shadowRect(c, w, h);
-  const r = Math.max(0, (w - h) / 2),
-    W = w / 2,
-    H = h / 2;
-  fillShapeInMapStyle(c, polyPath(c, [-W, -H, W, -H, r, 0, -r, 0]), lightenOrDarken(col, 0.14), false);
-  fillShapeInMapStyle(c, polyPath(c, [-W, H, W, H, r, 0, -r, 0]), lightenOrDarken(col, -0.19), false);
-  fillShapeInMapStyle(c, polyPath(c, [-W, -H, -r, 0, -W, H]), lightenOrDarken(col, -0.02), false);
-  fillShapeInMapStyle(c, polyPath(c, [W, -H, r, 0, W, H]), lightenOrDarken(col, -0.09), false);
-  c.strokeStyle = W_INK;
-  c.lineWidth = 0.7;
-  c.strokeRect(-W, -H, w, h);
-  c.beginPath();
-  c.moveTo(-W, -H);
-  c.lineTo(-r, 0);
-  c.lineTo(-W, H);
-  c.moveTo(W, -H);
-  c.lineTo(r, 0);
-  c.lineTo(W, H);
-  c.moveTo(-r, 0);
-  c.lineTo(r, 0);
-  c.lineWidth = 0.5;
   c.stroke();
 }
 
@@ -107,32 +83,8 @@ export const CITY_ASSETS = {
       gable(c, 40, 22, '#c9a85e');
     },
   },
-  taverne: {
-    n: 'Taverne',
-    r: 15,
-    d(c, o) {
-      gable(c, 30, 20, roofOf(o));
-      circlePath(c, 0, 13, 3.2);
-      fillStroke(c, '#d9a441', INK, 0.8);
-    },
-  },
-  forge: {
-    n: 'Forge',
-    r: 13,
-    d(c) {
-      hip(c, 24, 18, '#636d74');
-      c.fillStyle = '#3b3633';
-      c.fillRect(4, -7, 5, 5);
-      c.strokeStyle = INK;
-      c.lineWidth = 0.6;
-      c.strokeRect(4, -7, 5, 5);
-      c.fillStyle = 'rgba(215,215,215,.55)';
-      circlePath(c, 9, -10, 3);
-      c.fill();
-      circlePath(c, 12, -13.5, 4);
-      c.fill();
-    },
-  },
+  taverne: tradeHouseAsset('Taverne', 'taverne', 15),
+  forge: tradeHouseAsset('Forge', 'forge', 13),
   eglise: sacredAsset('Église', 'eglise', 28),
   temple: sacredAsset('Temple', 'temple', 26),
   marche: {

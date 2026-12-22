@@ -4,6 +4,7 @@
  */
 import { CITY_MARKS } from '../../../models/city-automation.model.js';
 import { valueOfCastleModel } from '../../../models/castle.model.js';
+import { isTradeHouse, valueOfTradeHouseModel } from '../../../models/trade-house.model.js';
 import { measureInput } from '../measure-panel.js';
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
@@ -195,6 +196,11 @@ export function onPanelInput(e) {
       break;
     case 'o-castle-model':
       editSelectedItem((castle) => (castle.v = valueOfCastleModel(+v)));
+      break;
+    case 'o-trade-house-model':
+      editSelectedItem((building) => {
+        if (isTradeHouse(building.t)) building.v = valueOfTradeHouseModel(building.t, +v);
+      });
       break;
     case 'o-note':
       editSelectedItem((o) => (o.note = String(v).slice(0, 4000)));
