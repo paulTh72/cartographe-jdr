@@ -109,6 +109,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   pieux dans l'eau, bittes, cordages et escaliers.
 - les six pavages de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
   damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
+- les dix navires (`drawing/ships/`) : une silhouette reconnaissable par modèle, coque presque droite au milieu bas,
+  bordages et veinage qui suivent la surface, voiles gonflées en laizes, trois quarts arrière sur les grands navires.
 
 **Refusés** (à ne pas refaire) :
 
@@ -123,6 +125,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
+- pour les navires : les coques trop courbées « en sourire » ou ovales, et les châteaux en boîtes posées sur la coque.
 
 ## 8. La planche de présentation
 

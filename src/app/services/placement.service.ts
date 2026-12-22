@@ -9,12 +9,14 @@ import { TOWN_RANK } from '../models/asset.model.js';
 import { appState } from '../core/state.js';
 import { round1, segmentIntersection, newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
+import { SHIP_KEYS } from '../drawing/ship-assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { toolOptions } from '../models/editor.model.js';
 import { pasteAt } from './clipboard.service.js';
 import { currentAssetType } from './editing.service.js';
 import { pushUndo } from './history.service.js';
 import { nameWithDe, randomName } from './names.service.js';
+import { nameForPlacedShip } from './ship-names.service.js';
 import { cultureAtPoint } from './realm.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
@@ -258,6 +260,14 @@ export function generateInfrastructure(kind, quiet?) {
   return n > 0;
 }
 
+/** Nom de l'élément qu'on pose : celui du panneau, sinon un nom au hasard. Un navire suit son propre réglage. */
+function nameForPlacedItem(type: string, isCity: boolean): string {
+  const writtenName = toolOptions.placeName.trim();
+  if (!isCity && SHIP_KEYS.includes(type)) return nameForPlacedShip(toolOptions.shipNaming, writtenName);
+  if (writtenName || isCity || !NAME_BY_TYPE[type]) return writtenName;
+  return NAME_BY_TYPE[type]();
+}
+
 export const NAME_BY_TYPE = {
   hameau: () => randomName(2),
   village: () => randomName(2),
@@ -315,9 +325,8 @@ export function handleMapTap(w) {
     pushUndo();
     const city = appState.currentMap.kind === 'city';
     const t = currentAssetType();
-    let label = toolOptions.placeName.trim();
     appState.nameCulture = toolOptions.placeNameCulture === 'auto' ? cultureAtPoint(w) : toolOptions.placeNameCulture;
-    if (!label && !city && NAME_BY_TYPE[t]) label = NAME_BY_TYPE[t]();
+    const label = nameForPlacedItem(t, city);
     appState.nameCulture = 'generique';
     const o = {
       id: newUniqueId(),

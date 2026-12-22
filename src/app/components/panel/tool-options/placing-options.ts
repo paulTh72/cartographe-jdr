@@ -14,6 +14,7 @@ import {
 } from '../panel-ui.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
+import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
@@ -23,7 +24,7 @@ import type { ToolOptionsPanel } from './tool-options.js';
 /** Outil « Placer » : villes, bâtiments et autres éléments à poser. */
 export function placeToolOptions(world: boolean): ToolOptionsPanel {
   const html =
-    `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer.' : ''} <b>Pour déplacer une icône, faites-la glisser.</b></p>` +
+    `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer ; les navires n’en ont pas, sauf si vous le demandez.' : ''} <b>Pour déplacer une icône, faites-la glisser.</b></p>` +
     assetChoicesHtml(world) +
     placementSettingsHtml(world) +
     `<div class="btns blk"><button class="btn" data-act="edit-last">Modifier le dernier posé (nom, notes…)</button></div>` +
@@ -46,19 +47,48 @@ function assetChoicesHtml(world: boolean): string {
     .join('');
 }
 
-/** Nom, style des noms, rotation et taille de l'élément posé. */
+/** Style des noms tirés au hasard. */
+function nameStyleHtml(): string {
+  return blockHtml(
+    'Style des noms',
+    `<select class="txt" data-act="cul"><option value="auto" ${toolOptions.placeNameCulture === 'auto' ? 'selected' : ''}>Selon le royaume du lieu</option>${cultureOptionsHtml(toolOptions.placeNameCulture)}</select>`,
+  );
+}
+
+/** Champ où écrire le nom du prochain élément posé. */
+function writtenNameHtml(title: string, example: string): string {
+  return blockHtml(
+    title,
+    `<input class="txt" data-act="label" value="${escapeHtml(toolOptions.placeName)}" placeholder="Ex. ${example}" maxlength="60">`,
+  );
+}
+
+/** Nom d'un navire : aucun, au hasard ou écrit, et le réglage qui va avec ce choix. */
+function shipNamingHtml(): string {
+  const { shipNaming } = toolOptions,
+    choices = [
+      ['none', 'Aucun'],
+      ['random', 'Au hasard'],
+      ['written', 'À écrire'],
+    ];
+  return (
+    blockHtml('Nom du navire', segmentedHtml('shipnaming', choices, shipNaming)) +
+    (shipNaming === 'random' ? nameStyleHtml() : '') +
+    (shipNaming === 'written' ? writtenNameHtml('Nom à donner', 'La Perle de Keldor') : '')
+  );
+}
+
+/** Réglages du nom, selon la carte et l'élément choisi. */
+function namingHtml(world: boolean): string {
+  if (!world) return writtenNameHtml('Nom (facultatif)', 'Forge Durand');
+  if (SHIP_KEYS.includes(currentAssetType())) return shipNamingHtml();
+  return nameStyleHtml() + writtenNameHtml('Nom (sinon au hasard)', 'Port-Brume');
+}
+
+/** Nom, rotation et taille de l'élément posé. */
 function placementSettingsHtml(world: boolean): string {
   return (
-    (world
-      ? blockHtml(
-          'Style des noms',
-          `<select class="txt" data-act="cul"><option value="auto" ${toolOptions.placeNameCulture === 'auto' ? 'selected' : ''}>Selon le royaume du lieu</option>${cultureOptionsHtml(toolOptions.placeNameCulture)}</select>`,
-        )
-      : '') +
-    blockHtml(
-      world ? 'Nom (sinon au hasard)' : 'Nom (facultatif)',
-      `<input class="txt" data-act="label" value="${escapeHtml(toolOptions.placeName)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Forge Durand'}" maxlength="60">`,
-    ) +
+    namingHtml(world) +
     rangeHtml('rot', 'Rotation', -180, 180, 5, toolOptions.placeRotation, '°') +
     rangeHtml('sc', 'Taille', 30, 300, 5, Math.round(toolOptions.placeScale * 100), '%') +
     (world

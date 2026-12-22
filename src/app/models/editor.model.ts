@@ -8,6 +8,9 @@ import { INK } from '../core/constants.js';
 /** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
 export const RIVERS_STEP = 'rivieres';
 
+/** Nom d'un navire qu'on pose : aucun, tiré au hasard ou écrit dans le panneau. */
+export type ShipNaming = 'none' | 'random' | 'written';
+
 /** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
   // --- Étapes et peinture du terrain ---
@@ -73,6 +76,8 @@ interface EditorOptions {
   placeScale: number;
   /** Nom donné au prochain lieu posé (vide = nom au hasard). */
   placeName: string;
+  /** Nom des navires posés : aucun, au hasard ou écrit. */
+  shipNaming: ShipNaming;
   /** Culture des noms au hasard : 'auto' (selon le royaume) ou une clé de CULTURES. */
   placeNameCulture: string;
   /** Remplissage d'une zone de ville par des bâtiments : actif, et ce qu'on y met. */
@@ -161,6 +166,7 @@ export const toolOptions: EditorOptions = {
   annotationColor: '#c0392b',
   annotationText: '',
   placeNameCulture: 'auto',
+  shipNaming: 'none',
   newRealmCulture: 'generique',
   regionDrawMode: false,
   cityFillKind: 'maisons',
