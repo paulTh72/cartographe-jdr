@@ -56,6 +56,13 @@ interface ComposedStreet {
 const composedStreets = new WeakMap<MapPath, ComposedStreet>();
 
 /**
+ * Une rue de la carte, pendant un geste. Les vignettes du panneau n'en sont pas : elles sont peintes quand on touche
+ * une rue, donc avant la fin du geste, puis gardées en mémoire. Il leur faut tout de suite le vrai dessin.
+ */
+const isChangingUnderFinger = (path: MapPath) =>
+  appState.pointerGesture !== null && appState.currentMap.paths.includes(path);
+
+/**
  * Dessine une rue ou une ruelle. `pass` 0 : bas-côtés et bordures ; 1 : la chaussée ; sans `pass` : les deux.
  * Renvoie faux, sans rien dessiner, si la rue est en train de changer sous le doigt : composer ses pierres à chaque
  * image serait trop lent, l'appelant montre alors le dessin simple jusqu'à la fin du geste.
@@ -64,7 +71,7 @@ export function drawStreet(c: CanvasRenderingContext2D, path: MapPath, kind: Str
   const signature = [kind, activeMapStyle.current.id, path.t, path.w || 1, path.pts.join(' ')].join('|');
   let street = composedStreets.get(path);
   if (street?.signature !== signature) {
-    if (appState.pointerGesture) return false;
+    if (isChangingUnderFinger(path)) return false;
     street = { signature, layers: composeStreet(path, STREET_DESIGNS[kind]) };
     composedStreets.set(path, street);
   }
