@@ -42,6 +42,6 @@ export function rememberAutomaticBlock(details: HTMLDetailsElement) {
 export const automaticBlockHtml = (key: string, html: string) =>
   `<details class="autoblk" data-auto="${key}"${openAutomaticBlocks.has(key) ? ' open' : ''}><summary><svg class="i" viewBox="0 0 24 24"><path d="M4 20L15 9M14 4v3M19 9h-3M18 5l-2 2M11 3l.5 1.5M20 12l-1.5.5"/></svg>Faire automatiquement</summary><div class="autobody">${html}</div></details>`;
 
-/** Bouton qui passe à l'étape suivante d'une carte du monde, toujours en bas du panneau. */
+/** Bouton qui passe à l'étape suivante de la carte, toujours en bas du panneau. */
 export const nextStepHtml = (step: string, label: string) =>
   `<div class="btns nextstep"><button class="btn pri" data-act="next" data-v="${step}">${label}</button></div>`;

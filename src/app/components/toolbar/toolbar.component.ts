@@ -1,7 +1,7 @@
 /**
  * toolbar.component
- * Barre des outils, à gauche (en bas sur téléphone). Sur une carte du monde, l'étape choisie en haut dit quels
- * outils sont montrés ; l'outil Tracer s'appelle alors « Rivières » (étape 3) ou « Routes » (étape 4).
+ * Barre des outils, à gauche (en bas sur téléphone). L'étape choisie en haut dit quels outils sont montrés, sur
+ * une carte du monde comme sur un plan de ville ; l'outil Tracer prend le nom de ce qu'il trace à cette étape.
  * Les outils du MJ sont rangés à part, et la Gomme est toujours la dernière.
  */
 import { ComponentDef } from '../../core/component.js';
@@ -9,7 +9,9 @@ import { renderOptionsPanel } from '../panel/panel.component.js';
 import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
+import { CITY_STEPS, type CityStep } from '../../models/city-step.model.js';
 import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
+import { chooseCityStep, currentCityStep } from '../../services/city-step.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 
 /** Outils de chaque étape d'une carte du monde. */
@@ -21,10 +23,11 @@ const STEPS = {
   },
   PRIMARY = { forme: 'shape', terrain: 'paint', [RIVERS_STEP]: 'trace', details: 'place' };
 
+/** Outils montrés à l'étape en cours de la carte ouverte. */
 export function allowedTools() {
   return appState.currentMap && appState.currentMap.kind === 'world'
     ? STEPS[toolOptions.worldBuildStep]
-    : ['main', 'paint', 'deco', 'place', 'trace', 'text', 'measure', 'annot', 'erase'];
+    : currentCityStep().tools;
 }
 
 const mobileQ = window.matchMedia('(max-width:760px)');
@@ -40,13 +43,13 @@ const GAME_MASTER_TOOLS = ['measure', 'annot'];
 /** Donne à l'outil Tracer le nom et l'icône des tracés qu'il fait à cette étape. */
 function labelTraceTool() {
   const world = appState.currentMap.kind === 'world',
-    roads = world && toolOptions.worldBuildStep !== RIVERS_STEP,
-    rivers = world && !roads,
+    rivers = world ? toolOptions.worldBuildStep === RIVERS_STEP : toolOptions.cityBuildStep === 'ground',
+    roads = world ? !rivers : toolOptions.cityBuildStep === 'streets',
     button = $('.tb[data-tool="trace"]');
   button.querySelector('.tbl').textContent = traceToolTitle(world);
   button.querySelector('[data-icon="river"]').toggleAttribute('hidden', !rivers);
   button.querySelector('[data-icon="road"]').toggleAttribute('hidden', !roads);
-  button.querySelector('[data-icon="trace"]').toggleAttribute('hidden', world);
+  button.querySelector('[data-icon="trace"]').toggleAttribute('hidden', rivers || roads);
 }
 
 function layoutTools() {
@@ -69,23 +72,38 @@ function layoutTools() {
   $('#toolPop').hidden = true;
 }
 
-export function applyStep() {
-  if (!appState.currentMap) return;
-  const al = allowedTools(),
-    wd = appState.currentMap.kind === 'world';
-  layoutTools();
-  $('#steps').hidden = !wd;
+/** Allume le bouton de l'étape en cours, parmi les étapes de cette sorte de carte. */
+function highlightStep(stepsSelector: string, visible: boolean, currentStep: string) {
+  $(stepsSelector).hidden = !visible;
   document
-    .querySelectorAll('#steps [data-step]')
-    .forEach((b) => b.classList.toggle('on', (b as any).dataset.step === toolOptions.worldBuildStep));
-  if (!al.includes(appState.activeTool)) setTool(wd ? PRIMARY[toolOptions.worldBuildStep] : 'main');
+    .querySelectorAll<HTMLElement>(stepsSelector + ' [data-step]')
+    .forEach((button) => button.classList.toggle('on', button.dataset.step === currentStep));
 }
 
-export function setEditStep(s) {
-  toolOptions.worldBuildStep = s;
-  toolOptions.worldPathType = s === RIVERS_STEP ? 'riviere' : 'route';
+/** Montre l'étape en cours de la carte ouverte et ses outils ; quitte l'outil actif s'il n'est pas de cette étape. */
+export function applyStep() {
+  if (!appState.currentMap) return;
+  const world = appState.currentMap.kind === 'world';
+  if (!world) chooseCityStep(toolOptions.cityBuildStep);
+  layoutTools();
+  highlightStep('#steps', world, toolOptions.worldBuildStep);
+  highlightStep('#citySteps', !world, toolOptions.cityBuildStep);
+  if (!allowedTools().includes(appState.activeTool))
+    setTool(world ? PRIMARY[toolOptions.worldBuildStep] : currentCityStep().mainTool);
+}
+
+/** Passe à une étape de la carte ouverte (monde ou plan de ville) et prend son outil principal. */
+export function setEditStep(step: string) {
+  if (appState.currentMap.kind === 'city') {
+    toolOptions.cityBuildStep = step as CityStep;
+    applyStep();
+    setTool(CITY_STEPS[step as CityStep].mainTool);
+    return;
+  }
+  toolOptions.worldBuildStep = step;
+  toolOptions.worldPathType = step === RIVERS_STEP ? 'riviere' : 'route';
   applyStep();
-  setTool(PRIMARY[s]);
+  setTool(PRIMARY[step]);
 }
 
 export function setTool(t) {
@@ -150,8 +168,8 @@ export const ToolbarComponent: ComponentDef = {
       if (b) setTool(b.dataset.t);
     });
     document
-      .querySelectorAll('#steps [data-step]')
-      .forEach((b) => ((b as any).onclick = () => setEditStep((b as any).dataset.step)));
+      .querySelectorAll<HTMLElement>('.steps [data-step]')
+      .forEach((button) => (button.onclick = () => setEditStep(button.dataset.step)));
     document
       .querySelectorAll('.tb[data-tool]')
       .forEach((b) => ((b as any).onclick = () => setTool((b as any).dataset.tool)));

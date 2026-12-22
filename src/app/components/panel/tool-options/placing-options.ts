@@ -15,9 +15,10 @@ import {
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
 import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
-import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
+import { WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
+import { currentCityStep } from '../../../services/city-step.service.js';
 import { currentAssetType } from '../../../services/editing.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
@@ -30,14 +31,16 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
     `<div class="btns blk"><button class="btn" data-act="edit-last">Modifier le dernier posé (nom, notes…)</button></div>` +
     (world
       ? automaticBlockHtml('settle', automaticSettlementsHtml())
-      : automaticBlockHtml('cityfill', automaticCityFillHtml()));
+      : toolOptions.cityBuildStep === 'buildings'
+        ? automaticBlockHtml('cityfill', automaticCityFillHtml())
+        : '');
   return { title: 'Placer des éléments', html };
 }
 
 /** Les éléments à poser, par catégorie. */
 function assetChoicesHtml(world: boolean): string {
   const current = currentAssetType();
-  return (world ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES)
+  return (world ? WORLD_ASSET_CATEGORIES : currentCityStep().assetCategories)
     .map(([categoryTitle, types]) =>
       blockHtml(
         categoryTitle,

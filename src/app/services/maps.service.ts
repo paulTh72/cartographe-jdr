@@ -12,6 +12,7 @@ import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { toolOptions } from '../models/editor.model.js';
 import { isWater } from '../models/terrain.model.js';
+import { chooseCityStep, isBlankCity } from './city-step.service.js';
 import { undoHistoryByMap, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { setupTerrainCanvas } from './terrain-render.service.js';
@@ -37,6 +38,10 @@ export function openMap(m) {
     toolOptions.worldBuildStep = 'forme';
     applyStep();
     setTool('shape');
+  } else if (m.kind === 'city' && isBlankCity(m)) {
+    chooseCityStep('ground');
+    applyStep();
+    setTool('paint');
   } else applyStep();
   $('#mapKind').textContent = m.kind === 'world' ? 'Monde' : 'Ville';
   $('#mapName').textContent = m.name;

@@ -14,9 +14,6 @@ import { toast } from '../../../shared/toast.service.js';
  */
 export function toolSettingButtons(a: string, v: string): boolean | undefined {
   switch (a) {
-    case 'layer':
-      toolOptions.cityPaintLayer = v;
-      return true;
     case 'fill':
       toolOptions.bucketFill = v === '1';
       return true;

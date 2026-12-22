@@ -1,7 +1,7 @@
 /**
  * header.component
- * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les trois étapes de la carte du monde
- * au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
+ * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les quatre étapes de la carte (monde ou
+ * plan de ville) au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
  */
 import { openAppearance } from '../dialogs/appearance-dialog/appearance-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
@@ -9,6 +9,7 @@ import { focusOnItem } from '../fiche/fiche.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { DISPLAY_MENU_STYLES, DISPLAY_MENU_TEMPLATE, initDisplayMenu } from './display-menu.js';
+import { CITY_STEP_KEYS, CITY_STEPS } from '../../models/city-step.model.js';
 import { redo, undo } from '../../services/history.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
@@ -32,6 +33,13 @@ export function setPresent(on) {
   }, 30);
 }
 
+/** Boutons des étapes d'un plan de ville. */
+const cityStepButtonsHtml = () =>
+  CITY_STEP_KEYS.map((step, i) => {
+    const { name, description } = CITY_STEPS[step];
+    return `<button data-step="${step}" title="Étape ${i + 1} : ${description}"><b>${i + 1}</b><span>${name}</span></button>`;
+  }).join('');
+
 /** Composant HeaderComponent : template + styles + initialisation des interactions. */
 export const HeaderComponent: ComponentDef = {
   selector: 'app-header',
@@ -43,6 +51,7 @@ export const HeaderComponent: ComponentDef = {
   <button class="ib" id="placesBtn" title="Trouver un lieu"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 1.2-.3 2.4-.8 3.5"/><circle cx="12" cy="10" r="2.2"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M19.4 19.4L21.5 21.5"/></svg></button>
   <div class="sp"></div>
   <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts, les lacs et les fonds marins"><b>2</b><span>Relief</span></button><button data-step="rivieres" title="Étape 3 : les rivières, les canaux et les courants marins"><b>3</b><span>Rivières</span></button><button data-step="details" title="Étape 4 : les lieux, les routes, les royaumes et les textes"><b>4</b><span>Lieux et routes</span></button></div>
+  <div class="steps" id="citySteps" hidden>${cityStepButtonsHtml()}</div>
   <div class="sp"></div>
   <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>

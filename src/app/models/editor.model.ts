@@ -2,6 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
+import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
 import { INK } from '../core/constants.js';
 
@@ -16,6 +17,8 @@ interface EditorOptions {
   // --- Étapes et peinture du terrain ---
   /** Étape de construction d'un monde : 'forme', 'terrain', RIVERS_STEP puis 'details'. */
   worldBuildStep: string;
+  /** Étape de construction d'un plan de ville (voir CITY_STEPS). */
+  cityBuildStep: CityStep;
   /** Outil Forme : 'lasso' (tracer un contour) ou 'brush' (pinceau). */
   landShapeMode: string;
   /** Outil Forme : ajouter des terres (vrai) ou creuser la mer (faux). */
@@ -26,7 +29,7 @@ interface EditorOptions {
   cityTerrain: string;
   /** Quartier peint sur une ville (code, voir DISTRICTS). */
   cityDistrict: string;
-  /** Ce que peint le pinceau d'une ville : 'sol' (terrain) ou les quartiers. */
+  /** Ce que peint le pinceau d'une ville, selon l'étape : 'sol' (terrain) ou 'quartiers'. */
   cityPaintLayer: string;
   /** Pot de peinture : remplir toute une zone d'un clic. */
   bucketFill: boolean;
@@ -181,6 +184,7 @@ export const toolOptions: EditorOptions = {
   hiddenLayers: {},
   multiSelect: false,
   worldBuildStep: 'forme',
+  cityBuildStep: 'buildings',
   landShapeMode: 'lasso',
   landShapeAdds: true,
   paintLandOnly: true,
