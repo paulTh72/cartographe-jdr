@@ -104,6 +104,12 @@ Les **quartiers automatiques** (`city-districts-automation.service.ts`, même do
 dans les plus grands vides. `automaticDistricts` retient ce qui a été peint case par case : une case repeinte à la main
 n'est plus automatique. `district-names.ts` écrit un nom au milieu de chaque quartier qui n'en a pas.
 
+Les **bâtiments automatiques** (`city-buildings-automation.service.ts`, même dossier) : `building-draft.ts` prépare un
+brouillon qui connaît l'emprise de tout ce qui reste en place et les quartiers peints ; `city-monuments.ts` y pose les
+monuments, puis coupe les petites rues et ôte les maisons automatiques qu'ils recouvrent ; les maisons sont celles de l'étape `placeHouses` ;
+`city-shops.ts` donne les métiers aux seules maisons automatiques. `autoTrade` retient le métier donné : si `trade` est
+différent, il a été choisi à la main.
+
 Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
 (`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou
 une icône, il passe à la place libre la plus proche (dessus, à côté, en biais, puis un peu plus loin). Les plus grands

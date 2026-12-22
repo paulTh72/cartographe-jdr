@@ -20,6 +20,7 @@ import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
 import { currentAssetType } from '../../../services/editing.service.js';
+import { automaticCityBuildingsHtml } from './city-buildings-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Placer » : villes, bâtiments et autres éléments à poser. */
@@ -32,7 +33,7 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
     (world
       ? automaticBlockHtml('settle', automaticSettlementsHtml())
       : toolOptions.cityBuildStep === 'buildings'
-        ? automaticBlockHtml('cityfill', automaticCityFillHtml())
+        ? automaticBlockHtml('cityfill', automaticCityBuildingsHtml() + automaticCityFillHtml())
         : '');
   return { title: 'Placer des éléments', html };
 }

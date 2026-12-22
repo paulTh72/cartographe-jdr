@@ -60,6 +60,8 @@ export interface MapItem {
   population?: CityPopulation;
   /** Métier d'un bâtiment de plan de ville (clé d'enseigne, `e_forgeron`…), peint en logo sur son toit. */
   trade?: string;
+  /** Métier donné automatiquement : `trade` a été choisi à la main s'il n'est pas le même. */
+  autoTrade?: string;
   /** Humeur d'un monstre marin : 'joyeux' ou 'triste' ; absente pour féroce. */
   mood?: string;
   /** Style de dessin d'un monstre marin ('detaille', 'encre'…) ; absent, il suit celui de la carte. */

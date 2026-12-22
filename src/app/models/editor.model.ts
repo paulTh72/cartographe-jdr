@@ -106,6 +106,15 @@ interface EditorOptions {
   /** Nombre de quartiers automatiques, au plus (2 à 7). */
   cityDistrictCount: number;
 
+  // --- Bâtiments automatiques d'un plan de ville ---
+  /** Monuments à placer. */
+  cityHasChurch: boolean;
+  cityHasCastle: boolean;
+  cityHasTemple: boolean;
+  /** Population (1 : dépeuplée, 5 : surpeuplée) et quantité de commerces (1 à 5). */
+  cityPopulationLevel: number;
+  cityShopAmount: number;
+
   // --- Textes ---
   /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
   textToPlace: string;
@@ -204,6 +213,11 @@ export const toolOptions: EditorOptions = {
   cityStreetAmount: 3,
   citySquareAmount: 3,
   cityDistrictCount: 5,
+  cityHasChurch: true,
+  cityHasCastle: true,
+  cityHasTemple: true,
+  cityPopulationLevel: 3,
+  cityShopAmount: 3,
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,

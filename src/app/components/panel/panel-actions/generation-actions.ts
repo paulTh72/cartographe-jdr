@@ -17,11 +17,17 @@ import {
 } from '../../../services/editing.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import {
+  CITY_BUILDING_PARTS,
   CITY_DISTRICT_PARTS,
   CITY_STREET_PARTS,
+  type CityBuildingPart,
   type CityDistrictPart,
   type CityStreetPart,
 } from '../../../models/city-automation.model.js';
+import {
+  clearBuildingParts,
+  generateBuildingParts,
+} from '../../../services/city-automation/city-buildings-automation.service.js';
 import {
   clearDistrictParts,
   generateDistrictParts,
@@ -56,6 +62,10 @@ const streetPartsOf = (buttonValue: string) =>
 /** Les parties de l'étape « Quartiers » que désigne un bouton : une seule, ou toutes. */
 const districtPartsOf = (buttonValue: string) =>
   buttonValue === 'all' ? CITY_DISTRICT_PARTS : [buttonValue as CityDistrictPart];
+
+/** Les parties de l'étape « Bâtiments » que désigne un bouton : une seule, ou toutes. */
+const buildingPartsOf = (buttonValue: string) =>
+  buttonValue === 'all' ? CITY_BUILDING_PARTS : [buttonValue as CityBuildingPart];
 
 /**
  * Boutons qui génèrent ou effacent automatiquement une partie de la carte : forme, relief, rivières, routes, lieux…
@@ -111,6 +121,14 @@ export function generationButtons(a: string, v: string): boolean | undefined {
     case 'clearcitydistricts':
       appState.selectedItem = null;
       editMapWithUndo(() => clearDistrictParts(districtPartsOf(v)), null);
+      return true;
+    case 'citybuildings':
+      appState.selectedItem = null;
+      editMapWithUndo(() => generateBuildingParts(buildingPartsOf(v)), null);
+      return true;
+    case 'clearcitybuildings':
+      appState.selectedItem = null;
+      editMapWithUndo(() => clearBuildingParts(buildingPartsOf(v)), null);
       return true;
     case 'autosettle':
       appState.selectedItem = null;
