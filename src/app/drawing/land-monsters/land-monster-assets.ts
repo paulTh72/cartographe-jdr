@@ -4,11 +4,13 @@
  * droite selon le nombre tiré à la pose, comme les monstres marins.
  *
  * Un dessin demande beaucoup de calculs (relief, ombres, écailles) : il est fait une seule fois par bête, par
- * style de monstre et par style de carte, dans une image gardée en mémoire, puis recopié sur la carte.
+ * style de monstre, par style de carte et par couleur choisie, dans une image gardée en mémoire, puis recopié
+ * sur la carte.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { currentMapLayout } from '../../models/layout.model.js';
 import type { MapItem } from '../../models/map.model.js';
+import { monsterColorOf } from '../../models/monster-color.model.js';
 import { drawChineseDragon } from './chinese-dragon.js';
 import { drawDragon } from './dragon.js';
 import type { BeastPen } from './engraving/beast-pen.js';
@@ -34,13 +36,16 @@ const FRAME = { left: -62, top: -57, width: 124, height: 98, centerY: -10 };
 /** Finesses possibles des images gardées, en pixels par unité de dessin : au-delà, le zoom est un peu flou. */
 const IMAGE_RESOLUTIONS = [4, 8, 14];
 
+/** Au-delà, on oublie la plus ancienne image : essayer beaucoup de couleurs remplirait la mémoire. */
+const MAX_BEAST_IMAGES = 60;
+
 /** Image d'une bête déjà dessinée. */
 interface BeastImage {
   canvas: HTMLCanvasElement;
   resolution: number;
 }
 
-/** Une image par bête, style de monstre et style de carte, remplacée quand il en faut une plus fine. */
+/** Une image par bête, style de monstre, style de carte et couleur, remplacée quand il en faut une plus fine. */
 const beastImages = new Map<string, BeastImage>();
 
 /** Le style de dessin d'un monstre terrestre : le sien s'il en a un, sinon celui de la carte. */
@@ -48,15 +53,16 @@ function landMonsterStyleOfItem(item: Partial<MapItem>): LandMonsterStyle {
   return landMonsterStyleOf(item.monsterStyle || currentMapLayout().landMonsterStyle);
 }
 
-/** L'image d'une bête dans ce style et celui de la carte, au moins aussi fine que demandé (dans la limite du possible). */
+/** L'image d'une bête (style, carte, couleur choisie), au moins aussi fine que demandé dans la limite du possible. */
 function beastImage(
   beast: BeastName,
   drawBeast: (pen: BeastPen) => void,
   monsterStyle: LandMonsterStyle,
   neededResolution: number,
+  bodyColor?: string,
 ) {
   const style = activeMapStyle.current,
-    key = [beast, monsterStyle, style.id].join('/'),
+    key = [beast, monsterStyle, style.id, bodyColor].join('/'),
     finest = IMAGE_RESOLUTIONS[IMAGE_RESOLUTIONS.length - 1],
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     known = beastImages.get(key);
@@ -67,7 +73,8 @@ function beastImage(
   const context = canvas.getContext('2d');
   context.scale(resolution, resolution);
   context.translate(-FRAME.left, -FRAME.top);
-  drawBeastInStyle(context, beast, drawBeast, monsterStyle, style);
+  drawBeastInStyle(context, beast, drawBeast, monsterStyle, style, bodyColor);
+  if (beastImages.size >= MAX_BEAST_IMAGES && !known) beastImages.delete(beastImages.keys().next().value);
   beastImages.set(key, { canvas, resolution });
   return canvas;
 }
@@ -82,7 +89,7 @@ function landMonsterAsset(beast: BeastName, name: string, drawBeast: (pen: Beast
       c.save();
       c.scale(DRAWING_SCALE * facing, DRAWING_SCALE);
       const { a, b } = c.getTransform(),
-        image = beastImage(beast, drawBeast, landMonsterStyleOfItem(item), Math.hypot(a, b));
+        image = beastImage(beast, drawBeast, landMonsterStyleOfItem(item), Math.hypot(a, b), monsterColorOf(item));
       c.imageSmoothingEnabled = true;
       c.imageSmoothingQuality = 'high';
       c.drawImage(image, FRAME.left, FRAME.top - FRAME.centerY, FRAME.width, FRAME.height);

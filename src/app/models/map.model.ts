@@ -70,6 +70,8 @@ export interface MapItem {
   mood?: string;
   /** Style de dessin d'un monstre marin ou terrestre ('detaille', 'encre'…) ; absent, il suit celui de la carte. */
   monsterStyle?: string;
+  /** Couleur choisie pour un monstre (« #rrggbb ») ; absente, il garde ses couleurs d'origine. */
+  monsterColor?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
   /** Sorte d'un pont du monde (pierre, bois, corde…), voir bridge.model. Absente sur les ponts d'avant. */

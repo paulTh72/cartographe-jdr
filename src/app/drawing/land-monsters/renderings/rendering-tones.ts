@@ -13,9 +13,7 @@ const NAIVE_LIGHTENING = 0.24;
 /** Même clarté, sans couleur : pour la brigandine. Accepte « #rrggbb » et « rgba(…) ». */
 function toGrey(color: string): string {
   const isHexadecimal = color.startsWith('#'),
-    channels = isHexadecimal
-      ? hexToRgb(color)
-      : color.match(/[\d.]+/g).map(Number),
+    channels = isHexadecimal ? hexToRgb(color) : color.match(/[\d.]+/g).map(Number),
     lightness = lightnessOf(channels),
     opacity = isHexadecimal ? 1 : (channels[3] ?? 1);
   return `rgba(${lightness},${lightness},${lightness},${opacity})`;

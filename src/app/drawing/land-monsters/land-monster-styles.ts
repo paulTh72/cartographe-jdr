@@ -51,7 +51,7 @@ const STYLE_RECIPES: Record<Exclude<LandMonsterStyle, 'encre'>, StyleRecipe> = {
   brume: { tonesFor: mistTones, createRendering: createMistRendering },
 };
 
-/** Dessine une bête dans un style, sur une image transparente à elle seule, avec la couleur de corps choisie s'il y en a une. */
+/** Dessine une bête dans un style et sa couleur, choisie ou d'origine, sur une image transparente à elle seule. */
 export function drawBeastInStyle(
   context: CanvasRenderingContext2D,
   beast: BeastName,
