@@ -71,7 +71,7 @@ function chooseReliefKind(c: CityGen): CityReliefKind | null {
 }
 
 /** Colline : le sommet du côté du château. */
-function hillRelief(c: CityGen): CityRelief {
+export function hillRelief(c: CityGen): CityRelief {
   const distance = c.radius * HILL_SUMMIT_DISTANCE;
   return {
     kind: HILL,
@@ -86,7 +86,7 @@ function hillRelief(c: CityGen): CityRelief {
 }
 
 /** Pente : elle descend vers l'eau (à l'est sur la carte de travail), ou dans un sens au hasard sans eau. */
-function slopeRelief(c: CityGen): CityRelief {
+export function slopeRelief(c: CityGen): CityRelief {
   const turn = (c.rand() - 0.5) * SLOPE_TURN,
     angle = c.water === 'aucune' ? c.rand() * Math.PI * 2 : turn,
     reach = c.radius * SLOPE_REACH,
@@ -103,7 +103,7 @@ function slopeRelief(c: CityGen): CityRelief {
 }
 
 /** Falaise : une crête d'un bord à l'autre de la carte, au-dessus ou en dessous de la grande place. */
-function cliffRelief(c: CityGen): CityRelief | null {
+export function cliffRelief(c: CityGen): CityRelief | null {
   const { centerX, plaza, rand, widthPx } = c,
     plazaMiddleY = (plaza.y0 + plaza.y1) / 2,
     side = rand() < 0.5 ? -1 : 1,

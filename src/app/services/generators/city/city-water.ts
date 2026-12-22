@@ -23,13 +23,20 @@ const CRESCENT_LAKE_SIZE = 0.8;
 
 /** Distance du centre à la rivière ou à la côte, en part du rayon (le premier tirage de l'eau). */
 function waterOffsetShare(c: CityGen, draw: number): number {
-  if (c.layout === TWO_BANKS && c.water === 'riviere') return TWO_BANKS_RIVER_OFFSET[0] + draw * TWO_BANKS_RIVER_OFFSET[1];
+  if (c.layout === TWO_BANKS && c.water === 'riviere')
+    return TWO_BANKS_RIVER_OFFSET[0] + draw * TWO_BANKS_RIVER_OFFSET[1];
   if (c.layout === CRESCENT && c.water === 'mer') return CRESCENT_COAST_OFFSET + draw * 0.14;
   return c.organic || c.water !== 'riviere' ? 0.72 + draw * 0.14 : 0.66;
 }
 
-/** Rivière, bord de mer ou lac : tracé de l'eau et distance au rivage. */
+/** Rivière, bord de mer ou lac : choisit sa forme, et la trace. */
 export function layOutWater(c: CityGen) {
+  shapeWater(c);
+  paintWater(c);
+}
+
+/** Tire la forme de l'eau au hasard, à l'est de la ville, et la distance de chaque point au rivage. */
+export function shapeWater(c: CityGen) {
   const { centerX, centerY, radius, rand, water } = c;
   const riverBaseX = centerX + radius * waterOffsetShare(c, rand()),
     isCrescent = c.layout === CRESCENT,
@@ -62,22 +69,29 @@ export function layOutWater(c: CityGen) {
           ? Math.hypot(x - lake.x, y - lake.y) - lakeRadiusAt(Math.atan2(y - lake.y, x - lake.x))
           : 1e9;
   Object.assign(c, { riverWidth, riverX, coastX, lake, lakeRadiusAt, shoreDistance });
-  paintWater(c);
+}
+
+/** Le sable de la plage va de la mer jusqu'à cette distance. */
+export const BEACH_WIDTH = 14;
+
+/** Points de la rivière, d'un bord à l'autre de la carte. */
+export function riverPoints(c: CityGen): number[][] {
+  const points: number[][] = [];
+  for (let y = -30; y <= c.heightPx + 30; y += 24) points.push([round1(c.riverX(y)), y]);
+  return points;
 }
 
 /** La rivière tracée, ou les cases d'eau (et de sable au bord de la mer) peintes. */
 function paintWater(c: CityGen) {
-  const { H, W, cityMap, heightPx, paths, riverWidth, riverX, shoreDistance, water } = c;
-  if (water === 'riviere') {
-    const rp = [];
-    for (let y = -30; y <= heightPx + 30; y += 24) rp.push([round1(riverX(y)), y]);
-    paths.push({ id: newUniqueId(), t: 'riviere', pts: rp, w: round1(riverWidth * 100) / 100 });
-  } else if (water !== 'aucune')
+  const { H, W, cityMap, paths, riverWidth, shoreDistance, water } = c;
+  if (water === 'riviere')
+    paths.push({ id: newUniqueId(), t: 'riviere', pts: riverPoints(c), w: round1(riverWidth * 100) / 100 });
+  else if (water !== 'aucune')
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const d = shoreDistance((x + 0.5) * appState.cellSize, (y + 0.5) * appState.cellSize);
         if (d < 0) cityMap.cells[y * W + x] = 'e';
-        else if (d < 14 && water === 'mer') cityMap.cells[y * W + x] = 's';
+        else if (d < BEACH_WIDTH && water === 'mer') cityMap.cells[y * W + x] = 's';
       }
 }
 

@@ -75,6 +75,8 @@ export const PAVING_LETTERS = Object.values(PAVINGS);
 
 /** Terre battue : le sol des faubourgs, et de quelques petites places. */
 export const BEATEN_EARTH = 'd';
+/** Eau, et sable de sa plage, sur un plan de ville. */
+export const WATER_AND_SAND = ['e', 's'];
 /** Champs et jardins autour d'une ville. */
 export const CROPS = ['f', 'k'];
 /** Ce terrain est-il le sol d'une place : dalles en rangs, ou l'un des six pavages ? */
