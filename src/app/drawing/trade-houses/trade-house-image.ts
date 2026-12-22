@@ -1,7 +1,7 @@
 /**
  * trade-house-image
- * Les tavernes, les forges, les granges et les moulins à vent des plans de ville : cinq modèles de chaque, les mêmes
- * dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme
+ * Les tavernes, les forges, les granges, les moulins à vent, les entrepôts et les grues des plans de ville : cinq
+ * modèles de chaque, les mêmes dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme
  * celui des maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
@@ -13,6 +13,13 @@ import type { Point } from '../city-houses/house-pen.js';
 import { SACRED_ACCENTS, SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
 import { buildGreatBarn, buildOpenHayLoft, buildSheepfold, buildSiloBarn, buildTitheBarn } from './designs/barns.js';
+import {
+  buildCapstanCrane,
+  buildCounterweightCrane,
+  buildTowerCrane,
+  buildTreadwheelCrane,
+  buildTwinWheelCrane,
+} from './designs/cranes.js';
 import {
   buildBlastFurnaceForge,
   buildCourtyardForge,
@@ -28,19 +35,26 @@ import {
   buildTurretTavern,
 } from './designs/taverns.js';
 import {
+  buildCourtyardWarehouse,
+  buildCustomsWarehouse,
+  buildGreatWarehouse,
+  buildOpenDepot,
+  buildThreeNaveWarehouse,
+} from './designs/warehouses.js';
+import {
   buildGalleryMill,
   buildJibMill,
   buildMillerHouse,
   buildPostMill,
   buildTowerMill,
 } from './designs/windmills.js';
-import { TradeHouseBuilder } from './trade-house-builder.js';
+import { HarborBuilder } from './harbor-builder.js';
 import { TRADE_HOUSE_LOOKS } from './trade-house-looks.js';
 import { TradeHouseScene } from './trade-house-scene.js';
 
 /** Un modèle : son dessin, et le milieu de son toit, où se peint l'emblème du métier. */
 interface TradeHouseDesign {
-  build: (builder: TradeHouseBuilder) => void;
+  build: (builder: HarborBuilder) => void;
   emblemPlace: Point;
 }
 
@@ -74,6 +88,20 @@ const DESIGNS: Record<TradeHouseType, TradeHouseDesign[]> = {
     { build: buildJibMill, emblemPlace: [0, 0] },
     { build: buildMillerHouse, emblemPlace: [0, 0] },
   ],
+  entrepot: [
+    { build: buildGreatWarehouse, emblemPlace: [0, -7] },
+    { build: buildThreeNaveWarehouse, emblemPlace: [0, -2.6] },
+    { build: buildCourtyardWarehouse, emblemPlace: [0, -7] },
+    { build: buildOpenDepot, emblemPlace: [-11.4, -5] },
+    { build: buildCustomsWarehouse, emblemPlace: [-3.4, -6] },
+  ],
+  grue: [
+    { build: buildTreadwheelCrane, emblemPlace: [0, 0] },
+    { build: buildTwinWheelCrane, emblemPlace: [0, 0] },
+    { build: buildTowerCrane, emblemPlace: [0, 0] },
+    { build: buildCounterweightCrane, emblemPlace: [0, 0] },
+    { build: buildCapstanCrane, emblemPlace: [0, 0] },
+  ],
 };
 
 /** Demi-côtés de l'image, ombre portée et fumée comprises. */
@@ -82,6 +110,8 @@ const IMAGE_BOXES: Record<TradeHouseType, ImageBox> = {
   forge: { halfWidth: 24, halfHeight: 22 },
   grange: { halfWidth: 26, halfHeight: 17 },
   moulin: { halfWidth: 24, halfHeight: 24 },
+  entrepot: { halfWidth: 30, halfHeight: 20 },
+  grue: { halfWidth: 22, halfHeight: 16 },
 };
 
 /** Un de ces bâtiments à poser sur un plan de ville, dessiné selon le style de la carte. */
@@ -104,7 +134,7 @@ function drawTradeHouse(context: CanvasRenderingContext2D, type: TradeHouseType,
     const random = fixedSequence(type.charCodeAt(0) + model * 41 + 7),
       pen = new SacredPen(imageContext, HOUSE_LOOKS[styleId], SACRED_ACCENTS[styleId], random, light),
       scene = new TradeHouseScene(pen, TRADE_HOUSE_LOOKS[styleId]);
-    DESIGNS[type][model].build(new TradeHouseBuilder(scene));
+    DESIGNS[type][model].build(new HarborBuilder(scene));
     scene.draw();
   });
 }

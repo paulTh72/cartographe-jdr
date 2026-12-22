@@ -4,7 +4,8 @@
  * Étapes, pour chaque ponton : sa forme (droit, en T, en L ou coudé), sa tête, les navires à quai le long du
  * ponton, les barques serrées près de son pied. Puis la grue, sur le quai, au pied du plus long ponton d'un grand port.
  */
-import { CRANE_JIB_END, FISHING_BOAT, ROWBOAT } from '../../../drawing/city-harbor/small-boats.js';
+import { FISHING_BOAT, ROWBOAT } from '../../../drawing/city-harbor/small-boats.js';
+import { CRANE_JIB_END } from '../../../drawing/trade-houses/designs/cranes.js';
 import type { HarborSize } from '../../../models/city-automation.model.js';
 import type { CityGen } from './city-context.js';
 import { BOAT, SHIP, drawnHalfWidthOf, placeVesselIfItFits, vesselHalfSize } from './city-vessels.js';

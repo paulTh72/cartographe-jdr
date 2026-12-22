@@ -144,6 +144,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   styles. La grange se reconnaît à ses portes ouvertes et à son foin (bottes, meule, fenil sans couverture), ou à ses
   moutons ; le moulin à ses ailes de lattes et de toile, dont l'ombre se détache au sol. Toile à demi roulée, bandes de
   couleur ou voiles triangulaires, et pièces cousues en pirate.
+- les entrepôts et les grues des ports (`drawing/trade-houses/`) : cinq modèles de chacun, tous dans les cinq styles.
+  L'entrepôt se reconnaît à ses marchandises (caisses empilées, ballots cordés, amphores, tas bâchés, balance) et à sa
+  silhouette ; la grue à sa flèche et à sa charge, assez grosse pour se voir à la taille réelle, dont l'ombre se détache.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en

@@ -1,7 +1,8 @@
 /**
  * trade-house-scene
- * La scène où se construit une taverne, une forge, une grange ou un moulin : on y ajoute des pièces, du sol vers le haut. Elle dessine d'abord
- * l'ombre de tout le bâtiment sur le sol, puis chaque pièce, précédée de son ombre sur celles déjà dessinées.
+ * La scène où se construit une taverne, une forge, une grange, un moulin, un entrepôt ou une grue : on y ajoute
+ * des pièces, du sol vers le haut. Elle dessine d'abord l'ombre de tout le bâtiment sur le sol, puis chaque pièce,
+ * précédée de son ombre sur celles déjà dessinées.
  */
 import { boxPoints, type Point } from '../city-houses/house-pen.js';
 import type { SacredPen } from '../sacred-buildings/sacred-pen.js';

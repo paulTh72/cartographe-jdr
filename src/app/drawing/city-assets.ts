@@ -3,9 +3,7 @@
  * Bâtiments vus du dessus pour les plans de ville.
  */
 import { INK } from '../core/constants.js';
-import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath } from './primitives.js';
-import { W_INK, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
@@ -19,31 +17,13 @@ import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.j
 import { drawStyledWallItem } from './wall-styles/styled-wall-items.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
 import { drawFreeStair } from './city-relief/stairs.js';
-import { BEACHED_BOAT, drawCrane, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
+import { BEACHED_BOAT, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
 
 function shadowRect(c, w, h) {
   c.globalAlpha = 0.24;
   c.fillStyle = '#2a1f16';
   c.fillRect(-w / 2 + 2.5, -h / 2 + 2.5, w, h);
   c.globalAlpha = 1;
-}
-
-function gable(c, w, h, col) {
-  shadowRect(c, w, h);
-  fillShapeInMapStyle(c, rectPath(c, -w / 2, -h / 2, w, h / 2), lightenOrDarken(col, 0.12), false);
-  fillShapeInMapStyle(c, rectPath(c, -w / 2, 0, w, h / 2), lightenOrDarken(col, -0.16), false);
-  const tl = [];
-  for (let y = 2.5; y < h / 2 - 0.5; y += 2.5) {
-    tl.push([-w / 2, -y, w / 2, -y], [-w / 2, y, w / 2, y]);
-  }
-  wline(c, lightenOrDarken(col, -0.45), 0.4, 0.35, tl);
-  c.strokeStyle = W_INK;
-  c.lineWidth = 0.7;
-  c.strokeRect(-w / 2, -h / 2, w, h);
-  c.beginPath();
-  c.moveTo(-w / 2, 0);
-  c.lineTo(w / 2, 0);
-  c.stroke();
 }
 
 export const CITY_ASSETS = {
@@ -237,22 +217,8 @@ export const CITY_ASSETS = {
       drawFreeStair(c);
     },
   },
-  grue: {
-    n: 'Grue',
-    r: 9,
-    d(c) {
-      drawCrane(c);
-    },
-  },
-  entrepot: {
-    n: 'Entrepôt',
-    r: 22,
-    d(c) {
-      gable(c, 46, 24, '#9c8a72');
-      c.fillStyle = '#4a3a2a';
-      c.fillRect(-5, 11, 10, 2.4);
-    },
-  },
+  grue: tradeHouseAsset('Grue', 'grue', 9),
+  entrepot: tradeHouseAsset('Entrepôt', 'entrepot', 22),
   tombes: {
     n: 'Tombes',
     r: 12,

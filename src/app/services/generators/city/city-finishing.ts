@@ -127,6 +127,8 @@ function addDistrictLabels(c: CityGen) {
 
 /** Éléments de place : retournés, ils restent à l'endroit, avec leur ombre du bon côté. */
 const PLAZA_KEYS = new Set([...SQUARE_KEYS, ...MARKET_KEYS]);
+/** Un entrepôt a ses portes d'un seul côté : retourné comme les autres bâtiments, il tournerait le dos au quai. */
+const WAREHOUSE_TYPE = 'entrepot';
 
 /** Une fois sur deux, plan retourné de gauche à droite : l'eau n'est pas toujours à l'est de la ville. */
 export function maybeMirror(c: CityGen) {
@@ -136,7 +138,7 @@ export function maybeMirror(c: CityGen) {
   if (rand() < 0.5) {
     for (const o of items) {
       o.x = round1(widthPx - o.x);
-      if (PLAZA_KEYS.has(o.t)) o.r = -o.r || 0;
+      if (PLAZA_KEYS.has(o.t) || o.t === WAREHOUSE_TYPE) o.r = -o.r || 0;
       else if (o.t !== 'text') o.r = round1((Math.PI - (o.r || 0)) * 1000) / 1000;
       // un îlot n'est pas symétrique : avec le demi-tour de plus, son contour se retourne de haut en bas
       if (o.t === CITY_BLOCK_TYPE) o.outline = o.outline.map(([x, y]: number[]) => [x, -y]);

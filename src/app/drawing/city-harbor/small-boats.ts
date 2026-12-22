@@ -1,8 +1,7 @@
 /**
  * small-boats
- * Barques et grue du port (choisies par Paul sur la planche de #120), vues d'en haut, proue vers +x.
+ * Barques du port (choisies par Paul sur la planche de #120), vues d'en haut, proue vers +x.
  * Barques : 0 à rames, 1 de pêche avec son petit mât et son filet, 2 échouée sur le sable (ombre courte, pas de reflet).
- * Grue : plateforme carrée, roue à cage où marchent les hommes, flèche tendue vers l'eau.
  */
 import { type HarborPalette, harborPalette } from './harbor-palette.js';
 import { traceHull } from './ships.js';
@@ -20,10 +19,6 @@ const ROWBOAT_STERN_WIDTH = 0.45;
 const OAR_REACH = 4.5;
 /** Fils du filet de pêche posé à l'arrière. */
 const NET_STRANDS = 5;
-/** Demi-côté de la plateforme de la grue, rayon de sa roue, longueur de sa flèche. */
-const CRANE_HALF_SIDE = 5;
-const CRANE_WHEEL_RADIUS = 3.6;
-export const CRANE_JIB_END = 17;
 
 /** La barque que choisit la valeur enregistrée `v` (entre 0 et 1) d'un élément `'bateau'` : à rames ou de pêche. */
 export function rowboatVariantOf(value: number): number {
@@ -132,57 +127,6 @@ function drawMastAndNet(c: CanvasRenderingContext2D, halfLength: number, halfBea
     c.lineTo(end, halfBeam * 0.5);
     c.moveTo(start, halfBeam * 0.5);
     c.lineTo(end, -halfBeam * 0.5);
-  }
-  c.stroke();
-}
-
-/** Dessine la grue de quai, centrée sur sa plateforme, flèche vers +x. */
-export function drawCrane(c: CanvasRenderingContext2D) {
-  const palette = harborPalette(),
-    side = CRANE_HALF_SIDE * 2;
-  c.fillStyle = palette.shadow;
-  c.fillRect(-CRANE_HALF_SIDE + 2, -CRANE_HALF_SIDE + 2, side, side);
-  c.fillStyle = palette.outline;
-  c.fillRect(-CRANE_HALF_SIDE - 0.5, -CRANE_HALF_SIDE - 0.5, side + 1, side + 1);
-  c.fillStyle = palette.woodDark;
-  c.fillRect(-CRANE_HALF_SIDE, -CRANE_HALF_SIDE, side, side);
-  drawCraneWheel(c, palette);
-  c.lineCap = 'butt';
-  for (const [width, color] of [
-    [2, palette.outline],
-    [1.2, palette.wood],
-  ] as const) {
-    c.strokeStyle = color;
-    c.lineWidth = width;
-    c.beginPath();
-    c.moveTo(3, 0);
-    c.lineTo(CRANE_JIB_END, 0);
-    c.stroke();
-  }
-  c.strokeStyle = palette.rope;
-  c.lineWidth = 0.4;
-  c.beginPath();
-  c.moveTo(CRANE_JIB_END, 0);
-  c.lineTo(CRANE_JIB_END, 3);
-  c.stroke();
-  c.fillStyle = palette.hullDark;
-  c.fillRect(CRANE_JIB_END - 1.2, 3, 2.4, 2);
-}
-
-/** Roue à cage de la grue et ses huit rayons. */
-function drawCraneWheel(c: CanvasRenderingContext2D, palette: HarborPalette) {
-  c.strokeStyle = palette.wood;
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.arc(0, 0, CRANE_WHEEL_RADIUS, 0, Math.PI * 2);
-  c.stroke();
-  c.strokeStyle = palette.outline;
-  c.lineWidth = 0.4;
-  c.beginPath();
-  for (let spoke = 0; spoke < 8; spoke++) {
-    const angle = (spoke * Math.PI) / 4;
-    c.moveTo(0, 0);
-    c.lineTo(Math.cos(angle) * CRANE_WHEEL_RADIUS, Math.sin(angle) * CRANE_WHEEL_RADIUS);
   }
   c.stroke();
 }

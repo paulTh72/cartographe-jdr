@@ -53,7 +53,7 @@ export class TradeHouseBuilder {
   /** Couleurs et matières du style de la carte. */
   readonly look: TradeHouseLook;
 
-  constructor(private readonly scene: TradeHouseScene) {
+  constructor(protected readonly scene: TradeHouseScene) {
     this.look = scene.look;
   }
 
