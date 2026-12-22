@@ -99,6 +99,8 @@ export interface MapPath {
   taper?: boolean;
   /** Matière d'un quai ou d'une jetée (voir quay.model) ; absente sur les cartes d'avant : ancien dessin. */
   quayKind?: string;
+  /** Style d'une muraille, de ses tours et de ses portes (voir wall-style.model) ; absent : dessin d'origine. */
+  wallStyle?: string;
   /** Terrain où se jette une rivière, générée ou tracée à la main (lettre de terrain). */
   into?: string;
   /** Tracé posé automatiquement : true (routes), ou le générateur qui l'a posé ('river', 'border'…). */

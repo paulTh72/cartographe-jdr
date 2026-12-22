@@ -7,8 +7,14 @@ import { fadeColor, shadeColor } from '../plazas/plaza-colors.js';
 import { polygonShape } from '../plazas/plaza-geometry.js';
 import type { PlazaPen } from '../plazas/plaza-pen.js';
 import type { Point } from '../sea-waves/wave-brush.js';
-import type { QuayCourse } from './quay-course.js';
 import { quayMaterial, quayTone } from './quay-tones.js';
+
+/** Le tracé que suit une bande : un quai entier (QuayCourse), ou un tronçon de muraille. */
+export interface StripCourse {
+  readonly length: number;
+  /** Point à `along` du départ et à `across` du milieu. */
+  pointAt(along: number, across: number): Point;
+}
 
 /** Un rectangle de la bande : début et fin le long du quai, et d'un bord à l'autre. */
 export type StripArea = [alongStart: number, acrossStart: number, alongEnd: number, acrossEnd: number];
@@ -32,7 +38,7 @@ const LINE_WOBBLE = 0.12;
 export class QuayStrip {
   constructor(
     readonly pen: PlazaPen,
-    private readonly course: QuayCourse,
+    private readonly course: StripCourse,
     readonly width: number,
     /** Une jetée a de l'eau des deux côtés et au bout ; un quai, d'un seul côté. */
     readonly isPier: boolean,
