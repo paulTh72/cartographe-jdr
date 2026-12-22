@@ -20,8 +20,31 @@ export interface MountainRidge {
   gullyFoot: Point;
 }
 
+/** Cours d'eau, de la source vers l'aval : [x, hauteur, demi-largeur]. */
+export type WaterCourse = [number, number, number][];
+
+/** Entrée d'une grotte, `foot` étant la hauteur de son sol. */
+export interface CaveFeature {
+  kind: 'cave';
+  x: number;
+  foot: number;
+  halfWidth: number;
+  height: number;
+}
+
+/** Lac d'altitude vu de biais : `height` est la hauteur de sa surface, `depth` sa demi-hauteur sur le papier. */
+export interface LakeFeature {
+  kind: 'lake';
+  x: number;
+  height: number;
+  halfWidth: number;
+  depth: number;
+}
+
 /** Ce qui rend un massif unique, en plus de sa silhouette. */
 export type MountainFeature =
+  | CaveFeature
+  | LakeFeature
   /** Bancs de roche parallèles : hauteur au milieu du massif, et pente. */
   | { kind: 'strata'; heights: number[]; slope: number }
   /** Langue de glace, du haut vers le bas : [x, hauteur, demi-largeur]. */
@@ -47,6 +70,8 @@ export interface MountainModel {
   name: string;
   size: MountainSize;
   masses: MountainMass[];
+  /** Cours d'eau qui naissent dans la montagne, dessinés devant tous les massifs. */
+  rivers?: WaterCourse[];
 }
 
 /** Une arête, écrite en court : point de la crête, pied, point de la crête où part le ravin, pied du ravin. */

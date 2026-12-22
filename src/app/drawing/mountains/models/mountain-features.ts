@@ -1,6 +1,7 @@
 /**
  * mountain-features
- * Ce qui rend certaines montagnes uniques : bancs de roche, glacier, cascade et trou dans la roche.
+ * Ce qui rend certaines montagnes uniques : bancs de roche, glacier, cascade et trou dans la roche (la grotte et le lac
+ * sont dans mountain-springs).
  */
 import type { TreePen } from '../../forest/trees/tree-pen.js';
 import { fadeColor } from '../../plazas/plaza-colors.js';
@@ -8,6 +9,7 @@ import { type Point, smoothCurve } from '../../sea-waves/wave-brush.js';
 import type { MountainFeature } from './mountain-model.js';
 import type { MountainLook } from './mountain-looks.js';
 import { type MountainRelief, roughen } from './mountain-relief.js';
+import { drawCave, drawLake } from './mountain-springs.js';
 
 /** Écart entre deux crevasses, en points du tracé du glacier. */
 const CREVASSE_GAP = 2;
@@ -24,6 +26,8 @@ export function drawFeature(pen: TreePen, look: MountainLook, relief: MountainRe
   if (feature.kind === 'strata') drawStrata(pen, look, relief, feature);
   else if (feature.kind === 'glacier') drawGlacier(pen, look, feature);
   else if (feature.kind === 'window') carveWindow(pen, look, feature);
+  else if (feature.kind === 'cave') drawCave(pen, look, feature);
+  else if (feature.kind === 'lake') drawLake(pen, look, feature);
   pen.context.restore();
   // l'écume du pied déborde du massif : la cascade n'est pas découpée à son contour
   if (feature.kind === 'waterfall') drawWaterfall(pen, look, feature);
