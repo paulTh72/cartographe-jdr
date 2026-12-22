@@ -112,7 +112,7 @@ Le **modèle du château** (quinze, les mêmes dans tous les styles) vient du no
 tirage ni champ de plus. Dessins : `drawing/city-castles/` ; noms et ordre : `models/castle.model.ts`.
 Il en va de même des cinq **modèles** de la taverne, de la forge, de la grange, du moulin, de l'entrepôt, de la grue, du tas de
 marchandises et de la tente : `drawing/trade-houses/`,
-`models/trade-house.model.ts`.
+`models/trade-house.model.ts`. Et des sept modèles de pont : `drawing/city-bridges/`, `models/city-bridge.model.ts`.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
 l'eau à l'est ; `turned-draft.ts` lui montre donc la ville tournée, et remet ses points dans le sens de la carte.

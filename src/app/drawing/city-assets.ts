@@ -5,6 +5,7 @@
 import { INK } from '../core/constants.js';
 import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
+import { drawCityBridge } from './city-bridges/city-bridge-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
 import { bushAsset, treeAsset } from './city-plants/plant-image.js';
@@ -88,34 +89,7 @@ export const CITY_ASSETS = {
       if (!drawStyledWallItem(c, gate)) drawPalisadeGate(c);
     },
   },
-  pont: {
-    n: 'Pont',
-    r: 18,
-    d(c) {
-      shadowRect(c, 36, 12);
-      c.fillStyle = '#9a7550';
-      c.fillRect(-18, -6, 36, 12);
-      c.strokeStyle = 'rgba(50,30,15,.5)';
-      c.lineWidth = 0.6;
-      c.beginPath();
-      for (let x = -15; x < 18; x += 3) {
-        c.moveTo(x, -6);
-        c.lineTo(x, 6);
-      }
-      c.stroke();
-      c.strokeStyle = '#5b4128';
-      c.lineWidth = 1.3;
-      c.beginPath();
-      c.moveTo(-18, -5.2);
-      c.lineTo(18, -5.2);
-      c.moveTo(-18, 5.2);
-      c.lineTo(18, 5.2);
-      c.stroke();
-      c.strokeStyle = INK;
-      c.lineWidth = 0.8;
-      c.strokeRect(-18, -6, 36, 12);
-    },
-  },
+  pont: { n: 'Pont', r: 18, d: drawCityBridge },
   puits: {
     n: 'Puits',
     r: 7,

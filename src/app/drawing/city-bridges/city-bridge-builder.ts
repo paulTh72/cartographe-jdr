@@ -7,6 +7,15 @@ import { boxPoints } from '../city-houses/house-pen.js';
 import { drawBlock } from '../sacred-buildings/masonry.js';
 import { drawKnob, drawPennant } from '../trade-houses/pieces/tent-fittings.js';
 import { TradeHouseBuilder } from '../trade-houses/trade-house-builder.js';
+import {
+  addBrokenDeck,
+  addLooseParapet,
+  addMakeshiftPlanks,
+  addMoss,
+  addRubble,
+  type BrokenDeck,
+  type MakeshiftPlank,
+} from './pieces/bridge-decay.js';
 import { addIronStraps, addLiftingFrame, type LiftingFrame } from './pieces/bridge-lifting.js';
 import { addBridgePier, addLanternPost, addStoneDeck, addStoneLanding } from './pieces/bridge-stonework.js';
 import { addBrackets, addHandrail, addPiles, addPlankDeck } from './pieces/bridge-timber.js';
@@ -83,6 +92,28 @@ export class CityBridgeBuilder extends TradeHouseBuilder {
   }
   brackets(xs: number[], innerY: number, outerY: number): this {
     for (const side of [-1, 1]) addBrackets(this.scene, xs, side * innerY, side * outerY);
+    return this;
+  }
+
+  // --- usure ---
+  brokenDeck(deck: BrokenDeck): this {
+    addBrokenDeck(this.scene, deck);
+    return this;
+  }
+  looseParapet(y: number, stones: [x: number, length: number][]): this {
+    addLooseParapet(this.scene, y, stones);
+    return this;
+  }
+  makeshiftPlanks(planks: MakeshiftPlank[]): this {
+    addMakeshiftPlanks(this.scene, planks);
+    return this;
+  }
+  rubble(places: [x: number, y: number, radius: number][]): this {
+    addRubble(this.scene, places);
+    return this;
+  }
+  moss(places: [x: number, y: number, radius: number][]): this {
+    addMoss(this.scene, places);
     return this;
   }
 

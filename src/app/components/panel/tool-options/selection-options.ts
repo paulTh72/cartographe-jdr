@@ -13,6 +13,7 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf } from '../../../models/castle.model.js';
+import { BRIDGE_TYPE, CITY_BRIDGE_MODEL_NAMES, cityBridgeModelOf } from '../../../models/city-bridge.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import {
   isTradeHouse,
@@ -135,6 +136,15 @@ function castleOptionsHtml(castle: MapItem) {
       (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
     ).join('');
   return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
+}
+
+/** Choix du modèle d'un pont de plan de ville. */
+function cityBridgeOptionsHtml(bridge: MapItem) {
+  const current = cityBridgeModelOf(bridge.v),
+    options = CITY_BRIDGE_MODEL_NAMES.map(
+      (name, model) => `<option value="${model}"${model === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
+    ).join('');
+  return blockHtml('Modèle du pont', `<select class="txt" data-act="o-city-bridge-model">${options}</select>`);
 }
 
 /** Choix du modèle d'un élément de plan de ville qui en a cinq : bâtiment de métier, grue, tas de marchandises ou tente. */
@@ -273,6 +283,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && item.t === CASTLE_TYPE ? castleOptionsHtml(item) : '') +
+    (!world && item.t === BRIDGE_TYPE ? cityBridgeOptionsHtml(item) : '') +
     (!world && isTradeHouse(item.t) ? tradeHouseOptionsHtml(item, item.t) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +

@@ -1,9 +1,10 @@
 /**
  * city-bridge-designs
- * Les six modèles de pont des plans de ville. Tous font 36 unités de long et portent une rue de 12 de large, comme
+ * Les sept modèles de pont des plans de ville. Tous font 36 unités de long et portent une rue de 12 de large, comme
  * l'ancien pont de bois : ils se remplacent sans rien déplacer.
  */
 import type { CityBridgeBuilder } from './city-bridge-builder.js';
+import type { MakeshiftPlank } from './pieces/bridge-decay.js';
 
 /** Demi-longueur d'un pont, et demi-largeur de son tablier. */
 const HALF_LENGTH = 18;
@@ -88,4 +89,60 @@ export function buildDrawbridge(bridge: CityBridgeBuilder) {
       hookX: side * 1.1,
       hookY: 5,
     });
+}
+
+/** Pierres tombées à l'eau : place et rayon. */
+const FALLEN_STONES: [x: number, y: number, radius: number][] = [
+  [-2.4, 8.4, 1.3],
+  [0.2, 9.4, 0.9],
+  [2, 7.9, 1.1],
+  [1.2, -8.6, 1.2],
+  [-1.4, -7.8, 0.8],
+];
+
+/** Planches de la réparation : deux poutres dans la longueur, puis les planches en travers, dont une clouée de biais. */
+const REPAIR_PLANKS: MakeshiftPlank[] = [
+  [0.2, -3.6, 15, 1.1, 0.02, -0.12],
+  [0.4, 3.4, 15.5, 1.1, -0.03, -0.12],
+  [-4.4, 0.2, 11.4, 1.7, 1.62, 0.12],
+  [-2.4, -0.2, 11.8, 1.6, 1.5, 0.3],
+  [-0.3, 0.6, 10.2, 1.5, 1.66, 0.04],
+  [3.2, 0, 11.6, 1.7, 1.52, 0.2],
+  [5.3, -0.3, 10.8, 1.6, 1.64, 0.08],
+  [1.6, -1.7, 9.4, 1.5, 0.24, 0.42],
+  [11.6, 2.2, 6, 1.5, -0.35, 0.24],
+];
+
+/** Pont délabré : un vieux pont de pierre rompu au milieu, réparé avec des planches dépareillées. */
+export function buildRundownBridge(bridge: CityBridgeBuilder) {
+  bridge
+    .rubble(FALLEN_STONES)
+    .piers([-7.5, 7.5], HALF_WIDTH, 4.4)
+    .brokenDeck({ bankX: -HALF_LENGTH, breakX: -4.6, halfWidth: HALF_WIDTH })
+    .brokenDeck({ bankX: HALF_LENGTH, breakX: 5, halfWidth: HALF_WIDTH })
+    .makeshiftPlanks(REPAIR_PLANKS)
+    .looseParapet(0.7 - HALF_WIDTH, [
+      [-16.7, 2.4],
+      [-14.2, 2.3],
+      [-11.7, 2.4],
+      [-7, 2.2],
+      [9, 2.3],
+      [11.5, 2.4],
+      [16.6, 2.5],
+    ])
+    .looseParapet(HALF_WIDTH - 0.7, [
+      [-16.6, 2.5],
+      [-11.4, 2.3],
+      [-8.9, 2.4],
+      [7.2, 2.2],
+      [14, 2.4],
+      [16.6, 2.4],
+    ])
+    .moss([
+      [-9.3, -5, 1.4],
+      [-14, 4.8, 1.6],
+      [10.4, 5.1, 1.5],
+      [14.1, -5, 1.3],
+      [-12.4, -0.6, 0.9],
+    ]);
 }

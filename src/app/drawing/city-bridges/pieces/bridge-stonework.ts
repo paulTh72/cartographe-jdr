@@ -112,7 +112,7 @@ export function addStoneLanding(scene: TradeHouseScene, x: number, length: numbe
 }
 
 /** Pavés en rangs qui traversent la chaussée, usés au passage des roues, et dos du pont plus clair en son milieu. */
-function drawCobbles(pen: SacredPen, centerX: number, length: number, width: number) {
+export function drawCobbles(pen: SacredPen, centerX: number, length: number, width: number) {
   const { stone } = pen.look,
     left = centerX - length / 2;
   pen.fill(boxPoints(centerX, 0, length, width), shiftTone(stone, -0.18));
