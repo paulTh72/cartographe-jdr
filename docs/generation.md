@@ -53,7 +53,7 @@ du relief, sans tirage au hasard en plus.
 |---|---|---|
 | Grande île | `ile` (par défaut) | Le relief s'abaisse en s'éloignant du centre de la carte. |
 | Îlots | `ilots` | Un bruit plus fin, dont seuls les sommets sortent de l'eau. |
-| Continents | `continents` | Deux ou trois centres côte à côte ; le relief s'abaisse en s'éloignant du plus proche, avec un contour irrégulier. |
+| Continents | `continents` | Fichier `world-continents.ts` : deux ou trois emplacements de tailles différentes, retournés d'une carte à l'autre. Chaque continent est fait d'un cœur et de plusieurs avancées, tordus par un bruit : cela donne des péninsules et des golfes. L'océan se creuse entre deux continents. |
 | Région | `region` | Des terres jusqu'aux bords, sauf du côté de la mer, dont la direction et la distance changent d'une carte à l'autre. Il y a toujours une mer : les rivières s'y jettent. |
 
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
