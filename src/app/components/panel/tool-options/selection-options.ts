@@ -11,6 +11,7 @@ import { SETTLE } from '../../../models/asset.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
+import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { harborOf } from '../../../services/harbor.service.js';
@@ -116,6 +117,17 @@ function tradeOptionsHtml(building: MapItem) {
       ([key, name]) => `<option value="${key}"${key === current ? ' selected' : ''}>${escapeHtml(name)}</option>`,
     ).join('');
   return blockHtml('Métier', `<select class="txt" data-act="o-trade">${options}</select>`);
+}
+
+/** Couleur des toits d'un îlot serré : la sienne, ou celle de toute la ville. */
+function blockRoofOptionsHtml(block: MapItem) {
+  return (
+    blockHtml(
+      'Couleur des toits de cet îlot',
+      segmentedHtml('o-roof', [['', 'Comme la ville'], ...BLOCK_ROOF_COLOR_CHOICES], block.roofColor || '', 'seg wrap'),
+    ) +
+    `<div class="btns blk"><button class="btn" data-act="o-roof-all">Donner cette couleur à toute la ville</button></div>`
+  );
 }
 
 /** Outil « Choisir », ou tout outil quand un élément est sélectionné : la sélection, ses actions et ses réglages. */
@@ -229,6 +241,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
       `<input class="txt" data-act="o-label" value="${escapeHtml(item.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
     ) +
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
+    (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +

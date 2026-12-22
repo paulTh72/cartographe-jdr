@@ -6,6 +6,7 @@ import { INK, TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
+import { drawCityBlock } from './city-blocks/block-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
@@ -97,6 +98,7 @@ function chimney(c, x, y) {
 }
 
 export const CITY_ASSETS = {
+  ilot: { n: 'Îlot serré', r: 16, d: drawCityBlock },
   maison: {
     n: 'Maison',
     r: 12,

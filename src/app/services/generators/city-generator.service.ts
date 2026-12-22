@@ -5,7 +5,7 @@
  * La ville se construit en étapes, dans cet ordre (chacune dans city/) :
  * l'eau, les grandes rues, le relief (colline, pente, falaise, ravin ou plat), le contour et le rempart,
  * le ravin, les rues (coupées au bord de la falaise), les monuments, l'enceinte ouverte le long du ravin,
- * le port, les maisons, les faubourgs, la campagne, la fin du relief (ponts, escaliers), puis les quartiers et les noms.
+ * le port, les maisons ou les îlots serrés, les faubourgs, la campagne, la fin du relief (ponts, escaliers), puis les quartiers et les noms.
  * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde,
  * les maisons reçoivent leurs métiers, puis le port sa matière, pierre ou bois (derniers tirages, pour ne déplacer
  * aucune maison),
@@ -21,7 +21,7 @@ import { chooseCityBasics, startCityMap, type CityGen, type CityOptions } from '
 import { addPond, layOutWater } from './city/city-water.js';
 import { buildRamparts, chooseMainAxes, shapeOutline, traceStreets } from './city/city-streets.js';
 import { definePlacementRules, placeGatesAndTowers, placeLandmarks } from './city/city-buildings.js';
-import { placeHouses } from './city/city-houses.js';
+import { buildFabric } from './city/city-houses.js';
 import { addBoatsAndCrates, addBridges, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
 import { buildMarkedPart, markGeneratedParts, rememberGroundAndCenter } from './city/city-automatic-marks.js';
@@ -71,7 +71,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   addBridges(c);
   buildMarkedPart(c, CITY_MARKS.harbor, buildHarbor, addBoatsAndCrates);
   buildMarkedPart(c, CITY_MARKS.countryside, placeMill);
-  placeHouses(c);
+  buildFabric(c);
   buildMarkedPart(c, CITY_MARKS.suburb, buildFaubourgs);
   buildMarkedPart(c, CITY_MARKS.countryside, addFieldsAndTrees);
   finishRelief(c);

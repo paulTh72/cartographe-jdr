@@ -2,6 +2,7 @@
  * tool-settings
  * Boutons qui changent un réglage de l’outil actif (type de terrain, de tracé, de lieu, mode de la gomme…).
  */
+import type { BlockRoofColor, CityFabricChoice } from '../../../models/city-block.model.js';
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { type RealmDrawMode, type ShipNaming, toolOptions } from '../../../models/editor.model.js';
@@ -13,6 +14,9 @@ import type {
 } from '../../../models/city-automation.model.js';
 import type { CityReliefKind } from '../../../models/city-relief.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
+import { pushUndo } from '../../../services/history.service.js';
+import { markMapModified } from '../../../services/storage.service.js';
+import { paintAllBlockRoofs } from './selection-actions.js';
 import { toast } from '../../../shared/toast.service.js';
 
 /**
@@ -59,6 +63,14 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'citywallkind':
       toolOptions.cityWallKind = v as AutomaticWallKind;
+      return true;
+    case 'cityfabric':
+      toolOptions.cityFabric = v as CityFabricChoice;
+      return true;
+    case 'cityroofs':
+      pushUndo();
+      paintAllBlockRoofs(v as BlockRoofColor);
+      markMapModified();
       return true;
     case 'cityharborsize':
       toolOptions.cityHarborSize = v as HarborSize;

@@ -5,10 +5,13 @@
  *    selon le quartier), posée en long, sinon pignon sur rue si elle n'a pas la place ;
  * 2. des maisons posées au hasard pour remplir les îlots.
  * Chaque maison n'est posée que si son dessin ne touche ni une rue ni un autre bâtiment (city-buildings).
+ * Une ville bâtie en îlots serrés n'a pas ces maisons : ses îlots viennent de blocks/city-blocks.
  */
 import { TAU } from '../../../core/constants.js';
 import { distToSegment, pickRandom } from '../../../core/utils/math.util.js';
 import { CITY_MARKS } from '../../../models/city-automation.model.js';
+import { SEPARATE_HOUSES } from '../../../models/city-block.model.js';
+import { placeCityBlocks } from './blocks/city-blocks.js';
 import type { CityGen, CityStreet } from './city-context.js';
 import type { PopulationSettings } from './city-population.js';
 import { buildingBodyOf } from './city-building-footprints.js';
@@ -29,8 +32,14 @@ const DEFAULT_STREET_SETBACK = 10;
 /** Première maison à ce nombre d'unités du début de chaque morceau de rue. */
 const FIRST_HOUSE_ALONG_SEGMENT = 11;
 
+/** Le bâti de la ville : ses maisons séparées, ou ses îlots serrés. */
+export function buildFabric(c: CityGen) {
+  if (c.fabric === SEPARATE_HOUSES) placeHouses(c);
+  else placeCityBlocks(c, c.fabric);
+}
+
 /** Maisons, tavernes, forges et demeures le long des rues, puis maisons pour remplir les îlots. */
-export function placeHouses(c: CityGen) {
+function placeHouses(c: CityGen) {
   const itemCountBefore = c.items.length;
   for (const street of c.streets)
     for (let i = 1; i < street.pts.length; i++) placeHousesAlongSegment(c, street, street.pts[i - 1], street.pts[i]);

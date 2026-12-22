@@ -8,7 +8,7 @@ import { toolOptions } from '../../models/editor.model.js';
 import type { MapData, MapItem } from '../../models/map.model.js';
 import type { CityGen } from '../generators/city/city-context.js';
 import type { SettlementType } from '../generators/city/city-profiles.js';
-import { assignTrades, isGeneratedInnName } from '../generators/city/city-trades.js';
+import { assignTrades, isGeneratedInnName, SHOP_HOUSES } from '../generators/city/city-trades.js';
 
 /** Type de lieu dont la ville reçoit les commerces, pour chaque quantité (1 à 5). */
 const SHOPS_LIKE: SettlementType[] = ['village', 'bourg', 'ville', 'grandeville', 'capitale'];
@@ -37,7 +37,7 @@ export function openShops(cityMap: MapData): boolean {
 }
 
 /** Une maison sans métier où le générateur ne doit pas en mettre : elle ne lui est pas montrée. */
-const isIdleHouse = (item: MapItem) => ['maison', 'maisonL', 'demeure'].includes(item.t) && !item.trade;
+const isIdleHouse = (item: MapItem) => SHOP_HOUSES.includes(item.t) && !item.trade;
 
 /** Retire les métiers automatiques, avec le nom d'auberge donné en même temps. Renvoie faux s'il n'y en avait pas. */
 export function closeShops(cityMap: MapData): boolean {

@@ -8,6 +8,7 @@ import { newMap } from '../../../models/map.model.js';
 import { randomName } from '../../names.service.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
 import type { CityRelief, CityTerrainChoice } from '../../../models/city-relief.model.js';
+import { chooseCityFabric, type CityFabric, type CityFabricChoice } from '../../../models/city-block.model.js';
 import type { CityTurn } from './city-orientation.js';
 import { chooseLayout, ORGANIC_BLOB as ORGANIC_LAYOUT, type CityLayout, type CitySides } from './city-layouts.js';
 import type { CitySquare } from './city-squares.js';
@@ -31,6 +32,8 @@ export interface CityOptions {
   settlement?: SettlementType;
   /** À quel point la ville est peuplée : normale si on ne l'a pas choisi. */
   population?: CityPopulation;
+  /** Bâti : maisons séparées (si on ne l'a pas choisi), une sorte d'îlots serrés, ou au hasard. */
+  fabric?: CityFabricChoice;
   /** Direction de l'eau vue du lieu sur la carte du monde (radians, 0 = est, π/2 = sud) : sinon à l'est ou à l'ouest, au hasard. */
   waterAngle?: number;
   /** Terrain sous la ville : au hasard (une ville sur trois plate), plat, ou une sorte de relief. */
@@ -60,6 +63,8 @@ export interface CityGen {
   profile: SettlementProfile;
   /** Réglages selon la population : maisons plus ou moins serrées, faubourgs plus ou moins grands. */
   population: PopulationSettings;
+  /** Bâti de la ville : maisons séparées, ou une sorte d'îlots serrés. */
+  fabric: CityFabric;
   /** Ville organique (vrai) ou ronde (faux). */
   organic: boolean;
   /** Plan de la ville organique : tache, ville-rue, deux rives, croissant, débordée (city-layouts). */
@@ -180,8 +185,9 @@ export function chooseCityBasics(c: CityGen) {
   const { layout, water: layoutWater } = organic
     ? chooseLayout(opts.shape, opts.water, randomWater, Math.random)
     : { layout: ORGANIC_LAYOUT, water: null };
-  const water = layoutWater || randomWater;
-  Object.assign(c, { profile, population, organic, layout, water });
+  const water = layoutWater || randomWater,
+    fabric = chooseCityFabric(opts.fabric, Math.random);
+  Object.assign(c, { profile, population, organic, layout, water, fabric });
 }
 
 /** Carte vide, nom de la ville, outil de pose des éléments et grande place près du centre. */

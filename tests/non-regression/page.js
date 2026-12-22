@@ -27,11 +27,14 @@ export async function genererEtRendre(cas, avecImage) {
   const ANCIENS = { riverAmount: 'rivDens', riverWindiness: 'rivSin', riverLength: 'rivLen', mergeCloseRivers: 'rivMerge', hillAmount: 'hills' };
   for (const [k, v] of Object.entries(cas.reglages || {})) opt[k in opt || !(ANCIENS[k] in opt) ? k : ANCIENS[k]] = v;
 
+  // une référence d'avant les îlots serrés ne connaît pas ce cas
+  if (cas.bati && !(await import(base + 'models/city-block.model.js').catch(() => null))) return null;
+
   Math.random = graine(cas.graine * 7919 + 13);
   const carte =
     cas.type === 'monde'
       ? genWorld(192, 128, 8)
-      : genCity(72, 54, undefined, { shape: cas.forme, water: cas.eau });
+      : genCity(72, 54, undefined, { shape: cas.forme, water: cas.eau, ...(cas.bati ? { fabric: cas.bati } : {}) });
   if (cas.style) carte.style = cas.style;
   if (cas.icones) carte.icons = cas.icones;
   openMap(carte);

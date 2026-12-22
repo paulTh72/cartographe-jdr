@@ -22,4 +22,8 @@ export const CAS = [
   ),
   { nom: 'ville-encre', type: 'ville', graine: 321, forme: 'organique', eau: 'hasard', style: 'dnd_encre' },
   { nom: 'ville-pirate', type: 'ville', graine: 322, forme: 'organique', eau: 'mer', style: 'pirate' },
+  // Villes en îlots serrés, une par façon de les dessiner.
+  { nom: 'ville-ilots-toits', type: 'ville', graine: 331, forme: 'organique', eau: 'riviere', bati: 'toits' },
+  { nom: 'ville-ilots-graves', type: 'ville', graine: 332, forme: 'ronde', eau: 'mer', bati: 'grave', style: 'pirate' },
+  { nom: 'ville-ilots-cour', type: 'ville', graine: 333, forme: 'organique', eau: 'aucune', bati: 'cour' },
 ];

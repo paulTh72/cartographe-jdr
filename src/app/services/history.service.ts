@@ -35,6 +35,7 @@ export function restoreFromHistory(str) {
     terrainUnderFields: d.terrainUnderFields,
     terrainUnderWater: d.terrainUnderWater,
     cityRelief: d.cityRelief,
+    blockRoofColor: d.blockRoofColor,
     terrainUnderSquares: d.terrainUnderSquares,
     automaticDistricts: d.automaticDistricts,
     cityCenter: d.cityCenter,

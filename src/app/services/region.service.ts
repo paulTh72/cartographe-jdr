@@ -286,6 +286,7 @@ export function cityMapOf(o) {
     water,
     settlement,
     population: o.population,
+    fabric: appState.newCityFabric ? appState.newCityFabric() : 'hasard',
     waterAngle: waterDirection(o, water),
     terrain: terrainAround(o, water),
   });

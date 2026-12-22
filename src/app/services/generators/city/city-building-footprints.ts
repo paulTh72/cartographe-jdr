@@ -5,6 +5,8 @@
  * le cercle d'emprise d'un bâtiment long laisse dépasser ses deux bouts.
  */
 import { distToPolyline } from '../../../core/utils/math.util.js';
+import { orientedBoxOf, rotatePolygon } from '../../../core/utils/polygon.util.js';
+import { blockOutlineOf, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import type { MapItem, MapPath } from '../../../models/map.model.js';
 
 /** Un rectangle du dessin d'un bâtiment, dans son repère (centre et demi-côtés, en unités de dessin). */
@@ -63,6 +65,7 @@ function withMirroredTwin(rectangle: LocalRectangle): LocalRectangle[] {
  * parties décalées (appentis, aile) passent de l'autre côté de son axe. On réserve donc les deux côtés.
  */
 export function buildingRectanglesOf(item: MapItem): OrientedRectangle[] | null {
+  if (item.t === CITY_BLOCK_TYPE) return [blockRectangleOf(item)];
   const local =
     item.t === 'maison'
       ? (item.v || 0) >= HOUSE_ANNEX_VARIANT
@@ -81,6 +84,20 @@ export function buildingRectanglesOf(item: MapItem): OrientedRectangle[] | null 
     halfWidth: rectangle.halfWidth * scale,
     halfHeight: rectangle.halfHeight * scale,
   }));
+}
+
+/** Le rectangle qui entoure un îlot. */
+function blockRectangleOf(item: MapItem): OrientedRectangle {
+  const { center, direction, length, width } = orientedBoxOf(rotatePolygon(blockOutlineOf(item), item.r || 0)),
+    scale = item.s || 1;
+  return {
+    x: item.x + center[0] * scale,
+    y: item.y + center[1] * scale,
+    directionX: direction[0],
+    directionY: direction[1],
+    halfWidth: (length / 2) * scale,
+    halfHeight: (width / 2) * scale,
+  };
 }
 
 /** Demi-longueur et demi-profondeur du corps d'un bâtiment (son premier rectangle), dans son repère. */
