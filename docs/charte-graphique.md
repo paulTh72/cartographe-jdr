@@ -184,6 +184,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   objets du style (lauriers, rivets, peau tendue, cristaux, roue de barre…). Toiles qui ondulent avec leurs plis, bord en
   relief, un seul emblème bien centré. Les 21 animaux sont surtout des têtes, de face ou de profil, reconnaissables en tout
   petit ; en gris et à l'encre, leur pelage est éclairci pour se détacher de l'écu. Seule la capitale porte une coiffe.
+- les traversées en bateau de la carte du monde (`drawing/sea-crossings/`) : quatre modèles, tous dans les cinq styles. Chaque
+  tiret, point ou vaguelette a son creux, son rehaut et un voile pâle qui le détache de la mer ; aux deux bouts, un anneau,
+  une ancre ou un ponton de planches.
 
 **Refusés** (à ne pas refaire) :
 

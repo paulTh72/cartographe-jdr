@@ -15,6 +15,7 @@ import type {
 import type { CityReliefKind } from '../../../models/city-relief.model.js';
 import type { DecorationPlacing, DecorationType } from '../../../models/deco.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
+import type { CrossingKind } from '../../../models/sea-crossing.model.js';
 import type { StreetKind } from '../../../models/street-kind.model.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -45,6 +46,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'street-kind':
       toolOptions.streetKinds[toolOptions.cityPathType] = v as StreetKind | '';
+      return true;
+    case 'crossing-kind':
+      toolOptions.crossingKind = v as CrossingKind | '';
       return true;
     case 'asset':
       appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);

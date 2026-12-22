@@ -25,6 +25,7 @@ import {
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
+import { giveCrossingKindToAllSeaRoutes, giveCrossingKindToSelection } from './sea-crossing-actions.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
 import type { MapPath } from '../../../models/map.model.js';
@@ -316,6 +317,12 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'p-street-all':
       giveStreetKindToSameType();
+      return true;
+    case 'p-crossing-kind':
+      giveCrossingKindToSelection(v);
+      return true;
+    case 'p-crossing-all':
+      giveCrossingKindToAllSeaRoutes();
       return true;
     case 'p-wall-style': {
       const wall = selectedWall();
