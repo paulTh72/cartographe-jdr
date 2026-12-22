@@ -33,6 +33,8 @@ function snapshot() {
   if (p.terrainUnderSquares) o['terrainUnderSquares'] = p.terrainUnderSquares;
   if (p.automaticDistricts) o['automaticDistricts'] = p.automaticDistricts;
   if (p.cityCenter) o['cityCenter'] = p.cityCenter;
+  if (p.houseRoof) o['houseRoof'] = p.houseRoof;
+  if (p.districtRoofs) o['districtRoofs'] = p.districtRoofs;
   return JSON.stringify(o);
 }
 
@@ -83,6 +85,8 @@ export function applyVersion(id: string) {
     terrainUnderSquares: '',
     automaticDistricts: '',
     cityCenter: null,
+    houseRoof: null,
+    districtRoofs: null,
     ...JSON.parse(v.data),
   });
   if (!d) {
@@ -97,6 +101,8 @@ export function applyVersion(id: string) {
   appState.currentMap.terrainUnderSquares = d.terrainUnderSquares;
   appState.currentMap.automaticDistricts = d.automaticDistricts;
   appState.currentMap.cityCenter = d.cityCenter;
+  appState.currentMap.houseRoof = d.houseRoof;
+  appState.currentMap.districtRoofs = d.districtRoofs;
   v.data = snapshot();
   appState.selectedItem = null;
   const nm = document.getElementById('mapName');

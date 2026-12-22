@@ -16,6 +16,7 @@ import type { CityReliefKind } from '../../../models/city-relief.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
+import { chooseCityRoof, chooseDistrictRoof } from './house-roof-actions.js';
 import { paintAllBlockRoofs } from './selection-actions.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -71,6 +72,12 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       pushUndo();
       paintAllBlockRoofs(v as BlockRoofColor);
       markMapModified();
+      return true;
+    case 'city-house-roof':
+      chooseCityRoof(v);
+      return true;
+    case 'district-roof':
+      chooseDistrictRoof(v);
       return true;
     case 'cityharborsize':
       toolOptions.cityHarborSize = v as HarborSize;

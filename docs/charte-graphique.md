@@ -129,6 +129,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   pirate, c'est le lavis brun qui porte le dessin : traits encore plus fins, hachures courtes du seul côté à l'ombre.
 - la sente des plans de ville (`drawing/footpaths/`) : ruban de terre aux bords irréguliers, contour effilé interrompu,
   milieu tassé plus clair, cailloux et touffes d'herbe qui mordent sur les bords.
+- les maisons des plans de ville (`drawing/city-houses/`), vues du dessus et propres à chaque style : pignons à redents
+  en Brigandine, poutres croisées en DnD encre, tourelles en DnD peint, terrasses et voiles en pirate. Quatre matières de
+  toit : lauzes irrégulières, tuiles posées une par une, chaume cousu sous le faîte (palmes en pirate), et bois en DnD
+  encre et en pirate. La lumière reste en haut à gauche de la carte, quel que soit le sens de la maison.
 
 **Refusés** (à ne pas refaire) :
 
