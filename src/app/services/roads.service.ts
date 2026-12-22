@@ -6,6 +6,8 @@ import { appState } from '../core/state.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { generateInfrastructure } from './placement.service.js';
 import { startRoadNetwork, traceRoadLink } from './road-tracing.service.js';
+import { linkRoadlessSettlements } from './roadless-settlements.service.js';
+import type { MapItem } from '../models/map.model.js';
 import { toast } from '../shared/toast.service.js';
 import { toolOptions } from '../models/editor.model.js';
 import { windAutomaticRoads } from './road-windiness.service.js';
@@ -70,13 +72,19 @@ export function autoRoads(quiet) {
     (a, b) => (a[2] === 'route' ? 0 : 1) - (b[2] === 'route' ? 0 : 1) || d(a[0], a[1]) - d(b[0], b[1]),
   );
   const network = startRoadNetwork((path) => path.auto === true);
+  const linkedPlaces = new Set<MapItem>();
   let made = 0,
     skip = 0;
   for (const [a, b, t] of edges) {
     const link = traceRoadLink(network, a, b, t);
-    if (link.kind === 'impossible') skip++;
-    else if (link.newRoads.length) made++;
+    if (link.kind === 'impossible') {
+      skip++;
+      continue;
+    }
+    linkedPlaces.add(a).add(b);
+    if (link.newRoads.length) made++;
   }
+  made += linkRoadlessSettlements(network, S, linkedPlaces);
   // après le réseau entier : les routes déjà raccordées les unes aux autres gardent leurs carrefours
   windAutomaticRoads(toolOptions.roadWindiness);
   generateInfrastructure('pont', true);
