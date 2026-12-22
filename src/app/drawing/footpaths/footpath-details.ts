@@ -43,8 +43,8 @@ export function drawEdgeTufts(pen: FootpathPen) {
   }
 }
 
-/** Une touffe d'herbe : des brins courbés en éventail, dont le pied est en (x, y). */
-export function drawTuft({ c, random }: Pick<FootpathPen, 'c' | 'random'>, x: number, y: number, size: number) {
+/** Une touffe : des brins courbés en éventail. */
+function drawTuft({ c, random }: FootpathPen, x: number, y: number, size: number) {
   const [dark, light] = bladeColors();
   for (let blade = 0; blade < BLADES_PER_TUFT; blade++) {
     const fromMiddle = blade - (BLADES_PER_TUFT - 1) / 2,
@@ -60,7 +60,7 @@ export function drawTuft({ c, random }: Pick<FootpathPen, 'c' | 'random'>, x: nu
 }
 
 /** Les deux verts (ou gris, ou bruns) de l'herbe dans le style de la carte. */
-function bladeColors(): string[] {
+export function bladeColors(): string[] {
   const { icon, mono } = activeMapStyle.current;
   if (mono) return GREY_BLADES;
   if (icon === 'ink') return INK_BLADES;

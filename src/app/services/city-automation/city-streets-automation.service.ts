@@ -30,6 +30,7 @@ import { addSquares } from '../generators/city/city-squares.js';
 import { growSideStreets } from '../generators/city/city-street-network.js';
 import { buildRamparts, chooseMainAxes, traceStreets } from '../generators/city/city-streets.js';
 import { breachesFrom, breakWalls } from '../generators/city/city-wall-variety.js';
+import { giveChosenStreetKinds, matchStreetKinds } from './automatic-street-kinds.js';
 import { type CityDraft, copyMapIntoDraft, groundRadiusOf, hasCentralPlaza, startCityDraft } from './city-draft.js';
 import { shapeCity, squarePoints } from './city-outline.js';
 import { buildSuburbs, clearSuburbs } from './city-suburbs.js';
@@ -191,6 +192,9 @@ function mergeDraft(draft: CityDraft, cityMap: MapData, parts: Set<CityStreetPar
     // le brouillon coupe aussi sa copie des rues faites à la main : ces morceaux ne vont pas sur la carte
     .filter((path) => !handmadeLines.some((line) => isPieceOf(path.pts, line)))
     .flatMap((path) => piecesClearOfObstacles(draft, path));
+  // rues refaites : le modèle de l'outil ; sinon, les morceaux coupés par une place gardent celui de leur rue
+  if (parts.has('streets')) giveChosenStreetKinds(newPaths);
+  else matchStreetKinds(newPaths, existingStreets);
   const replacedIds = new Set(existingStreets.map((street) => street.id));
   cityMap.paths = [
     ...cityMap.paths.filter((path) => handmadeIds.has(path.id) || !replacedIds.has(path.id)),

@@ -10,8 +10,10 @@ import { drawDirtFootpath } from './footpaths/dirt-footpath.js';
 import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
+import { drawStreet } from './streets/street-drawing.js';
 import { FOOTPATH } from '../models/city-automation.model.js';
 import { quayKindOf } from '../models/quay.model.js';
+import { streetKindOf } from '../models/street-kind.model.js';
 import { wallStyleOf } from '../models/wall-style.model.js';
 import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
 
@@ -132,6 +134,9 @@ export function drawPath(c, p, kind, pass?: number) {
   // un quai ou une jetée qui a une matière ; sans matière (cartes d'avant), l'ancien dessin plus bas
   const quayKind = quayKindOf(p);
   if (quayKind) return drawQuay(c, p, quayKind, pass);
+  // de même pour une rue ou une ruelle : sans modèle, le dessin d'origine
+  const streetKind = streetKindOf(p);
+  if (streetKind && drawStreet(c, p, streetKind, pass)) return;
   // de même pour une muraille : sans style choisi, le dessin d'origine
   const wallStyle = wallStyleOf(p);
   if (wallStyle) return drawStyledWall(c, p, wallStyle, pass);

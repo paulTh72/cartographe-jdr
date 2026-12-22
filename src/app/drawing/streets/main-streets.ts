@@ -13,6 +13,11 @@ import { layCrossCourses, layHerringbone, layKerbs } from './street-paving.js';
 
 /** Largeur des bordures de pierre : la chaussée commence juste après. */
 const KERB_WIDTH = 1.7;
+/** Largeur des gros galets de rive, et des chapes où roulent les charrettes. */
+const EDGE_COBBLE_WIDTH = 2.4;
+const SLAB_WIDTH = 2.5;
+/** Dans une rue étroite, une bordure ou une chape prend au plus cette part de la largeur. */
+const WIDEST_BORDER = 0.15;
 /** Place des deux traces de roues, en part de la largeur de la rue. */
 const WHEEL_TRACKS = [0.32, 0.68];
 /** Un pavage de brique est coupé par une bande de pierre tous les BAND_SPACING, large de BAND_WIDTH. */
@@ -23,8 +28,14 @@ const LOG_WIDTH = 2.9;
 const LOG_WIDTH_SPREAD = 0.8;
 const LOG_END_SPREAD = 1.5;
 
+/** Largeur d'une bordure ou d'une chape, réduite dans une rue étroite. */
+const borderWidth = (strip: QuayStrip, wanted: number) => Math.min(wanted, strip.width * WIDEST_BORDER);
+
 /** Place de la chaussée entre deux bordures de pierre. */
-const roadway = (strip: QuayStrip): [number, number] => [KERB_WIDTH, strip.width - KERB_WIDTH];
+function roadway(strip: QuayStrip): [number, number] {
+  const kerbWidth = borderWidth(strip, KERB_WIDTH);
+  return [kerbWidth, strip.width - kerbWidth];
+}
 
 function fillRoadway(strip: QuayStrip, color: string) {
   const [start, end] = roadway(strip);
@@ -34,7 +45,7 @@ function fillRoadway(strip: QuayStrip, color: string) {
 /** Bas-côtés usés, puis bordure de pierre. */
 function drawKerbedUnderside(strip: QuayStrip, pieceLength: number, colors: string[]) {
   drawWornVerge(strip);
-  layKerbs(strip, KERB_WIDTH, pieceLength, colors);
+  layKerbs(strip, borderWidth(strip, KERB_WIDTH), pieceLength, colors);
 }
 
 /** Pavés de grès en rangs cintrés, bordure claire, passage des roues un peu usé. */
@@ -77,8 +88,9 @@ export const FLAGGED_STREET: StreetDesign = {
 export const COBBLED_STREET: StreetDesign = {
   drawUnderside(strip) {
     drawWornVerge(strip);
-    for (const start of [0, strip.width - 2.4])
-      layRoundStones(strip, start, start + 2.4, ['#b8ae99', '#a39c8b', '#c4b69b'], {
+    const edgeWidth = borderWidth(strip, EDGE_COBBLE_WIDTH);
+    for (const start of [0, strip.width - edgeWidth])
+      layRoundStones(strip, start, start + edgeWidth, ['#b8ae99', '#a39c8b', '#c4b69b'], {
         size: 2.8,
         irregularity: 0.3,
         gap: 0.06,
@@ -94,10 +106,11 @@ export const COBBLED_STREET: StreetDesign = {
       outline: 0.2,
     });
     for (const share of WHEEL_TRACKS) {
-      const middle = strip.width * share;
-      strip.fillArea([0, middle - 1.25, strip.length, middle + 1.25], strip.tone('#7c705b'));
-      layCourses(strip, middle - 1.2, middle + 1.2, ['#dcd2bc', '#cfc6b2', '#d6c8aa'], {
-        rowHeight: 2.4,
+      const slabWidth = borderWidth(strip, SLAB_WIDTH),
+        start = strip.width * share - slabWidth / 2;
+      strip.fillArea([0, start, strip.length, start + slabWidth], strip.tone('#7c705b'));
+      layCourses(strip, start, start + slabWidth, ['#dcd2bc', '#cfc6b2', '#d6c8aa'], {
+        rowHeight: slabWidth,
         pieceLength: 5.6,
         gap: 0.12,
         outline: 0.28,

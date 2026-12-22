@@ -23,7 +23,7 @@ export const WATER_PATHS = ['riviere', 'canal'];
 
 export const CITY_PATH_TYPES = {
   riviere: { n: 'Rivière, canal', hw: 15 },
-  rue: { n: 'Rue pavée', hw: 8.5 },
+  rue: { n: 'Rue', hw: 8.5 },
   ruelle: { n: 'Ruelle', hw: 4.5 },
   sente: { n: 'Sente', hw: 2.5 },
   rempart: { n: 'Rempart', hw: 5.5 },

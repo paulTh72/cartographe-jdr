@@ -2,7 +2,7 @@
  * street-ground
  * Le sol des rues : bas-côtés de terre usée, bandes aux bords irréguliers, ornières, gravier et touffes d'herbe.
  */
-import { drawTuft } from '../footpaths/footpath-details.js';
+import { bladeColors } from '../footpaths/footpath-details.js';
 import { fadeColor, shadeColor } from '../plazas/plaza-colors.js';
 import type { QuayStrip } from '../quays/quay-strip.js';
 import type { Point } from '../sea-waves/wave-brush.js';
@@ -21,6 +21,9 @@ const OUTLINE_GAP_CHANCE = 0.4;
 /** Longueur d'une touche d'ornière, et recouvrement de la suivante. */
 const RUT_LENGTH = 17;
 const RUT_ADVANCE = 0.72;
+/** Une touffe : nombre de brins, et épaisseur d'un brin en part de la hauteur. */
+const BLADES_PER_TUFT = 6;
+const BLADE_WIDTH = 0.13;
 /** Largeurs des passes d'une ornière, en part de sa largeur. */
 const RUT_PASSES = [1.3, 0.9, 0.5];
 
@@ -89,10 +92,25 @@ export function strewGravel(strip: QuayStrip, start: number, end: number, densit
 
 /** Touffes d'herbe à `across` du bord, une tous les `spacing` environ. */
 export function growTufts(strip: QuayStrip, across: number, spacing: number, size: number, scatter = 1) {
-  const { pen } = strip,
-    brush = { c: pen.context, random: pen.random };
+  const { pen } = strip;
   for (let along = spacing * pen.random(); along < strip.length; along += spacing * (0.5 + pen.random())) {
     const [x, y] = strip.pointAt(along, across + pen.jitter(scatter));
-    drawTuft(brush, x, y + size * 0.4, size * (0.8 + pen.random() * 0.5));
+    drawTuft(strip, x, y + size * 0.4, size * (0.8 + pen.random() * 0.5));
+  }
+}
+
+/** Une touffe : des brins courbés en éventail, dont le pied est en (x, y). */
+function drawTuft({ pen }: QuayStrip, x: number, y: number, size: number) {
+  const [dark, light] = bladeColors();
+  for (let blade = 0; blade < BLADES_PER_TUFT; blade++) {
+    const fromMiddle = blade - (BLADES_PER_TUFT - 1) / 2,
+      lean = fromMiddle * 0.34 + pen.jitter(0.3),
+      height = size * (0.65 + pen.random() * 0.5),
+      points: Point[] = [
+        [x + fromMiddle * size * 0.1, y],
+        [x + fromMiddle * size * 0.14 + lean * height * 0.3, y - height * 0.6],
+        [x + lean * height, y - height],
+      ];
+    pen.curve(points, size * BLADE_WIDTH, blade % 3 === 1 ? light : dark);
   }
 }

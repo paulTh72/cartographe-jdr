@@ -69,6 +69,20 @@ function giveQuayKindToWholeHarbor() {
   });
 }
 
+/** Donne un modèle à une rue ; sans modèle, elle reprend son dessin d'origine. */
+function giveStreetKind(street: MapPath, streetKind?: string) {
+  if (streetKind) street.streetKind = streetKind;
+  else delete street.streetKind;
+}
+
+/** Donne le modèle de la rue sélectionnée à toutes celles du même type. */
+function giveStreetKindToSameType() {
+  const { t, streetKind } = appState.selectedItem.path;
+  editSelectedItem(() => {
+    for (const path of appState.currentMap.paths) if (path.t === t) giveStreetKind(path, streetKind);
+  });
+}
+
 /** La muraille sélectionnée, ou celle où est posée la tour ou la porte sélectionnée. */
 function selectedWall(): MapPath | null {
   const selection = appState.selectedItem;
@@ -292,6 +306,12 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'p-quay-all':
       giveQuayKindToWholeHarbor();
+      return true;
+    case 'p-street-kind':
+      editSelectedItem((path) => giveStreetKind(path, v));
+      return true;
+    case 'p-street-all':
+      giveStreetKindToSameType();
       return true;
     case 'p-wall-style': {
       const wall = selectedWall();

@@ -29,10 +29,12 @@ import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
 import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
 import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { houseRoofOptionsHtml } from './house-roof-options.js';
 import { quaySelectionHtml } from './quay-options.js';
+import { streetSelectionHtml } from './street-options.js';
 import { wallStyleHtml } from './wall-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
@@ -106,6 +108,7 @@ function pathSelectionOptionsHtml(world: boolean): string {
         : '';
   return (
     (QUAY_PATH_TYPES.includes(path.t) ? quaySelectionHtml(path) : '') +
+    (hasStreetKinds(path.t) ? streetSelectionHtml(path) : '') +
     (WALL_PATHS.includes(path.t) ? wallStyleHtml(path) : '') +
     rangeHtml('p-w', 'Épaisseur', 30, 300, 10, Math.round((path.w || 1) * 100), '%') +
     `<div class="btns blk"><button class="btn pri" data-act="p-shape">Modifier la forme (points à tirer)</button></div>` +

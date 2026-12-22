@@ -129,6 +129,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   pirate, c'est le lavis brun qui porte le dessin : traits encore plus fins, hachures courtes du seul côté à l'ombre.
 - la sente des plans de ville (`drawing/footpaths/`) : ruban de terre aux bords irréguliers, contour effilé interrompu,
   milieu tassé plus clair, cailloux et touffes d'herbe qui mordent sur les bords.
+- les rues et les ruelles des plans de ville (`drawing/streets/`) : cinq modèles de chacune, tous dans les cinq styles. Chaque
+  pierre, brique, rondin ou grain de gravier est posé un par un et suit la courbe de la rue ; bordures sous les chaussées,
+  pour que les carrefours restent ouverts ; passage des roues fondu, à peine plus foncé.
 - les maisons des plans de ville (`drawing/city-houses/`), vues du dessus et propres à chaque style : pignons à redents
   en Brigandine, poutres croisées en DnD encre, tourelles en DnD peint, terrasses et voiles en pirate. Quatre matières de
   toit : lauzes irrégulières, tuiles posées une par une, chaume cousu sous le faîte (palmes en pirate), et bois en DnD
@@ -176,6 +179,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
 - pour les arbres des plans de ville : le feuillu aquarelle en grosses touffes pointues, le conifère Brigandine en étoile
   de lames dentelées, et les conifères DnD encre trop noirs (branches frangées, pompons d'aiguilles, traits en rayons).
+- pour les ruelles : le gravier tenu par une bordure de briques.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).

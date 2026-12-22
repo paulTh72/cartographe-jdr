@@ -4,6 +4,7 @@
  * on enregistre ce que le geste a fait, selon son type (tracé, coup de pinceau, lasso, cadre…).
  */
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { giveChosenStreetKinds } from '../../../services/city-automation/automatic-street-kinds.js';
 import { turnQuayTowardWater } from '../../../services/quay-side.service.js';
 import { finishTrace } from '../../../services/junctions.service.js';
 import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
@@ -136,6 +137,7 @@ function finishTraceGesture(gesture: PointerGesture, cancel: boolean) {
     const path: MapPath = { id: newUniqueId(), t: currentPathType(), pts: gesture.pts, w: toolOptions.pathWidth },
       message = finishTrace(path);
     if (QUAY_PATH_TYPES.includes(path.t)) path.quayKind = toolOptions.quayKinds[path.t];
+    giveChosenStreetKinds([path]);
     if (path.t === 'quai') turnQuayTowardWater(path, appState.currentMap);
     appState.currentMap.paths.push(path);
     if (path.t === 'riviere') {

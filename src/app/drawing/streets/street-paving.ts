@@ -2,9 +2,8 @@
  * street-paving
  * Les gestes communs aux rues pavées : rangs de pavés en travers de la rue, bordures, briques en chevrons.
  */
-import { polygonShape } from '../plazas/plaza-geometry.js';
 import { layCourses } from '../quays/quay-paving.js';
-import type { PieceLook, QuayStrip } from '../quays/quay-strip.js';
+import type { PieceLook, QuayStrip, StripArea } from '../quays/quay-strip.js';
 import type { Point } from '../sea-waves/wave-brush.js';
 
 /** Des rangs de pavés posés en travers : profondeur d'un rang, largeur d'un pavé, et creux de l'arc du rang. */
@@ -18,6 +17,8 @@ export interface CrossCourseLayout extends PieceLook {
 /** De combien un joint se décale, en part de la largeur d'un pavé, et tremblement des coins. */
 const JOINT_DRIFT = 0.3;
 const CORNER_WOBBLE = 0.16;
+/** Joint entre deux briques, en part de leur largeur. */
+const BRICK_JOINT = 0.07;
 /** Couleur du sable tassé sous les bordures. */
 const KERB_BED = '#7d7262';
 
@@ -72,28 +73,23 @@ export function layKerbs(strip: QuayStrip, size: number, pieceLength: number, co
  * brique couvre deux carrés, couchée ou debout selon la diagonale où elle se trouve.
  */
 export function layHerringbone(strip: QuayStrip, [start, end]: [number, number], colors: string[], brickWidth: number) {
-  const reach = Math.ceil((strip.length + end - start) / brickWidth),
-    surface = polygonShape(strip.outlineOf([0, start, strip.length, end]));
-  strip.pen.inside(surface, () => {
-    for (let column = 0; column < reach; column++)
-      for (let row = -reach; row < reach; row++) {
-        const diagonal = (((column - row) % 4) + 4) % 4;
-        if (diagonal % 2) continue;
-        const corners = brickCorners(column, row, diagonal === 0).map(
-          ([across, up]): Point => [
-            (across + up) * brickWidth * Math.SQRT1_2,
-            start + (across - up) * brickWidth * Math.SQRT1_2,
-          ],
-        );
-        if (!isInBand(corners, strip.length, start, end)) continue;
-        const placed = corners.map(([along, across]) => strip.pointAt(along, across));
-        strip.piece(placed, strip.pickTone(colors), { outline: 0.2, variation: 0.14 });
-      }
-  });
+  const diagonalStep = brickWidth * Math.SQRT1_2,
+    alongCount = Math.ceil(strip.length / diagonalStep) + 1,
+    acrossCount = Math.ceil((end - start) / diagonalStep) + 2;
+  // column + row avance le long de la rue, column - row d'un bord à l'autre
+  for (let forward = -2; forward <= alongCount; forward++)
+    for (let sideways = -2; sideways <= acrossCount; sideways++) {
+      if ((forward + sideways) % 2 || sideways % 2) continue;
+      const corners = brickCorners((forward + sideways) / 2, (forward - sideways) / 2, sideways % 4 === 0),
+        placed = corners.map(
+          ([column, row]): Point => [(column + row) * diagonalStep, start + (column - row) * diagonalStep],
+        ),
+        brick = clipToArea(placed, [0, start, strip.length, end]);
+      if (brick.length < 3) continue;
+      const points = brick.map(([along, across]) => strip.pointAt(along, across));
+      strip.piece(points, strip.pickTone(colors), { outline: 0.2, variation: 0.14 });
+    }
 }
-
-/** Joint entre deux briques, en part de leur largeur. */
-const BRICK_JOINT = 0.07;
 
 /** Les coins d'une brique dans la grille : couchée sur deux colonnes, ou debout sur deux rangs. */
 function brickCorners(column: number, row: number, isLying: boolean): Point[] {
@@ -109,11 +105,25 @@ function brickCorners(column: number, row: number, isLying: boolean): Point[] {
   ];
 }
 
-/** Vrai si une partie de la brique tombe dans la bande. */
-function isInBand(corners: Point[], length: number, start: number, end: number): boolean {
-  const along = corners.map((corner) => corner[0]),
-    across = corners.map((corner) => corner[1]);
-  return (
-    Math.max(...along) > 0 && Math.min(...along) < length && Math.max(...across) > start && Math.min(...across) < end
-  );
+/** La partie d'un polygone qui tombe dans la bande : les briques des bords sont coupées. */
+function clipToArea(polygon: Point[], [alongStart, acrossStart, alongEnd, acrossEnd]: StripArea): Point[] {
+  const insideDepths = [
+    ([along]: Point) => along - alongStart,
+    ([along]: Point) => alongEnd - along,
+    ([, across]: Point) => across - acrossStart,
+    ([, across]: Point) => acrossEnd - across,
+  ];
+  return insideDepths.reduce(cutOutside, polygon);
+}
+
+/** Garde la partie du polygone où `depthOf` est positif. */
+function cutOutside(polygon: Point[], depthOf: (point: Point) => number): Point[] {
+  return polygon.flatMap((point, i) => {
+    const next = polygon[(i + 1) % polygon.length],
+      depth = depthOf(point),
+      nextDepth = depthOf(next),
+      share = depth / (depth - nextDepth),
+      crossing: Point = [point[0] + (next[0] - point[0]) * share, point[1] + (next[1] - point[1]) * share];
+    return [...(depth >= 0 ? [point] : []), ...(depth * nextDepth < 0 ? [crossing] : [])];
+  });
 }
