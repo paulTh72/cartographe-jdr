@@ -1,6 +1,6 @@
 /**
  * trade-house-looks
- * Couleurs et matières des tavernes, forges, granges et moulins dans chaque style de carte. L'encre, les ombres, le
+ * Couleurs et matières des tavernes, forges, granges, moulins, entrepôts et grues dans chaque style de carte. L'encre, les ombres, le
  * bois et la pierre sont ceux des maisons (city-houses/house-looks) ; l'or, l'eau et le feu, ceux des temples
  * (sacred-buildings/sacred-pen).
  */
