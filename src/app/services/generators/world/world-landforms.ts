@@ -35,6 +35,8 @@ export const MAP_NAME_PREFIX: Record<WorldLandform, string> = {
   continents: 'Terres ',
   region: 'Région ',
 };
+/** Début du nom d'une grande île sans royaume : les autres formes ne parlent déjà pas de royaume. */
+export const ISLAND_NAME_PREFIX_WITHOUT_KINGDOM = 'Île ';
 
 /** Îlots : taille des reliefs du bruit, en cases de référence ; plus petite, des îles plus petites. */
 const ISLETS_NOISE_SCALE = 5;

@@ -30,8 +30,17 @@ export function renderMapList() {
   ).join('');
 }
 
-/** Nombres de royaumes proposés pour un monde généré. Avec un seul, le monde entier est un royaume sans frontière. */
-const WORLD_REALM_CHOICES = [1, 3, 5, 7];
+/**
+ * Nombres de royaumes proposés pour un monde généré. Avec zéro, aucun nom de royaume n'est écrit ;
+ * avec un seul, le monde entier est un royaume sans frontière.
+ */
+const WORLD_REALM_CHOICES = [0, 1, 3, 5, 7];
+
+/** Texte du bouton qui propose `count` royaumes. */
+function realmChoiceLabel(count: number): string {
+  if (count === 0) return 'Aucun royaume';
+  return count === 1 ? '1 royaume' : `${count} royaumes`;
+}
 
 function segPick(id) {
   const el = $(id);
@@ -62,7 +71,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
       <div class="seg" id="nLandform" hidden>${WORLD_LANDFORM_CHOICES.map(([value, label, hint], index) => `<button data-v="${value}" title="${hint}"${index === 0 ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
-      <div class="seg" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${count === 1 ? '1 royaume' : count + ' royaumes'}</button>`).join('')}</div>
+      <div class="seg" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${realmChoiceLabel(count)}</button>`).join('')}</div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
       <button class="btn" id="impBtn" style="justify-content:center">Importer un fichier .json</button>
@@ -89,6 +98,7 @@ export const MapsDialogComponent: ComponentDef = {
 .menu{display:grid;gap:8px}
 .menu .btn{justify-content:flex-start;min-height:50px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;font-size:14px}
+@media (max-width:480px){#nRealms{flex-wrap:wrap}#nRealms button{flex:1 1 30%}}
 textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
 .pgrp{font:600 14px Cinzel,serif;color:var(--mut);margin:14px 0 6px}
 .pl{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--chip);border:0;border-radius:11px;padding:6px 10px 6px 6px;margin-bottom:6px;min-height:52px}
@@ -147,9 +157,10 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
               [96, 72],
             ];
       const [W, H] = D[sz];
+      const realmCount = +appState.newWorldRealmCount();
       const m = gen
         ? kind === 'world'
-          ? genWorld(W, H, 8, appState.newWorldLandform())
+          ? genWorld(W, H, 8, appState.newWorldLandform(), realmCount > 0)
           : genCity(W, H, undefined, {
               shape: appState.newCityShape(),
               water: appState.newCityWater(),
@@ -158,7 +169,6 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
               terrain: appState.newCityTerrain(),
             })
         : newMap(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
-      const realmCount = +appState.newWorldRealmCount();
       if (gen && kind === 'world' && realmCount > 1) withTemporaryMap(m, () => generateRealms(realmCount));
       const nm = $('#nName').value.trim();
       if (nm) m.name = nm.slice(0, 80);

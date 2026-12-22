@@ -26,13 +26,13 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 1 | `raiseLand` | `world-terrain.ts` | Le relief : un bruit fractal, abaissé là où la forme des terres veut de la mer (voir plus bas). Selon l'altitude, chaque case devient océan, eaux côtières, plage ou terre. |
 | 1 bis | `shapeCoastElevation`, `sinkSingleCellIslets` | `world-coast.ts` | La côte à plusieurs échelles : près du niveau de la mer, un second bruit creuse de grandes baies et avance des caps. La côte alterne des passages calmes (plage large, côte lisse) et des passages déchiquetés (criques, pointes rocheuses, îlots, pas de plage). Un îlot d'une seule case retourne à la mer. Au dessin (`contour.service.ts`, pour toutes les cartes, aussi celles peintes à la main), le trait de côte est presque lisse le long d'une plage, plus découpé au pied du relief, et ailleurs tantôt calme, tantôt découpé. |
 | 2 | `fillInlandWaters` | `world-terrain.ts` | Les flaques enclavées deviennent de la terre, les mares plus grandes des lacs. Sinon, les rivières les prendraient pour la mer. |
-| 3 | `nameKingdom` | `world-generator.service.ts` | Le nom du royaume, qui devient aussi le nom de la carte. |
+| 3 | `nameKingdom` | `world-generator.service.ts` | Le nom du royaume, qui devient aussi le nom de la carte. Dans un monde sans royaume (« Aucun royaume » dans la fenêtre « Nouvelle carte »), il ne nomme que les terres : une grande île s'appelle « Île de… ». |
 | 4 | `applyFirstClimate` | `world-terrain.ts` | Premiers biomes (forêt, désert, neige…) selon la température (latitude et altitude) et l'humidité (`generators/climate.ts`). |
 | 5 | `listLandCells` | `world-places.ts` | Les cases de terre où l'on peut poser un lieu, loin du bord, dans un ordre tiré au hasard. |
 | 6 | `placeCapital` | `world-places.ts` | La capitale, près du centre, à l'intérieur des terres. |
 | 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes (avec un navire si elles sont au bord de l'eau), puis les villages, espacés. |
 | 8 | `placeLandmarks` | `world-places.ts` | Château, ruines, tour, antre, temple et campement, chacun sur son terrain. |
-| 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres (entre des continents : de celui de la capitale). |
+| 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres (entre des continents : de celui de la capitale). Étape sautée dans un monde sans royaume. |
 | 10 | `writeSeaName` | `world-water-names.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre (il passe au large à l'étape 18). |
 | 11 | `writeMountainRangeName` | `world-labels.ts` | Le nom d'une chaîne de montagnes. |
 | 12 | `writeForestName` | `world-labels.ts` | Le nom d'une forêt, au cœur d'un bois. |

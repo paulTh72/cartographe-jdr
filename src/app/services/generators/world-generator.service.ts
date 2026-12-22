@@ -12,7 +12,7 @@
  *  6. placeCapital           la capitale
  *  7. placeTownsAndVillages  villes (et leurs navires), villages
  *  8. placeLandmarks         château, ruines, tour, antre, temple, campement
- *  9–13. noms du royaume, de la mer, des montagnes, de la forêt, rose des vents
+ *  9–13. noms du royaume (sauf dans un monde sans royaume), de la mer, des montagnes, de la forêt, rose des vents
  * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
  * 15. addSeaDepths           fonds marins
  * 16. addSeaWaves            grandes vagues au large, d'une seule famille
@@ -36,7 +36,7 @@ import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
 import { sowFarmland } from './world/world-farmland.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
-import { MAP_NAME_PREFIX, type WorldLandform } from './world/world-landforms.js';
+import { ISLAND_NAME_PREFIX_WITHOUT_KINGDOM, MAP_NAME_PREFIX, type WorldLandform } from './world/world-landforms.js';
 import type { WorldGen } from './world/world-context.js';
 
 /** Taille d'une case par défaut, en pixels. */
@@ -46,8 +46,17 @@ const REFERENCE_CELL_SIZE = 16;
 /** Chance que le nom du royaume ait trois syllabes plutôt que deux. */
 const LONG_KINGDOM_NAME_CHANCE = 0.4;
 
-/** Génère un monde de `width` × `height` cases (cases de `cellSize` pixels), aux terres de la forme `landform`. */
-export function genWorld(width: number, height: number, cellSize?: number, landform: WorldLandform = 'ile') {
+/**
+ * Génère un monde de `width` × `height` cases (cases de `cellSize` pixels), aux terres de la forme `landform`.
+ * Avec `hasKingdom` à faux, aucun nom de royaume n'est écrit, ni sur la carte ni dans son titre.
+ */
+export function genWorld(
+  width: number,
+  height: number,
+  cellSize?: number,
+  landform: WorldLandform = 'ile',
+  hasKingdom = true,
+) {
   cellSize = cellSize || DEFAULT_CELL_SIZE;
   // les étapes placent les lieux avec la taille de case du monde généré ; on remet celle de la carte ouverte à la fin
   const openMapCellSize = appState.cellSize;
@@ -56,13 +65,13 @@ export function genWorld(width: number, height: number, cellSize?: number, landf
   raiseLand(c);
   sinkSingleCellIslets(c);
   fillInlandWaters(c);
-  nameKingdom(c);
+  nameKingdom(c, hasKingdom);
   applyFirstClimate(c);
   listLandCells(c);
   placeCapital(c);
   placeTownsAndVillages(c);
   placeLandmarks(c);
-  writeKingdomName(c);
+  if (hasKingdom) writeKingdomName(c);
   writeSeaName(c);
   writeMountainRangeName(c);
   writeForestName(c);
@@ -97,8 +106,10 @@ function startWorldMap(width: number, height: number, cellSize: number, landform
   };
 }
 
-/** Le nom du royaume, qui devient aussi le nom de la carte. */
-function nameKingdom(c: WorldGen) {
+/** Le nom du royaume, qui devient aussi le nom de la carte. Sans royaume, il ne nomme que les terres. */
+function nameKingdom(c: WorldGen, hasKingdom: boolean) {
   c.kingdom = randomName(c.random() < LONG_KINGDOM_NAME_CHANCE ? 3 : 2);
-  c.worldMap.name = MAP_NAME_PREFIX[c.landform] + nameWithDe(c.kingdom);
+  const isIslandWithoutKingdom = !hasKingdom && c.landform === 'ile',
+    prefix = isIslandWithoutKingdom ? ISLAND_NAME_PREFIX_WITHOUT_KINGDOM : MAP_NAME_PREFIX[c.landform];
+  c.worldMap.name = prefix + nameWithDe(c.kingdom);
 }
