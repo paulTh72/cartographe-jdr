@@ -92,7 +92,7 @@ export interface Landmasses {
 }
 
 /** Repère les terres d'un seul tenant (îles, continents) de la carte. */
-export function findLandmasses(c: WorldGen): Landmasses {
+export function findLandmasses(c: Pick<WorldGen, 'width' | 'height' | 'cells'>): Landmasses {
   const { width, height, cells } = c,
     landmassOfCell = new Int32Array(width * height).fill(-1),
     areaOfLandmass: number[] = [];
