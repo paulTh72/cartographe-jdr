@@ -17,7 +17,13 @@ export const CITY_MARKS = {
   districtName: 'cityDistrictName',
   /** Maison d'une rue ou d'un îlot, dans les murs ou au bord d'une route. */
   house: 'cityHouse',
-  /** Monument, port, faubourg, arbre… */
+  /** Quai, pontons, bateaux, entrepôts et marchandises. */
+  harbor: 'cityHarbor',
+  /** Faubourg : ses venelles, ses masures, son puits et son nom ; son sol est retenu dans `terrainUnderFields`. */
+  suburb: 'citySuburb',
+  /** Moulin, granges et arbres autour de la ville ; le sol des champs est retenu dans `terrainUnderFields`. */
+  countryside: 'cityCountryside',
+  /** Monument, et tout ce qui n'a pas sa propre marque. */
   building: 'cityBuilding',
 };
 
@@ -35,11 +41,25 @@ export const NO_DISTRICT = '0';
 export const DISTRICT_NAME_SIZE = 17;
 
 /** Les parties de l'étape « Bâtiments ». */
-export type CityBuildingPart = 'monuments' | 'houses' | 'trades';
-export const CITY_BUILDING_PARTS: CityBuildingPart[] = ['monuments', 'houses', 'trades'];
+export type CityBuildingPart = 'monuments' | 'harbor' | 'houses' | 'suburbs' | 'countryside' | 'trades';
+/** Dans l'ordre où on les génère : chacune bâtit autour des précédentes. */
+export const CITY_BUILDING_PARTS: CityBuildingPart[] = [
+  'monuments',
+  'harbor',
+  'houses',
+  'suburbs',
+  'countryside',
+  'trades',
+];
+
+/** Taille du port : petit port fluvial, port lacustre moyen ou grand port de mer. */
+export type HarborSize = 'small' | 'medium' | 'large';
 
 /** Enceinte à construire : rempart de pierre ou palissade de bois. */
 export type AutomaticWallKind = 'rampart' | 'palisade';
+
+/** Case sans champ ni faubourg automatique, dans `terrainUnderFields` (valeur enregistrée). */
+export const NO_FIELD = '0';
 
 /** Case où aucune place automatique n'a été posée, dans `terrainUnderSquares` (valeur enregistrée). */
 export const NO_SQUARE = '0';
@@ -58,9 +78,18 @@ const LANDMARKS = ['eglise', 'chateau', 'temple'];
 /** Un monument posé automatiquement, avec le cimetière de l'église. */
 export const isAutomaticMonument = (item: MapItem) => !!item.auto && [...LANDMARKS, 'tombes'].includes(item.t);
 
+/** Marques des bâtiments, des arbres et des bateaux. */
+const BUILDING_MARKS: MapItem['auto'][] = [
+  CITY_MARKS.building,
+  CITY_MARKS.house,
+  CITY_MARKS.harbor,
+  CITY_MARKS.suburb,
+  CITY_MARKS.countryside,
+];
+
 /** Un bâtiment ou un arbre automatique, qu'une rue ou un monument peut remplacer. */
 export const isReplaceable = (item: MapItem) =>
-  (item.auto === CITY_MARKS.building || item.auto === CITY_MARKS.house) && !LANDMARKS.includes(item.t);
+  BUILDING_MARKS.includes(item.auto) && item.t !== 'text' && !LANDMARKS.includes(item.t);
 
 /** Un élément que la génération des rues n'a pas le droit d'ôter : posé à la main, ou monument. */
 export const isKeptBuilding = (item: MapItem) =>

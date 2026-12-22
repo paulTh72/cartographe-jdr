@@ -5,7 +5,7 @@
  * Les étapes du générateur de villes travaillent sur un brouillon (city-draft), puis ce qu'elles ont ajouté est posé
  * sur la carte avec sa marque. Étapes : lire la carte, effacer ce qu'on refait, le contour et l'enceinte, les rues,
  * les places, les portes et les tours, les ponts, puis ôter les maisons automatiques qui gênent.
- * Ce qui dépend des rues (places, portes, ponts) est refait avec elles s'il existait déjà.
+ * Ce qui dépend des rues (places, portes, ponts) et les faubourgs sont refaits avec elles s'ils existaient déjà.
  */
 import { appState } from '../../core/state.js';
 import { distToPolyline, newUniqueId, round1 } from '../../core/utils/math.util.js';
@@ -32,6 +32,7 @@ import { buildRamparts, chooseMainAxes, traceStreets } from '../generators/city/
 import { breachesFrom, breakWalls } from '../generators/city/city-wall-variety.js';
 import { type CityDraft, copyMapIntoDraft, groundRadiusOf, hasCentralPlaza, startCityDraft } from './city-draft.js';
 import { shapeCity, squarePoints } from './city-outline.js';
+import { buildSuburbs, clearSuburbs } from './city-suburbs.js';
 import { clearAutomaticPart, hasAutomaticPart } from './clear-street-parts.js';
 import { placeMissingBridges } from './street-bridges.js';
 import { piecesClearOfObstacles, removeBuildingsInTheWay } from './street-obstacles.js';
@@ -48,6 +49,8 @@ export function generateStreetParts(requested: CityStreetPart[]): boolean {
     toast('Votre enceinte tracée à la main est gardée : effacez-la pour en construire une autre');
     return false;
   }
+  // les faubourgs bordent les routes devant les portes : ils suivent les nouvelles
+  const hadSuburbs = (parts.has('streets') || parts.has('wall')) && clearSuburbs(cityMap);
   for (const part of parts) clearAutomaticPart(cityMap, part);
   copyMapIntoDraft(draft, cityMap);
   const { c } = draft;
@@ -61,6 +64,7 @@ export function generateStreetParts(requested: CityStreetPart[]): boolean {
   if (parts.has('bridges')) placeMissingBridges(draft, cityMap);
   markNewItems(c.items, CITY_MARKS.bridge);
   mergeDraft(draft, cityMap, parts);
+  if (hadSuburbs) buildSuburbs(cityMap);
   return true;
 }
 

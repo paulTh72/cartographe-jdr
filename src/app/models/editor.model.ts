@@ -2,7 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
-import type { AutomaticWallKind } from './city-automation.model.js';
+import type { AutomaticWallKind, HarborSize } from './city-automation.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
 import { INK } from '../core/constants.js';
@@ -114,6 +114,10 @@ interface EditorOptions {
   /** Population (1 : dépeuplée, 5 : surpeuplée) et quantité de commerces (1 à 5). */
   cityPopulationLevel: number;
   cityShopAmount: number;
+  /** Port, nombre de faubourgs (1 à 4) et quantité de champs (1 à 5). */
+  cityHarborSize: HarborSize;
+  citySuburbCount: number;
+  cityFieldAmount: number;
 
   // --- Textes ---
   /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
@@ -218,6 +222,9 @@ export const toolOptions: EditorOptions = {
   cityHasTemple: true,
   cityPopulationLevel: 3,
   cityShopAmount: 3,
+  cityHarborSize: 'medium',
+  citySuburbCount: 2,
+  cityFieldAmount: 3,
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,

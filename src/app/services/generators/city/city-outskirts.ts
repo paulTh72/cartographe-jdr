@@ -54,9 +54,12 @@ interface FaubourgSite {
   contains: (x: number, y: number, margin?: number) => boolean;
 }
 
-/** Faubourgs pauvres hors les murs : masures sur terre battue, devant les portes, le long des routes. */
-export function buildFaubourgs(c: CityGen) {
-  const { axes, population, profile, rand, streets } = c;
+/**
+ * Faubourgs pauvres hors les murs : masures sur terre battue, devant les portes, le long des routes.
+ * Leur nombre est tiré au hasard, sauf si `wantedCount` le donne.
+ */
+export function buildFaubourgs(c: CityGen, wantedCount?: number) {
+  const { axes, population, profile, streets } = c;
   const faubourgs: Faubourg[] = [];
   Object.assign(c, { faubourgs });
   if (!profile.hasFaubourgs && !population.forcesFaubourgs) return;
@@ -68,10 +71,7 @@ export function buildFaubourgs(c: CityGen) {
         .map((s) => densify(s.pts, 6))
         .filter((dp) => dp.length > 12),
     ),
-    faubourgCount = Math.min(
-      roadsOut.length,
-      1 + ((rand() * 2) | 0) + (rand() < 0.35 ? 1 : 0) + population.extraFaubourgs,
-    );
+    faubourgCount = wantedCount ?? drawFaubourgCount(c);
   for (const road of roadsOut) {
     if (faubourgs.length >= faubourgCount) break;
     const site = chooseFaubourgSite(c, road, faubourgs);
@@ -82,6 +82,10 @@ export function buildFaubourgs(c: CityGen) {
     placeHovelsAndWell(c, site);
   }
 }
+
+/** Nombre de faubourgs voulus, au hasard et selon la population. */
+const drawFaubourgCount = ({ population, rand }: CityGen) =>
+  1 + ((rand() * 2) | 0) + (rand() < 0.35 ? 1 : 0) + population.extraFaubourgs;
 
 /**
  * Place du faubourg sur une route, juste après sa sortie des murs, ou null s'il n'y tient pas.

@@ -151,7 +151,10 @@ export interface MapData {
   /** Royaume de chaque case (code, '0' = aucun) et liste des royaumes. */
   realm?: string[];
   realms?: Realm[];
-  /** Terrain qu'avait chaque case avant les champs semés par « Peupler la carte » (lettre, '0' = rien de semé). */
+  /**
+   * Terrain qu'avait chaque case avant les champs semés par « Peupler la carte » (lettre, '0' = rien de semé).
+   * Plan de ville : avant les champs et les faubourgs automatiques.
+   */
   terrainUnderFields?: string[];
   /** Plan de ville : sol qu'avait chaque case avant les places automatiques (lettre, '0' = pas de place automatique). */
   terrainUnderSquares?: string[];
