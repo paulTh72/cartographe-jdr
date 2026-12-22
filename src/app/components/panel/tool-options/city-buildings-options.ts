@@ -8,6 +8,7 @@ import type { CityBuildingPart } from '../../../models/city-automation.model.js'
 import { appState } from '../../../core/state.js';
 import { BLOCK_ROOF_COLOR_CHOICES, blockRoofColorOf, CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
+import { cityRoofHtml } from './house-roof-options.js';
 
 /** Boutons d'une partie : la générer, et l'effacer. */
 const partButtonsHtml = (part: CityBuildingPart, label: string) =>
@@ -50,6 +51,7 @@ export function automaticCityBuildingsHtml(): string {
         rangeHtml('citypopulation', 'Population', 1, 5, 1, toolOptions.cityPopulationLevel, '') +
         partButtonsHtml('houses', 'Bâtir les maisons'),
     ) +
+    cityRoofHtml() +
     blockHtml(
       'Toits des îlots serrés, toute la ville',
       segmentedHtml(

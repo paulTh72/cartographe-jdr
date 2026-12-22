@@ -266,6 +266,9 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'o-roof':
       editSelectedItem((block) => (v ? (block.roofColor = v) : delete block.roofColor));
       return true;
+    case 'o-house-roof':
+      editSelectedItem((house) => (v ? (house.houseRoof = v) : delete house.houseRoof));
+      return true;
     case 'o-roof-all':
       editSelectedItem((block) => paintAllBlockRoofs(blockRoofColorOf(block, appState.currentMap.blockRoofColor)));
       return true;

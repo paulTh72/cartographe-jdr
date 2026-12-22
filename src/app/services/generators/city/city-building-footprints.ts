@@ -27,10 +27,13 @@ export interface OrientedRectangle {
   halfHeight: number;
 }
 
-/** Maison : le corps, et l'appentis tourné que dessinent les maisons de variante haute (voir CITY_ASSETS.maison). */
+/**
+ * Maison : le corps, où tient tout son dessin (voir drawing/city-houses/house-fitting), et la place d'un appentis tourné.
+ * Aucun dessin n'a plus cet appentis : sa place reste réservée pour que les villes générées ne changent pas.
+ */
 const HOUSE_BODY: LocalRectangle = { x: 0, y: 0, halfWidth: 11, halfHeight: 8 };
 const HOUSE_ANNEX: LocalRectangle = { x: -6, y: 5, halfWidth: 5, halfHeight: 6 };
-/** Les maisons dont la variante dépasse ce seuil ont un appentis. */
+/** Les maisons dont la variante dépasse ce seuil réservent la place d'un appentis. */
 const HOUSE_ANNEX_VARIANT = 0.7;
 
 /** Rectangles du dessin de chaque bâtiment (hors maison, qui dépend de sa variante). */

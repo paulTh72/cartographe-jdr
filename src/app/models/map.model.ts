@@ -15,6 +15,7 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
 import { type BlockRoofColor, isBlockRoofColor } from './city-block.model.js';
+import { type HouseRoof, isHouseRoof, readDistrictRoofs } from './house-roof.model.js';
 import { type CityRelief, readCityRelief } from './city-relief.model.js';
 
 /**
@@ -59,6 +60,8 @@ export interface MapItem {
   role?: string;
   /** Population d'un lieu habité, pour générer son plan ('peuplee'…) ; absente, elle est normale. */
   population?: CityPopulation;
+  /** Toit choisi pour une maison de plan de ville ; absent, il suit le quartier (voir house-roof.model). */
+  houseRoof?: HouseRoof;
   /** Métier d'un bâtiment de plan de ville (clé d'enseigne, `e_forgeron`…), peint en logo sur son toit. */
   trade?: string;
   /** Métier donné automatiquement : `trade` a été choisi à la main s'il n'est pas le même. */
@@ -193,6 +196,9 @@ export interface MapData {
   cityRelief?: CityRelief;
   /** Plan de ville : couleur des toits des îlots serrés (voir city-block.model) ; absente, elle est variée. */
   blockRoofColor?: BlockRoofColor;
+  /** Plan de ville : toit choisi pour toutes les maisons, et par quartier (code de DISTRICTS) ; voir house-roof.model. */
+  houseRoof?: HouseRoof;
+  districtRoofs?: Record<string, HouseRoof>;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -250,6 +256,8 @@ export const toPlain = (m) => ({
   relief: m.relief || '',
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
+  ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
+  ...(m.districtRoofs ? { districtRoofs: m.districtRoofs } : {}),
   versions: m.versions || [],
   created: m.created || 0,
   updated: m.updated || 0,
@@ -377,6 +385,10 @@ export function fromPlain(d) {
     relief: d.relief === 'plat' ? 'plat' : '',
     ...(d.kind === 'city' && readCityRelief(d.cityRelief) ? { cityRelief: readCityRelief(d.cityRelief) } : {}),
     ...(d.kind === 'city' && isBlockRoofColor(d.blockRoofColor) ? { blockRoofColor: d.blockRoofColor } : {}),
+    ...(d.kind === 'city' && isHouseRoof(d.houseRoof) ? { houseRoof: d.houseRoof } : {}),
+    ...(d.kind === 'city' && readDistrictRoofs(d.districtRoofs)
+      ? { districtRoofs: readDistrictRoofs(d.districtRoofs) }
+      : {}),
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)

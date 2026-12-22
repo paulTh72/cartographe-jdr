@@ -5,8 +5,9 @@
 import { INK, TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
-import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
+import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
+import { houseAsset } from './city-houses/house-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
@@ -91,65 +92,11 @@ function cone(c, x, y, R, col) {
   fillShapeInMapStyle(c, circPath(c, x, y, 1), W_GOLD, false);
 }
 
-function chimney(c, x, y) {
-  fillShapeInMapStyle(c, rectPath(c, x - 1.6, y - 1.6, 3.2, 3.2), '#8a8070');
-  c.fillStyle = '#2b231e';
-  c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
-}
-
 export const CITY_ASSETS = {
   ilot: { n: 'Îlot serré', r: 16, d: drawCityBlock },
-  maison: {
-    n: 'Maison',
-    r: 12,
-    d(c, o) {
-      const col = roofOf(o),
-        v = o.v || 0;
-      if (v < 0.35) gable(c, 22, 16, col);
-      else if (v < 0.7) hip(c, 22, 16, col);
-      else {
-        c.save();
-        c.translate(-6, 5);
-        c.rotate(Math.PI / 2);
-        gable(c, 12, 10, col);
-        c.restore();
-        gable(c, 22, 14, col);
-      }
-      if (iconRandom() < 0.6) chimney(c, 4 + iconRandom() * 4, -4);
-      if (iconRandom() < 0.25) {
-        fillShapeInMapStyle(c, rectPath(c, -3, 4.5, 4, 3), lightenOrDarken(col, -0.1), false);
-      }
-    },
-  },
-  maisonL: {
-    n: 'Maison longue',
-    r: 16,
-    d(c, o) {
-      const col = roofOf(o);
-      gable(c, 34, 14, col);
-      if (iconRandom() < 0.7) chimney(c, -10 + iconRandom() * 20, -3.5);
-      if (iconRandom() < 0.5) {
-        fillShapeInMapStyle(c, rectPath(c, -2, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
-        fillShapeInMapStyle(c, rectPath(c, 8, 3, 5, 3.5), lightenOrDarken(col, -0.08), false);
-      }
-    },
-  },
-  demeure: {
-    n: 'Demeure',
-    r: 22,
-    d(c, o) {
-      const col = (o.v || 0) < 0.5 ? '#58646e' : '#7b4a3c';
-      c.save();
-      c.translate(-13, 7);
-      c.rotate(Math.PI / 2);
-      gable(c, 24, 14, col);
-      c.restore();
-      c.save();
-      c.translate(0, -5);
-      gable(c, 42, 16, col);
-      c.restore();
-    },
-  },
+  maison: houseAsset('Maison', 'maison', 12),
+  maisonL: houseAsset('Maison longue', 'maisonL', 16),
+  demeure: houseAsset('Demeure', 'demeure', 22),
   grange: {
     n: 'Grange',
     r: 20,
@@ -458,19 +405,7 @@ export const CITY_ASSETS = {
         fillShapeInMapStyle(c, circPath(c, x, y, 3.4), '#6f9a5a');
     },
   },
-  masure: {
-    n: 'Masure',
-    r: 8,
-    d(c, o) {
-      // Petite cabane au toit de chaume, un peu de guingois.
-      const w = 15 + (o && o.v ? o.v * 4 : 0),
-        h = 11;
-      c.save();
-      c.rotate(((o && o.v ? o.v : 0.5) - 0.5) * 0.12);
-      gable(c, w, h, ['#b59a62', '#a88d58', '#bfa772', '#9c8456'][((o && o.v ? o.v : 0) * 4) | 0]);
-      c.restore();
-    },
-  },
+  masure: houseAsset('Masure', 'masure', 8),
   tente: {
     n: 'Tente',
     r: 9,

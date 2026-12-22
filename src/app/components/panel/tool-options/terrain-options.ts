@@ -10,6 +10,7 @@ import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '
 import { currentCityStep } from '../../../services/city-step.service.js';
 import { automaticCityGroundHtml } from './city-ground-options.js';
 import { automaticCityDistrictsHtml } from './city-districts-options.js';
+import { districtRoofHtml } from './house-roof-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Forme » : dessiner les terres et la mer. */
@@ -191,7 +192,7 @@ function cityDistrictChoicesHtml(): string {
       .join(
         '',
       )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte, ou plus bas avec « Faire automatiquement ».</p>`,
-  );
+  ) + districtRoofHtml(toolOptions.cityDistrict);
 }
 
 /** Outil « Gomme », la seule gomme : ce qu'elle efface dépend de l'étape (carte du monde) ou du réglage (plan de ville). */
