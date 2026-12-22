@@ -111,6 +111,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
 - les collines, volcans, canyons, savanes et déserts (`drawing/biomes/`) : 22 modèles, posés **rarement**. C'est la
   couleur du sol qui fait le biome ; une petite zone de désert n'a que des cactus, une grande des chaînes de dunes.
+- les dix navires (`drawing/ships/`) : une silhouette reconnaissable par modèle, coque presque droite au milieu bas,
+  bordages et veinage qui suivent la surface, voiles gonflées en laizes, trois quarts arrière sur les grands navires.
 
 **Refusés** (à ne pas refaire) :
 
@@ -126,6 +128,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
+- pour les navires : les coques trop courbées « en sourire » ou ovales, et les châteaux en boîtes posées sur la coque.
 
 ## 8. La planche de présentation
 

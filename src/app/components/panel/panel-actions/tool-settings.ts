@@ -4,7 +4,7 @@
  */
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
-import { toolOptions } from '../../../models/editor.model.js';
+import { type ShipNaming, toolOptions } from '../../../models/editor.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -34,6 +34,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'asset':
       appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);
+      return true;
+    case 'shipnaming':
+      toolOptions.shipNaming = v as ShipNaming;
       return true;
     case 'tfont':
       toolOptions.textFont = v;
