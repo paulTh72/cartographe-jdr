@@ -4,9 +4,8 @@
  * l'ombre bleutée sous la crête, la crête effilée, un rehaut blanc, les rides du vent et une queue de neige soufflée.
  * Trois formes dessinées une fois pour toutes ; un exemplaire n'en change que la taille et le sens.
  */
-import { taperedStroke } from '../sea-waves/wave-brush.js';
+import { type Point, taperedStroke } from '../sea-waves/wave-brush.js';
 import { iconRandom } from '../watercolor.js';
-import type { Point } from '../mountains/mountain-silhouettes.js';
 
 /** Une forme de congère, en unités : x de -1 (gauche) à 1, y vers le bas. */
 interface DriftShape {

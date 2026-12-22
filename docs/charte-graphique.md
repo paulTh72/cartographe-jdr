@@ -94,7 +94,6 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les vagues peintes (`drawing/sea-waves/painted-waves.ts`) : dégradé du clair au foncé, ombre sous la tête,
   lèvre claire, langue d'écume ;
 - les coraux (`drawing/coral-cluster.ts`) : plusieurs formes mélangées dans un amas, lagon en couches fondues ;
-- les montagnes à l'encre (`drawing/ink-mountains.ts`) : versant à l'ombre teinté et hachuré ;
 - le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens et saule nain,
   rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé ;
 - les phares de mer et de terre (`drawing/lighthouses/`) : ombre qui tourne avec la tour, assises de pierre, lanterne vitrée ;
@@ -105,10 +104,11 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les arbres de la jungle (`drawing/forest/trees/jungle/`), propres à chaque style aussi : palmier (à éventails en
   Brigandine, couché par le vent en pirate), grand feuillu (à lianes, banian, en fleurs ou palétuvier) et fougère
   arborescente. Trois silhouettes chacun, dont une à deux troncs pour le palmier et la fougère.
-- les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois
-  silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
-- la neige de l'aquarelle (`drawing/mountains/watercolor-snow.ts`, `drawing/snow-field/`) : manteau en doigts sur
-  les pics enneigés, calotte sur les grands pics, congères sur la neige au sol.
+- les montagnes (`drawing/mountains/models/`) : vingt modèles (six petits, neuf moyens, cinq grands), propres à chaque
+  style par leurs couleurs et leurs traits : arêtes ramifiées, versant à l'ombre, neige en doigts ou posée sur tout un
+  côté, grotte, cascade, glacier. Cinq montagnes sources en plus, d'où descend un ruisseau qui rejoint le fleuve.
+  Les grandes sont au cœur des chaînes, les petites au bord, et un sommet dépasse parfois les autres.
+- les congères de l'aquarelle (`drawing/snow-field/`), sur la neige au sol.
 - les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
   dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
   effilé plus appuyé en bas à droite.
@@ -197,7 +197,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les arbres des forêts : le même pin dans tous les styles, le pin au tronc courbé, et le bouleau pirate en grappes.
 - pour la jungle : le fromager, haut tronc nu et feuillage en parasol.
-- pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
+- pour les montagnes : le massif arrondi (trop proche d'une colline), les aiguilles à trois dents,
+  la petite table rocheuse et la corne crochue.
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
 - pour les arbres des plans de ville : le feuillu aquarelle en grosses touffes pointues, le conifère Brigandine en étoile
   de lames dentelées, et les conifères DnD encre trop noirs (branches frangées, pompons d'aiguilles, traits en rayons).

@@ -3,7 +3,6 @@
  * Décor du terrain (arbres, montagnes…) et cases de ville.
  */
 import { dndDecor } from './dnd-decor.js';
-import { drawInkMountain } from './ink-mountains.js';
 import { brigandineDecor } from './brigandine-decor.js';
 import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
@@ -18,29 +17,12 @@ import { isModeledBiome } from './biomes/biome-models.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
-import { W_INK, circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS } from '../models/terrain.model.js';
-import {
-  CLASSIC_MOUNTAIN,
-  MountainOutline,
-  MountainVariant,
-  Point,
-  buildMountainOutline,
-  chooseMountainVariant,
-} from './mountains/mountain-silhouettes.js';
-import {
-  HIGH_ROCK_TONES,
-  SNOW_CAP_DEPTH,
-  SNOW_CAP_MIN_HEIGHT,
-  SNOW_MANTLE_DEPTH,
-  drawWatercolorMountain,
-} from './mountains/watercolor-mountain.js';
-import { paintSnowMantle } from './mountains/watercolor-snow.js';
+import { MOUNTAIN_TERRAINS } from './mountains/mountain-depth.js';
+import { drawMountainAt } from './mountains/mountain-placement.js';
 import { drawSnowDrift } from './snow-field/snow-drifts.js';
 
-/** Les montagnes aquarelle débordent un peu de la place prévue : leur pied se fond dans le lavis. */
-const WASH_WIDTH_FACTOR = 1.12;
-const WASH_HEIGHT_FACTOR = 1.08;
 /** Lettre de la toundra dans les cartes enregistrées. */
 const TUNDRA = 'u';
 
@@ -125,313 +107,6 @@ export function wPine(c, x, y, h, col) {
 /** Part des blocs de neige qui portent une marque (congère en aquarelle, trait ailleurs). */
 const SNOW_MARK_SHARE = 0.3;
 
-/** Sommet et petit sommet de droite dans la crête du pic classique (`P` dans aquaPeak). */
-const CLASSIC_PEAK_INDEX = 3;
-const CLASSIC_SECOND_SUMMIT_INDEX = 5;
-
-/**
- * Pic « aquarelle » : même facture que les icônes (lavis en dégradé, face éclairée
- * à gauche, face à l'ombre à droite, trait d'encre sur la crête seulement),
- * crête dentelée, ombre portée au pied, ravines. Déterministe (graine = position).
- */
-function aquaPeak(c, cx, b, hw, h, snowy) {
-  const sd = (cx * 13.1 + b * 7.7) | 0,
-    j = (k) => randomAt(sd, k, 77) - 0.5,
-    P: [number, number][] = [
-      [cx - hw, b],
-      [cx - hw * (0.62 + j(1) * 0.1), b - h * (0.38 + j(2) * 0.1)],
-      [cx - hw * (0.38 + j(3) * 0.1), b - h * (0.62 + j(4) * 0.08)],
-      [cx - hw * (0.08 + j(5) * 0.1), b - h],
-      [cx + hw * (0.22 + j(6) * 0.08), b - h * (0.7 + j(7) * 0.08)],
-      [cx + hw * (0.36 + j(8) * 0.08), b - h * (0.76 + j(9) * 0.1)],
-      [cx + hw * (0.68 + j(10) * 0.08), b - h * (0.34 + j(11) * 0.1)],
-      [cx + hw, b],
-    ],
-    pk = P[CLASSIC_PEAK_INDEX],
-    foot = cx + hw * (0.12 + j(12) * 0.1);
-  // ombre portée douce au pied
-  c.fillStyle = 'rgba(92,72,52,.16)';
-  c.beginPath();
-  c.ellipse(cx + hw * 0.22, b - 0.4, hw * 1.08, Math.max(1.2, hw * 0.2), 0, 0, TAU);
-  c.fill();
-  const ridge = () => {
-    c.moveTo(P[0][0], P[0][1]);
-    for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
-    c.quadraticCurveTo(cx, b + 1.4, P[0][0], P[0][1]);
-  };
-  // face éclairée (tout le massif) puis face à l'ombre par-dessus
-  let g = c.createLinearGradient(0, b - h, 0, b);
-  g.addColorStop(0, snowy ? HIGH_ROCK_TONES.top : '#f1e7d0');
-  g.addColorStop(1, snowy ? HIGH_ROCK_TONES.foot : '#d6c4a0');
-  c.fillStyle = g;
-  c.beginPath();
-  ridge();
-  c.fill();
-  g = c.createLinearGradient(pk[0], 0, cx + hw, 0);
-  g.addColorStop(0, snowy ? HIGH_ROCK_TONES.shadowTop : '#a89275');
-  g.addColorStop(1, snowy ? HIGH_ROCK_TONES.shadowFoot : '#bfa985');
-  c.fillStyle = g;
-  c.beginPath();
-  c.moveTo(pk[0], pk[1]);
-  for (let i = 4; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
-  c.quadraticCurveTo((cx + hw + foot) / 2, b + 1, foot, b + 0.6);
-  c.quadraticCurveTo(pk[0] + (foot - pk[0]) * 0.45 + 1.2, pk[1] + (b - pk[1]) * 0.5, pk[0], pk[1]);
-  c.fill();
-  // ravines sur la face éclairée, hachures légères à l'ombre
-  c.lineCap = 'round';
-  c.strokeStyle = snowy ? HIGH_ROCK_TONES.ravine : 'rgba(118,96,70,.55)';
-  c.lineWidth = 0.5;
-  c.beginPath();
-  for (const k of [1, 2]) {
-    const s0 = P[k];
-    c.moveTo(s0[0] + 0.6, s0[1] + 0.6);
-    c.lineTo(s0[0] + hw * 0.12, s0[1] + (b - s0[1]) * 0.55);
-  }
-  c.moveTo(pk[0] - 0.4, pk[1] + h * 0.18);
-  c.lineTo(pk[0] - hw * 0.12, pk[1] + h * 0.55);
-  c.stroke();
-  c.strokeStyle = snowy ? HIGH_ROCK_TONES.hatch : 'rgba(70,52,36,.38)';
-  c.beginPath();
-  const n = Math.max(2, Math.round(h / 5));
-  for (let k = 1; k <= n; k++) {
-    const t = k / (n + 1),
-      x0 = pk[0] + (P[5][0] - pk[0]) * t + hw * 0.05,
-      y0 = pk[1] + (P[5][1] - pk[1]) * t + h * 0.1;
-    c.moveTo(x0, y0);
-    c.lineTo(x0 - hw * 0.08, y0 + h * 0.28);
-  }
-  c.stroke();
-  // neige dessinée : manteau des pics enneigés, calotte des grands pics
-  if (snowy || h > SNOW_CAP_MIN_HEIGHT)
-    paintSnowMantle(c, classicPeakOutline(P, foot, cx, b, hw, h), snowy ? SNOW_MANTLE_DEPTH : SNOW_CAP_DEPTH);
-  // encre : la crête seulement (le pied se fond dans le lavis)
-  c.strokeStyle = W_INK;
-  c.lineWidth = 0.8;
-  c.lineJoin = 'round';
-  c.beginPath();
-  c.moveTo(P[0][0], P[0][1]);
-  for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
-  c.stroke();
-  c.lineWidth = 0.5;
-  c.beginPath();
-  c.moveTo(pk[0], pk[1]);
-  c.quadraticCurveTo(pk[0] + (foot - pk[0]) * 0.45 + 1.2, pk[1] + (b - pk[1]) * 0.5, foot, b - h * 0.12);
-  c.stroke();
-}
-
-/** Le pic classique décrit comme une silhouette (crête, sommet, arête d'ombre), pour y poser la neige. */
-function classicPeakOutline(
-  crest: Point[],
-  foot: number,
-  centerX: number,
-  base: number,
-  halfWidth: number,
-  height: number,
-): MountainOutline {
-  const peak = crest[CLASSIC_PEAK_INDEX],
-    bend: Point = [peak[0] + (foot - peak[0]) * 0.45 + 1.2, peak[1] + (base - peak[1]) * 0.5];
-  return {
-    points: crest,
-    peakIndex: CLASSIC_PEAK_INDEX,
-    summitIndices: [CLASSIC_SECOND_SUMMIT_INDEX],
-    valleyIndices: [CLASSIC_SECOND_SUMMIT_INDEX - 1],
-    spine: [peak, bend, [foot, base]],
-    centerX,
-    base,
-    halfWidth,
-    height,
-  };
-}
-
-/**
- * Montagne du style courant, pied centré en (cx, b). En aquarelle, `variant` choisit sa forme
- * (dessin classique par défaut, comme pour les volcans et les vignettes).
- */
-export function wMountain(c, cx, b, hw, h, snowy, variant: MountainVariant = CLASSIC_MOUNTAIN) {
-  const inkMountainShape = activeMapStyle.current.mountains;
-  if (inkMountainShape) return drawInkMountain(c, cx, b, hw, h, snowy, inkMountainShape);
-  if (activeMapStyle.current.icon === 'wash' && !activeMapStyle.current.mono) {
-    const { silhouetteIndex, mirrored } = variant,
-      halfWidth = hw * WASH_WIDTH_FACTOR,
-      height = h * WASH_HEIGHT_FACTOR;
-    if (silhouetteIndex === null) return aquaPeak(c, cx, b, halfWidth, height, snowy);
-    const outline = buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, halfWidth, height);
-    return drawWatercolorMountain(c, outline, snowy);
-  }
-  const px = cx - hw * 0.1,
-    py = b - h,
-    mono = activeMapStyle.current.mono;
-  // noir et blanc : roche plus sombre, comme les chaînes gravées des cartes de campagne
-  fillShapeInMapStyle(c, polyPath(c, [cx - hw, b, px, py, cx + hw, b]), snowy ? '#eef2f5' : mono ? '#a9a9a5' : '#d7cbb4', false);
-  fillShapeInMapStyle(c, polyPath(c, [px, py, cx + hw, b, cx + hw * 0.15, b]), snowy ? '#aebccb' : mono ? '#4f4f4c' : '#9a8b76', false);
-  if (!snowy && h > 11) {
-    const t = 0.3;
-    fillShapeInMapStyle(
-      c,
-      polyPath(c, [
-        px,
-        py,
-        px + (cx - hw - px) * t,
-        py + h * t,
-        px + (cx - hw - px) * t * 0.4,
-        py + h * t * 0.8,
-        px + (cx + hw - px) * t * 0.3,
-        py + h * t * 0.9,
-        px + (cx + hw - px) * t,
-        py + h * t,
-      ]),
-      '#f6f8fa',
-      false,
-    );
-  }
-  wline(c, '#6d5e4d', 0.45, 0.5, [
-    [px, py, cx + hw * 0.15, b],
-    [px + (cx - hw - px) * 0.4, py + h * 0.4, px + (cx - hw - px) * 0.55, py + h * 0.75],
-  ]);
-  if ((activeMapStyle.current.icon === 'ink' || activeMapStyle.current.mono) && !snowy) {
-    // hachures sur le versant à l'ombre, à la manière des cartes gravées
-    c.globalAlpha = 0.75;
-    c.strokeStyle = '#241a12';
-    c.lineWidth = 0.4;
-    c.beginPath();
-    const n = Math.max(3, Math.round(h / 2.2));
-    for (let k = 1; k < n; k++) {
-      const t = k / n,
-        ax = px + (cx + hw * 0.15 - px) * t,
-        ay = py + (b - py) * t,
-        bx = px + (cx + hw - px) * Math.min(1, t + 0.08),
-        by = py + (b - py) * Math.min(1, t + 0.08);
-      c.moveTo(ax, ay);
-      c.lineTo(ax + (bx - ax) * 0.8, ay + (by - ay) * 0.8);
-    }
-    c.stroke();
-    c.globalAlpha = 1;
-  }
-  c.strokeStyle = W_INK;
-  c.lineWidth = activeMapStyle.current.icon === 'cel' ? 1 : 0.75;
-  c.lineJoin = 'round';
-  c.beginPath();
-  c.moveTo(cx - hw, b);
-  c.lineTo(px, py);
-  c.lineTo(cx + hw, b);
-  c.stroke();
-}
-
-/* ------------------------------------------------------------------ */
-/* Hauteur des montagnes selon la chaîne                               */
-/* ------------------------------------------------------------------ */
-
-const MOUNT = 'mav';
-
-/**
- * Profondeur de chaque case de montagne dans sa chaîne (distance au bord
- * de la chaîne, en cases). Recalculée à chaque rendu : c'est rapide.
- */
-export function updateMountDepth() {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    C = appState.currentMap.cells,
-    d = new Int16Array(W * H),
-    q: number[] = [];
-  for (let i = 0; i < W * H; i++) {
-    if (!MOUNT.includes(C[i])) continue;
-    const x = i % W,
-      y = (i / W) | 0;
-    let edge = false;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H || !MOUNT.includes(C[ny * W + nx])) edge = true;
-    }
-    if (edge) {
-      d[i] = 1;
-      q.push(i);
-    }
-  }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      x = i % W,
-      y = (i / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (!d[j] && MOUNT.includes(C[j])) {
-        d[j] = d[i] + 1;
-        q.push(j);
-      }
-    }
-  }
-  appState.mountainDepth = d;
-}
-
-/**
- * Facteur de taille d'une montagne du bloc de décor (bx, by) : petites en bordure
- * de chaîne (contreforts), grandes au cœur, avec quelques sommets plus élevés.
- * 1 partout si la carte est réglée en hauteur uniforme.
- */
-export function mountScale(bx, by) {
-  if (appState.currentMap.relief === 'plat' || !appState.mountainDepth) return 1;
-  const d = depthAt(bx, by);
-  if (!d) return 1;
-  const base = d <= 1 ? 0.5 : d <= 2 ? 0.75 : d <= 3 ? 1 : 1.28 + Math.min(0.4, (d - 4) * 0.1);
-  // la ligne de crête (maximum local de profondeur) porte les plus hauts sommets
-  let ridge = d >= 2;
-  for (const [dx, dy] of N8D) if (depthAt(bx + dx, by + dy) > d) ridge = false;
-  const peak = d > 2.5 && randomAt(bx, by, 97) < 0.2 ? 0.45 : 0;
-  return base + (ridge ? 0.3 : 0) + peak + (randomAt(bx, by, 98) - 0.5) * 0.14;
-}
-
-const N8D = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-  [1, 1],
-  [-1, -1],
-  [1, -1],
-  [-1, 1],
-];
-
-/** Profondeur (en blocs de décor) du bloc (bx, by) dans sa chaîne ; 0 hors montagne. */
-function depthAt(bx, by) {
-  const f = decorBlockSize(),
-    W = appState.currentMap.w,
-    H = appState.currentMap.h;
-  if (bx < 0 || by < 0 || bx * f >= W || by * f >= H || !appState.mountainDepth) return 0;
-  const x = Math.min(W - 1, bx * f + f - 1),
-    y = Math.min(H - 1, by * f + f - 1);
-  return appState.mountainDepth[y * W + x] / f;
-}
-
-/**
- * Décalage d'une montagne vers la crête de sa chaîne (en unités de décor) :
- * les sommets se resserrent le long de l'axe, la chaîne paraît orientée.
- * Renvoie aussi vrai pour un contrefort à laisser vide de temps en temps.
- */
-export function mountShift(bx, by): [number, number, boolean] {
-  if (appState.currentMap.relief === 'plat' || !appState.mountainDepth) return [0, 0, false];
-  const d = depthAt(bx, by),
-    gx = depthAt(bx + 1, by) - depthAt(bx - 1, by),
-    gy = depthAt(bx, by + 1) - depthAt(bx, by - 1),
-    g = Math.hypot(gx, gy);
-  const skip = d <= 1 && randomAt(bx, by, 99) < 0.3;
-  if (!g) return [0, 0, skip];
-  const k = d <= 1 ? 3.2 : 2.2;
-  return [(gx / g) * k, (gy / g) * k, skip];
-}
-
 /** Taille (en cases) d'un bloc de décor du monde, comme dans renderRegion. */
 export function decorBlockSize() {
   return appState.cellSize >= 16 ? 1 : Math.max(1, Math.round((16 * (appState.currentMap.dscale || 1)) / appState.cellSize));
@@ -476,24 +151,11 @@ export function drawWorldCellDecor(c, ch, x, y) {
   // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
   // Collines, volcans, canyons, savane et déserts : un sol coloré et de rares repères, dans tous les styles.
+  // Montagnes : chaque sommet a sa place, choisie pour toute la chaîne.
+  if (MOUNTAIN_TERRAINS.includes(ch)) return drawMountainAt(c, ch, x, y);
   if (isModeledBiome(ch)) return drawBiomeLandmark(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
-    case 'm': {
-      const k = mountScale(x, y),
-        [sx, sy, skip] = mountShift(x, y);
-      const variant = chooseMountainVariant(x, y);
-      if (r < 0.92 && !skip)
-        wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (9 + r * 2) * (0.75 + k * 0.25), (13 + q * 3) * k, false, variant);
-      break;
-    }
-    case 'a': {
-      const k = mountScale(x, y),
-        [sx, sy] = mountShift(x, y);
-      const variant = chooseMountainVariant(x, y);
-      wMountain(c, X + 8 + (q - 0.5) * 4 + sx, Y + 13 + sy, (10 + r * 2) * (0.75 + k * 0.25), (15 + q * 3) * k, true, variant);
-      break;
-    }
     case 'c':
       drawFieldParcel(c, x, y, worldFieldBlock);
       break;

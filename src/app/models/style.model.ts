@@ -12,7 +12,6 @@
  *  - cel   : jeu de stratégie (couleurs vives, aplat, contour épais) ;
  *  - paint : atlas peint (modelé ombre / lumière, contour fin).
  */
-import type { InkMountainShape } from '../drawing/ink-mountains.js';
 import { BOLD_NAME_COLORS, SUBTLE_NAME_COLORS, type NameColorPalette } from './name-colors.model.js';
 
 export type IconMode = 'wash' | 'ink' | 'cel' | 'paint';
@@ -56,8 +55,6 @@ export interface MapStyle {
    * plus verte près de l'eau et des forêts, avec de grandes nappes irrégulières.
    */
   meadow?: { dry: string; mid: string; lush: string };
-  /** Montagnes aux formes naturelles des styles à l'encre (sinon : montagnes en triangle). */
-  mountains?: InkMountainShape;
   /** Décor de terrain propre au style. */
   decor?: 'brigandine' | 'dnd';
   /** Textes posés à la main en blanc cerné de noir. */
@@ -214,7 +211,6 @@ export const STYLES: Record<string, MapStyle> = {
     lettering: 'gravure',
     nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#cfd2c4', '#ece0bf', '#241a12', '#e2d3ae'],
-    mountains: 'engraving',
   },
   dnd_atlas: {
     id: 'dnd_atlas',
@@ -326,7 +322,6 @@ STYLES.pirate = {
   swatch: ['#c9bb8a', '#e2cf96', '#3a2414', '#a8322a'],
   accent: '#a8322a',
   vignette: { col: 'rgba(92,52,18,', size: 0.16 },
-  mountains: 'jaggedCrests',
 };
 
 export const STYLE_IDS = ['aquarelle', 'brigandine', 'dnd_encre', 'dnd_atlas', 'pirate'];
