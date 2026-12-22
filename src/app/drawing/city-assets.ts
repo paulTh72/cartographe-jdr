@@ -3,12 +3,12 @@
  * Bâtiments vus du dessus pour les plans de ville.
  */
 import { INK } from '../core/constants.js';
-import { circlePath, fillStroke, polygonPath } from './primitives.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
 import { houseAsset } from './city-houses/house-image.js';
 import { bushAsset, treeAsset } from './city-plants/plant-image.js';
 import { sacredAsset } from './sacred-buildings/sacred-image.js';
+import { streetFurnitureAsset } from './street-furniture/furniture-image.js';
 import { tradeHouseAsset } from './trade-houses/trade-house-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
@@ -36,25 +36,7 @@ export const CITY_ASSETS = {
   forge: tradeHouseAsset('Forge', 'forge', 13),
   eglise: sacredAsset('Église', 'eglise', 28),
   temple: sacredAsset('Temple', 'temple', 26),
-  marche: {
-    n: 'Étals de marché',
-    r: 20,
-    d(c) {
-      const C = ['#b8453a', '#3f7a5b', '#3d6c9c'];
-      for (let i = -1; i <= 1; i++) {
-        const x = i * 14;
-        c.fillStyle = 'rgba(25,18,12,.25)';
-        c.fillRect(x - 5.5 + 2, -3, 11, 10);
-        for (let s = 0; s < 4; s++) {
-          c.fillStyle = s % 2 ? '#f3ead7' : C[i + 1];
-          c.fillRect(x - 5.5 + s * 2.75, -5, 2.75, 10);
-        }
-        c.strokeStyle = INK;
-        c.lineWidth = 0.8;
-        c.strokeRect(x - 5.5, -5, 11, 10);
-      }
-    },
-  },
+  marche: streetFurnitureAsset('Étals de marché', 'marche', 20),
   tour: {
     n: 'Tour',
     r: 11,
@@ -116,58 +98,9 @@ export const CITY_ASSETS = {
       c.strokeRect(-18, -6, 36, 12);
     },
   },
-  puits: {
-    n: 'Puits',
-    r: 7,
-    d(c) {
-      c.fillStyle = 'rgba(25,18,12,.28)';
-      circlePath(c, 2, 2, 5.5);
-      c.fill();
-      circlePath(c, 0, 0, 5.5);
-      fillStroke(c, '#aaa293', INK, 0.9);
-      circlePath(c, 0, 0, 3.2);
-      fillStroke(c, '#36576a');
-      c.strokeStyle = '#5b4128';
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.moveTo(-6.5, 0);
-      c.lineTo(6.5, 0);
-      c.stroke();
-    },
-  },
-  fontaine: {
-    n: 'Fontaine',
-    r: 11,
-    d(c) {
-      const p = [];
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4 + Math.PI / 8;
-        p.push(Math.cos(a) * 10, Math.sin(a) * 10);
-      }
-      polygonPath(c, p);
-      fillStroke(c, '#d0c8b6', INK, 0.9);
-      circlePath(c, 0, 0, 7.5);
-      fillStroke(c, '#79b0c4', INK, 0.6);
-      circlePath(c, 0, 0, 4.8);
-      fillStroke(c, null, 'rgba(255,255,255,.65)', 0.7);
-      circlePath(c, 0, 0, 2.2);
-      fillStroke(c, '#d0c8b6', INK, 0.7);
-    },
-  },
-  statue: {
-    n: 'Statue',
-    r: 6,
-    d(c) {
-      shadowRect(c, 9, 9);
-      c.fillStyle = '#beb5a3';
-      c.fillRect(-4.5, -4.5, 9, 9);
-      c.strokeStyle = INK;
-      c.lineWidth = 0.8;
-      c.strokeRect(-4.5, -4.5, 9, 9);
-      circlePath(c, 0, 0, 2.8);
-      fillStroke(c, '#837b70', INK, 0.6);
-    },
-  },
+  puits: streetFurnitureAsset('Puits', 'puits', 7),
+  fontaine: streetFurnitureAsset('Fontaine', 'fontaine', 11),
+  statue: streetFurnitureAsset('Statue', 'statue', 6),
   moulin: tradeHouseAsset('Moulin', 'moulin', 16),
   arbre: treeAsset,
   buisson: bushAsset,
