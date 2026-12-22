@@ -7,6 +7,7 @@ import { automaticBlockHtml, blockHtml, nextStepHtml, rangeHtml, segmentedHtml, 
 import { appState } from '../../../core/state.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
+import { currentCityStep } from '../../../services/city-step.service.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Forme » : dessiner les terres et la mer. */
@@ -50,7 +51,7 @@ export function shapeToolOptions(world: boolean): ToolOptionsPanel {
 
 /** Outil « Peindre » : le type de terrain sous le pinceau. */
 export function paintToolOptions(world: boolean): ToolOptionsPanel {
-  if (!world) return { title: 'Peindre le sol', html: cityPaintOptionsHtml() };
+  if (!world) return { title: cityPaintTitle(), html: cityPaintOptionsHtml() };
   const html =
     `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
     paintModeHtml() +
@@ -114,19 +115,11 @@ function automaticReliefHtml(): string {
   );
 }
 
-/** Panneau « Peindre le sol » d'un plan de ville : le sol ou les quartiers. */
+/** Titre de l'outil « Peindre » d'un plan de ville. */
+const cityPaintTitle = () => (toolOptions.cityPaintLayer === 'sol' ? 'Peindre le sol' : 'Peindre les quartiers');
+
+/** Panneau « Peindre » d'un plan de ville : les sols de l'étape, ou les quartiers. */
 function cityPaintOptionsHtml(): string {
-  const layerChoice = blockHtml(
-    '',
-    segmentedHtml(
-      'layer',
-      [
-        ['sol', 'Sol'],
-        ['quartiers', 'Quartiers'],
-      ],
-      toolOptions.cityPaintLayer,
-    ),
-  );
   const fillChoice = blockHtml(
     '',
     segmentedHtml(
@@ -139,19 +132,26 @@ function cityPaintOptionsHtml(): string {
     ),
   );
   return (
-    layerChoice +
     fillChoice +
     (toolOptions.cityPaintLayer === 'sol' ? citySoilChoicesHtml() : cityDistrictChoicesHtml()) +
-    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, ''))
+    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')) +
+    cityPaintNextStepHtml()
   );
 }
 
-/** Les sols d'un plan de ville. */
+/** Passage à l'étape suivante, aux deux étapes d'un plan de ville où l'on commence par peindre. */
+function cityPaintNextStepHtml(): string {
+  if (toolOptions.cityBuildStep === 'ground') return nextStepHtml('streets', 'Terrain terminé : étape 2');
+  if (toolOptions.cityBuildStep === 'districts') return nextStepHtml('buildings', 'Quartiers terminés : étape 4');
+  return '';
+}
+
+/** Les sols proposés à l'étape en cours d'un plan de ville. */
 function citySoilChoicesHtml(): string {
   return blockHtml(
     'Sol',
-    `<div class="grid">${Object.keys(CITY_TERRAINS)
-      .map((soil) =>
+    `<div class="grid">${currentCityStep()
+      .soils.map((soil) =>
         swatchHtml(
           'terr',
           soil,

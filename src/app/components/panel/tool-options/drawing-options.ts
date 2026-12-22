@@ -19,6 +19,7 @@ import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/edi
 import type { RealmDrawMode } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { currentCityStep } from '../../../services/city-step.service.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
 import { currentWire, MIN_WIRE_POINTS } from '../../../services/realm-borders/realm-wire.service.js';
@@ -94,7 +95,7 @@ function realmButtonsHtml(hasRealms: boolean): string {
   return `<div class="btns"><button class="btn${hasRealms ? '' : ' pri'}" data-act="radd">Nouveau royaume</button>${eraseButton}</div>`;
 }
 
-/** Outil « Tracer » : « Rivières » à l'étape 3 d'une carte du monde, « Routes » à l'étape 4, « Tracer » sur un plan de ville. */
+/** Outil « Tracer » : « Rivières » à l'étape 3 d'une carte du monde, « Routes » à l'étape 4 ; sur un plan de ville, selon l'étape. */
 export function traceToolOptions(world: boolean): ToolOptionsPanel {
   const html =
     blockHtml(
@@ -118,19 +119,20 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     (world ? automaticTraceBlockHtml() : '') +
     (world && toolOptions.worldBuildStep === RIVERS_STEP
       ? nextStepHtml('details', 'Rivières terminées : étape 4')
-      : '');
+      : '') +
+    (!world && toolOptions.cityBuildStep === 'streets' ? nextStepHtml('districts', 'Rues terminées : étape 3') : '');
   return { title: traceToolTitle(world), html };
 }
 
 /** Nom de l'outil Tracer selon la carte et l'étape : il ne trace que les tracés de cette étape. */
 export function traceToolTitle(world: boolean): string {
-  if (!world) return 'Tracer';
+  if (!world) return currentCityStep().traceTitle;
   return toolOptions.worldBuildStep === RIVERS_STEP ? 'Rivières' : 'Routes';
 }
 
-/** Types de tracés proposés : sur une carte du monde, seulement ceux de l'étape en cours. */
+/** Types de tracés proposés : seulement ceux de l'étape en cours. */
 function pathTypesForCurrentStep(world: boolean): Record<string, { n: string }> {
-  if (!world) return CITY_PATH_TYPES;
+  if (!world) return Object.fromEntries(currentCityStep().pathTypes.map((type) => [type, CITY_PATH_TYPES[type]]));
   const riversStep = toolOptions.worldBuildStep === RIVERS_STEP;
   return Object.fromEntries(
     Object.entries(WORLD_PATH_TYPES).filter(([type]) => TERRAIN_PATH_TYPES.includes(type) === riversStep),
