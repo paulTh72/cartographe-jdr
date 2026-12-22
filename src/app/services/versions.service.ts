@@ -28,6 +28,7 @@ function snapshot() {
   // seulement s'il y en a : sinon les versions déjà enregistrées ne seraient plus reconnues comme identiques
   if (p.terrainUnderFields) o['terrainUnderFields'] = p.terrainUnderFields;
   if (p.terrainUnderSquares) o['terrainUnderSquares'] = p.terrainUnderSquares;
+  if (p.automaticDistricts) o['automaticDistricts'] = p.automaticDistricts;
   if (p.cityCenter) o['cityCenter'] = p.cityCenter;
   return JSON.stringify(o);
 }
@@ -76,6 +77,7 @@ export function applyVersion(id: string) {
     ...toPlain(appState.currentMap),
     terrainUnderFields: '',
     terrainUnderSquares: '',
+    automaticDistricts: '',
     cityCenter: null,
     ...JSON.parse(v.data),
   });
@@ -87,6 +89,7 @@ export function applyVersion(id: string) {
   for (const k of KEYS) appState.currentMap[k] = d[k];
   appState.currentMap.terrainUnderFields = d.terrainUnderFields;
   appState.currentMap.terrainUnderSquares = d.terrainUnderSquares;
+  appState.currentMap.automaticDistricts = d.automaticDistricts;
   appState.currentMap.cityCenter = d.cityCenter;
   v.data = snapshot();
   appState.selectedItem = null;

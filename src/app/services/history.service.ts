@@ -34,6 +34,7 @@ export function restoreFromHistory(str) {
     cells: d.cells,
     terrainUnderFields: d.terrainUnderFields,
     terrainUnderSquares: d.terrainUnderSquares,
+    automaticDistricts: d.automaticDistricts,
     cityCenter: d.cityCenter,
     dist: d.dist,
     objs: d.objs,

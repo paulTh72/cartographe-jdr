@@ -42,7 +42,7 @@ export function readLakeDistance(cityMap: MapData): (x: number, y: number) => nu
 }
 
 /** Distance (en cases) de chaque case à la plus proche case choisie : un aller et un retour sur la carte. */
-function distancesToCells(cells: string[], width: number, height: number, isTarget: (soil: string) => boolean) {
+export function distancesToCells(cells: string[], width: number, height: number, isTarget: (soil: string) => boolean) {
   const distances: number[] = cells.map((soil) => (isTarget(soil) ? 0 : FAR_FROM_WATER));
   const relax = (column: number, row: number, steps: number[][]) => {
     for (const [dx, dy] of steps) {

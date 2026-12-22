@@ -39,20 +39,22 @@ const ACROSS_STEP_COST = 2;
 /**
  * Écarte chaque texte de la carte `map`, monde ou ville, de ce qu'il recouvre.
  * Les textes sont mesurés dans le style de `map`, dont dépend l'écriture des noms.
+ * `canMove` choisit les textes à déplacer : les autres restent en place, et sont évités.
  */
-export function spreadNamesApart(map: MapData) {
-  withTemporaryMap(map, () => withStyle(map.style, () => spreadTextsOfCurrentMap(map)));
+export function spreadNamesApart(map: MapData, canMove: (text: MapItem) => boolean = () => true) {
+  withTemporaryMap(map, () => withStyle(map.style, () => spreadTextsOfCurrentMap(map, canMove)));
 }
 
 /** Les étapes 1 à 3 sur la carte en cours de génération. */
-function spreadTextsOfCurrentMap(map: MapData) {
+function spreadTextsOfCurrentMap(map: MapData, canMove: (text: MapItem) => boolean) {
   const measuring = document.createElement('canvas').getContext('2d'),
     obstacles = [...symbolBoxes(map.kind), ...plannedPlaceLabelBoxes(map.kind)],
     width = map.w * appState.cellSize,
     height = map.h * appState.cellSize,
     mapBox = boxAround(width / 2, height / 2, width, height);
   const texts = map.objs.filter((item) => item.t === 'text').sort((first, second) => second.size - first.size);
-  for (const text of texts) {
+  for (const text of texts.filter((other) => !canMove(other))) obstacles.push(...widestTextBoxes(measuring, text));
+  for (const text of texts.filter(canMove)) {
     moveTextToFreeSpot(measuring, text, obstacles, mapBox);
     obstacles.push(...widestTextBoxes(measuring, text));
   }

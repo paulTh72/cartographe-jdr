@@ -10,6 +10,7 @@
  * Deux temps : prepareTurn (avant la carte vide) agrandit la carte de travail,
  * turnTowardWater (à la fin) tourne tout et découpe le cadre final.
  */
+import { NO_DISTRICT } from '../../../models/city-automation.model.js';
 import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
@@ -110,7 +111,8 @@ function resampleCells(c: CityGen) {
     { width, height } = c.turn,
     cellSize = appState.cellSize,
     cells: string[] = [],
-    districts: string[] = [];
+    districts: string[] = [],
+    automaticDistricts: string[] = [];
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const [workX, workY] = toWorkMap(c, (x + 0.5) * cellSize, (y + 0.5) * cellSize),
@@ -118,8 +120,9 @@ function resampleCells(c: CityGen) {
         row = Math.min(c.H - 1, Math.max(0, Math.floor(workY / cellSize)));
       cells.push(cityMap.cells[row * c.W + column]);
       districts.push(cityMap.dist[row * c.W + column]);
+      automaticDistricts.push(cityMap.automaticDistricts?.[row * c.W + column] ?? NO_DISTRICT);
     }
-  Object.assign(cityMap, { w: width, h: height, cells, dist: districts });
+  Object.assign(cityMap, { w: width, h: height, cells, dist: districts, automaticDistricts });
 }
 
 /** Le point est-il dans le cadre final, avec une marge (positive : au-delà du bord) ? */

@@ -2,6 +2,7 @@
  * panel-inputs
  * Réactions du panneau d’options aux curseurs, cases à cocher et champs texte.
  */
+import { CITY_MARKS } from '../../../models/city-automation.model.js';
 import { measureInput } from '../measure-panel.js';
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
@@ -81,6 +82,9 @@ export function onPanelInput(e) {
     case 'citysquareamount':
       toolOptions.citySquareAmount = n;
       break;
+    case 'citydistrictcount':
+      toolOptions.cityDistrictCount = n;
+      break;
     case 'citywallruined':
       toolOptions.cityWallRuined = e.target.checked;
       break;
@@ -152,8 +156,8 @@ export function onPanelInput(e) {
     case 'o-text':
       editSelectedItem((o) => {
         o.text = String(v).slice(0, 80);
-        // un nom de chaîne retouché à la main est gardé quand on renomme les chaînes
-        if (o.auto === 'range') o.hand = true;
+        // un nom de chaîne ou de quartier retouché à la main est gardé quand on les renomme tous
+        if (o.auto === 'range' || o.auto === CITY_MARKS.districtName) o.hand = true;
       });
       break;
     case 'o-label':
