@@ -14,7 +14,7 @@ import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
 import { drawWorldCellDecor } from '../../../drawing/terrain-decor.js';
-import { drawWithEveryHill } from '../../../drawing/hill-placement.js';
+import { drawWithSwatchLandmarks } from '../../../drawing/biomes/biome-landmarks.js';
 import { currentMapLayout, MAX_GRASS_AMOUNT } from '../../../models/layout.model.js';
 import { STYLES, STYLE_IDS } from '../../../models/style.model.js';
 import { WORLD_TERRAINS } from '../../../models/terrain.model.js';
@@ -124,7 +124,7 @@ function preview(cv: HTMLCanvasElement, id: string) {
   c.save();
   land();
   c.clip();
-  drawWithEveryHill(() => {
+  drawWithSwatchLandmarks(() => {
     for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) drawWorldCellDecor(c, previewCell(x, y), x, y);
   });
   c.restore();

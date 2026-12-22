@@ -109,6 +109,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   pieux dans l'eau, bittes, cordages et escaliers.
 - les six pavages de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
   damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
+- les collines, volcans, canyons, savanes et déserts (`drawing/biomes/`) : 22 modèles, posés **rarement**. C'est la
+  couleur du sol qui fait le biome ; une petite zone de désert n'a que des cactus, une grande des chaînes de dunes.
 
 **Refusés** (à ne pas refaire) :
 
@@ -122,6 +124,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
+- pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
 
 ## 8. La planche de présentation

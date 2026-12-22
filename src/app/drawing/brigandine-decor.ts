@@ -2,19 +2,13 @@
  * brigandine-decor
  * Décor du terrain propre au style Brigandine (noir et blanc gravé) :
  * forêts de cyprès serrés, sapins étagés, palmiers, chaînes de montagnes
- * dentelées au versant hachuré, collines ombrées, dunes, marais.
+ * dentelées au versant hachuré, marais.
  * Une case de décor fait 16 unités ; les dessins peuvent déborder sur les voisines.
  */
 import { mountScale, mountShift } from './terrain-decor.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { placeHill } from './hill-placement.js';
 import { MountainVariant, buildMountainOutline, chooseMountainVariant } from './mountains/mountain-silhouettes.js';
 import { drawEngravedGrayMountain } from './mountains/engraved-gray-mountain.js';
-
-/** Part des cases de collines qui portent une colline hachurée. */
-const BRIGANDINE_HILL_DENSITY = 0.1;
-/** Largeur d'une colline hachurée de taille normale, en unités de décor. */
-const BRIGANDINE_HILL_WIDTH = 13;
 
 const INK = '#1c1c1c',
   LIGHT = '#c4c4c0',
@@ -79,7 +73,7 @@ export function cypress(c, x, y, w, h) {
 
 /** Chaîne de montagnes dentelée : un sommet principal et ses épaulements. */
 /** Couleurs d'une chaîne de montagnes : versant éclairé, versant à l'ombre, traits, hachures. */
-export interface RangePal {
+interface RangePal {
   light: string;
   dark: string;
   snowL: string;
@@ -101,7 +95,7 @@ const GRAY_RANGE: RangePal = {
   hatch: true,
 };
 
-export function mountainRange(c, cx, b, hw, h, snowy, seed, P: RangePal = GRAY_RANGE) {
+function mountainRange(c, cx, b, hw, h, snowy, seed, P: RangePal = GRAY_RANGE) {
   const j = (k) => (randomAt(seed, k, 91) - 0.5) * 2;
   const px = cx - hw * 0.08 + j(1) * hw * 0.08,
     py = b - h;
@@ -181,17 +175,6 @@ function grayMountain(
   drawEngravedGrayMountain(c, buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, hw, h), snowy);
 }
 
-/** Colline arrondie, ombrée à droite. */
-function hill(c, x, b, w, h) {
-  const path = () => {
-    c.moveTo(x - w / 2, b);
-    c.bezierCurveTo(x - w * 0.35, b - h, x + w * 0.25, b - h, x + w / 2, b);
-    c.closePath();
-  };
-  shadedShape(c, path, x + w * 0.05, '#bdbdb9', '#7a7a77', 0.6);
-  hatchIn(c, path, x + w * 0.05, b - h, w * 0.5, h, 1.4);
-}
-
 /**
  * Décor Brigandine pour la case (x, y). Renvoie faux si le terrain garde
  * son décor ordinaire (prairie, champs…).
@@ -217,41 +200,6 @@ export function brigandineDecor(c, ch: string, x: number, y: number) {
       grayMountain(c, variant, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12.5 + r * 4) * (0.72 + k * 0.28), (20 + q * 7) * k, true, x * 131 + y);
       return true;
     }
-    case 'v':
-      if (r < 0.5) {
-        mountainRange(c, X + 8, Y + 13, 10, 13, false, x * 131 + y);
-        c.fillStyle = 'rgba(60,60,60,.35)';
-        c.beginPath();
-        c.arc(X + 8, Y - 3, 2.6, 0, Math.PI * 2);
-        c.arc(X + 10.5, Y - 6.5, 3.4, 0, Math.PI * 2);
-        c.fill();
-      }
-      return true;
-    case 'h': {
-      const placement = placeHill(x, y, BRIGANDINE_HILL_DENSITY);
-      if (!placement) return true;
-      const width = BRIGANDINE_HILL_WIDTH * placement.scale;
-      hill(c, X + placement.centerX, Y + placement.baseY, width, (4.5 + q * 2) * placement.scale);
-      return true;
-    }
-    case 'd':
-      if (r < 0.6) {
-        c.strokeStyle = INK;
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(X + 1, Y + 11);
-        c.quadraticCurveTo(X + 7, Y + 5 + q * 2, X + 14, Y + 10);
-        c.stroke();
-        c.strokeStyle = 'rgba(20,20,20,.4)';
-        c.lineWidth = 0.4;
-        c.beginPath();
-        for (let k = 0; k < 4; k++) {
-          c.moveTo(X + 8 + k * 1.3, Y + 7 + q * 2 + k * 0.4);
-          c.lineTo(X + 9 + k * 1.3, Y + 10);
-        }
-        c.stroke();
-      }
-      return true;
     case 'w':
       c.fillStyle = '#f2f2f0';
       c.strokeStyle = INK;
