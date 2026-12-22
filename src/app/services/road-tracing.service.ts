@@ -61,6 +61,11 @@ const DIAGONAL_STEP = 1.414;
 const HEURISTIC_WEIGHT = 0.5;
 /** Une liaison qui passe sur plus de tant de cases d'eau (de 16 pixels) est abandonnée. */
 const MAX_WATER_CELLS = 3;
+/**
+ * Largeur d'eau la plus grande qu'un seul pont peut franchir, d'une rive à l'autre (en cases de 16 pixels).
+ * Au-delà, c'est un bras de mer ou un détroit : le pont paraît démesuré, et la liaison est abandonnée.
+ */
+const MAX_BRIDGE_CELLS = 1;
 /** Un point de route toutes les tant de cases (de 16 pixels). */
 const CELLS_BETWEEN_POINTS = 3;
 /** Une nouvelle route se raccorde à une route qui passe à moins de tant de cases (de 16 pixels). */
@@ -121,6 +126,7 @@ export function traceRoadLink(network: RoadNetwork, from: MapItem, to: MapItem, 
     way = findCheapestWay(network, cellOf(from), cellOf(to));
   if (!way || way.filter((cell) => isWater(cells[cell])).length > MAX_WATER_CELLS * network.scale)
     return { kind: 'impossible' };
+  if (needsTooLongBridge(network, way)) return { kind: 'impossible' };
   // les deux lieux compris : une route qui passe seulement à côté d'un lieu ne le relie pas encore
   const followsNetwork = way.every((cell) => network.servedCells[cell]),
     newRoads: MapPath[] = [];
@@ -199,6 +205,25 @@ function findCheapestWay(network: RoadNetwork, start: number, goal: number): num
   return start !== goal && cameFrom[goal] < 0 ? null : walkBack(cameFrom, goal);
 }
 
+/** Le trajet franchit-il d'un coup plus d'eau qu'un pont ne peut en enjamber ? */
+function needsTooLongBridge(network: RoadNetwork, way: number[]): boolean {
+  const { cells, w: width } = appState.currentMap;
+  let bankIndex = 0;
+  for (let k = 1; k < way.length; k++) {
+    if (isWater(cells[way[k]])) continue;
+    const crossing = way.slice(bankIndex + 1, k),
+      columns = (way[k] % width) - (way[bankIndex] % width),
+      rows = Math.floor(way[k] / width) - Math.floor(way[bankIndex] / width),
+      // de centre à centre des deux rives, moins une case : il reste la largeur de l'eau
+      waterWidth = Math.hypot(columns, rows) - 1,
+      // une route tracée à la main passe déjà là, avec son pont : la suivre n'en ajoute pas
+      needsNewBridge = crossing.some((cell) => !network.servedCells[cell]);
+    if (needsNewBridge && waterWidth > MAX_BRIDGE_CELLS * network.scale) return true;
+    bankIndex = k;
+  }
+  return false;
+}
+
 /** Remonte le trajet depuis son arrivée. */
 function walkBack(cameFrom: Int32Array, goal: number): number[] {
   const way: number[] = [];
@@ -262,7 +287,8 @@ function nearestPointOnSegment(point: MapPoint, start: MapPoint, end: MapPoint):
 
 /**
  * Les points intermédiaires d'une partie de route : un toutes les quelques cases, mais plus serrés là où la corde
- * couperait l'eau (une route qui longe une côte découpée ne doit pas traverser les anses).
+ * couperait l'eau (une route qui longe une côte découpée ne doit pas traverser les anses), et un sur chaque rive
+ * d'une traversée (sinon le pont, posé de travers, serait plus long que l'eau à franchir).
  */
 function simplifyStretch(network: RoadNetwork, stretch: number[]): MapPoint[] {
   const step = CELLS_BETWEEN_POINTS * network.scale,
@@ -272,11 +298,20 @@ function simplifyStretch(network: RoadNetwork, stretch: number[]): MapPoint[] {
   for (;;) {
     let to = Math.min(from + step, lastIndex);
     if (to >= lastIndex - step / 2) to = lastIndex;
+    to = nextBank(stretch, from, to);
     while (to > from + 1 && cutsWater(stretch, from, to)) to--;
     if (to === lastIndex) return points;
     points.push(pointInCell(stretch[to]));
     from = to;
   }
+}
+
+/** La première rive (case de terre du trajet qui touche une traversée) entre `from`, non compris, et `to` ; `to` s'il n'y en a pas. */
+function nextBank(stretch: number[], from: number, to: number): number {
+  const { cells } = appState.currentMap,
+    isWaterAt = (k: number) => k < stretch.length && isWater(cells[stretch[k]]);
+  for (let k = from + 1; k < to; k++) if (!isWaterAt(k) && (isWaterAt(k - 1) || isWaterAt(k + 1))) return k;
+  return to;
 }
 
 /**
