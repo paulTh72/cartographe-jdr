@@ -8,6 +8,17 @@
 /** Type d'un pont, valeur enregistrée dans les cartes. */
 export const BRIDGE_TYPE = 'pont';
 
+/** Longueur d'un pont à l'échelle 1 et à sa longueur normale, en unités de dessin. */
+export const CITY_BRIDGE_LENGTH = 36;
+
+/** Longueurs possibles (champ `span`), en part de la normale : plus court, ses tours ou ses maisons se toucheraient. */
+export const SHORTEST_CITY_BRIDGE_SPAN = 0.7;
+export const LONGEST_CITY_BRIDGE_SPAN = 8;
+
+/** Longueur d'un pont en part de la normale, d'après la valeur enregistrée `span`. */
+export const cityBridgeSpanOf = (span: number | undefined): number =>
+  Math.min(LONGEST_CITY_BRIDGE_SPAN, Math.max(SHORTEST_CITY_BRIDGE_SPAN, span || 1));
+
 /** Noms des modèles. L'ordre ne doit pas changer : c'est lui que retrouve le nombre `v` des cartes enregistrées. */
 export const CITY_BRIDGE_MODEL_NAMES = [
   'Pont de bois',

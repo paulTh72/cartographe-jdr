@@ -3,10 +3,12 @@
  * Les mots de plus dont se servent les modèles de pont d'un plan de ville. Même repère que les bâtiments de métier :
  * centre du pont, x le long de la rue qui passe dessus, y le long de l'eau.
  */
+import { CITY_BRIDGE_LENGTH } from '../../models/city-bridge.model.js';
 import { boxPoints, type Point } from '../city-houses/house-pen.js';
 import { drawBlock } from '../sacred-buildings/masonry.js';
 import { drawKnob, drawPennant } from '../trade-houses/pieces/tent-fittings.js';
 import { TradeHouseBuilder } from '../trade-houses/trade-house-builder.js';
+import type { TradeHouseScene } from '../trade-houses/trade-house-scene.js';
 import {
   addBrokenDeck,
   addLooseParapet,
@@ -28,7 +30,19 @@ const TOWER_MERLON_STEP = 2.7;
 const PENNANT_ANGLE = -0.35;
 const PENNANT_LENGTH = 5;
 
+/** Demi-longueur d'un pont à sa longueur normale, et demi-largeur de son tablier. */
+export const NORMAL_HALF_LENGTH = CITY_BRIDGE_LENGTH / 2;
+export const HALF_WIDTH = 6;
+
 export class CityBridgeBuilder extends TradeHouseBuilder {
+  /** `halfLength` : demi-longueur du pont à dessiner, sur laquelle les modèles se règlent. */
+  constructor(
+    scene: TradeHouseScene,
+    readonly halfLength: number,
+  ) {
+    super(scene);
+  }
+
   // --- pierre ---
   piers(xs: number[], halfWidth: number, thickness: number): this {
     for (const x of xs) addBridgePier(this.scene, x, halfWidth, thickness);
