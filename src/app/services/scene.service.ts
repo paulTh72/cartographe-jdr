@@ -195,7 +195,7 @@ export function drawScene(c, exp, vis) {
   }
   // les escaliers descendent la falaise par-dessus les chemins qui y mènent
   drawCliffStairs(c, appState.currentMap);
-  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth }, kind);
+  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth, quayKind: toolOptions.quayKinds[currentPathType()] }, kind);
   if (appState.pointerGesture && (appState.pointerGesture.type === 'lasso' || appState.pointerGesture.type === 'flasso') && appState.pointerGesture.pts.length > 1) {
     const p = appState.pointerGesture.pts;
     c.beginPath();

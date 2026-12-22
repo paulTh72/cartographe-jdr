@@ -17,8 +17,10 @@ import { appState } from '../../../core/state.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
+import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
+import { quayKindsHtml } from './quay-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Royaumes » : peindre et nommer les royaumes. */
@@ -84,6 +86,9 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     ) +
     traceModeHelpHtml() +
     pathTypesHtml(world) +
+    (!world && QUAY_PATH_TYPES.includes(toolOptions.cityPathType)
+      ? quayKindsHtml('quay-kind', toolOptions.cityPathType, toolOptions.quayKinds[toolOptions.cityPathType])
+      : '') +
     rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%') +
     `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
     (world ? automaticTraceBlockHtml() : '') +
@@ -117,7 +122,13 @@ function pathTypesHtml(world: boolean): string {
     'Type',
     `<div class="grid">${Object.keys(pathTypes)
       .map((type) =>
-        swatchHtml('path', type, current === type, `<img src="${chipPath(mapKind, type)}" alt="">`, pathTypes[type].n),
+        swatchHtml(
+          'path',
+          type,
+          current === type,
+          `<img src="${chipPath(mapKind, type, toolOptions.quayKinds[type])}" alt="">`,
+          pathTypes[type].n,
+        ),
       )
       .join('')}</div>`,
   );

@@ -7,7 +7,8 @@
  * le ravin, les rues (coupées au bord de la falaise), les monuments, l'enceinte ouverte le long du ravin,
  * le port, les maisons, les faubourgs, la campagne, la fin du relief (ponts, escaliers), puis les quartiers et les noms.
  * Enfin le plan est retourné, ou tourné pour que l'eau soit du même côté que sur la carte du monde,
- * les maisons reçoivent leurs métiers (dernier tirage, pour ne déplacer aucune maison),
+ * les maisons reçoivent leurs métiers, puis le port sa matière, pierre ou bois (derniers tirages, pour ne déplacer
+ * aucune maison),
  * et les noms écrits s'écartent des lieux nommés et des autres noms (label-spacing, sans tirage).
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et changer l'ordre
@@ -27,6 +28,7 @@ import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
 import { assignTrades } from './city/city-trades.js';
+import { chooseQuayKind } from './city/city-quay-kinds.js';
 import { chooseSides } from './city/city-layouts.js';
 import { buildOldWall } from './city/city-old-wall.js';
 import { breakWalls, chooseWallState } from './city/city-wall-variety.js';
@@ -78,6 +80,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   if (c.turn) turnTowardWater(c);
   else maybeMirror(c);
   assignTrades(c);
+  chooseQuayKind(c);
   spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;

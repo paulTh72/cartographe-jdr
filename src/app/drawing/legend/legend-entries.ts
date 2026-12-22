@@ -8,6 +8,7 @@ import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import { CITY_ASSET_CATEGORIES, SETTLE, WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
 import { currentMapLayout } from '../../models/layout.model.js';
+import type { MapPath } from '../../models/map.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { assetDefinition } from '../assets.js';
@@ -85,7 +86,7 @@ function terrainEntries(): LegendEntry[] {
 /** Dessine un bout de tracé qui ondule doucement d'un bord à l'autre de la case. */
 function drawPathSample(
   c: CanvasRenderingContext2D,
-  pathType: string,
+  { t, quayKind }: MapPath,
   x: number,
   y: number,
   width: number,
@@ -101,7 +102,7 @@ function drawPathSample(
   c.save();
   c.translate(x + width / 2, y + height / 2);
   c.scale(scale, scale);
-  const samplePath = { t: pathType, pts: points, w: 1, taper: false };
+  const samplePath = { t, quayKind, pts: points, w: 1, taper: false };
   drawPath(c, samplePath, kind, 0);
   drawPath(c, samplePath, kind, 1);
   c.restore();
@@ -111,15 +112,16 @@ function drawPathSample(
 function pathEntries(): LegendEntry[] {
   const map = appState.currentMap,
     catalog = map.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES,
-    present = new Set(map.paths.map((path) => path.t));
+    // un quai est montré dans la matière du premier de la carte
+    samples = new Map(map.paths.map((path): [string, MapPath] => [path.t, path]).reverse());
   return Object.entries(catalog)
-    .filter(([pathType]) => present.has(pathType))
+    .filter(([pathType]) => samples.has(pathType))
     .map(
       ([pathType, definition]): LegendEntry => ({
         key: 'path:' + pathType,
         section: 'path',
         label: definition.n,
-        drawSymbol: (c, x, y, width, height) => drawPathSample(c, pathType, x, y, width, height),
+        drawSymbol: (c, x, y, width, height) => drawPathSample(c, samples.get(pathType), x, y, width, height),
       }),
     );
 }

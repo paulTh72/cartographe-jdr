@@ -2,6 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
+import type { QuayKind } from './quay.model.js';
 import { INK } from '../core/constants.js';
 
 /** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
@@ -38,6 +39,8 @@ interface EditorOptions {
   worldPathType: string;
   /** Type de tracé posé sur une ville (voir CITY_PATH_TYPES). */
   cityPathType: string;
+  /** Matière des quais et des jetées tracés à la main, pour chaque type de tracé (voir quay.model). */
+  quayKinds: Record<string, QuayKind>;
   /** Épaisseur du tracé (1 = normale). */
   pathWidth: number;
   /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
@@ -135,6 +138,7 @@ export const toolOptions: EditorOptions = {
   worldPathType: 'riviere',
   autoConnectPaths: true,
   cityPathType: 'rue',
+  quayKinds: { quai: 'ashlar', ponton: 'oak' },
   pathWidth: 1,
   worldAssetType: 'ville',
   cityAssetType: 'maison',
