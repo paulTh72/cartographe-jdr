@@ -5,12 +5,10 @@
  * ponton, les barques serrées près de son pied. Puis la grue, sur le quai, au pied du plus long ponton d'un grand port.
  */
 import { CRANE_JIB_END, FISHING_BOAT, ROWBOAT } from '../../../drawing/city-harbor/small-boats.js';
+import type { HarborSize } from '../../../models/city-automation.model.js';
 import type { CityGen } from './city-context.js';
 import { BOAT, SHIP, drawnHalfWidthOf, placeVesselIfItFits, vesselHalfSize } from './city-vessels.js';
 import { distToPolyline, newUniqueId, round1 } from '../../../core/utils/math.util.js';
-
-/** Taille du port : petit port fluvial, port lacustre moyen ou grand port de mer. */
-export type HarborSize = 'small' | 'medium' | 'large';
 
 /** Ce que les pontons ont besoin de savoir du port. */
 export interface HarborLayout {

@@ -7,8 +7,9 @@
 import { TAU } from '../../../core/constants.js';
 import { distToPolyline, round1, newUniqueId } from '../../../core/utils/math.util.js';
 import { BEACHED_BOAT, FISHING_BOAT, ROWBOAT } from '../../../drawing/city-harbor/small-boats.js';
+import type { HarborSize } from '../../../models/city-automation.model.js';
 import type { CityGen } from './city-context.js';
-import { type HarborSize, buildPiers } from './city-piers.js';
+import { buildPiers, type HarborLayout } from './city-piers.js';
 import { BEACHED, BOAT, placeVesselIfItFits } from './city-vessels.js';
 
 /** Ponts là où les rues franchissent la rivière. */
@@ -74,16 +75,32 @@ export function buildHarbor(c: CityGen) {
           : 'small',
     quay = traceQuay(c, size);
   if (quay.length <= 2) return;
-  c.paths.push({ id: newUniqueId(), t: 'quai', pts: quay, w: 1 });
-  buildPiers(c, { size, quay, landwardAt: (x, y) => landwardAt(c, x, y) });
-  placeWarehouses(c, size);
+  furnishHarbor(c, {
+    size,
+    quay,
+    shorePointAt: (along, inland) => shorePointAt(c, along, inland),
+    landwardAt: (x, y) => landwardAt(c, x, y),
+  });
+}
+
+/** Là où l'on bâtit un port. */
+export interface HarborSite extends HarborLayout {
+  /** Point à `inland` unités de la rive côté terre, à `along` unités du milieu du quai. */
+  shorePointAt: (along: number, inland: number) => number[];
+}
+
+/** Bâtit le port à cet endroit : le quai, les pontons et leurs bateaux, les entrepôts. */
+export function furnishHarbor(c: CityGen, site: HarborSite) {
+  c.paths.push({ id: newUniqueId(), t: 'quai', pts: site.quay, w: 1 });
+  buildPiers(c, site);
+  placeWarehouses(c, site);
 }
 
 /** Longueur du quai, en part du rayon de la ville, selon la taille du port. */
-const QUAY_LENGTH: Record<HarborSize, number> = { large: 1.4, medium: 0.9, small: 0.75 };
+export const QUAY_LENGTH: Record<HarborSize, number> = { large: 1.4, medium: 0.9, small: 0.75 };
 /** Écart entre deux points du quai, et sa distance à la rive (côté terre). */
-const QUAY_POINT_SPACING = 18;
-const QUAY_SHORE_DISTANCE = 9;
+export const QUAY_POINT_SPACING = 18;
+export const QUAY_SHORE_DISTANCE = 9;
 /** Entrepôts derrière le quai, selon la taille du port. */
 const WAREHOUSE_COUNT: Record<HarborSize, number> = { large: 3, medium: 2, small: 1 };
 
@@ -100,7 +117,7 @@ function shorePointAt(c: CityGen, along: number, inland: number): number[] {
 }
 
 /** Direction (unité) qui monte de l'eau vers la terre, en ce point. */
-function landwardAt(c: CityGen, x: number, y: number): [number, number] {
+export function landwardAt(c: CityGen, x: number, y: number): [number, number] {
   const gradientX = c.shoreDistance(x + 2, y) - c.shoreDistance(x - 2, y),
     gradientY = c.shoreDistance(x, y + 2) - c.shoreDistance(x, y - 2),
     length = Math.hypot(gradientX, gradientY) || 1;
@@ -120,17 +137,17 @@ function traceQuay(c: CityGen, size: HarborSize): number[][] {
 }
 
 /** Entrepôts derrière le quai, chacun avec ses caisses de marchandises à côté. */
-function placeWarehouses(c: CityGen, size: HarborSize) {
+function placeWarehouses(c: CityGen, { size, shorePointAt }: HarborSite) {
   const { addItem, isFree, rand } = c,
     quayLength = c.radius * QUAY_LENGTH[size];
   for (let attempt = 0, placed = 0; attempt < 80 && placed < WAREHOUSE_COUNT[size]; attempt++) {
     const along = (rand() - 0.5) * quayLength * 0.9,
-      [x, y] = shorePointAt(c, along, 24 + rand() * 16),
+      [x, y] = shorePointAt(along, 24 + rand() * 16),
       [landwardX, landwardY] = landwardAt(c, x, y);
     if (!isFree(x, y, 18)) continue;
     addItem('entrepot', x, y, Math.atan2(landwardY, landwardX) + Math.PI / 2, 1, 22);
     placed++;
-    const [crateX, crateY] = shorePointAt(c, along + 26, 20);
+    const [crateX, crateY] = shorePointAt(along + 26, 20);
     if (isFree(crateX, crateY, 9)) addItem('caisses', crateX, crateY, rand() * TAU, 1, 9);
   }
 }

@@ -28,7 +28,7 @@ export function startBuildingDraft(cityMap: MapData, isIgnored: (item: MapItem) 
   };
   if (tracedWallRadius)
     c.outerRadius = (angle) => tracedWallRadius(angle) * (1 + ROADSIDE_SPRAWL * c.population.roadsideSprawlFactor);
-  c.paths.push(...cityMap.paths.filter((path) => !STREET_PATHS.includes(path.t)));
+  c.paths.push(...cityMap.paths.filter((path) => !STREET_PATHS.includes(path.t) || path.auto === CITY_MARKS.suburb));
   definePlacementRules(c);
   c.districtAt = (x, y) =>
     cityMap.dist[Math.floor(y / cityMap.cs) * cityMap.w + Math.floor(x / cityMap.cs)] ?? NO_DISTRICT;
@@ -40,7 +40,7 @@ export function startBuildingDraft(cityMap: MapData, isIgnored: (item: MapItem) 
   return c;
 }
 
-/** Marque ce que le brouillon vient de poser, et le met sur la carte. */
+/** Marque les bâtiments que le brouillon vient de poser, et les met sur la carte. */
 export function mergeNewBuildings(c: CityGen, cityMap: MapData) {
   for (const item of c.items) item.auto ??= CITY_MARKS.building;
   cityMap.objs.push(...c.items);

@@ -6,7 +6,7 @@
  * déjà générées, il ne change que le dessin du port.
  * Étapes : choix de la matière selon le type du lieu, quai tourné vers l'eau, pied des jetées ramené au bord du quai.
  */
-import type { MapPath } from '../../../models/map.model.js';
+import type { MapData, MapPath } from '../../../models/map.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { turnQuayTowardWater } from '../../quay-side.service.js';
@@ -50,6 +50,11 @@ export function chooseQuayKind(c: CityGen) {
   const kinds = QUAY_KINDS_BY_SETTLEMENT[opts.settlement || 'ville'],
     quayKind = kinds[Math.floor(rand() * kinds.length)];
   for (const path of [...quays, ...piers]) path.quayKind = quayKind;
+  joinPiersToQuays(cityMap, quays, piers);
+}
+
+/** Tourne les quais vers l'eau, et ramène à leur bord le pied des jetées qui en partent. */
+export function joinPiersToQuays(cityMap: MapData, quays: MapPath[], piers: MapPath[]) {
   for (const quay of quays) {
     turnQuayTowardWater(quay, cityMap);
     for (const pier of piers) if (startsOnQuay(pier, quay)) movePierFootToQuayEdge(pier);

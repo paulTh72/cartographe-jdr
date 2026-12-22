@@ -41,7 +41,7 @@ export const DISTRICT_NAMES: Record<string, string[]> = {
 
 /** Noms : la ville, ses quartiers, ses faubourgs et le marché. */
 export function addLabels(c: CityGen) {
-  const { centerX, centerY, cityMap, faubourgs, profile, radius, wallRadius } = c;
+  const { centerX, centerY, cityMap, profile, radius, wallRadius } = c;
   addLabel(
     c,
     cityMap.name.toUpperCase(),
@@ -51,7 +51,13 @@ export function addLabels(c: CityGen) {
     'titre',
   );
   if (profile.districts && profile.hasDistrictNames) addDistrictLabels(c);
-  // Noms des faubourgs, à l'écart de la route.
+  nameFaubourgs(c);
+  if (profile.hasMarket) addPlazaName(c);
+  addSquareNames(c);
+}
+
+/** Le nom de chaque faubourg, à l'écart de la route. */
+export function nameFaubourgs(c: CityGen) {
   const faubourgNames = shuffle([
     'Les Masures',
     'Faubourg Saint-' + randomName(2),
@@ -60,13 +66,11 @@ export function addLabels(c: CityGen) {
     'Les Gueux',
     'Bas-Faubourg',
   ]);
-  faubourgs.forEach((f, i) => {
+  c.faubourgs.forEach((f, i) => {
     const lx = f.x - Math.sin(f.a) * f.r * 0.55,
       ly = f.y + Math.cos(f.a) * f.r * 0.55;
-    addLabel(c, faubourgNames[i % faubourgNames.length], lx, ly, 15, 'plume');
+    addLabel(c, faubourgNames[i % faubourgNames.length], lx, ly, 15, 'plume', CITY_MARKS.suburb);
   });
-  if (profile.hasMarket) addPlazaName(c);
-  addSquareNames(c);
 }
 
 /** Écrit un texte sur le plan, avec la marque de ce qui l'a posé s'il peut être refait automatiquement. */
