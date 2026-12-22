@@ -151,6 +151,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   les cinq styles. Caisses aux planches et barres clouées une par une, tonneaux cerclés de fer, denrées bien visibles,
   bâche soulevée par ce qu'elle cache. Toile des tentes en pans, avec ses plis, l'ourlet cousu, les haubans et leurs
   piquets ; rayures de deux couleurs, et pièces cousues en pirate.
+- les cimetières des plans de ville (`drawing/graveyards/`) : cinq modèles, tous dans les cinq styles. Ce sont les stèles
+  qui font le style : arrondies et croix latines en aquarelle, ogives et croix celtiques en Brigandine, runes en DnD encre,
+  planches et têtes de mort en pirate. Elles sont dessinées de face, couchées vers le haut, pour qu'on les reconnaisse.
+  Contour plus fin que celui des maisons, parce que les pièces sont petites.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en

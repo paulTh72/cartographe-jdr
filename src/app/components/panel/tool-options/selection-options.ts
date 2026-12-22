@@ -137,7 +137,7 @@ function castleOptionsHtml(castle: MapItem) {
   return blockHtml('Modèle du château', `<select class="txt" data-act="o-castle-model">${options}</select>`);
 }
 
-/** Choix du modèle d'un élément de plan de ville qui en a cinq : bâtiment de métier, grue, tas de marchandises ou tente. */
+/** Choix du modèle d'un élément de plan de ville qui en a cinq : bâtiment de métier, grue, tente, cimetière… */
 function tradeHouseOptionsHtml(building: MapItem, type: TradeHouseType) {
   const current = tradeHouseModelOf(type, building.v),
     options = TRADE_HOUSE_MODEL_NAMES[type]

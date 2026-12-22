@@ -1,8 +1,8 @@
 /**
  * item-aspect.service
  * Le bouton « Autre aspect » d'un élément posé : une rose des vents passe à la rose suivante de son style, un lieu
- * habité à l'architecture suivante, un château, un bâtiment de métier, une grue, des caisses ou une tente de plan de
- * ville au modèle suivant, les autres éléments tirent un nouvel aspect au hasard.
+ * habité à l'architecture suivante, un château, un bâtiment de métier, une grue, des caisses, une tente ou un cimetière
+ * de plan de ville au modèle suivant, les autres éléments tirent un nouvel aspect au hasard.
  */
 import { appState } from '../core/state.js';
 import { nextCompassDesign } from '../drawing/compass/compass-rose.js';
