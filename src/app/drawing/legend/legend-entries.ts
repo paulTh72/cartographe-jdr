@@ -4,7 +4,6 @@
  * chacun avec la façon de dessiner son symbole dans le style de la carte.
  * Ordre : terrains, puis tracés (rivières, routes…), puis lieux (villes, châteaux…).
  */
-import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import { CITY_ASSET_CATEGORIES, SETTLE, WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
 import { currentMapLayout } from '../../models/layout.model.js';
@@ -14,13 +13,13 @@ import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { assetDefinition } from '../assets.js';
 import { BLASON_T, drawBlason } from '../blason.drawing.js';
 import { drawPath } from '../paths.drawing.js';
-import { townDot, townStar } from '../town-markers.js';
 import { seedIconRandom } from '../watercolor.js';
 import { SHIP_KEYS } from '../ship-assets.js';
 import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
 import { PAPER_MARK_KEYS } from '../worn-paper/paper-marks/paper-mark-assets.js';
 import { LAND_MONSTER_KEYS } from '../land-monsters/land-monster-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
+import { fitSettlementInBox } from '../settlements/settlement-assets.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
 /** Les trois parties de la légende. */
@@ -51,6 +50,8 @@ const DECORATIVE_PLACES = new Set<string>([
 ]);
 /** Rayon (en unités de légende) que prend l'icône d'un lieu dans sa case. */
 const PLACE_ICON_RADIUS = 9;
+/** Hauteur d'un lieu habité dans la légende : celle d'une ligne. */
+const SETTLEMENT_ICON_HEIGHT = 22;
 /** Agrandissement maximal d'une icône de lieu : les petites icônes ne sont pas gonflées au-delà. */
 const MAX_PLACE_ICON_SCALE = 0.6;
 /** Variante d'icône toujours la même dans la légende, pour qu'elle ne change pas d'une image à l'autre. */
@@ -126,17 +127,13 @@ function pathEntries(): LegendEntry[] {
     );
 }
 
-/** Dessine l'icône d'un lieu comme sur la carte : étoile, point, blason ou icône illustrée. */
+/** Dessine l'icône d'un lieu comme sur la carte : blason ou icône illustrée. */
 function drawPlaceIcon(c: CanvasRenderingContext2D, placeType: string) {
   const map = appState.currentMap,
-    style = activeMapStyle.current,
     isTown = map.kind === 'world' && SETTLE.includes(placeType),
     legendPlace = { t: placeType, x: 0, y: 0, v: LEGEND_ICON_VARIANT, s: 1 };
   seedIconRandom(legendPlace);
-  if (isTown && map.icons !== 'blason' && (style.stars || style.dots)) {
-    if (style.stars) townStar(c, placeType);
-    else townDot(c, placeType);
-  } else if (map.icons === 'blason' && map.kind === 'world' && BLASON_T.has(placeType))
+  if (map.icons === 'blason' && map.kind === 'world' && BLASON_T.has(placeType))
     drawBlason(c, legendPlace, null, isTown ? { port: false } : null);
   else assetDefinition(placeType).d(c, legendPlace);
 }
@@ -146,6 +143,7 @@ function placeEntries(): LegendEntry[] {
   const map = appState.currentMap,
     categories = map.kind === 'world' ? WORLD_ASSET_CATEGORIES : CITY_ASSET_CATEGORIES,
     present = new Set(map.objs.map((place) => place.t)),
+    showsDrawnPlaces = map.kind === 'world' && map.icons !== 'blason',
     labelsSeen = new Set<string>(),
     entries: LegendEntry[] = [];
   for (const [, placeTypes] of categories)
@@ -154,14 +152,17 @@ function placeEntries(): LegendEntry[] {
       if (!definition || DECORATIVE_PLACES.has(placeType) || !present.has(placeType)) continue;
       if (labelsSeen.has(definition.n)) continue;
       labelsSeen.add(definition.n);
-      const iconScale = Math.min(MAX_PLACE_ICON_SCALE, PLACE_ICON_RADIUS / definition.r);
+      const radiusScale = Math.min(MAX_PLACE_ICON_SCALE, PLACE_ICON_RADIUS / definition.r),
+        // les tours montent plus haut que le rayon : sans cela, elles couvriraient la ligne du dessus
+        fit = showsDrawnPlaces ? fitSettlementInBox(placeType, SETTLEMENT_ICON_HEIGHT, radiusScale) : null,
+        iconScale = fit?.scale ?? radiusScale;
       entries.push({
         key: 'place:' + placeType,
         section: 'place',
         label: definition.n,
         drawSymbol: (c, x, y, width, height) => {
           c.save();
-          c.translate(x + width / 2, y + height / 2);
+          c.translate(x + width / 2, y + height / 2 + (fit?.centerOffset ?? 0));
           c.scale(iconScale, iconScale);
           drawPlaceIcon(c, placeType);
           c.restore();

@@ -53,10 +53,6 @@ export interface MapStyle {
   vignette?: { col: string; size: number };
   /** Carte entièrement en niveaux de gris (écran et exports). */
   mono?: boolean;
-  /** Villes marquées d'une étoile noire au lieu d'une icône. */
-  stars?: boolean;
-  /** Villes marquées d'un point noir cerclé de blanc (cartes peintes). */
-  dots?: boolean;
   /**
    * Prairies en dégradé : de la couleur sèche (ocre) à la couleur verdoyante,
    * plus verte près de l'eau et des forêts, avec de grandes nappes irrégulières.
@@ -102,7 +98,7 @@ export const STYLES: Record<string, MapStyle> = {
   brigandine: {
     id: 'brigandine',
     name: 'Brigandine',
-    desc: 'Carte de campagne en noir et blanc : terres grises peintes, mers blanches, villes en étoiles, frontières en pointillés, noms en capitales blanches.',
+    desc: 'Carte de campagne en noir et blanc : terres grises peintes, mers blanches, villes fortes en gris, frontières en pointillés, noms en capitales blanches.',
     icon: 'paint',
     world: {
       o: '#f4f4f2',
@@ -154,7 +150,6 @@ export const STYLES: Record<string, MapStyle> = {
     nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#f4f4f2', '#a3a3a0', '#2a2a2a', '#ffffff'],
     mono: true,
-    stars: true,
     decor: 'brigandine',
     textLight: true,
     dottedBorders: true,
@@ -226,7 +221,7 @@ export const STYLES: Record<string, MapStyle> = {
   dnd_atlas: {
     id: 'dnd_atlas',
     name: 'DnD · peint',
-    desc: 'Carte de campagne peinte : plaines ocre, montagnes brun-rouge serrées, forêts touffues, mers turquoise, villes en points, noms blancs cernés.',
+    desc: 'Carte de campagne peinte : plaines ocre, montagnes brun-rouge serrées, forêts touffues, mers turquoise, cités blanches ou d’Orient, noms blancs cernés.',
     icon: 'paint',
     world: {
       o: '#2f8e9e',
@@ -267,7 +262,6 @@ export const STYLES: Record<string, MapStyle> = {
     lettering: 'legende',
     nameColors: BOLD_NAME_COLORS,
     swatch: ['#2f8e9e', '#d6b25e', '#a86a42', '#8aa54a'],
-    dots: true,
     decor: 'dnd',
     meadow: { dry: '#d8b15c', mid: '#b7ad62', lush: '#8a9f56' },
     textLight: true,

@@ -7,9 +7,8 @@
 import { isNameShown } from '../name-groups.js';
 import { appState } from '../../core/state.js';
 import type { MapItem } from '../../models/map.model.js';
-import { TOWN_RANK } from '../../models/asset.model.js';
 import { assetDefinition, iconScale } from '../assets.js';
-import { fontFor, isDrawnAsMarker, layOutTextGlyphs } from '../text.drawing.js';
+import { fontFor, layOutTextGlyphs } from '../text.drawing.js';
 
 /** Un rectangle droit, en unités de dessin. `owner` est l'élément qu'il couvre, s'il y en a un. */
 export interface LabelBox {
@@ -24,9 +23,6 @@ export interface LabelBox {
 const ICON_SOLID_SHARE = 0.8;
 /** Demi-côté du carré qui couvre une lettre d'un texte libre, en part de la taille du texte (halo compris). */
 const GLYPH_HALF_SIZE = 0.5;
-/** Rayon de l'étoile ou du point d'une ville, avant mise à l'échelle : celui du plus petit, puis ce qu'ajoute un rang. */
-const MARKER_BASE_RADIUS = 4.2;
-const MARKER_RADIUS_PER_RANK = 0.9;
 /** Sur la carte du monde, symboles assez petits pour qu'un nom passe dessus sans gêne. */
 const WORLD_ICONS_NAMES_MAY_COVER = ['pont'];
 
@@ -42,12 +38,10 @@ export function overlapArea(first: LabelBox, second: LabelBox): number {
   return width > 0 && height > 0 ? width * height : 0;
 }
 
-/** Rayon, à l'échelle de la carte, du symbole qui représente un lieu : son étoile ou son point, sinon son icône. */
-export function placeSymbolRadius(place: MapItem, kind: string, exported: boolean): number {
+/** Rayon, à l'échelle de la carte, du symbole qui représente un lieu. */
+export function placeSymbolRadius(place: MapItem, exported: boolean): number {
   const definition = assetDefinition(place.t),
     scale = iconScale(place, definition, exported);
-  if (isDrawnAsMarker(place, kind))
-    return (MARKER_BASE_RADIUS + (TOWN_RANK[place.t] ?? 2) * MARKER_RADIUS_PER_RANK) * scale;
   return definition.r * scale;
 }
 
@@ -61,7 +55,7 @@ export function iconBoxes(kind: string, exported: boolean): LabelBox[] {
   for (const item of appState.currentMap.objs) {
     if (item.t === 'text' || !assetDefinition(item.t)) continue;
     if (kind === 'world' ? WORLD_ICONS_NAMES_MAY_COVER.includes(item.t) : !item.label) continue;
-    const solidRadius = placeSymbolRadius(item, kind, exported) * ICON_SOLID_SHARE;
+    const solidRadius = placeSymbolRadius(item, exported) * ICON_SOLID_SHARE;
     boxes.push(boxAround(item.x, item.y, solidRadius * 2, solidRadius * 2, item));
   }
   return boxes;

@@ -113,6 +113,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   couleur du sol qui fait le biome ; une petite zone de désert n'a que des cactus, une grande des chaînes de dunes.
 - les dix navires (`drawing/ships/`) : une silhouette reconnaissable par modèle, coque presque droite au milieu bas,
   bordages et veinage qui suivent la surface, voiles gonflées en laizes, trois quarts arrière sur les grands navires.
+- les lieux habités de la carte du monde (`drawing/settlements/`) : trois ou quatre architectures par style, du hameau
+  à la capitale, au château et à la tour. Maisons serrées aux toits en deux pans, façade à l'ombre, murs qui suivent
+  le terrain, un monument qui domine et se reconnaît de loin. Pour la cité des dômes, une vraie mosquée : coupole en
+  bulbe sur tambour, minarets fins à balcons et croissant.
 
 **Refusés** (à ne pas refaire) :
 
@@ -125,6 +129,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
+- pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).

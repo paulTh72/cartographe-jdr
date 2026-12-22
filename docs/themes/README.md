@@ -26,7 +26,6 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 | `nameColors` | Couleur des noms selon ce qu'ils désignent (mers et fleuves, forêts, montagnes, royaume, lieux d'intérêt) : `BOLD_NAME_COLORS` (franches) ou `SUBTLE_NAME_COLORS` (discrètes), dans `models/name-colors.model.ts`. Les villes gardent l'encre du style, un nom recoloré à la main garde sa couleur | `drawLabel()`, `drawText()`, via `drawing/name-colors.ts` |
 | `meadow` | Prairies en dégradé sec → verdoyant (près de l'eau et des forêts) | `updateTiny()` |
 | `decor` | Décor de terrain propre au thème (`brigandine`, `dnd`) | `wDecor()` → `brigandine-decor.ts`, `dnd-decor.ts` |
-| `stars` / `dots` | Villes en étoiles ou en points au lieu d'icônes | `townStar()` / `townDot()` dans `services/scene.service.ts` |
 | `mono` | Tout en niveaux de gris (écran, aperçus et exports) | `render()`, `renderMapCanvas()`, `chips.ts` |
 | `textLight` | Titres en blanc cerné de noir, écritures à la plume en noir | `drawText()` |
 | `dottedBorders` | Frontières en pointillés blancs, automatiques si aucune n'est tracée | `paths.drawing.ts`, `autoBorders()` |

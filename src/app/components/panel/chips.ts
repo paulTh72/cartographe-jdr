@@ -6,10 +6,9 @@ import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
 import { BLASON_T, drawBlason } from '../../drawing/blason.drawing.js';
 import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.js';
 import { stylePixels } from '../../drawing/layout.drawing.js';
-import { SETTLE } from '../../models/asset.model.js';
-import { townDot, townStar } from '../../drawing/town-markers.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
+import { fitSettlementInBox } from '../../drawing/settlements/settlement-assets.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
 import { MONSTER_ASSETS } from '../../drawing/sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from '../../drawing/ship-assets.js';
@@ -111,6 +110,11 @@ export function chipPath(kind, t, quayKind?: QuayKind) {
   return (swatchPreviewCache[key] = c.toDataURL());
 }
 
+/** Milieu de la vignette, en hauteur, et place qu'y prend le dessin d'un lieu habité. */
+const CHIP_MIDDLE_Y = 44;
+const SETTLEMENT_CHIP_HEIGHT = 80;
+
+/** Vignette d'un élément à placer, dessinée dans le style de la carte ouverte. */
 export function assetChipHtml(t) {
   const kd = appState.currentMap ? appState.currentMap.kind : 'world',
     key = sk() + 'a' + kd + t;
@@ -123,17 +127,17 @@ export function assetChipHtml(t) {
   const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t in LIGHTHOUSE_ASSETS || t === 'bouee';
   x.fillStyle = activeMapStyle.current.mono ? (sea ? '#f4f4f2' : '#a8a8a4') : kd === 'world' ? (sea ? '#a9c9d4' : '#e2d9bc') : '#b2c992';
   x.fillRect(0, 0, 112, 88);
-  const s = Math.min(2.6, 70 / (d.r * 2.1));
-  x.translate(56, 46);
-  x.scale(s, s);
+  const isCoatOfArms = kd === 'world' && appState.currentMap?.icons === 'blason' && BLASON_T.has(t),
+    radiusScale = Math.min(2.6, 70 / (d.r * 2.1)),
+    // un lieu monte plus haut que son rayon : il est réduit et descendu pour tenir entier dans la vignette
+    fit = kd === 'world' && !isCoatOfArms ? fitSettlementInBox(t, SETTLEMENT_CHIP_HEIGHT, radiusScale) : null,
+    chipScale = fit?.scale ?? radiusScale;
+  x.translate(56, fit ? CHIP_MIDDLE_Y + fit.centerOffset : 46);
+  x.scale(chipScale, chipScale);
   seedIconRandom({ v: 0.3 });
-  // même rendu que sur la carte : étoile (Brigandine), blason ou icône illustrée
-  if (kd === 'world' && appState.currentMap && appState.currentMap.icons === 'blason' && BLASON_T.has(t)) drawBlason(x, { t, v: 0.3 }, null);
-  else if (kd === 'world' && (activeMapStyle.current.stars || activeMapStyle.current.dots) && SETTLE.includes(t)) {
-    x.scale(activeMapStyle.current.dots ? 2.4 : 1.6, activeMapStyle.current.dots ? 2.4 : 1.6);
-    if (activeMapStyle.current.stars) townStar(x, t);
-    else townDot(x, t);
-  } else d.d(x, { v: 0.3, s: 1 });
+  // même rendu que sur la carte : blason ou icône illustrée
+  if (isCoatOfArms) drawBlason(x, { t, v: 0.3 }, null);
+  else d.d(x, { v: 0.3, s: 1 });
   mono(c);
   return (swatchPreviewCache[key] = c.toDataURL());
 }

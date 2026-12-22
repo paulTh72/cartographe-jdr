@@ -6,7 +6,6 @@ import { drawShips, paperGrain } from '../drawing/brigandine-extras.drawing.js';
 import { BLASON_T, drawBlason } from '../drawing/blason.drawing.js';
 import { activeMapStyle } from '../core/render-style.js';
 import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
-import { townDot, townStar } from '../drawing/town-markers.js';
 import { drawMeasure } from '../drawing/measure.drawing.js';
 import { useStyle } from '../core/render-style.js';
 import { activePointers } from '../components/map-canvas/gestures/pointers.js';
@@ -38,7 +37,7 @@ import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import { orderIconsForDrawing } from './icon-order.service.js';
 import type { PortTown } from './icon-order.service.js';
-import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack, roleGlyph } from '../drawing/city-roles.js';
+import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack } from '../drawing/city-roles.js';
 import type { PortWater } from '../drawing/city-roles.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
@@ -86,22 +85,6 @@ function nationFlag(c, r, col) {
   c.fill();
   c.lineWidth = 0.8;
   c.stroke();
-}
-
-/** Signes de vocation (ancre, tour…) à droite d'une étoile ou d'un point de ville. */
-function townGlyphs(c, t, star, port, role) {
-  const list = [port ? 'port' : '', role || ''].filter(Boolean);
-  if (!list.length) return;
-  const rk = TOWN_RANK[t] ?? 2,
-    rr = star ? 4.2 + rk * 0.9 : 1.8 + rk * 0.45,
-    s = star ? 3.2 : 3,
-    ink = star ? '#141414' : '#1a1410';
-  list.forEach((g, i) => {
-    c.save();
-    c.translate(rr + (star ? 3.5 : 4.5) + i * s * 2.3, rr * 0.2 + 3);
-    roleGlyph(c, g as any, s, ink, 'rgba(255,250,240,.95)');
-    c.restore();
-  });
 }
 
 /** Icône illustrée d'un lieu habité, avec son port et sa vocation (`k` : échelle de l'icône). */
@@ -243,13 +226,6 @@ export function drawScene(c, exp, vis) {
       c.scale(s, s);
       const town = kind === 'world' && SETTLE.includes(o.t),
         hb = town ? harborOf(o, d.r) : null;
-      if ((activeMapStyle.current.stars || activeMapStyle.current.dots) && town && appState.currentMap.icons !== 'blason') {
-        if (activeMapStyle.current.stars) townStar(c, o.t);
-        else townDot(c, o.t);
-        townGlyphs(c, o.t, activeMapStyle.current.stars, hb, o.role);
-        c.restore();
-        continue;
-      }
       if (appState.currentMap.icons === 'blason' && kind === 'world' && BLASON_T.has(o.t)) {
         drawBlason(c, o, realmColAt(o), town ? { port: !!hb, role: o.role } : null);
         c.restore();

@@ -6,7 +6,6 @@
 import { drawPath } from '../../../drawing/paths.drawing.js';
 import { seedIconRandom } from '../../../drawing/watercolor.js';
 import { stylePixels } from '../../../drawing/layout.drawing.js';
-import { townDot, townStar } from '../../../drawing/town-markers.js';
 import { vignette } from '../../../services/scene.service.js';
 import { ComponentDef } from '../../../core/component.js';
 import { activeMapStyle, useStyle, worldTerrainColor } from '../../../core/render-style.js';
@@ -35,7 +34,7 @@ function previewCell(x: number, y: number): string {
 /**
  * Petit paysage (mer, côte, rivière, montagnes, forêt, ville, route) dessiné dans
  * le style `id` avec les mêmes fonctions que la carte : décor du terrain, tracés,
- * icône de ville (illustrée, étoile ou point), bords roussis et noir et blanc.
+ * icône de ville, bords roussis et noir et blanc.
  */
 function preview(cv: HTMLCanvasElement, id: string) {
   const prev = activeMapStyle.current,
@@ -128,18 +127,12 @@ function preview(cv: HTMLCanvasElement, id: string) {
     for (let y = 0; y < 6; y++) for (let x = 0; x < 11; x++) drawWorldCellDecor(c, previewCell(x, y), x, y);
   });
   c.restore();
-  // ville, comme sur la carte : étoile, point ou icône illustrée
+  // ville, comme sur la carte
   c.save();
   c.translate(108, 76);
   seedIconRandom({ v: 0.3 });
-  if (S.stars || S.dots) {
-    c.scale(1.4, 1.4);
-    if (S.stars) townStar(c, 'grandeville');
-    else townDot(c, 'grandeville');
-  } else {
-    c.scale(0.8, 0.8);
-    WORLD_ASSETS.grandeville.d(c, { v: 0.3, s: 1 });
-  }
+  c.scale(0.8, 0.8);
+  WORLD_ASSETS.grandeville.d(c, { v: 0.3, s: 1 });
   c.restore();
   if (S.vignette) vignette(c, W, H);
   c.setTransform(1, 0, 0, 1, 0, 0);
