@@ -21,6 +21,10 @@ const BLADES_PER_TUFT = 9;
 
 /** Dessine le sol entre deux abscisses. */
 export function drawBeastGround(pen: BeastPen, fromX: number, toX: number, y = GROUND_Y) {
+  if (pen.rendering) {
+    pen.rendering.drawGround(pen, fromX, toX, y);
+    return;
+  }
   const nextRandom = fixedSequence(4),
     middle = (fromX + toX) / 2,
     halfWidth = (toX - fromX) / 2;

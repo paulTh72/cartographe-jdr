@@ -34,12 +34,16 @@ interface BodyTones {
 /** Encre et lavis, communs à toutes les bêtes d'un style. */
 interface InkTones {
   ink: string;
+  /** Traits posés sur le corps : l'encre, ou une couleur claire quand le corps est noir. */
+  line: string;
   hatch: string;
   /** Lavis d'ombre et de lumière : rouge, vert, bleu. */
   shade: number[];
   glow: number[];
   mouth: string;
   groundShadow: string;
+  /** Lueur autour des yeux, ou brume. */
+  halo: string;
   grass: string;
   stone: string;
 }
@@ -105,44 +109,52 @@ const GREY_BODY: BodyTones = {
 
 const PIRATE_INK: InkTones = {
   ink: '#352416',
+  line: '#352416',
   hatch: 'rgba(74,50,28,.85)',
   shade: [96, 62, 30],
   glow: [255, 247, 220],
   mouth: '#2c1a10',
   groundShadow: 'rgba(96,66,32,.5)',
+  halo: 'rgba(255,250,232,.4)',
   grass: '#6b4d2a',
   stone: '#d9c594',
 };
 
 const BLACK_INK: InkTones = {
   ink: '#241a12',
+  line: '#241a12',
   hatch: 'rgba(36,26,18,.8)',
   shade: [70, 56, 42],
   glow: [255, 250, 232],
   mouth: '#1c140e',
   groundShadow: 'rgba(60,45,30,.42)',
+  halo: 'rgba(255,250,232,.4)',
   grass: '#4a3c2c',
   stone: '#dccdaa',
 };
 
 const GREY_INK: InkTones = {
   ink: '#262626',
+  line: '#262626',
   hatch: 'rgba(38,38,38,.75)',
   shade: [50, 50, 50],
   glow: [255, 255, 255],
   mouth: '#1c1c1c',
   groundShadow: 'rgba(30,30,30,.42)',
+  halo: 'rgba(255,250,232,.4)',
   grass: '#4a4a48',
   stone: '#c8c8c4',
 };
 
 const COLOR_INK: InkTones = {
   ink: '#33291f',
+  line: '#33291f',
   hatch: 'rgba(56,42,34,.72)',
   shade: [62, 34, 44],
   glow: [255, 250, 228],
   mouth: '#431d1c',
   groundShadow: 'rgba(66,84,48,.55)',
+  halo: 'rgba(255,250,232,.4)',
   grass: '#5e7d3a',
   stone: '#c3bfae',
 };

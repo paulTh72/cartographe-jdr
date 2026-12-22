@@ -4,6 +4,7 @@
  */
 import { TAU } from '../../../core/constants.js';
 import type { BeastTones } from '../land-monster-tones.js';
+import type { BeastRendering } from '../renderings/beast-rendering.js';
 import {
   BeastPoint,
   interpolate,
@@ -33,6 +34,8 @@ export class BeastPen {
   constructor(
     readonly context: CanvasRenderingContext2D,
     readonly tones: BeastTones,
+    /** Façon de dessiner d'un autre style ; sans elle, la bête est détaillée. */
+    readonly rendering?: BeastRendering,
   ) {}
 
   /** Ajoute un contour fermé au chemin en cours. */
@@ -82,8 +85,10 @@ export class BeastPen {
   }
 
   /** Trait lissé qui passe par ces points. */
-  line(points: PointList, width: StrokeWidth, color?: string) {
-    this.strokeCurve(smoothPoints(readPoints(points), LINE_STEPS), width, color);
+  line(points: PointList, width: StrokeWidth, color = this.tones.line) {
+    const scale = this.rendering?.lineScale ?? 1,
+      scaledWidth: StrokeWidth = typeof width === 'function' ? width : width * scale;
+    this.strokeCurve(smoothPoints(readPoints(points), LINE_STEPS), scaledWidth, color);
   }
 
   /** Coup de plume : épais au départ, il s'éteint au bout. */
@@ -160,7 +165,7 @@ export class BeastPen {
       this.context.restore();
       this.context.beginPath();
       this.trace(blade);
-      this.context.strokeStyle = this.tones.ink;
+      this.context.strokeStyle = this.tones.line;
       this.context.lineWidth = 0.4;
       this.context.stroke();
       this.line(

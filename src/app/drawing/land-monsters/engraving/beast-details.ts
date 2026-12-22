@@ -34,6 +34,7 @@ export function drawClaw(
         [length * 0.85, width * 0.35],
       ],
       0.28,
+      pen.tones.ink,
     );
   });
 }
@@ -49,7 +50,7 @@ export function drawHorn(pen: BeastPen, points: PointList, widths: number[]) {
     other = tubeSide(horn, 0.95),
     middle = tubeSide(horn, 0);
   for (let i = HORN_RING_SPACING; i < middle.length - 8; i += HORN_RING_SPACING)
-    pen.line([one[i], middle[i + 2], other[i]], 0.26);
+    pen.line([one[i], middle[i + 2], other[i]], 0.26, pen.tones.ink);
 }
 
 /** Rangée de crocs entre deux points ; `side` vaut 1 ou -1 selon le côté où ils pointent. */
@@ -66,7 +67,8 @@ export function drawTeeth(
     rowLength = Math.hypot(dx, dy);
   for (let i = 0; i < count; i++) {
     // Un croc sur trois est plus long, et le dernier dépasse : la mâchoire ne ressemble pas à un peigne.
-    const toothLength = length * (i % 3 === 1 ? 1 : 0.6) * (i === count - 1 ? 1.35 : 1),
+    const toothLength =
+        length * (pen.rendering?.toothScale ?? 1) * (i % 3 === 1 ? 1 : 0.6) * (i === count - 1 ? 1.35 : 1),
       middle = pointBetween(from, to, (i + 0.46) / count),
       tip: BeastPoint = [
         middle[0] - (dy / rowLength) * side * toothLength,
@@ -89,8 +91,24 @@ export interface EyeSettings {
   hasNoBrow?: boolean;
 }
 
+/** Œil rond et brillant de l'araignée. */
+export function drawRoundEye(pen: BeastPen, x: number, y: number, radius: number) {
+  if (pen.rendering) {
+    pen.rendering.drawEye(pen, x, y, radius, { angle: 0, hasNoBrow: true });
+    return;
+  }
+  pen.dot(x, y, radius + 0.45);
+  pen.dot(x, y, radius, pen.tones.eye);
+  pen.dot(x + radius * 0.2, y + radius * 0.2, radius * 0.55);
+  pen.dot(x - radius * 0.3, y - radius * 0.4, radius * 0.26, pen.tones.tooth);
+}
+
 /** Œil cerné, sous une arcade froncée. */
 export function drawEye(pen: BeastPen, x: number, y: number, radius: number, eye: EyeSettings) {
+  if (pen.rendering) {
+    pen.rendering.drawEye(pen, x, y, radius, eye);
+    return;
+  }
   const { context, tones } = pen;
   pen.placed(x, y, eye.angle, radius, () => {
     pen.fillShape('-1.7,0.1! -0.3,-1.2 1.7,0.2! 0,1.15', tones.ink);

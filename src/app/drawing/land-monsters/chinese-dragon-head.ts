@@ -27,8 +27,8 @@ export function drawChineseDragonHead(pen: BeastPen) {
   drawEyeAndBrow(pen);
   engraveBody(pen, [closedShape('17,-37.6 12,-41 7.6,-41.4! 10,-37 15,-34.6', { roundness: 2 })], { outline: 0.45 });
   drawAntler(pen, 0, 0);
-  pen.line('40.6,-36 47,-33 49,-24 45,-17 50,-11', 0.95);
-  pen.line('41,-40.6 47,-46 53,-45 55,-51 50,-54', 0.95);
+  pen.line('40.6,-36 47,-33 49,-24 45,-17 50,-11', 0.95, pen.tones.ink);
+  pen.line('41,-40.6 47,-46 53,-45 55,-51 50,-54', 0.95, pen.tones.ink);
 }
 
 /** Un bois de cerf à trois branches. */
@@ -83,13 +83,18 @@ function drawFaceLines(pen: BeastPen) {
   drawSkullScales(pen, [16.6, -36], 3, 2, 2.6);
 }
 
+function drawDetailedEye(pen: BeastPen) {
+  pen.dot(28, -37.6, 2.6);
+  pen.dot(28, -37.6, 2.15, pen.tones.eye);
+  pen.dot(28.7, -37.3, 1.05);
+  pen.dot(27.6, -38.4, 0.45, pen.tones.tooth);
+}
+
 /** Gros œil rond sous une paupière lourde, et sourcil en flammes. */
 function drawEyeAndBrow(pen: BeastPen) {
   const { tones } = pen;
-  pen.dot(28, -37.6, 2.6);
-  pen.dot(28, -37.6, 2.15, tones.eye);
-  pen.dot(28.7, -37.3, 1.05);
-  pen.dot(27.6, -38.4, 0.45, tones.tooth);
+  if (pen.rendering) pen.rendering.drawEye(pen, 28, -37.6, 2, { angle: 0, hasNoBrow: true });
+  else drawDetailedEye(pen);
   pen.fillShape('25,-38! 26,-40.6 29,-40.4 31.4,-37.6! 28.4,-38.7', tones.base);
   pen.line('25,-38 28.2,-38.9 31.4,-37.4', 0.75);
   for (let i = 0; i < BROW_STRAND_COUNT; i++)

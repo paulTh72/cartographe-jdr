@@ -29,6 +29,8 @@ export interface HatchSettings {
   width: number;
   /** Ombre à partir de laquelle on hachure : plus haut, seuls les creux sont hachurés. */
   startDarkness: number;
+  /** Hachures sans interruption, pour un dessin plus simple. */
+  isRegular?: boolean;
 }
 
 /** Hachures parallèles dont la largeur suit l'ombre. */
@@ -69,6 +71,7 @@ function hatchWidth(relief: Relief, hatch: HatchSettings, x: number, y: number, 
   if (ownerAt(relief, x, y) === NO_VOLUME) return 0;
   const depth = smoothRamp(hatch.startDarkness, FULL_HATCH_DARKNESS, darknessAt(relief, x, y));
   if (!depth) return 0;
+  if (hatch.isRegular) return depth * hatch.width;
   const patches = valueNoise(x * 0.22 + 40, y * 0.22, 0) * 0.75 + valueNoise(x * 0.9, offset * 1.7, 0) * 0.25;
   return depth * hatch.width * smoothRamp(HATCH_PATCHES.empty, HATCH_PATCHES.full, patches);
 }
@@ -175,9 +178,18 @@ interface ScaleRow {
   halfWidth: number;
 }
 
+/** Écailles d'un autre style : grandes, toutes dessinées, d'une seule couleur. */
+export interface ScaleLook {
+  color: string;
+  /** Taille par rapport aux écailles détaillées. */
+  sizeScale: number;
+  lineWidth: number;
+}
+
 /** Écailles couchées le long du volume de rang `rank`, là où il est visible. */
-export function drawScales(pen: BeastPen, relief: Relief, body: Tube, rank: number) {
-  const { size, from, to } = body.scales;
+export function drawScales(pen: BeastPen, relief: Relief, body: Tube, rank: number, look?: ScaleLook) {
+  const { from, to } = body.scales,
+    size = body.scales.size * (look?.sizeScale ?? 1);
   scaleRows(body, size * SCALE_ROW_SPACING).forEach(({ center, normal, halfWidth }, row) => {
     const count = Math.max(2, Math.round((halfWidth * (to - from)) / size)),
       angle = Math.atan2(-normal[0], normal[1]) + (body.growsBackward ? Math.PI : 0);
@@ -187,25 +199,33 @@ export function drawScales(pen: BeastPen, relief: Relief, body: Tube, rank: numb
         x = center[0] + normal[0] * halfWidth * side,
         y = center[1] + normal[1] * halfWidth * side;
       if (side > to || ownerAt(relief, x, y) !== rank) continue;
-      drawScale(pen, relief, [x, y], angle, size, side);
+      drawScale(pen, relief, [x, y], angle, size, side, look);
     }
   });
 }
 
-function drawScale(pen: BeastPen, relief: Relief, [x, y]: BeastPoint, angle: number, size: number, side: number) {
+function drawScale(
+  pen: BeastPen,
+  relief: Relief,
+  [x, y]: BeastPoint,
+  angle: number,
+  size: number,
+  side: number,
+  look?: ScaleLook,
+) {
   const darkness = darknessAt(relief, x, y);
-  if (valueNoise(x * 0.16 + 7, y * 0.16, 0) < SCALE_GAPS.inLight - darkness * SCALE_GAPS.lessInShade) return;
+  if (!look && valueNoise(x * 0.16 + 7, y * 0.16, 0) < SCALE_GAPS.inLight - darkness * SCALE_GAPS.lessInShade) return;
   // Près des bords, l'écaille est vue de côté : elle se resserre.
   const squeeze = Math.sqrt(Math.max(0.25, 1 - side * side * 0.7)),
     arc = Array.from({ length: SCALE_FACETS + 1 }, (_, i): BeastPoint => {
       const facetAngle = angle + ((i * 2) / SCALE_FACETS - 1) * SCALE_ARC;
       return [x + Math.cos(facetAngle) * size * SCALE_RADIUS * squeeze, y + Math.sin(facetAngle) * size * SCALE_RADIUS];
     }),
-    width = SCALE_LINE.inLight + darkness * SCALE_LINE.inShade;
+    width = look?.lineWidth ?? SCALE_LINE.inLight + darkness * SCALE_LINE.inShade;
   pen.strokeCurve(
     arc,
     (t) => width * Math.sin(Math.PI * (0.12 + 0.76 * t)),
-    darkness > INKED_SCALE_DARKNESS ? pen.tones.ink : pen.tones.hatch,
+    look?.color ?? (darkness > INKED_SCALE_DARKNESS ? pen.tones.ink : pen.tones.hatch),
   );
 }
 
