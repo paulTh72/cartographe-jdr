@@ -29,7 +29,7 @@ import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
 import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
-import { keepsTrueLength } from '../models/bridge.model.js';
+import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { decorationBrushRadius } from './decoration-brush.service.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
@@ -220,7 +220,7 @@ export function drawScene(c, exp, vis) {
       if (!d) continue;
       const s = iconScale(o, d, exp);
       seedIconRandom(o);
-      if (!inV(o, d.r * s * 1.6 + 30)) continue;
+      if (!inV(o, d.r * s * 1.6 * Math.max(1, o.span || 1) + 30)) continue;
       c.save();
       c.translate(o.x, o.y);
       c.rotate(o.r || 0);
@@ -323,8 +323,9 @@ export function renderFrame() {
         const d = assetDefinition(o.t);
         if (keepsTrueLength(o)) {
           const k = iconScale(o, d, false),
-            hl = (12 * o.span + 3) * k + 5 / appState.viewport.s,
-            hh = 6 * k + 5 / appState.viewport.s;
+            frame = bridgeFrameOf(o, appState.currentMap.kind === 'city'),
+            hl = frame.halfLength * k + 5 / appState.viewport.s,
+            hh = frame.halfWidth * k + 5 / appState.viewport.s;
           appState.canvasCtx.save();
           appState.canvasCtx.translate(o.x, o.y);
           appState.canvasCtx.rotate(o.r || 0);

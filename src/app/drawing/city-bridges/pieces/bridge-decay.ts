@@ -13,6 +13,8 @@ const BROKEN_DECK_RISE = 2;
 /** Bord rompu : écart entre deux dents, et ce dont elles avancent ou reculent. */
 const BREAK_STEP = 1.5;
 const BREAK_DEPTH = 1.3;
+/** Au-delà de cette longueur, le bord d'un tablier se trace en plusieurs traits. */
+const LONGEST_EDGE_STROKE = 15;
 /** Fissures d'un morceau de tablier, et nombre de coudes de chacune. */
 const CRACK_COUNT = 3;
 const CRACK_BENDS = 5;
@@ -46,7 +48,8 @@ export function addBrokenDeck(scene: TradeHouseScene, { bankX, breakX, halfWidth
     breakLine: Point[] = [];
   for (let y = -halfWidth; y <= halfWidth; y += BREAK_STEP)
     breakLine.push([breakX + pen.random(-BREAK_DEPTH, BREAK_DEPTH), y]);
-  const outline: Point[] = [[bankX, -halfWidth], ...breakLine, [bankX, halfWidth]],
+  const [upperEdge, lowerEdge] = [-1, 1].map((side) => longEdgePoints(bankX, breakX, side * halfWidth)),
+    outline: Point[] = [[bankX, -halfWidth], ...upperEdge, ...breakLine, ...lowerEdge.reverse(), [bankX, halfWidth]],
     middle = (bankX + breakX) / 2,
     length = Math.abs(bankX - breakX) + 2 * BREAK_DEPTH;
   scene.add({
@@ -61,6 +64,15 @@ export function addBrokenDeck(scene: TradeHouseScene, { bankX, breakX, halfWidth
       pen.outline(outline, pen.look.outlineWidth * 0.75);
     },
   });
+}
+
+/** Points le long d'un grand bord : tracé d'un seul trait, il se courberait trop. Aucun à la longueur normale. */
+function longEdgePoints(bankX: number, breakX: number, y: number): Point[] {
+  const pieceCount = Math.ceil(Math.abs(breakX - bankX) / LONGEST_EDGE_STROKE);
+  return Array.from(
+    { length: pieceCount - 1 },
+    (_, i): Point => [bankX + ((breakX - bankX) * (i + 1)) / pieceCount, y],
+  );
 }
 
 /** Une fissure en zigzag, qui part de la cassure et s'affine vers la rive. */

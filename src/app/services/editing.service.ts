@@ -9,7 +9,7 @@ import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { RIVERS_STEP, toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
 import { isWater } from '../models/terrain.model.js';
-import { keepsTrueLength } from '../models/bridge.model.js';
+import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
 import { requestMapRedraw, textBounds } from './scene.service.js';
@@ -425,12 +425,13 @@ export function itemAt(w) {
     if (keepsTrueLength(o)) {
       // pont étiré : test dans son rectangle, dans l'axe du pont
       const k = iconScale(o, d, false),
+        frame = bridgeFrameOf(o, appState.currentMap.kind === 'city'),
         dx = w.x - o.x,
         dy = w.y - o.y,
         a = -(o.r || 0),
         lx = dx * Math.cos(a) - dy * Math.sin(a),
         ly = dx * Math.sin(a) + dy * Math.cos(a);
-      if (Math.abs(lx) < (12 * o.span + 3) * k + 4 / appState.viewport.s && Math.abs(ly) < 7 * k + 6 / appState.viewport.s) return o;
+      if (Math.abs(lx) < frame.halfLength * k + 4 / appState.viewport.s && Math.abs(ly) < (frame.halfWidth + 1) * k + 6 / appState.viewport.s) return o;
       continue;
     }
     if (d && Math.hypot(w.x - o.x, w.y - o.y) < Math.max(d.r * iconScale(o, d, false) + 6 / appState.viewport.s, 16 / appState.viewport.s)) return o;
