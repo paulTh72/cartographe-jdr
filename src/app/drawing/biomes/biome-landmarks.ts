@@ -160,6 +160,9 @@ export function updateBiomeLandmarks(
   }));
 }
 
+/** Vrai pendant le dessin d'une vignette. */
+export const isSwatchDrawing = () => swatchDrawing;
+
 /** Dessine `drawSwatch` comme une vignette : quelques repères à places fixes, sans tenir compte des zones. */
 export function drawWithSwatchLandmarks(drawSwatch: () => void) {
   swatchDrawing = true;

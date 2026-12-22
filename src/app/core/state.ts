@@ -97,7 +97,7 @@ interface AppState {
   terrainMipmapsDirty: boolean;
   /** Motif de hachures du fond (style gravure). */
   hatchPattern: CanvasPattern | null;
-  /** Profondeur des cases de montagne dans leur chaîne (voir updateMountDepth). */
+  /** Profondeur des cases de montagne dans leur chaîne (voir updateMountainDepth). */
   mountainDepth: Int16Array | null;
   /** Graine du hasard des icônes aquarelle (voir wcRandom dans drawing/watercolor.ts). */
   iconRandomSeed: number;

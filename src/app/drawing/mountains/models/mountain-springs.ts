@@ -26,23 +26,26 @@ interface SmoothCourse {
   halfWidths: number[];
 }
 
-function smoothCourse(course: WaterCourse): SmoothCourse {
+function smoothCourse(course: WaterCourse, widthShare: number): SmoothCourse {
   return {
     center: smoothCurve(
       course.map(([x, height]): Point => [x, -height]),
       COURSE_STEPS,
     ),
     halfWidths: smoothCurve(
-      course.map(([, , halfWidth], i): Point => [i, halfWidth]),
+      course.map(([, , halfWidth], i): Point => [i, halfWidth * widthShare]),
       COURSE_STEPS,
     ).map(([, halfWidth]) => halfWidth),
   };
 }
 
-/** Dessine les cours d'eau d'un modèle : toutes les rives d'abord, puis toute l'eau, pour que les confluents s'ouvrent. */
-export function drawRivers(pen: TreePen, look: MountainLook, courses: WaterCourse[]) {
-  const rivers = courses.map(smoothCourse);
-  for (const river of rivers) fillCourse(pen, river, look.ridgeWidth, look.ink);
+/**
+ * Dessine les cours d'eau d'un modèle : toutes les rives d'abord, puis toute l'eau, pour que les confluents
+ * s'ouvrent. `widthShare` : part de leur pleine largeur, pour se raccorder à une rivière plus fine.
+ */
+export function drawRivers(pen: TreePen, look: MountainLook, courses: WaterCourse[], widthShare: number) {
+  const rivers = courses.map((course) => smoothCourse(course, widthShare));
+  for (const river of rivers) fillCourse(pen, river, look.ridgeWidth, look.bank);
   for (const river of rivers) fillCourse(pen, river, 0, look.water);
   for (const river of rivers) drawCurrent(pen, look, river);
 }

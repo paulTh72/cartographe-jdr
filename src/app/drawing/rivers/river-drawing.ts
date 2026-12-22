@@ -8,6 +8,7 @@
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { coastLines, tracePath } from '../../services/contour.service.js';
+import { mountainStreamHalfWidth } from '../mountains/mountain-placement.js';
 import { tracePolyline } from '../paths.drawing.js';
 import { RiverShape, cachedRiverShape } from './river-shape.js';
 import { WATER_BAND_COUNT, riverWaterBands } from './river-water.js';
@@ -21,6 +22,8 @@ type SegmentStyle = (segment: number) => CanvasPattern | string;
 /** Contour des rivières : le trait de côte du style, couleur et épaisseur, comme autour des lacs. */
 const riverInk = () => activeMapStyle.current.coast.line;
 
+/** Plus loin que tous les bords d'une carte, en pixels de carte. */
+const FAR_AWAY = 1e5;
 /** Points du tracé lissé, avant le passage du rivage, à partir desquels l'eau est découpée par la côte. */
 const MOUTH_WATER_POINTS = 12;
 
@@ -63,7 +66,24 @@ export const RIVER_PASS_COUNT = 1 + WATER_BAND_COUNT;
  * dans une eau (mer, lac), ou sort d'un lac, le contour s'arrête au rivage et l'eau s'ouvre dedans.
  */
 export function taperRiver(context, river: MapPath, width: number, pass?: number) {
-  drawRiverShape(context, cachedRiverShape(river, width), pass);
+  const shape = cachedRiverShape(river, width),
+    streamHalfWidth = mountainStreamHalfWidth(river);
+  if (streamHalfWidth === undefined || pass > 0) return drawRiverShape(context, shape, pass);
+  context.save();
+  clipOutStream(context, shape, streamHalfWidth);
+  drawRiverShape(context, shape, 0);
+  context.restore();
+  if (pass === undefined) for (let step = 1; step < RIVER_PASS_COUNT; step++) drawRiverShape(context, shape, step);
+}
+
+/** Ouvre le contour au-dessus de la source, là où arrive un ruisseau de montagne : sans ça, la berge le barre. */
+function clipOutStream(context, { points, widths }: RiverShape, streamHalfWidth: number) {
+  const [x, y] = points[0],
+    reach = widths[0] + 2 * riverInk()[1];
+  context.beginPath();
+  context.rect(-FAR_AWAY, -FAR_AWAY, 2 * FAR_AWAY, 2 * FAR_AWAY);
+  context.rect(x - streamHalfWidth, y - reach, 2 * streamHalfWidth, reach);
+  context.clip('evenodd');
 }
 
 /**

@@ -25,8 +25,21 @@ export const MOUNTAIN_MODELS: MountainModel[] = [
   ...SPRING_MOUNTAINS,
 ];
 
-/** Dessine le modèle numéro `modelIndex` dans le style `styleId`, le pied en (0, 0) ; `snowy` : pic enneigé. */
-export function drawMountainModel(pen: TreePen, styleId: string, modelIndex: number, snowy: boolean) {
+/** Ce qui change d'un exemplaire à l'autre d'un même modèle. */
+export interface MountainOptions {
+  /** Pic enneigé. */
+  snowy: boolean;
+  /** Largeur du cours d'eau d'une source, en part de sa pleine largeur (1 par défaut). */
+  riverShare?: number;
+}
+
+/** Dessine le modèle numéro `modelIndex` dans le style `styleId`, le pied en (0, 0). */
+export function drawMountainModel(
+  pen: TreePen,
+  styleId: string,
+  modelIndex: number,
+  { snowy, riverShare = 1 }: MountainOptions,
+) {
   const look = mountainLookOf(styleId),
     { masses, rivers } = MOUNTAIN_MODELS[modelIndex],
     left = Math.min(...masses.map(({ crest }) => crest[0][0])),
@@ -34,7 +47,7 @@ export function drawMountainModel(pen: TreePen, styleId: string, modelIndex: num
   pen.groundShadow((right - left) * 0.47, look.ground, look.groundStrength);
   for (const mass of masses) drawMass(pen, look, mass, snowy);
   scatterPebbles(pen, look, left, right);
-  if (rivers) drawRivers(pen, look, rivers);
+  if (rivers) drawRivers(pen, look, rivers, riverShare);
 }
 
 function drawMass(pen: TreePen, look: MountainLook, mass: MountainMass, snowy: boolean) {

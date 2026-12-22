@@ -5,10 +5,7 @@
  * dentelées au versant hachuré, marais.
  * Une case de décor fait 16 unités ; les dessins peuvent déborder sur les voisines.
  */
-import { mountScale, mountShift } from './terrain-decor.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { MountainVariant, buildMountainOutline, chooseMountainVariant } from './mountains/mountain-silhouettes.js';
-import { drawEngravedGrayMountain } from './mountains/engraved-gray-mountain.js';
 
 const INK = '#1c1c1c',
   LIGHT = '#c4c4c0',
@@ -33,23 +30,6 @@ function shadedShape(c, path: () => void, sx: number, fill = LIGHT, shade = DARK
   c.stroke();
 }
 
-/** Hachures obliques dans une forme, du côté droit. */
-function hatchIn(c, path: () => void, x0: number, y0: number, w: number, h: number, step = 1.3) {
-  c.save();
-  c.beginPath();
-  path();
-  c.clip();
-  c.strokeStyle = 'rgba(20,20,20,.55)';
-  c.lineWidth = 0.35;
-  c.beginPath();
-  for (let t = -h; t < w + h; t += step) {
-    c.moveTo(x0 + t, y0);
-    c.lineTo(x0 + t - h * 0.45, y0 + h);
-  }
-  c.stroke();
-  c.restore();
-}
-
 /** Cyprès en obus (forêt tempérée), base au point (x, y). */
 export function cypress(c, x, y, w, h) {
   const path = () => {
@@ -71,110 +51,6 @@ export function cypress(c, x, y, w, h) {
   c.stroke();
 }
 
-/** Chaîne de montagnes dentelée : un sommet principal et ses épaulements. */
-/** Couleurs d'une chaîne de montagnes : versant éclairé, versant à l'ombre, traits, hachures. */
-interface RangePal {
-  light: string;
-  dark: string;
-  snowL: string;
-  snowD: string;
-  line: string;
-  detail: string;
-  ink: string;
-  hatch: boolean;
-}
-
-const GRAY_RANGE: RangePal = {
-  light: '#cfcfcb',
-  dark: '#6b6b68',
-  snowL: '#f2f2f0',
-  snowD: '#b4b4b0',
-  line: 'rgba(20,20,20,.6)',
-  detail: 'rgba(20,20,20,.45)',
-  ink: INK,
-  hatch: true,
-};
-
-function mountainRange(c, cx, b, hw, h, snowy, seed, P: RangePal = GRAY_RANGE) {
-  const j = (k) => (randomAt(seed, k, 91) - 0.5) * 2;
-  const px = cx - hw * 0.08 + j(1) * hw * 0.08,
-    py = b - h;
-  const ridge = [
-    [cx - hw, b],
-    [cx - hw * 0.62, b - h * (0.42 + j(2) * 0.08)],
-    [cx - hw * 0.45, b - h * (0.36 + j(3) * 0.06)],
-    [px, py],
-    [cx + hw * 0.3, b - h * (0.5 + j(4) * 0.08)],
-    [cx + hw * 0.45, b - h * (0.44 + j(5) * 0.06)],
-    [cx + hw, b],
-  ];
-  const outline = () => {
-    c.moveTo(ridge[0][0], ridge[0][1]);
-    for (const [x, y] of ridge.slice(1)) c.lineTo(x, y);
-    c.closePath();
-  };
-  // versant éclairé
-  c.beginPath();
-  outline();
-  c.fillStyle = snowy ? P.snowL : P.light;
-  c.fill();
-  // versant à l'ombre : du sommet vers la base, à droite de l'arête
-  const shade = () => {
-    c.moveTo(px, py);
-    c.lineTo(ridge[4][0], ridge[4][1]);
-    c.lineTo(ridge[5][0], ridge[5][1]);
-    c.lineTo(cx + hw, b);
-    c.lineTo(cx + hw * 0.12, b);
-    c.lineTo(px + (cx + hw * 0.12 - px) * 0.55, py + h * 0.5 + j(6) * h * 0.08);
-    c.closePath();
-  };
-  c.beginPath();
-  shade();
-  c.fillStyle = snowy ? P.snowD : P.dark;
-  c.fill();
-  if (!snowy && P.hatch) hatchIn(c, shade, cx - hw * 0.2, py, hw * 1.4, h, 1.15);
-  // épaulement de gauche, ombré lui aussi
-  c.strokeStyle = P.line;
-  c.lineWidth = 0.4;
-  c.beginPath();
-  c.moveTo(ridge[1][0], ridge[1][1]);
-  c.lineTo(ridge[1][0] + hw * 0.12, b - h * 0.12);
-  c.moveTo(ridge[2][0], ridge[2][1]);
-  c.lineTo(px - hw * 0.05, py + h * 0.3);
-  c.stroke();
-  if (snowy) {
-    // neige : quelques coulures sous le sommet
-    c.strokeStyle = P.detail;
-    c.beginPath();
-    c.moveTo(px - hw * 0.2, py + h * 0.28);
-    c.lineTo(px - hw * 0.08, py + h * 0.2);
-    c.lineTo(px + hw * 0.02, py + h * 0.3);
-    c.stroke();
-  }
-  c.beginPath();
-  outline();
-  c.strokeStyle = P.ink;
-  c.lineWidth = 0.75;
-  c.lineJoin = 'round';
-  c.stroke();
-}
-
-/** Montagne grise de la forme `variant` : la chaîne dentelée classique, ou une des silhouettes. */
-function grayMountain(
-  c: CanvasRenderingContext2D,
-  variant: MountainVariant,
-  cx: number,
-  b: number,
-  hw: number,
-  h: number,
-  snowy: boolean,
-  seed: number,
-) {
-  const { silhouetteIndex, mirrored } = variant;
-  if (silhouetteIndex === null) return mountainRange(c, cx, b, hw, h, snowy, seed);
-  drawEngravedGrayMountain(c, buildMountainOutline({ silhouetteIndex, mirrored }, cx, b, hw, h), snowy);
-}
-
 /**
  * Décor Brigandine pour la case (x, y). Renvoie faux si le terrain garde
  * son décor ordinaire (prairie, champs…).
@@ -182,24 +58,8 @@ function grayMountain(
 export function brigandineDecor(c, ch: string, x: number, y: number) {
   const X = x * 16,
     Y = y * 16,
-    r = randomAt(x, y, 1),
-    q = randomAt(x, y, 2);
+    r = randomAt(x, y, 1);
   switch (ch) {
-    case 'm': {
-      const k = mountScale(x, y),
-        [sx, sy, skip] = mountShift(x, y);
-      const variant = chooseMountainVariant(x, y);
-      if (r < 0.94 && !skip)
-        grayMountain(c, variant, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12 + r * 4) * (0.72 + k * 0.28), (18 + q * 7) * k, false, x * 131 + y);
-      return true;
-    }
-    case 'a': {
-      const k = mountScale(x, y),
-        [sx, sy] = mountShift(x, y);
-      const variant = chooseMountainVariant(x, y);
-      grayMountain(c, variant, X + 8 + (q - 0.5) * 5 + sx, Y + 14 + sy, (12.5 + r * 4) * (0.72 + k * 0.28), (20 + q * 7) * k, true, x * 131 + y);
-      return true;
-    }
     case 'w':
       c.fillStyle = '#f2f2f0';
       c.strokeStyle = INK;

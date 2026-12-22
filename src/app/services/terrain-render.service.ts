@@ -16,7 +16,7 @@ import { paintCityGround } from '../drawing/city-ground/city-ground.js';
 import { includeWholeRosettes } from '../drawing/city-ground/city-pavings.js';
 import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
 import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
-import { updateMountDepth } from '../drawing/terrain-decor.js';
+import { updateMountainDepth } from '../drawing/mountains/mountain-depth.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
 import { biomeGroundPainter } from './biome-ground.js';
@@ -238,7 +238,7 @@ export function renderRegion(x0, y0, x1, y1) {
   // l'eau des rivières se fond dans la couleur de la mer peinte devant leur embouchure
   forgetRiverShoreWater();
   if (appState.currentMap.kind === 'world') {
-    updateMountDepth();
+    updateMountainDepth();
     // la hauteur d'une montagne dépend de ses voisines : on redessine un peu plus large
     if (appState.currentMap.relief !== 'plat') {
       const g = Math.round(64 / appState.cellSize);

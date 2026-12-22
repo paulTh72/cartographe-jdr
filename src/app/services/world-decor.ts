@@ -6,6 +6,7 @@
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
+import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 
@@ -15,8 +16,10 @@ const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 const TREETOP_CLEARANCE = 1;
 /** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien. */
 const BLOCKS_REDRAWN_BELOW = 3;
-/** Blocs redessinés de chaque côté : une chaîne de dunes déborde de deux blocs. */
-const BLOCKS_REDRAWN_BESIDE = 2;
+/** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs. */
+const BLOCKS_REDRAWN_ABOVE = 2;
+/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs. */
+const BLOCKS_REDRAWN_BESIDE = 3;
 
 /**
  * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
@@ -106,11 +109,11 @@ function findPlaceBlocks(blockSize: number, columns: number) {
   return placeBlocks;
 }
 
-/** Agrandit la zone à repeindre aux repères des biomes qui viennent d'apparaître ou de disparaître. */
+/** Agrandit la zone à repeindre aux repères des biomes et aux montagnes qui viennent d'apparaître ou de disparaître. */
 export function includeChangedLandmarks(decorBlocks: DecorBlocks, box: CellBox): CellBox {
   const cellsPerBlock = decorBlockSize(),
     larger = { ...box };
-  for (const { left, top, right, bottom } of updateBiomeLandmarks(decorBlocks)) {
+  for (const { left, top, right, bottom } of [...updateBiomeLandmarks(decorBlocks), ...updateMountains(decorBlocks)]) {
     larger.x0 = Math.min(larger.x0, left * cellsPerBlock);
     larger.y0 = Math.min(larger.y0, top * cellsPerBlock);
     larger.x1 = Math.max(larger.x1, (right + 1) * cellsPerBlock - 1);
@@ -125,7 +128,7 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     decorScale = appState.cellSize >= 16 ? 1 : appState.currentMap.dscale || 1,
     firstX = Math.max(0, Math.floor(box.x0 / cellsPerBlock) - BLOCKS_REDRAWN_BESIDE),
     lastX = Math.min(blocks.columns - 1, Math.floor(box.x1 / cellsPerBlock) + BLOCKS_REDRAWN_BESIDE),
-    firstY = Math.max(0, Math.floor(box.y0 / cellsPerBlock) - 1),
+    firstY = Math.max(0, Math.floor(box.y0 / cellsPerBlock) - BLOCKS_REDRAWN_ABOVE),
     lastY = Math.min(blocks.rows - 1, Math.floor(box.y1 / cellsPerBlock) + BLOCKS_REDRAWN_BELOW);
   c.save();
   if (decorScale !== 1) {

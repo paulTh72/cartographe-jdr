@@ -3,6 +3,7 @@
  * La manière de dessiner les montagnes dans chaque style : tons de la roche, de la neige et de l'eau, et force
  * des traits. Les tons restent proches les uns des autres : ce sont les traits qui font le dessin.
  */
+import { STYLES } from '../../../models/style.model.js';
 
 /** Tons d'une matière (roche ou neige), de la lumière à l'ombre. */
 export interface FaceTones {
@@ -15,11 +16,16 @@ export interface FaceTones {
   highlight: string;
 }
 
+/** Ce qui est propre aux montagnes ; l'eau et ses rives viennent du style de la carte. */
+type OwnLook = Omit<MountainLook, 'water' | 'bank'>;
+
 export interface MountainLook {
+  /** Eau et rives des rivières de la carte : un ruisseau de montagne s'y prolonge sans changer de couleur. */
+  water: string;
+  bank: string;
   rock: FaceTones;
   snow: FaceTones;
   snowEdge: string;
-  water: string;
   waterLight: string;
   ink: string;
   /** Ombre au sol, transparente au bord. */
@@ -40,11 +46,10 @@ export interface MountainLook {
   brushed: boolean;
 }
 
-const WATERCOLOR: MountainLook = {
+const WATERCOLOR: OwnLook = {
   rock: { litTop: '#f3e9d4', litFoot: '#d9c7a3', shadeNear: '#ab9678', shadeFar: '#cbb793', highlight: '#fffaec' },
   snow: { litTop: '#fdfdfe', litFoot: '#eef2f6', shadeNear: '#a9bacb', shadeFar: '#d0dbe5', highlight: '#ffffff' },
   snowEdge: 'rgba(92,114,140,.7)',
-  water: '#8fbccb',
   waterLight: '#f1f8f8',
   ink: '#5a4231',
   ground: '#5c4834',
@@ -59,11 +64,10 @@ const WATERCOLOR: MountainLook = {
   brushed: true,
 };
 
-const BRIGANDINE: MountainLook = {
+const BRIGANDINE: OwnLook = {
   rock: { litTop: '#dededa', litFoot: '#bdbdb9', shadeNear: '#858582', shadeFar: '#a6a6a2', highlight: '#fafaf8' },
   snow: { litTop: '#fbfbfa', litFoot: '#ebebe9', shadeNear: '#b2b2af', shadeFar: '#d3d3d0', highlight: '#ffffff' },
   snowEdge: 'rgba(30,30,30,.65)',
-  water: '#d7d7d4',
   waterLight: '#fbfbfa',
   ink: '#1c1c1c',
   ground: '#1c1c1c',
@@ -78,11 +82,10 @@ const BRIGANDINE: MountainLook = {
   brushed: false,
 };
 
-const ENGRAVED_INK: MountainLook = {
+const ENGRAVED_INK: OwnLook = {
   rock: { litTop: '#f6edd6', litFoot: '#ebdfc1', shadeNear: '#d6c6a2', shadeFar: '#e4d7b6', highlight: '#fffaeb' },
   snow: { litTop: '#fdf9ee', litFoot: '#faf4e4', shadeNear: '#ebe2cb', shadeFar: '#f5eedb', highlight: '#ffffff' },
   snowEdge: 'rgba(36,26,18,.6)',
-  water: '#e9e2cc',
   waterLight: '#fdf9ee',
   ink: '#241a12',
   ground: '#241a12',
@@ -97,11 +100,10 @@ const ENGRAVED_INK: MountainLook = {
   brushed: false,
 };
 
-const PAINTED: MountainLook = {
+const PAINTED: OwnLook = {
   rock: { litTop: '#efc69c', litFoot: '#bf7a4e', shadeNear: '#8a4a2e', shadeFar: '#a9633f', highlight: '#ffe6c6' },
   snow: { litTop: '#ffffff', litFoot: '#e4e8ee', shadeNear: '#a4adbb', shadeFar: '#c9d0da', highlight: '#ffffff' },
   snowEdge: 'rgba(96,84,96,.5)',
-  water: '#5fb4bd',
   waterLight: '#eafaf8',
   ink: '#57271a',
   ground: '#46230f',
@@ -116,11 +118,10 @@ const PAINTED: MountainLook = {
   brushed: true,
 };
 
-const PIRATE: MountainLook = {
+const PIRATE: OwnLook = {
   rock: { litTop: '#f0dfb2', litFoot: '#ddc68f', shadeNear: '#b2935e', shadeFar: '#cbb079', highlight: '#fbeecb' },
   snow: { litTop: '#fbf2d8', litFoot: '#f3e6c2', shadeNear: '#d3bd8c', shadeFar: '#e6d5a9', highlight: '#fffaea' },
   snowEdge: 'rgba(58,36,20,.6)',
-  water: '#d9c893',
   waterLight: '#fbf2d8',
   ink: '#3a2414',
   ground: '#3a2414',
@@ -135,7 +136,7 @@ const PIRATE: MountainLook = {
   brushed: false,
 };
 
-const LOOKS: Record<string, MountainLook> = {
+const LOOKS: Record<string, OwnLook> = {
   aquarelle: WATERCOLOR,
   brigandine: BRIGANDINE,
   dnd_encre: ENGRAVED_INK,
@@ -145,5 +146,6 @@ const LOOKS: Record<string, MountainLook> = {
 
 /** La manière de dessiner les montagnes du style `styleId` (aquarelle si le style est inconnu). */
 export function mountainLookOf(styleId: string): MountainLook {
-  return LOOKS[styleId] || WATERCOLOR;
+  const { riverWater, coast } = STYLES[styleId] || STYLES.aquarelle;
+  return { ...(LOOKS[styleId] || WATERCOLOR), water: riverWater, bank: coast.line[0] };
 }
