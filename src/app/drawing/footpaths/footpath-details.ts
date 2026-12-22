@@ -43,8 +43,8 @@ export function drawEdgeTufts(pen: FootpathPen) {
   }
 }
 
-/** Une touffe : des brins courbés en éventail. */
-function drawTuft({ c, random }: FootpathPen, x: number, y: number, size: number) {
+/** Une touffe d'herbe : des brins courbés en éventail, dont le pied est en (x, y). */
+export function drawTuft({ c, random }: Pick<FootpathPen, 'c' | 'random'>, x: number, y: number, size: number) {
   const [dark, light] = bladeColors();
   for (let blade = 0; blade < BLADES_PER_TUFT; blade++) {
     const fromMiddle = blade - (BLADES_PER_TUFT - 1) / 2,
