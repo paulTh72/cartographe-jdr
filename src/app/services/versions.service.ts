@@ -27,6 +27,8 @@ function snapshot() {
   for (const k of KEYS) o[k] = p[k];
   // seulement s'il y en a : sinon les versions déjà enregistrées ne seraient plus reconnues comme identiques
   if (p.terrainUnderFields) o['terrainUnderFields'] = p.terrainUnderFields;
+  if (p.terrainUnderSquares) o['terrainUnderSquares'] = p.terrainUnderSquares;
+  if (p.cityCenter) o['cityCenter'] = p.cityCenter;
   return JSON.stringify(o);
 }
 
@@ -69,8 +71,14 @@ export function applyVersion(id: string) {
     const d = new Date();
     saveVersion('Avant le changement · ' + d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), true);
   }
-  // une version d'avant les champs semés ne doit pas hériter de ceux de la carte actuelle
-  const d = fromPlain({ ...toPlain(appState.currentMap), terrainUnderFields: '', ...JSON.parse(v.data) });
+  // une version d'avant les champs semés ou les places automatiques ne doit pas hériter de ceux de la carte actuelle
+  const d = fromPlain({
+    ...toPlain(appState.currentMap),
+    terrainUnderFields: '',
+    terrainUnderSquares: '',
+    cityCenter: null,
+    ...JSON.parse(v.data),
+  });
   if (!d) {
     toast('Cette version est illisible');
     return;
@@ -78,6 +86,8 @@ export function applyVersion(id: string) {
   pushUndo();
   for (const k of KEYS) appState.currentMap[k] = d[k];
   appState.currentMap.terrainUnderFields = d.terrainUnderFields;
+  appState.currentMap.terrainUnderSquares = d.terrainUnderSquares;
+  appState.currentMap.cityCenter = d.cityCenter;
   v.data = snapshot();
   appState.selectedItem = null;
   const nm = document.getElementById('mapName');

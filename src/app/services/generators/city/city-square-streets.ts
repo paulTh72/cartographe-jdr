@@ -45,7 +45,7 @@ export function cutStreetsAtSquares(c: CityGen) {
 }
 
 /** Les cases de toutes les places : celles posées sur les rues, et celles de la grande place (sans ses coins rognés). */
-function findPavedCells(c: CityGen): Set<number> {
+export function findPavedCells(c: CityGen): Set<number> {
   const { W, cityMap, plaza, squareCells } = c,
     { cellSize } = appState,
     pavedCells = new Set(squareCells);

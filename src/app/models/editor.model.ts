@@ -2,6 +2,7 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
+import type { AutomaticWallKind } from './city-automation.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
 import { INK } from '../core/constants.js';
@@ -95,6 +96,14 @@ interface EditorOptions {
   settleRoads: boolean;
   settleFields: boolean;
 
+  // --- Rues et rempart automatiques d'un plan de ville ---
+  /** Taille de la ville (1 à 5), enceinte et son état, quantité de rues et de places (1 à 5). */
+  citySize: number;
+  cityWallKind: AutomaticWallKind;
+  cityWallRuined: boolean;
+  cityStreetAmount: number;
+  citySquareAmount: number;
+
   // --- Textes ---
   /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
   textToPlace: string;
@@ -187,6 +196,11 @@ export const toolOptions: EditorOptions = {
   settleTowns: true,
   settleRoads: true,
   settleFields: true,
+  citySize: 3,
+  cityWallKind: 'rampart',
+  cityWallRuined: false,
+  cityStreetAmount: 3,
+  citySquareAmount: 3,
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,
