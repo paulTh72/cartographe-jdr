@@ -1,23 +1,17 @@
 /**
  * world-terrain
- * Génération du monde, le sol : une île tirée d'un bruit, les petites eaux enclavées,
+ * Génération du monde, le sol : des terres tirées d'un bruit (world-landforms), les petites eaux enclavées,
  * puis (à la fin) les vallées creusées par les rivières et les biomes définitifs.
  */
-import { fractalNoise } from '../../../core/utils/math.util.js';
 import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
 import { applyClimate } from '../climate.js';
 import { beachTopAt, shapeCoastElevation } from './world-coast.js';
+import { prepareLandform } from './world-landforms.js';
 import type { WorldGen } from './world-context.js';
 
 /** Altitudes qui séparent l'océan, les eaux côtières, la plage et la terre. */
 const OCEAN_BELOW = 0.44;
 const COASTAL_WATER_BELOW = 0.5;
-/** Plus ce nombre est grand, plus les terres se resserrent au centre de la carte. */
-const EDGE_SINKING = 0.46;
-/** Monte ou descend toute la carte : plus grand, plus de terres. */
-const LAND_RAISE = 0.13;
-/** Taille des reliefs du bruit, en cases de référence. */
-const NOISE_SCALE = 15;
 /** Une eau enclavée de moins de cases que ça (× échelle²) est comblée ; de moins que LAKE_MAX_CELLS, devient un lac. */
 const PUDDLE_MAX_CELLS = 3;
 const LAKE_MAX_CELLS = 12;
@@ -31,22 +25,16 @@ const VALLEY_SIDE_DEPTH = 0.025;
 const VALLEY_FLOOR = 0.52;
 
 /**
- * 1. Le relief : une grande île au centre, d'après un bruit, et une première couche de terrain.
+ * 1. Le relief, d'après la forme des terres choisie (world-landforms), et une première couche de terrain.
  * La côte est remodelée à plusieurs échelles (baies, criques, plages), voir world-coast.
  */
 export function raiseLand(c: WorldGen) {
-  const { width, height, scale, seed, elevation, cells } = c;
+  const { width, height, elevation, cells } = c,
+    landformElevation = prepareLandform(c);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const i = y * width + x,
-        dx = (x / width - 0.5) * 2,
-        dy = (y / height - 0.5) * 2,
-        distanceFromCenter = Math.hypot(dx * 0.9, dy);
-      const relief =
-        fractalNoise(x / scale / NOISE_SCALE, y / scale / NOISE_SCALE, seed) +
-        LAND_RAISE -
-        EDGE_SINKING * distanceFromCenter * distanceFromCenter;
-      const cellElevation = shapeCoastElevation(c, x, y, relief);
+        cellElevation = shapeCoastElevation(c, x, y, landformElevation(x, y));
       elevation[i] = cellElevation;
       // la terre reçoit son biome plus bas, une fois les rivières creusées
       cells[i] =

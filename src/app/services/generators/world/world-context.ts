@@ -5,6 +5,7 @@
 import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { isWater } from '../../../models/terrain.model.js';
+import type { WorldLandform } from './world-landforms.js';
 import type { MapData, MapItem, MapPath } from '../../../models/map.model.js';
 
 /** Une case de la carte : colonne et ligne. */
@@ -28,6 +29,8 @@ export interface WorldGen {
   seed: number;
   /** Tirage au hasard (Math.random au moment de la génération). */
   random: () => number;
+  /** Forme des terres : grande île, îlots, continents ou région. */
+  landform: WorldLandform;
   /** Altitude de chaque case : sous 0,44 c'est la mer, au-dessus de 0,65 la haute montagne. */
   elevation: Float32Array;
   /** Lettre de terrain de chaque case (les cellules de la carte elles-mêmes). */

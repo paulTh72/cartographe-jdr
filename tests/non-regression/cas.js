@@ -26,4 +26,9 @@ export const CAS = [
   { nom: 'ville-ilots-toits', type: 'ville', graine: 331, forme: 'organique', eau: 'riviere', bati: 'toits' },
   { nom: 'ville-ilots-graves', type: 'ville', graine: 332, forme: 'ronde', eau: 'mer', bati: 'grave', style: 'pirate' },
   { nom: 'ville-ilots-cour', type: 'ville', graine: 333, forme: 'organique', eau: 'aucune', bati: 'cour' },
+  // Mondes : une graine par forme des terres (la grande île est celle des cas ci-dessus).
+  // À la fin de la liste : les pixels d'une ville varient un peu selon les cartes rendues juste avant elle.
+  { nom: 'monde-ilots', type: 'monde', graine: 211, terres: 'ilots' },
+  { nom: 'monde-continents', type: 'monde', graine: 212, terres: 'continents' },
+  { nom: 'monde-region', type: 'monde', graine: 213, terres: 'region' },
 ];

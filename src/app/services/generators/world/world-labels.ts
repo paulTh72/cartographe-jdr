@@ -10,8 +10,9 @@ import { newUniqueId, pickRandom, round1 } from '../../../core/utils/math.util.j
 import type { MapItem } from '../../../models/map.model.js';
 import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
 import { nameWithDe, randomName } from '../../names.service.js';
-import type { WorldGen } from './world-context.js';
+import type { GridCell, WorldGen } from './world-context.js';
 import { connectedCells, shapeAlongChain } from './world-label-shapes.js';
+import { findLandmasses } from './world-water-shapes.js';
 
 /** Taille des noms : largeur de la carte (en cases de référence) divisée par ce nombre. */
 const KINGDOM_SIZE_DIVISOR = 3.4;
@@ -44,13 +45,25 @@ export function addLabel(
 export const cellCenterX = (c: WorldGen, i: number) => ((i % c.width) + 0.5) * appState.cellSize;
 export const cellCenterY = (c: WorldGen, i: number) => (((i / c.width) | 0) + 0.5) * appState.cellSize;
 
+/**
+ * Les cases de terre que le nom du royaume désigne : toutes, sauf entre des continents, où leur centre tomberait
+ * en plein océan ; le nom se pose alors sur le continent de la capitale.
+ */
+function kingdomLandCells(c: WorldGen): GridCell[] {
+  const capital = c.placedCells[0];
+  if (c.landform !== 'continents' || !capital) return c.landCells;
+  const { landmassOfCell } = findLandmasses(c),
+    landmassAt = ([x, y]: GridCell) => landmassOfCell[y * c.width + x];
+  return c.landCells.filter((cell) => landmassAt(cell) === landmassAt(capital));
+}
+
 /** 10. Le nom du royaume, en grand, un peu au-dessus du centre des terres. */
 export function writeKingdomName(c: WorldGen) {
-  const { landCells, scale, width } = c;
+  const { scale, width } = c;
   let sumX = 0,
     sumY = 0,
     count = 0;
-  for (const [x, y] of landCells) {
+  for (const [x, y] of kingdomLandCells(c)) {
     sumX += x;
     sumY += y;
     count++;
