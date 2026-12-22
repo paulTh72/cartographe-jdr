@@ -4,9 +4,8 @@
  * sur la droite), botte de foin, champ labouré, clôture et arbre. Chaque morceau se peint en couches : aplat,
  * ombre à droite, hachures, contour effilé, rehauts.
  */
-import { activeMapStyle } from '../../core/render-style.js';
-import { foliageColors, treePaintFor, type TreeSpecies } from '../forest/tree-paint.js';
-import { TREE_DRAWERS } from '../forest/tree-species.js';
+import type { ForestSpecies } from '../forest/trees/tree-designs.js';
+import { drawForestTree } from '../forest/trees/tree-image.js';
 import { randomBetween, type VariantRandom } from '../grass/grass-brush.js';
 import {
   drawGroundShadow,
@@ -390,7 +389,6 @@ export function drawFence(c: CanvasRenderingContext2D, tones: CountrysideTones, 
 }
 
 /** Arbre d'une essence des forêts, peint comme dans les forêts du style courant. */
-export function drawFarmTree(c: CanvasRenderingContext2D, species: TreeSpecies, x: number, y: number, size: number) {
-  const paint = treePaintFor(activeMapStyle.current);
-  TREE_DRAWERS[species](c, x, y, size, foliageColors(paint, species), paint, 0);
+export function drawFarmTree(c: CanvasRenderingContext2D, species: ForestSpecies, x: number, y: number, size: number) {
+  drawForestTree(c, species, x, y, size, { designChoice: 0, mirrorChoice: 0 });
 }

@@ -1,6 +1,6 @@
 /**
  * tree-parts
- * Morceaux communs aux arbres des forêts et des jungles : couronne peinte, tronc, ombre au sol, palmes.
+ * Morceaux communs aux arbres de la jungle : couronne peinte, tronc, ombre au sol, palmes.
  * Chaque morceau s'adapte à la manière de peindre du style (aquarelle, atlas, encre, noir et blanc).
  */
 import { TAU } from '../../core/constants.js';
@@ -9,9 +9,6 @@ import type { FoliageColors, TreePaint } from './tree-paint.js';
 
 /** Couleur de l'ombre portée au pied des arbres. */
 const GROUND_SHADOW_COLOR = '#1e2a16';
-/** Écorce du bouleau, et ses marques sombres. */
-const BIRCH_BARK = '#ece8dc';
-const BIRCH_MARKS = '#2a2a2a';
 
 /** Trace le contour d'une couronne (le chemin est refait à chaque appel). */
 export type CrownPath = () => void;
@@ -97,7 +94,7 @@ function paintLightAndShade(
   context.fill();
 }
 
-/** Tronc vertical de top à bottom ; celui du bouleau est blanc marqué de traits sombres. */
+/** Tronc vertical de `top` à `bottom`. */
 export function drawTrunk(
   context: CanvasRenderingContext2D,
   x: number,
@@ -105,26 +102,15 @@ export function drawTrunk(
   bottom: number,
   width: number,
   paint: TreePaint,
-  isBirch = false,
 ) {
   context.lineCap = 'butt';
-  context.strokeStyle = isBirch && paint.mode !== 'ink' ? BIRCH_BARK : paint.trunkColor;
+  context.strokeStyle = paint.trunkColor;
   context.lineWidth = width;
   context.globalAlpha = paint.mode === 'wash' ? 0.85 : 1;
   context.beginPath();
   context.moveTo(x, top);
   context.lineTo(x, bottom);
   context.stroke();
-  if (isBirch) {
-    context.strokeStyle = paint.mode === 'ink' ? paint.baseFoliage[0] : BIRCH_MARKS;
-    context.lineWidth = 0.35;
-    context.beginPath();
-    for (let markY = top + 0.6; markY < bottom; markY += 1.1) {
-      context.moveTo(x - width / 2, markY);
-      context.lineTo(x + width * 0.1, markY);
-    }
-    context.stroke();
-  }
   context.globalAlpha = 1;
 }
 

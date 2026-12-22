@@ -5,16 +5,19 @@
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
  * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
- * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant.
+ * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant. Chaque style de carte a ses
+ * propres arbres de forêt (`trees/`) ; ceux de la jungle sont les mêmes partout, aux couleurs du style.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
-import { TREE_DRAWERS } from './tree-species.js';
-import { foliageColors, treePaintFor, type TreeSpecies } from './tree-paint.js';
+import { JUNGLE_TREE_DRAWERS } from './tree-species.js';
+import { foliageColors, type JungleSpecies, type TreePaint, treePaintFor } from './tree-paint.js';
+import type { ForestSpecies } from './trees/tree-designs.js';
+import { drawForestTree } from './trees/tree-image.js';
 import { BIRCH_GROVE, OAK_GROVE, PINE_GROVE, POPLAR_GROVE } from '../../models/terrain.model.js';
 
 /** Forêts d'une seule essence peintes à la main : l'essence de tous leurs arbres. */
-const SINGLE_SPECIES: Record<string, TreeSpecies> = {
+const SINGLE_SPECIES: Record<string, ForestSpecies> = {
   [OAK_GROVE]: 'oak',
   [PINE_GROVE]: 'pine',
   [BIRCH_GROVE]: 'birch',
@@ -25,13 +28,13 @@ const SINGLE_SPECIES: Record<string, TreeSpecies> = {
 const TAIGA = 't';
 
 /** Essences de la forêt et de la jungle, avec leur part des arbres. */
-const FOREST_SPECIES: [TreeSpecies, number][] = [
+const FOREST_SPECIES: [ForestSpecies, number][] = [
   ['oak', 0.35],
   ['pine', 0.25],
   ['birch', 0.2],
   ['poplar', 0.2],
 ];
-const JUNGLE_SPECIES: [TreeSpecies, number][] = [
+const JUNGLE_SPECIES: [JungleSpecies, number][] = [
   ['broadleaf', 0.47],
   ['kapok', 0.2],
   ['palm', 0.23],
@@ -82,20 +85,36 @@ export function drawForestDecor(context: CanvasRenderingContext2D, terrain: stri
   const paint = treePaintFor(activeMapStyle.current),
     isJungle = terrain === 'j';
   if (paint.mode === 'wash') washUnderTrees(context, x, y, isJungle);
-  const onlySpecies = terrain === TAIGA ? 'pine' : SINGLE_SPECIES[terrain];
-  const speciesList: [TreeSpecies, number][] = onlySpecies
-    ? [[onlySpecies, 1]]
-    : isJungle
-      ? JUNGLE_SPECIES
-      : FOREST_SPECIES;
   // Le décor suivant hérite sinon des réglages du pinceau (bouts de trait, couleurs) laissés par les arbres.
   context.save();
   for (const tree of placeTrees(x, y, isJungle, terrain === TAIGA ? TAIGA_MISSING_TREE_CHANCE : MISSING_TREE_CHANCE)) {
-    const species = pickSpecies(speciesList, x, y, tree.slot),
-      lean = (randomAt(x, y, 80 + tree.slot) - 0.5) * PALM_LEAN;
-    TREE_DRAWERS[species](context, tree.x, tree.y, tree.size, foliageColors(paint, species), paint, lean);
+    if (isJungle) drawJungleTree(context, x, y, tree, paint);
+    else drawTreeOfForest(context, terrain, x, y, tree);
   }
   context.restore();
+}
+
+/** Un arbre de la jungle, dans le bloc (x, y). */
+function drawJungleTree(context: CanvasRenderingContext2D, x: number, y: number, tree: PlacedTree, paint: TreePaint) {
+  const species = pickSpecies(JUNGLE_SPECIES, x, y, tree.slot),
+    lean = (randomAt(x, y, 80 + tree.slot) - 0.5) * PALM_LEAN;
+  JUNGLE_TREE_DRAWERS[species](context, tree.x, tree.y, tree.size, foliageColors(paint, species), paint, lean);
+}
+
+/** Un arbre de forêt, dans le bloc (x, y) : son essence dépend du terrain, son dessin est tiré au hasard. */
+function drawTreeOfForest(
+  context: CanvasRenderingContext2D,
+  terrain: string,
+  x: number,
+  y: number,
+  { x: footX, y: footY, size, slot }: PlacedTree,
+) {
+  const onlySpecies = terrain === TAIGA ? 'pine' : SINGLE_SPECIES[terrain],
+    species = onlySpecies || pickSpecies(FOREST_SPECIES, x, y, slot);
+  drawForestTree(context, species, footX, footY, size, {
+    designChoice: randomAt(x, y, 140 + slot),
+    mirrorChoice: randomAt(x, y, 150 + slot),
+  });
 }
 
 /** Voile vert très léger sous le bois, pour que la forêt se lise comme une masse en aquarelle. */
@@ -125,7 +144,7 @@ function placeTrees(x: number, y: number, isJungle: boolean, missingTreeChance: 
 }
 
 /** Essence d'un arbre : celle de son bosquet, sauf pour quelques arbres isolés tirés au hasard. */
-function pickSpecies(speciesList: [TreeSpecies, number][], x: number, y: number, slot: number): TreeSpecies {
+function pickSpecies<Species>(speciesList: [Species, number][], x: number, y: number, slot: number): Species {
   const isStray = randomAt(x, y, 120 + slot) < STRAY_TREE_CHANCE;
   // Le bruit lisse reste surtout entre 0,2 et 0,8 : on l'étire pour que chaque essence ait sa part.
   const choice = isStray ? randomAt(x, y, 130 + slot) : Math.min(0.999, Math.max(0, (groveNoise(x, y) - 0.2) / 0.6));

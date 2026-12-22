@@ -152,7 +152,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies et marais | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
-| modifier les arbres des forêts, de la taïga et des jungles | `drawing/forest/` (essences, couleurs selon le style, placement) |
+| modifier les arbres des forêts, de la taïga et des jungles | `drawing/forest/` (placement, arbres de la jungle) et `drawing/forest/trees/` (arbres des forêts, un fichier par style) |
 | modifier la toundra (plantes, pierres, plaques de neige du sol) | `drawing/tundra/` (motifs, variantes, couleurs, placement), `services/tundra-ground.ts` (sol blanc ou vert) |
 | modifier les collines, volcans, canyons, savanes et déserts | `drawing/biomes/` : les modèles (un fichier par biome), `biome-landmark-rules.ts` (combien en poser selon la taille de la zone), `services/biome-ground.ts` (couleur du sol) |
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |
