@@ -187,6 +187,22 @@ Elles servent à la génération d'un monde (étape 14) et au bouton « Rivière
 | 10 | `nameGreatRivers` | `river-finishing.ts` | Les noms des grands fleuves, écrits le long de leur cours. |
 | 11 | `finishRivers` | `river-finishing.ts` | Les ponts là où les routes traversent les nouvelles rivières, puis le message de bilan. |
 
+## Les royaumes automatiques
+
+Chef d'orchestre : `generateRealms` dans `services/generators/realm-generator.service.ts`.
+Étapes : dossier `services/generators/realms/`. Contexte : `RealmGen` (`realm-context.ts`).
+Lancée par l'outil *Royaumes* ou, sur un monde qu'on vient de générer, par la fenêtre « Nouvelle carte ».
+
+| # | Étape | Fichier | Ce qu'elle fait |
+|---|---|---|---|
+| 0 | `clearAutomaticRealms` | `realm-generator.service.ts` | Ôte les royaumes automatiques d'avant (champ `auto` du royaume). Un royaume peint à la main n'a pas ce champ ; un royaume généré le perd dès qu'on change son nom, sa couleur, sa culture ou son territoire. |
+| 1 | `chooseSeats` | `realm-seats.ts` | Partage les terres libres en zones de tailles proches. Le siège de chaque zone est son lieu habité le plus important. Pas de siège sur un îlot. |
+| 2 | `growTerritories` | `realm-growth.ts` | Les territoires s'étendent tous en même temps. Les montagnes ralentissent, passer un fleuve ou embarquer coûte cher : les frontières tombent souvent là. |
+| 2 bis | `absorbCrumbs` | `realm-fragments.ts` | Un petit bout de territoire coupé du reste revient au royaume qui le touche le plus. |
+| 3 | `createRealms` | `realm-identity.ts` | Un nom, une couleur et une culture par royaume. Celui de la plus grande ville garde la culture de la carte, et reprend le grand nom de royaume d'un monde généré. |
+| 4 | `paintTerritories` | `realm-generator.service.ts` | Écrit le royaume de chaque case de terre. |
+| 5 | `drawBordersAndNames` | `realm-generator.service.ts` | Frontières, postes sur les routes, noms écartés des icônes. |
+
 ## Les autres générations
 
 - **Routes automatiques** : `autoRoads` (`services/roads.service.ts`), entre les villes, et des chemins vers les villages.

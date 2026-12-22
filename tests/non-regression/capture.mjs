@@ -54,6 +54,7 @@ export async function capturer(racine, dossierImages) {
         async ([cas, avecImage]) => (await import('/tests/non-regression/page.js')).genererEtRendre(cas, avecImage),
         [cas, !!dossierImages],
       );
+      if (!r) continue;
       if (r.image) fs.writeFileSync(path.join(dossierImages, cas.nom + '.png'), Buffer.from(r.image.split(',')[1], 'base64'));
       delete r.image;
       resultats[cas.nom] = r;

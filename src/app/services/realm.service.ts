@@ -7,6 +7,7 @@ import { appState } from '../core/state.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { toolOptions } from '../models/editor.model.js';
+import type { MapData, MapItem, Realm } from '../models/map.model.js';
 import { RCODES, REALM_COLORS } from '../models/realm.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { brushLine } from './editing.service.js';
@@ -17,6 +18,17 @@ import { refreshBorderPaths, traceBorderPaths } from './realm-borders/border-pat
 import { renderRegion } from './terrain-render.service.js';
 import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
+
+/** Marque des noms de royaumes écrits sur la carte. Enregistrée dans les cartes : ne pas la changer. */
+export const REALM_NAME_MARK = 'realm';
+/** Taille d'un nom de royaume : une part de la largeur de ses terres, entre ces deux bornes. */
+const NAME_SIZE_PER_REALM_WIDTH = 0.09;
+const MIN_NAME_SIZE = 16;
+const MAX_NAME_SIZE = 54;
+/** Le nom penche un peu moins que les terres qu'il suit. */
+const NAME_TILT = 0.8;
+/** Le nom est écrit dans la couleur du royaume, assombrie de cette part. */
+const NAME_DARKENING = -0.45;
 
 export const realmByColor = (c) => (appState.currentMap.realms || []).find((r) => r.c === c);
 
@@ -79,6 +91,7 @@ export function realmFill(w) {
     y = Math.floor(w.y / appState.cellSize);
   if (!v || x < 0 || y < 0 || x >= W || y >= H || isWater(appState.currentMap.cells[y * W + x])) return false;
   const R = appState.currentMap.realm,
+    realmBefore = R.slice(),
     from = R[y * W + x];
   if (from === v) return false;
   const stack = [y * W + x];
@@ -103,6 +116,7 @@ export function realmFill(w) {
       }
     }
   }
+  keepReshapedRealms(realmBefore);
   refreshBorderPaths();
   renderRegion(0, 0, W - 1, H - 1);
   requestMapRedraw();
@@ -125,38 +139,62 @@ export function realmBorders() {
   return borderCount > 0;
 }
 
+/** Bouton « Écrire les noms des royaumes ». Renvoie faux si aucun nom n'a été écrit. */
 export function realmNames() {
   if (!appState.currentMap.realm || !appState.currentMap.realms || !appState.currentMap.realms.length) {
     toast("Créez d'abord un royaume");
     return false;
   }
-  appState.currentMap.objs = appState.currentMap.objs.filter((o) => o.auto !== 'realm');
-  let n = 0;
-  for (const r of appState.currentMap.realms) {
-    const cells: number[] = [];
-    for (let i = 0; i < appState.currentMap.realm.length; i++) if (appState.currentMap.realm[i] === r.c && !isWater(appState.currentMap.cells[i])) cells.push(i);
-    const k = cells.length;
-    if (!k) continue;
-    // le nom suit l'axe du royaume, un peu courbé s'il est allongé
-    const A = zoneMainAxis(cells);
-    const size = Math.max(16, Math.min(54, Math.sqrt(k) * appState.cellSize * 0.09));
-    appState.currentMap.objs.push({
-      id: newUniqueId(),
-      t: 'text',
-      x: round1(A.x),
-      y: round1(A.y),
-      r: Math.round(A.angle * 0.8 * 100) / 100,
-      text: r.name.replace(/^Royaume (de |d')/i, '').toUpperCase(),
-      size: Math.round(size),
-      font: 'titre',
-      col: lightenOrDarken(r.col, -0.45),
-      curve: labelCurveFor(A.elong),
-      auto: 'realm',
+  const nameCount = writeRealmNames(),
+    plural = nameCount > 1 ? 's' : '';
+  toast(`${nameCount} nom${plural} de royaume posé${plural}`);
+  return nameCount > 0;
+}
+
+/** Écrit le nom de chaque royaume au milieu de ses terres, à la place des précédents. Renvoie leur nombre. */
+export function writeRealmNames(): number {
+  const worldMap: MapData = appState.currentMap,
+    names = worldMap.realms.flatMap((realm) => {
+      const cells = worldMap.realm.flatMap((code, cell) =>
+        code === realm.c && !isWater(worldMap.cells[cell]) ? [cell] : [],
+      );
+      return cells.length ? [realmNameItem(realm, cells)] : [];
     });
-    n++;
-  }
-  toast(n + ' nom' + (n > 1 ? 's' : '') + ' de royaume posé' + (n > 1 ? 's' : ''));
-  return n > 0;
+  worldMap.objs = [...worldMap.objs.filter((item) => item.auto !== REALM_NAME_MARK), ...names];
+  return names.length;
+}
+
+/** Le nom d'un royaume : il suit l'axe de ses terres, un peu courbé si elles sont allongées. */
+function realmNameItem(realm: Realm, cells: number[]): MapItem {
+  const axis = zoneMainAxis(cells),
+    size = Math.sqrt(cells.length) * appState.cellSize * NAME_SIZE_PER_REALM_WIDTH;
+  return {
+    id: newUniqueId(),
+    t: 'text',
+    x: round1(axis.x),
+    y: round1(axis.y),
+    r: Math.round(axis.angle * NAME_TILT * 100) / 100,
+    text: realm.name.replace(/^Royaume (de |d')/i, '').toUpperCase(),
+    size: Math.round(Math.max(MIN_NAME_SIZE, Math.min(MAX_NAME_SIZE, size))),
+    font: 'titre',
+    col: lightenOrDarken(realm.col, NAME_DARKENING),
+    curve: labelCurveFor(axis.elong),
+    auto: REALM_NAME_MARK,
+  };
+}
+
+/** Un royaume généré qu'on retouche à la main n'est plus automatique : la génération suivante le garde. */
+export function keepRealm(realm: Realm) {
+  delete realm.auto;
+}
+
+/** Garde les royaumes dont le territoire n'est plus celui de `realmBefore` (un code par case). */
+export function keepReshapedRealms(realmBefore: string[]) {
+  const reshapedCodes = new Set<string>();
+  (appState.currentMap.realm as string[]).forEach((code, cell) => {
+    if (code !== realmBefore[cell]) reshapedCodes.add(code).add(realmBefore[cell]);
+  });
+  for (const realm of appState.currentMap.realms) if (reshapedCodes.has(realm.c)) keepRealm(realm);
 }
 
 export function realmRename() {
@@ -195,6 +233,7 @@ export function setRealmColor(realmCode: string, color: string): void {
   const realm = realmByColor(realmCode);
   if (!realm) return;
   realm.col = color;
+  keepRealm(realm);
   markMapModified();
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
   requestMapRedraw();

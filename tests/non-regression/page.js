@@ -35,6 +35,13 @@ export async function genererEtRendre(cas, avecImage) {
   if (cas.style) carte.style = cas.style;
   if (cas.icones) carte.icons = cas.icones;
   openMap(carte);
+  if (cas.royaumes) {
+    const generateur = await import(base + 'services/generators/realm-generator.service.js').catch(() => null);
+    // une référence d'avant ce générateur ne connaît pas ce cas
+    if (!generateur) return null;
+    generateur.generateRealms(cas.royaumes);
+    openMap(carte);
+  }
   const canvas = renderMapCanvas(1);
 
   const empreinte = async (octets) => {

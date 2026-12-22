@@ -14,6 +14,8 @@ export const CAS = [
   { nom: 'monde-rivieres-max', type: 'monde', graine: 201, reglages: { riverAmount: 5, riverWindiness: 5, riverLength: 5, mountainAmount: 10 } },
   { nom: 'monde-rivieres-min', type: 'monde', graine: 202, reglages: { riverAmount: 1, riverWindiness: 0, mergeCloseRivers: false, mountainAmount: 1 } },
   { nom: 'monde-blasons', type: 'monde', graine: 203, icones: 'blason' },
+  // Monde partagé en royaumes générés.
+  { nom: 'monde-royaumes', type: 'monde', graine: 204, royaumes: 5 },
   // Villes : chaque forme avec chaque type d'eau.
   ...['organique', 'ronde'].flatMap((forme, i) =>
     ['riviere', 'mer', 'lac', 'aucune'].map((eau, j) => ({ nom: `ville-${forme}-${eau}`, type: 'ville', graine: 301 + i * 10 + j, forme, eau })),

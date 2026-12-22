@@ -6,13 +6,42 @@ import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { editMapWithUndo } from '../../../services/editing.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
-import { addRealm, realmBorders, realmNames, realmRename } from '../../../services/realm.service.js';
+import { addRealm, realmBorders, realmByColor, realmNames, realmRename } from '../../../services/realm.service.js';
+import { clearAutomaticRealms, generateRealms } from '../../../services/generators/realm-generator.service.js';
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
 import { runWireButton } from '../../map-canvas/gestures/realm-wire-gesture.js';
 import { toast } from '../../../shared/toast.service.js';
+
+/** Bouton « Générer les royaumes ». Renvoie faux si la carte n'a pas changé. */
+function generateRealmsOnMap(): boolean {
+  const hadAutomaticRealms = (appState.currentMap.realms || []).some((realm) => realm.auto),
+    createdCount = generateRealms(toolOptions.realmCount);
+  selectExistingRealm();
+  toast(
+    createdCount
+      ? `${createdCount} royaume${createdCount > 1 ? 's créés' : ' créé'}, avec frontières et noms`
+      : appState.currentMap.realms.length
+        ? 'Royaumes retouchés à la main gardés : aucun autre à créer'
+        : "Pas assez de terre : dessinez d'abord la carte",
+  );
+  return createdCount > 0 || hadAutomaticRealms;
+}
+
+/** Bouton « Effacer » des royaumes automatiques. Renvoie faux s'il n'y en avait pas. */
+function clearRealmsOnMap(): boolean {
+  const cleared = clearAutomaticRealms();
+  selectExistingRealm();
+  if (!cleared) toast("Rien d'automatique à effacer ici");
+  return cleared;
+}
+
+/** Si le royaume à peindre a disparu, choisit le premier de la liste. */
+function selectExistingRealm() {
+  if (!realmByColor(toolOptions.realmCode)) toolOptions.realmCode = appState.currentMap.realms?.[0]?.c || '';
+}
 
 /**
  * Boutons des royaumes (ajouter, supprimer, frontières, noms) et des annotations MJ.
@@ -45,6 +74,14 @@ export function realmAndNoteButtons(a: string, v: string): boolean | undefined {
     }
     case 'wire':
       runWireButton(v);
+      return true;
+    case 'realmgen':
+      appState.selectedItem = null;
+      editMapWithUndo(generateRealmsOnMap, null);
+      return true;
+    case 'realmclear':
+      appState.selectedItem = null;
+      editMapWithUndo(clearRealmsOnMap, null);
       return true;
     case 'rborders':
       appState.selectedItem = null;

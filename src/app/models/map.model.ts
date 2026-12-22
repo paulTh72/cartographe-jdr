@@ -114,6 +114,8 @@ export interface Realm {
   name: string;
   col: string;
   cul: string;
+  /** Royaume généré que rien n'a retouché : générer de nouveau le remplace. */
+  auto?: boolean;
 }
 
 /** Une région de la carte reliée à une carte détaillée. */
@@ -311,6 +313,7 @@ export function fromPlain(d) {
         name: String(r.name || 'Royaume').slice(0, 50),
         col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : REALM_COLORS[0],
         cul: CULTURES[r.cul] ? r.cul : 'generique',
+        ...(r.auto === true ? { auto: true } : {}),
       })),
     notes = (Array.isArray(d.notes) ? d.notes : [])
       .filter((n) => n && ['arrow', 'zone', 'circle', 'note'].includes(n.t))
