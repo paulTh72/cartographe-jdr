@@ -32,6 +32,7 @@ import { houseRoofOptionsHtml } from './house-roof-options.js';
 import { quaySelectionHtml } from './quay-options.js';
 import { streetSelectionHtml } from './street-options.js';
 import { wallStyleHtml } from './wall-options.js';
+import { monsterColorHtml } from './monster-color-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
@@ -258,6 +259,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (wall ? wallStyleHtml(wall) : '') +
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
     (item.t in LAND_MONSTER_ASSETS ? monsterStyleHtml(item, LAND_MONSTER_STYLE_CHOICES) : '') +
+    (item.t in MONSTER_ASSETS || item.t in LAND_MONSTER_ASSETS ? monsterColorHtml(item) : '') +
     blockHtml(
       'Notes',
       `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>`,

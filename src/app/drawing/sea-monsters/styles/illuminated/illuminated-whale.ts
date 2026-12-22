@@ -156,7 +156,7 @@ function fishWidth(t: number) {
 
 /** Baleine de bestiaire. */
 export function drawIlluminatedWhale(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones),
+  const tones = illuminatedTones(waveTones, ['azure']),
     curve = smoothCenterline(FISH_SPINE, 8);
   drawSpouts(c, tones);
   drawAboveWater(c, () => {
@@ -172,7 +172,7 @@ export function drawIlluminatedWhale(c: CanvasRenderingContext2D, waveTones: Wav
 /** Un jet bleu cerné d'encre. */
 function drawJet(c: CanvasRenderingContext2D, tones: IlluminatedTones, jet: Point[]) {
   penLine(c, jet, 1.9, tones.line);
-  penLine(c, jet, 1.2, tones.azureLight);
+  penLine(c, jet, 1.2, tones.waterLight);
 }
 
 /** Deux jets qui retombent en volutes, comme des fleurs de lys, et un jet droit fini par une goutte d'or. */

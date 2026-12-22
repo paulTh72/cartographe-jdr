@@ -132,7 +132,7 @@ const BEARD_LOCKS = 3;
 
 /** Serpent de bestiaire. */
 export function drawIlluminatedSerpent(c: CanvasRenderingContext2D, waveTones: WaveTones) {
-  const tones = illuminatedTones(waveTones);
+  const tones = illuminatedTones(waveTones, ['green']);
   for (const [points, widthAt, crestFrom, crestTo] of BODY_PARTS)
     drawAboveWater(c, () => {
       drawFlameCrest(c, tones, smoothCenterline(points, 8), widthAt, crestFrom, crestTo);
