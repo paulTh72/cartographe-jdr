@@ -30,7 +30,6 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 | `textLight` | Titres en blanc cerné de noir, écritures à la plume en noir | `drawText()` |
 | `dottedBorders` | Frontières en pointillés blancs, automatiques si aucune n'est tracée | `paths.drawing.ts`, `autoBorders()` |
 | `accent` | Couleur des routes et trajets maritimes | `drawPath()` |
-| `flags` | Fanion aux couleurs du royaume sur les villes | `nationFlag()` |
 | `vignette` | Bords roussis | `vignette()` |
 | `ribbon`, `ships`, `grain` | Ruban de titre, navires décoratifs, grain de papier | `drawing/brigandine-extras.drawing.ts` |
 

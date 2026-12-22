@@ -15,6 +15,7 @@ import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
+import { hasCoatOfArms } from '../../../drawing/heraldry/signs/place-signs.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { LAND_MONSTER_ASSETS } from '../../../drawing/land-monsters/land-monster-assets.js';
@@ -28,6 +29,7 @@ import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
 import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { aspectGalleryHtml, isAspectGalleryOpen } from './aspect-gallery.js';
+import { heraldryOptionsHtml } from './heraldry-options.js';
 import { houseRoofOptionsHtml } from './house-roof-options.js';
 import { quaySelectionHtml } from './quay-options.js';
 import { streetSelectionHtml } from './street-options.js';
@@ -253,6 +255,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
       `<input class="txt" data-act="o-label" value="${escapeHtml(item.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
     ) +
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
+    (world && hasCoatOfArms(item.t) ? heraldryOptionsHtml(item) : '') +
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +

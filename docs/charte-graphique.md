@@ -179,6 +179,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les décors à poser à la main (`drawing/decorations/`) : buissons, rochers, souches, arbres morts, pierres levées et
   ossements, trois modèles de chacun, tous dans les cinq styles. Rochers à facettes, face de droite à l'ombre ; branchettes
   fines au bout des arbres morts ; contour plus fin sur les petites pièces ; crânes sans hachures, pour garder l'expression.
+- les blasons, les bannières et leurs emblèmes (`drawing/heraldry/`) : quatre écus et quatre bannières par style, avec des
+  objets du style (lauriers, rivets, peau tendue, cristaux, roue de barre…). Toiles qui ondulent avec leurs plis, bord en
+  relief, un seul emblème bien centré. Les 21 animaux sont surtout des têtes, de face ou de profil, reconnaissables en tout
+  petit ; en gris et à l'encre, leur pelage est éclairci pour se détacher de l'écu. Seule la capitale porte une coiffe.
 
 **Refusés** (à ne pas refaire) :
 

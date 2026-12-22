@@ -3,7 +3,8 @@
  * Composition de la scène et boucle de rendu.
  */
 import { drawShips, paperGrain } from '../drawing/brigandine-extras.drawing.js';
-import { BLASON_T, drawBlason } from '../drawing/blason.drawing.js';
+import { drawCoatOfArms, drawPlaceBanner } from '../drawing/heraldry/coat-of-arms.js';
+import { hasCoatOfArms } from '../drawing/heraldry/signs/place-signs.js';
 import { activeMapStyle } from '../core/render-style.js';
 import { TOWN_RANK, SETTLE } from '../models/asset.model.js';
 import { drawMeasure } from '../drawing/measure.drawing.js';
@@ -36,6 +37,7 @@ import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
+import { realmColorAt } from './place-realm.service.js';
 import { orderIconsForDrawing } from './icon-order.service.js';
 import type { PortTown } from './icon-order.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack } from '../drawing/city-roles.js';
@@ -51,42 +53,6 @@ import { drawItemIcon } from '../drawing/mirror.drawing.js';
 
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
 const PATH_PORTION_COLOR = '#f0a020';
-
-/** Lieux qui arborent le fanion de leur royaume (styles qui le demandent). */
-const FLAG_T = new Set([...SETTLE, 'chateau', 'tour', 'poste']);
-
-/** Couleur du royaume sous un lieu, s'il y en a un. */
-function realmColAt(o) {
-  if (!appState.currentMap.realm || !appState.currentMap.realms) return null;
-  const x = Math.floor(o.x / appState.cellSize),
-    y = Math.floor(o.y / appState.cellSize);
-  if (x < 0 || y < 0 || x >= appState.currentMap.w || y >= appState.currentMap.h) return null;
-  const code = appState.currentMap.realm[y * appState.currentMap.w + x],
-    r = appState.currentMap.realms.find((q) => q.c === code);
-  return r ? r.col : null;
-}
-
-/** Fanion de nation, planté en haut à droite de l'icône. */
-function nationFlag(c, r, col) {
-  const x = r * 0.55,
-    y0 = -r * 0.35,
-    y1 = -r * 1.3;
-  c.strokeStyle = '#1c1a2a';
-  c.lineWidth = 1.1;
-  c.beginPath();
-  c.moveTo(x, y0);
-  c.lineTo(x, y1);
-  c.stroke();
-  c.beginPath();
-  c.moveTo(x, y1);
-  c.lineTo(x + r * 0.62, y1 + r * 0.2);
-  c.lineTo(x, y1 + r * 0.42);
-  c.closePath();
-  c.fillStyle = col;
-  c.fill();
-  c.lineWidth = 0.8;
-  c.stroke();
-}
 
 /** Icône illustrée d'un lieu habité, avec son port et sa vocation (`k` : échelle de l'icône). */
 function drawSettlement(c, o, d, hb, k) {
@@ -227,18 +193,18 @@ export function drawScene(c, exp, vis) {
       c.scale(s, s);
       const town = kind === 'world' && SETTLE.includes(o.t),
         hb = town ? harborOf(o, d.r) : null;
-      if (appState.currentMap.icons === 'blason' && kind === 'world' && BLASON_T.has(o.t)) {
-        drawBlason(c, o, realmColAt(o), town ? { port: !!hb, role: o.role } : null);
+      const hasArms = kind === 'world' && hasCoatOfArms(o.t);
+      if (appState.currentMap.icons === 'blason' && hasArms) {
+        drawCoatOfArms(c, o, realmColorAt(o), town ? { hasPort: !!hb, role: o.role } : undefined);
         c.restore();
         continue;
       }
       if (town) drawSettlement(c, o, d, hb, s);
       else drawItemIcon(c, o, () => d.d(c, o));
       if (kind === 'city' && o.trade) drawTradeLogo(c, o);
-      if (activeMapStyle.current.flags && kind === 'world' && FLAG_T.has(o.t)) {
-        const col = realmColAt(o);
-        if (col) nationFlag(c, d.r, col);
-      }
+      // le grand navire d'un port à droite ou derrière la ville mouille à droite : la bannière passe à gauche
+      const bannerSide = hb && hb.side > 0 ? -1 : 1;
+      if (hasArms) drawPlaceBanner(c, o, d.r, bannerSide, realmColorAt(o));
       c.restore();
     }
   if (!toolOptions.hiddenLayers.lieux) {
