@@ -105,6 +105,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
   dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
   effilé plus appuyé en bas à droite.
+- les six pavages de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
+  damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
 
 **Refusés** (à ne pas refaire) :
 

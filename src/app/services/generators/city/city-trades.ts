@@ -8,6 +8,7 @@
  * la taille du lieu, puis pour chaque commerce la maison la mieux placée (quartier, marché, porte, eau).
  */
 import { appState } from '../../../core/state.js';
+import { isSquarePaving } from '../../../models/terrain.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import type { SettlementType } from './city-profiles.js';
 import type { CityGen } from './city-context.js';
@@ -152,7 +153,7 @@ function describeSurroundings(c: CityGen): TradeSurroundings {
     for (let x = 0; x < W; x++) {
       const cell = cityMap.cells[y * W + x],
         center = [(x + 0.5) * cellSize, (y + 0.5) * cellSize];
-      if (cell === 'q') plazaCells.push(center);
+      if (isSquarePaving(cell)) plazaCells.push(center);
       if (cell === 'e') waterPoints.push(center);
     }
   for (const path of cityMap.paths) if (path.t === 'riviere' || path.t === 'quai') waterPoints.push(...path.pts);

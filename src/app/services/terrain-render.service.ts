@@ -12,6 +12,7 @@ import { drawDeco } from '../drawing/deco.drawing.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { paintCityGround } from '../drawing/city-ground/city-ground.js';
+import { includeWholeRosettes } from '../drawing/city-ground/city-pavings.js';
 import { paintCityDistricts } from '../drawing/city-ground/city-district-wash.js';
 import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountDepth, drawWorldCellDecor } from '../drawing/terrain-decor.js';
@@ -269,6 +270,8 @@ export function renderRegion(x0, y0, x1, y1) {
   }
   const W = appState.currentMap.w,
     H = appState.currentMap.h;
+  // une rosace est centrée sur sa place : dès que la place change, on la redessine en entier
+  if (appState.currentMap.kind === 'city') ({ x0, y0, x1, y1 } = includeWholeRosettes({ x0, y0, x1, y1 }));
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(W - 1, x1);

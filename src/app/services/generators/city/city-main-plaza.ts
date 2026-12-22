@@ -1,6 +1,6 @@
 /**
  * city-main-plaza
- * Génération d'une ville : la grande place, un rectangle de dalles près du centre.
+ * Génération d'une ville : la grande place, un rectangle pavé près du centre.
  *
  * Sa taille change d'une ville à l'autre : le type de lieu donne une taille courante, et un tirage en fait
  * une petite place, une place ordinaire, une vaste place ou une place immense.
@@ -9,6 +9,7 @@
 import { appState } from '../../../core/state.js';
 import type { MapData } from '../../../models/map.model.js';
 import type { CityGen } from './city-context.js';
+import { chooseSquarePaving } from './city-square-pavings.js';
 import { ORGANIC_BLOB, STREET_TOWN } from './city-layouts.js';
 
 /** Tailles possibles : ce qui multiplie la taille courante du type de lieu, et la chance d'être tirée. */
@@ -49,6 +50,7 @@ export function stampPlaza(
     firstColumn = Math.round((centerX + shiftX) / cellSize - columns / 2),
     firstRow = Math.round((centerY + shiftY) / cellSize - rows / 2);
   const cutCorners = chooseCutCorners(organic && columns > 3 && rows > 2, rand),
+    paving = chooseSquarePaving(c, 'main', rand),
     cutCells = Math.max(1, Math.round(Math.min(columns, rows) * CUT_CORNER_SHARE));
   for (let row = 0; row < rows; row++)
     for (let column = 0; column < columns; column++) {
@@ -56,7 +58,7 @@ export function stampPlaza(
         isBottom = row >= rows / 2,
         cellsToCorner = (isRight ? columns - 1 - column : column) + (isBottom ? rows - 1 - row : row);
       if (cutCorners[(isBottom ? 2 : 0) + (isRight ? 1 : 0)] && cellsToCorner < cutCells) continue;
-      cityMap.cells[(firstRow + row) * W + firstColumn + column] = 'q';
+      cityMap.cells[(firstRow + row) * W + firstColumn + column] = paving;
     }
   return {
     x0: firstColumn * cellSize,

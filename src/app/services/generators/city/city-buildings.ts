@@ -158,7 +158,7 @@ function placePlazaFeatures(c: CityGen) {
     return;
   }
   const area = { x: centerX, y: centerY, halfWidth: (plaza.x1 - plaza.x0) / 2, halfHeight: (plaza.y1 - plaza.y0) / 2 };
-  c.plazaHasMarket = furnishPlaza(c, area) > 0;
+  c.plazaHasMarket = furnishPlaza(c, area);
 }
 
 /** Distances essayées entre le bord du parvis et le centre de l'église, de la plus proche à la plus lointaine. */
