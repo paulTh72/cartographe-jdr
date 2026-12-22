@@ -21,6 +21,7 @@ import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
 import { biomeGroundPainter } from './biome-ground.js';
 import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
 import { includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
+import { paintRealmTint } from './realm-tint.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
 import { TERRAIN_HEIGHT, NEIGHBORS_8, isWater } from '../models/terrain.model.js';
@@ -280,7 +281,8 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.filter = 'none';
     }
     if (meadow) paintMeadowTexture(meadow, [x0, y0, x1, y1]);
-    if (!toolOptions.hiddenLayers.royaumes && updateRealmTint()) {
+    const realmTint = toolOptions.hiddenLayers.royaumes ? null : paintRealmTint();
+    if (realmTint) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
       if ('filter' in appState.terrainCtx)
@@ -448,53 +450,4 @@ function updateShade() {
       }
     }
   shc.putImageData(id, 0, 0);
-}
-
-const realmTint = document.createElement('canvas'),
-  rtc = realmTint.getContext('2d');
-
-function updateRealmTint() {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h;
-  realmTint.width = W;
-  realmTint.height = H;
-  if (!appState.currentMap.realm) return false;
-  const id = rtc.createImageData(W, H),
-    d = id.data,
-    R = appState.currentMap.realm,
-    C = appState.currentMap.cells,
-    cols = {};
-  for (const r of appState.currentMap.realms || []) cols[r.c] = hexToRgb(r.col);
-  let any = false;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x,
-        c = R[i];
-      if (c === '0' || isWater(C[i]) || !cols[c]) continue;
-      any = true;
-      let edge = false;
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        const nx = x + dx,
-          ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const j = ny * W + nx;
-        if (R[j] !== c && !isWater(C[j])) {
-          edge = true;
-          break;
-        }
-      }
-      const k = i * 4,
-        col = cols[c];
-      d[k] = col[0];
-      d[k + 1] = col[1];
-      d[k + 2] = col[2];
-      d[k + 3] = edge ? activeMapStyle.current.realm[1] : activeMapStyle.current.realm[0];
-    }
-  rtc.putImageData(id, 0, 0);
-  return any;
 }

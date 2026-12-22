@@ -35,6 +35,11 @@ const DEFAULT_LAYOUT = {
   monsterStyle: 'naif',
   /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */
   nameColors: {} as Partial<Record<NameKind, string>>,
+  /**
+   * Opacité de la couleur des royaumes, en pourcentage : `inside` pour le fond, `edge` pour le bord.
+   * Ce qui manque suit le style de la carte.
+   */
+  realmOpacity: {} as { inside?: number; edge?: number },
 };
 
 export const currentMapLayout = () => Object.assign({}, DEFAULT_LAYOUT, appState.currentMap.lay || {});
