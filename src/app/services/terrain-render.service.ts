@@ -219,6 +219,8 @@ export function terrainMipmapFor(scale) {
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
+/** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
+const TREETOP_CLEARANCE = 0.6;
 
 /**
  * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
@@ -239,7 +241,7 @@ function riverBlocks(B: number, nx: number) {
       for (let k = 0; k <= n; k++) {
         const x = a[0] + ((b[0] - a[0]) * k) / n,
           y = a[1] + ((b[1] - a[1]) * k) / n;
-        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half) / B); by++)
+        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half + B * TREETOP_CLEARANCE) / B); by++)
           for (let bx = Math.floor((x - half) / B); bx <= Math.floor((x + half) / B); bx++) out.add(by * nx + bx);
       }
     }

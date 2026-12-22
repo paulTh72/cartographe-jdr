@@ -1,6 +1,7 @@
 /**
  * forest-decor
- * Décor des cases de forêt et de jungle du monde : deux rangs d'arbres vus de profil par bloc de décor.
+ * Décor des cases de forêt et de jungle du monde : de grands arbres vus de profil,
+ * deux places au plus par bloc de décor, pour que la forêt se lise d'un coup d'œil sans charger la carte.
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
  * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
@@ -40,25 +41,26 @@ const JUNGLE_SPECIES: [TreeSpecies, number][] = [
 const GROVE_SIZE = 4;
 /** Part des arbres qui ignorent l'essence de leur bosquet. */
 const STRAY_TREE_CHANCE = 0.22;
-/** Part des places laissées vides : la forêt reste un peu clairsemée. */
-const MISSING_TREE_CHANCE = 0.12;
-/** Même chose pour la taïga, bien plus clairsemée : moins de deux pins en moyenne sur six places. */
-const TAIGA_MISSING_TREE_CHANCE = 0.7;
-/** Position horizontale des arbres dans le bloc (16 unités), pour le rang du fond puis celui de devant. */
-const TREE_ROWS = [
-  [2.5, 7.8, 13.1],
-  [5.2, 10.5, 15.8],
+/** Part des places laissées vides : plus grand, la forêt est plus clairsemée. */
+const MISSING_TREE_CHANCE = 0.25;
+/** Même chose pour la taïga, bien plus clairsemée : un pin pour deux blocs environ. */
+const TAIGA_MISSING_TREE_CHANCE = 0.72;
+/**
+ * Pied des arbres dans le bloc (16 unités), du fond vers l'avant. D'un bloc à l'autre, ces places forment un
+ * quinconce régulier. Celle du fond reste à droite : le bloc suivant, dessiné après, recouvre alors le voisin
+ * par l'avant, jamais par l'arrière.
+ */
+const TREE_SPOTS: [number, number][] = [
+  [12, 7.5],
+  [4, 15.5],
 ];
-/** Hauteur du pied du rang du fond dans le bloc, et écart jusqu'au rang de devant. */
-const FIRST_ROW_Y = 9;
-const ROW_GAP = 6.5;
-/** Écart au hasard de la place de chaque arbre, en largeur et en hauteur. */
-const JITTER_X = 2.6;
-const JITTER_Y = 3;
+/** Écart au hasard de la place de chaque arbre, en largeur et en hauteur : casse le quinconce. */
+const JITTER_X = 6;
+const JITTER_Y = 5;
 /** Taille d'un arbre : minimum (forêt, jungle) et écart au hasard ajouté. */
-const FOREST_TREE_SIZE = 2.9;
-const JUNGLE_TREE_SIZE = 3.1;
-const TREE_SIZE_SPREAD = 1.1;
+const FOREST_TREE_SIZE = 4.9;
+const JUNGLE_TREE_SIZE = 5.2;
+const TREE_SIZE_SPREAD = 1.8;
 /** Inclinaison maximale des palmiers, de part et d'autre. */
 const PALM_LEAN = 4;
 
@@ -110,18 +112,15 @@ function washUnderTrees(context: CanvasRenderingContext2D, x: number, y: number,
 /** Places des arbres du bloc, triées du fond vers l'avant pour que les plus proches recouvrent les autres. */
 function placeTrees(x: number, y: number, isJungle: boolean, missingTreeChance: number): PlacedTree[] {
   const trees: PlacedTree[] = [];
-  TREE_ROWS.forEach((row, rowIndex) =>
-    row.forEach((offsetX, column) => {
-      const slot = rowIndex * row.length + column;
-      if (randomAt(x, y, 50 + slot) < missingTreeChance) return;
-      trees.push({
-        x: x * 16 + offsetX + (randomAt(x, y, 10 + slot) - 0.5) * JITTER_X,
-        y: y * 16 + FIRST_ROW_Y + rowIndex * ROW_GAP + (randomAt(x, y, 20 + slot) - 0.5) * JITTER_Y,
-        size: (isJungle ? JUNGLE_TREE_SIZE : FOREST_TREE_SIZE) + randomAt(x, y, 30 + slot) * TREE_SIZE_SPREAD,
-        slot,
-      });
-    }),
-  );
+  TREE_SPOTS.forEach(([spotX, spotY], slot) => {
+    if (randomAt(x, y, 50 + slot) < missingTreeChance) return;
+    trees.push({
+      x: x * 16 + spotX + (randomAt(x, y, 10 + slot) - 0.5) * JITTER_X,
+      y: y * 16 + spotY + (randomAt(x, y, 20 + slot) - 0.5) * JITTER_Y,
+      size: (isJungle ? JUNGLE_TREE_SIZE : FOREST_TREE_SIZE) + randomAt(x, y, 30 + slot) * TREE_SIZE_SPREAD,
+      slot,
+    });
+  });
   return trees.sort((a, b) => a.y - b.y);
 }
 
