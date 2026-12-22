@@ -16,11 +16,19 @@ const LEAFY_TWIG_SHARE = 0.75;
 /** Décalage du reflet clair sur le dessus des branches. */
 const HIGHLIGHT_SHIFT = 0.14;
 
+/** Couleurs du bois : branches, reflet clair sur leur dessus, et tronc coupé. */
+export interface BarkTones {
+  branch: string;
+  highlight: string;
+  trunk: string;
+}
+const GREY_BARK: BarkTones = { branch: '#8e8e8a', highlight: '#d8d8d4', trunk: '#b8b8b4' };
+
 /** Une brindille finit en pointe ; une branche garde de la largeur pour celles qui la suivent. */
 const branchWidth = (width: number, level: number) => taperedBy(width, level ? 0.35 : 0.85);
 
-/** Dessine un arbre nu. */
-export function drawBareTree(pen: PlantPen, variant: number) {
+/** Dessine un arbre nu, gris si l'on ne donne pas la couleur de son bois. */
+export function drawBareTree(pen: PlantPen, variant: number, bark = GREY_BARK) {
   const ink = pen.palette.ink,
     shape = { count: LIMB_COUNTS[variant], length: LIMB_LENGTHS[variant], width: 1.35, levels: 3, spread: 0.4 },
     branches = growBranches(pen, shape);
@@ -36,13 +44,13 @@ export function drawBareTree(pen: PlantPen, variant: number) {
   branches.sort((first, second) => first.level - second.level);
   for (const { points, width, level } of branches) pen.ribbon(points, branchWidth(width + 0.42, level), ink);
   for (const { points, width, level } of branches) {
-    pen.ribbon(points, branchWidth(width, level), '#8e8e8a');
+    pen.ribbon(points, branchWidth(width, level), bark.branch);
     if (level < 2) continue;
     const [start, middle, end] = points,
       lift = ([x, y]: Point): Point => [x - HIGHLIGHT_SHIFT, y - HIGHLIGHT_SHIFT];
-    pen.stroke([lift(start), lift(middle), end], width * 0.38, '#d8d8d4');
+    pen.stroke([lift(start), lift(middle), end], width * 0.38, bark.highlight);
   }
-  drawTrunkRings(pen);
+  drawTrunkRings(pen, bark.trunk);
   if (variant !== LEAFY_VARIANT) return;
   for (const { points, level } of branches)
     if (!level && pen.random() < LEAFY_TWIG_SHARE)
@@ -50,10 +58,10 @@ export function drawBareTree(pen: PlantPen, variant: number) {
 }
 
 /** Le tronc, avec ses cernes. */
-function drawTrunkRings(pen: PlantPen) {
+function drawTrunkRings(pen: PlantPen, color: string) {
   const { context, palette } = pen;
   pen.dab(0, 0, 1.25, 1.2, 0, palette.ink);
-  pen.dab(0, 0, 0.98, 0.94, 0, '#b8b8b4');
+  pen.dab(0, 0, 0.98, 0.94, 0, color);
   context.strokeStyle = palette.ink;
   context.lineWidth = 0.13;
   for (const radius of [0.62, 0.3]) {

@@ -1,15 +1,22 @@
 /**
  * trade-house-image
- * Les bâtiments de métier, les grues, les tas de marchandises et les tentes des plans de ville : cinq modèles de
- * chaque, les mêmes dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin est gardé en
- * mémoire comme celui des maisons (building-images).
+ * Les bâtiments de métier, les grues, les tas de marchandises, les tentes et les cimetières des plans de ville : cinq
+ * modèles de chaque, les mêmes dans tous les styles de carte. Le modèle suit la variante de l'élément, et son dessin
+ * est gardé en mémoire comme celui des maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapItem } from '../../models/map.model.js';
 import { isTradeHouse, tradeHouseModelOf, type TradeHouseType } from '../../models/trade-house.model.js';
 import { drawBuildingImage, type ImageBox } from '../city-houses/building-images.js';
-import { HOUSE_LOOKS } from '../city-houses/house-looks.js';
+import { type HouseLook, HOUSE_LOOKS } from '../city-houses/house-looks.js';
 import type { Point } from '../city-houses/house-pen.js';
+import {
+  buildCalvaryClose,
+  buildFieldOfCrosses,
+  buildMausoleumGarden,
+  buildOldGraveyard,
+  buildTreeCircle,
+} from '../graveyards/graveyard-designs.js';
 import { SACRED_ACCENTS, SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
 import { buildGreatBarn, buildOpenHayLoft, buildSheepfold, buildSiloBarn, buildTitheBarn } from './designs/barns.js';
@@ -125,6 +132,13 @@ const DESIGNS: Record<TradeHouseType, TradeHouseDesign[]> = {
     { build: buildHideTent, emblemPlace: [0, 0] },
     { build: buildBivouac, emblemPlace: [0, 0] },
   ],
+  tombes: [
+    { build: buildCalvaryClose, emblemPlace: [0, 0] },
+    { build: buildTreeCircle, emblemPlace: [0, 0] },
+    { build: buildMausoleumGarden, emblemPlace: [0, 0] },
+    { build: buildOldGraveyard, emblemPlace: [0, 0] },
+    { build: buildFieldOfCrosses, emblemPlace: [0, 0] },
+  ],
 };
 
 /** Demi-côtés de l'image, ombre portée et fumée comprises. */
@@ -137,7 +151,19 @@ const IMAGE_BOXES: Record<TradeHouseType, ImageBox> = {
   grue: { halfWidth: 22, halfHeight: 16 },
   caisses: { halfWidth: 12, halfHeight: 12 },
   tente: { halfWidth: 13, halfHeight: 13 },
+  tombes: { halfWidth: 13, halfHeight: 13 },
 };
+
+/** Première graine des cimetières, celle de la planche validée ; celle des autres vient de la première lettre du type. */
+const GRAVEYARD_SEED = 911;
+const firstSeedOf = (type: TradeHouseType): number => (type === 'tombes' ? GRAVEYARD_SEED : type.charCodeAt(0) + 7);
+
+/** Encre et couleurs communes du style ; un cimetière a un contour plus fin. */
+function houseLookOf(type: TradeHouseType, styleId: string): HouseLook {
+  const look = HOUSE_LOOKS[styleId];
+  if (type !== 'tombes') return look;
+  return { ...look, outlineWidth: look.outlineWidth * TRADE_HOUSE_LOOKS[styleId].graveyard.outlineShare };
+}
 
 /** Un de ces bâtiments à poser sur un plan de ville, dessiné selon le style de la carte. */
 export const tradeHouseAsset = (name: string, type: TradeHouseType, radius: number) => ({
@@ -156,8 +182,8 @@ function drawTradeHouse(context: CanvasRenderingContext2D, type: TradeHouseType,
     model = tradeHouseModelOf(type, item?.v);
   drawBuildingImage(context, `${type}/${model}`, IMAGE_BOXES[type], (imageContext, light) => {
     // la même graine pour tous les styles et tous les éclairages : le bâtiment garde ses détails
-    const random = fixedSequence(type.charCodeAt(0) + model * 41 + 7),
-      pen = new SacredPen(imageContext, HOUSE_LOOKS[styleId], SACRED_ACCENTS[styleId], random, light),
+    const random = fixedSequence(firstSeedOf(type) + model * 41),
+      pen = new SacredPen(imageContext, houseLookOf(type, styleId), SACRED_ACCENTS[styleId], random, light),
       scene = new TradeHouseScene(pen, TRADE_HOUSE_LOOKS[styleId]);
     DESIGNS[type][model].build(new HarborBuilder(scene));
     scene.draw();

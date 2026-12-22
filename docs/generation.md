@@ -112,7 +112,8 @@ Le **modèle du château** (quinze, les mêmes dans tous les styles) vient du no
 tirage ni champ de plus. Dessins : `drawing/city-castles/` ; noms et ordre : `models/castle.model.ts`.
 Il en va de même des cinq **modèles** de la taverne, de la forge, de la grange, du moulin, de l'entrepôt, de la grue, du
 tas de marchandises et de la tente : `drawing/trade-houses/`, `models/trade-house.model.ts` ; et de ceux du puits, de la
-fontaine, de la statue et des étals : `drawing/street-furniture/`, `models/street-furniture.model.ts`.
+fontaine, de la statue et des étals : `drawing/street-furniture/`, `models/street-furniture.model.ts`. Le
+cimetière a aussi cinq modèles, choisis de la même façon : `drawing/graveyards/`, `models/trade-house.model.ts`.
 De même pour les sept modèles de pont : `drawing/city-bridges/`, `models/city-bridge.model.ts`.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours

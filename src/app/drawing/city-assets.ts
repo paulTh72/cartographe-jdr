@@ -2,7 +2,6 @@
  * city-assets
  * Bâtiments vus du dessus pour les plans de ville.
  */
-import { INK } from '../core/constants.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { drawCityBridge } from './city-bridges/city-bridge-image.js';
 import { drawCastle } from './city-castles/castle-image.js';
@@ -106,21 +105,7 @@ export const CITY_ASSETS = {
   },
   grue: tradeHouseAsset('Grue', 'grue', 9),
   entrepot: tradeHouseAsset('Entrepôt', 'entrepot', 22),
-  tombes: {
-    n: 'Tombes',
-    r: 12,
-    d(c) {
-      for (let i = 0; i < 6; i++) {
-        const x = -8 + (i % 3) * 8,
-          y = -5 + Math.floor(i / 3) * 10;
-        c.fillStyle = '#b9b3a8';
-        c.fillRect(x - 1.8, y - 3, 3.6, 6);
-        c.strokeStyle = INK;
-        c.lineWidth = 0.6;
-        c.strokeRect(x - 1.8, y - 3, 3.6, 6);
-      }
-    },
-  },
+  tombes: tradeHouseAsset('Cimetière', 'tombes', 12),
   caisses: tradeHouseAsset('Caisses, tonneaux', 'caisses', 9),
   // enseignes des commerces et artisans
   ...SHOPS,
