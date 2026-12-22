@@ -10,6 +10,7 @@ import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
+import { drawStyledWallItem } from './wall-styles/styled-wall-items.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
 import { drawFreeStair } from './city-relief/stairs.js';
 import { BEACHED_BOAT, drawCrane, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
@@ -262,8 +263,8 @@ export const CITY_ASSETS = {
   tour: {
     n: 'Tour',
     r: 11,
-    d(c) {
-      drawRoundTower(c);
+    d(c, tower) {
+      if (!drawStyledWallItem(c, tower)) drawRoundTower(c);
     },
   },
   chateau: {
@@ -299,22 +300,22 @@ export const CITY_ASSETS = {
   porte: {
     n: 'Porte de ville',
     r: 22,
-    d(c) {
-      drawGate(c);
+    d(c, gate) {
+      if (!drawStyledWallItem(c, gate)) drawGate(c);
     },
   },
   tour_guet: {
     n: 'Tour de guet',
     r: 7,
-    d(c) {
-      drawWatchtower(c);
+    d(c, tower) {
+      if (!drawStyledWallItem(c, tower)) drawWatchtower(c);
     },
   },
   porte_palissade: {
     n: 'Porte de palissade',
     r: 23,
-    d(c) {
-      drawPalisadeGate(c);
+    d(c, gate) {
+      if (!drawStyledWallItem(c, gate)) drawPalisadeGate(c);
     },
   },
   pont: {

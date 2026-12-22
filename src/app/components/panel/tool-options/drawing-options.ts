@@ -156,7 +156,7 @@ function pathTypesHtml(world: boolean): string {
           'path',
           type,
           current === type,
-          `<img src="${chipPath(mapKind, type, toolOptions.quayKinds[type])}" alt="">`,
+          `<img src="${chipPath(mapKind, type, { quayKind: toolOptions.quayKinds[type] })}" alt="">`,
           pathTypes[type].n,
         ),
       )

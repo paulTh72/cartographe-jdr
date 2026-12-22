@@ -9,7 +9,7 @@
  * Étapes : choisir l'état de l'enceinte (avant le rempart), puis ouvrir les brèches (après les portes et les tours).
  */
 import { TAU } from '../../../core/constants.js';
-import { densify, newUniqueId } from '../../../core/utils/math.util.js';
+import { densify, newUniqueId, round1 } from '../../../core/utils/math.util.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { FORTIFICATIONS } from './city-buildings.js';
 import type { CityGen } from './city-context.js';
@@ -81,13 +81,22 @@ export function breakWalls(c: CityGen) {
   const inGap = (x: number, y: number) =>
     breaches.some((breach) => isInBreach(c, breach, x, y, 0)) ||
     (opensOnWater && c.shoreDistance(x, y) < WATERSIDE_WALL_DISTANCE);
-  const kept = c.cityMap.objs.filter(
-    (cityObject) =>
-      !(
-        (cityObject.t === fortification.tower || cityObject.t === fortification.gate) &&
-        inGap(cityObject.x, cityObject.y)
-      ),
-  );
+  openWallsWhere(c, inGap);
+}
+
+/**
+ * Ouvre les enceintes partout où `inGap` le dit : murs, tours et portes y sont ôtés, une tour ferme chaque nouveau
+ * bout de mur. Peut servir plusieurs fois de suite (l'eau, puis le ravin) : un mur déjà ouvert reste ouvert.
+ */
+export function openWallsWhere(c: CityGen, inGap: (x: number, y: number) => boolean) {
+  const fortification = FORTIFICATIONS[c.profile.walls],
+    kept = c.cityMap.objs.filter(
+      (cityObject) =>
+        !(
+          (cityObject.t === fortification.tower || cityObject.t === fortification.gate) &&
+          inGap(cityObject.x, cityObject.y)
+        ),
+    );
   c.cityMap.objs.splice(0, c.cityMap.objs.length, ...kept);
   const walls = c.paths.filter((path) => path.t === 'rempart' || path.t === 'palissade'),
     others = c.paths.filter((path) => !walls.includes(path)),
@@ -95,12 +104,33 @@ export function breakWalls(c: CityGen) {
   for (const wall of walls) {
     const wallPieces = splitWallAtGaps(wall, inGap);
     pieces.push(...(wallPieces || [wall]));
-    // Une tour au bout de chaque morceau de mur, au bord de l'ouverture.
-    for (const piece of wallPieces || [])
-      for (const [x, y] of [piece.pts[0], piece.pts[piece.pts.length - 1]])
-        c.addItem(fortification.tower, x, y, 0, fortification.towerScale, fortification.towerFootprint);
+    for (const piece of wallPieces || []) closeWallEnds(c, wall, piece);
   }
   c.paths.splice(0, c.paths.length, ...others, ...pieces);
+}
+
+/**
+ * Une tour à chaque bout du morceau de mur. Un mur déjà ouvert auparavant a déjà la tour de ses propres bouts :
+ * on n'en pose pas une seconde par-dessus.
+ */
+function closeWallEnds(c: CityGen, wall: MapPath, piece: MapPath) {
+  const fortification = FORTIFICATIONS[c.profile.walls],
+    isFirstOpening = isClosedLoop(wall.pts),
+    hasTowerAt = (x: number, y: number) =>
+      c.cityMap.objs.some(
+        (cityObject) =>
+          cityObject.t === fortification.tower && cityObject.x === round1(x) && cityObject.y === round1(y),
+      );
+  for (const [x, y] of [piece.pts[0], piece.pts[piece.pts.length - 1]])
+    if (isFirstOpening || !hasTowerAt(x, y))
+      c.addItem(fortification.tower, x, y, 0, fortification.towerScale, fortification.towerFootprint);
+}
+
+/** Le tracé revient-il à son point de départ ? */
+function isClosedLoop(points: number[][]): boolean {
+  const first = points[0],
+    last = points[points.length - 1];
+  return points.length > 2 && first[0] === last[0] && first[1] === last[1];
 }
 
 /** Les brèches de l'enceinte qui ne tombent pas sur une porte. */
@@ -120,10 +150,7 @@ function isInBreach(c: CityGen, breach: Breach, x: number, y: number, margin: nu
 /** Les morceaux d'une enceinte hors des ouvertures, ou null si aucune ouverture ne la touche. */
 function splitWallAtGaps(wall: MapPath, inGap: (x: number, y: number) => boolean): MapPath[] | null {
   const points = densify(wall.pts, WALL_STEP),
-    isLoop =
-      points.length > 2 &&
-      points[0][0] === points[points.length - 1][0] &&
-      points[0][1] === points[points.length - 1][1],
+    isLoop = isClosedLoop(points),
     loop = isLoop ? points.slice(0, -1) : points,
     gapStart = loop.findIndex(([x, y]) => inGap(x, y));
   if (gapStart < 0) return null;

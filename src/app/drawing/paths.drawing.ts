@@ -10,6 +10,8 @@ import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
 import { quayKindOf } from '../models/quay.model.js';
+import { wallStyleOf } from '../models/wall-style.model.js';
+import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
 export const PATH_PASS_COUNT = RIVER_PASS_COUNT;
@@ -128,6 +130,9 @@ export function drawPath(c, p, kind, pass?: number) {
   // un quai ou une jetée qui a une matière ; sans matière (cartes d'avant), l'ancien dessin plus bas
   const quayKind = quayKindOf(p);
   if (quayKind) return drawQuay(c, p, quayKind, pass);
+  // de même pour une muraille : sans style choisi, le dessin d'origine
+  const wallStyle = wallStyleOf(p);
+  if (wallStyle) return drawStyledWall(c, p, wallStyle, pass);
   let idx = 0;
   const skip = () => {
     const isUnder = idx < (under ?? 99);

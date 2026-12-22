@@ -26,6 +26,9 @@ import { markMapModified } from '../../../services/storage.service.js';
 import { changeItemAspect } from '../../../services/item-aspect.service.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { WALL_PATHS } from '../../../models/city-automation.model.js';
+import type { MapPath } from '../../../models/map.model.js';
+import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 
@@ -62,6 +65,26 @@ function giveQuayKindToWholeHarbor() {
   const { quayKind } = appState.selectedItem.path;
   editSelectedItem(() => {
     for (const path of appState.currentMap.paths) if (QUAY_PATH_TYPES.includes(path.t)) path.quayKind = quayKind;
+  });
+}
+
+/** La muraille sélectionnée, ou celle où est posée la tour ou la porte sélectionnée. */
+function selectedWall(): MapPath | null {
+  const selection = appState.selectedItem;
+  if (!selection) return null;
+  return selection.kind === 'path' ? selection.path : wallUnderItem(selection.item);
+}
+
+/** Donne un style à une muraille ; sans style, elle reprend son dessin d'origine. */
+function giveWallStyle(wall: MapPath, style?: string) {
+  if (style) wall.wallStyle = style;
+  else delete wall.wallStyle;
+}
+
+/** Donne le style de la muraille sélectionnée à toutes celles du plan (une enceinte ouverte compte plusieurs morceaux). */
+function giveWallStyleToAllWalls(style?: string) {
+  editSelectedItem(() => {
+    for (const path of appState.currentMap.paths) if (WALL_PATHS.includes(path.t)) giveWallStyle(path, style);
   });
 }
 
@@ -253,6 +276,14 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'p-quay-all':
       giveQuayKindToWholeHarbor();
+      return true;
+    case 'p-wall-style': {
+      const wall = selectedWall();
+      if (wall) editSelectedItem(() => giveWallStyle(wall, v));
+      return true;
+    }
+    case 'p-wall-all':
+      giveWallStyleToAllWalls(selectedWall()?.wallStyle);
       return true;
     case 'p-part':
       if (appState.selectedItem && appState.selectedItem.kind === 'path') {
