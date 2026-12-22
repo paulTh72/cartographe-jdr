@@ -1,11 +1,12 @@
 /**
  * trade-house.model
- * Les modèles de taverne, de forge, de grange, de moulin à vent, d'entrepôt et de grue de quai d'un plan de ville, les
- * mêmes dans tous les styles de carte. Le modèle vient du nombre `v` déjà enregistré avec chaque élément : aucun champ de plus, et les anciennes cartes en reçoivent un aussi.
+ * Les modèles des bâtiments de métier, des grues, des tas de marchandises et des tentes d'un plan de ville, les mêmes
+ * dans tous les styles de carte. Le modèle vient du nombre `v` déjà enregistré avec chaque élément : aucun champ de
+ * plus, et les anciennes cartes en reçoivent un aussi.
  */
 
-/** Types de ces bâtiments, valeurs enregistrées dans les cartes. */
-export type TradeHouseType = 'taverne' | 'forge' | 'grange' | 'moulin' | 'entrepot' | 'grue';
+/** Types de ces éléments, valeurs enregistrées dans les cartes. */
+export type TradeHouseType = 'taverne' | 'forge' | 'grange' | 'moulin' | 'entrepot' | 'grue' | 'caisses' | 'tente';
 
 /** Noms des modèles. L'ordre ne doit pas changer : c'est lui que retrouve le nombre `v` des cartes enregistrées. */
 export const TRADE_HOUSE_MODEL_NAMES: Record<TradeHouseType, string[]> = {
@@ -15,6 +16,8 @@ export const TRADE_HOUSE_MODEL_NAMES: Record<TradeHouseType, string[]> = {
   moulin: ['Moulin-tour', 'Moulin à pivot', 'Moulin à galerie', 'Moulin à six voiles', 'Moulin du meunier'],
   entrepot: ['Grand magasin', 'Trois nefs', 'Cour de chargement', 'Halle et dépôt', 'Entrepôt des douanes'],
   grue: ['Grue à roue', 'Grue à deux roues', 'Tour-grue', 'Grue à contrepoids', 'Grue à cabestan'],
+  caisses: ['Caisses empilées', 'Tonneaux', 'Pile de fûts', 'Denrées', 'Sous la bâche'],
+  tente: ['Tente de voyage', 'Pavillon rond', 'Grand pavillon', 'Tente de peaux', 'Bivouac'],
 };
 
 /** Vrai si un élément de ce type est l'un de ces bâtiments. */

@@ -1,12 +1,13 @@
 /**
  * trade-house-looks
- * Couleurs et matières des tavernes, forges, granges, moulins, entrepôts et grues dans chaque style de carte. L'encre, les ombres, le
+ * Couleurs et matières des bâtiments de métier, grues, marchandises et tentes dans chaque style de carte. L'encre, les ombres, le
  * bois et la pierre sont ceux des maisons (city-houses/house-looks) ; l'or, l'eau et le feu, ceux des temples
  * (sacred-buildings/sacred-pen).
  */
 import type { RoofTexture } from '../city-houses/house-looks.js';
 import type { RoofPart } from '../city-houses/house-parts.js';
 import type { Covering } from '../sacred-buildings/sacred-parts.js';
+import { GOODS_LOOKS, type GoodsLook } from './goods-looks.js';
 
 /** Bouts des toits d'un style : croupes, pignons à redents, poutres croisées ou pignons droits. */
 export type GableLook = Partial<Pick<RoofPart, 'start' | 'end' | 'gableStyle'>>;
@@ -44,6 +45,8 @@ export interface TradeHouseLook {
   /** Toile des ailes et des sacs, et bandes de couleur des ailes. */
   sailCloth: string;
   sailTrim: string;
+  /** Marchandises et tentes. */
+  goods: GoodsLook;
 }
 
 /** Le fer des enclumes, des cercles de tonneau et des lames, dans tous les styles. */
@@ -90,6 +93,7 @@ const WATERCOLOR: TradeHouseLook = {
   craneRoofs: [covering('tiles', '#c4694b'), covering('slates', '#8093a3')],
   sailCloth: '#f0e4ca',
   sailTrim: '#b8574a',
+  goods: GOODS_LOOKS.aquarelle,
 };
 
 const BRIGANDINE: TradeHouseLook = {
@@ -131,6 +135,7 @@ const BRIGANDINE: TradeHouseLook = {
   craneRoofs: [covering('slates', '#8c8c89'), covering('slates', '#777775')],
   sailCloth: '#e4e4e0',
   sailTrim: '#8a8a86',
+  goods: GOODS_LOOKS.brigandine,
 };
 
 const BLACK_INK: TradeHouseLook = {
@@ -172,6 +177,7 @@ const BLACK_INK: TradeHouseLook = {
   craneRoofs: [covering('shingles', '#b0936a'), covering('tiles', '#c08e68')],
   sailCloth: '#f3e8ca',
   sailTrim: '#b59a72',
+  goods: GOODS_LOOKS.dnd_encre,
 };
 
 const PAINTED: TradeHouseLook = {
@@ -221,6 +227,7 @@ const PAINTED: TradeHouseLook = {
   craneRoofs: [covering('paintedTiles', '#c44b42'), covering('paintedTiles', '#4d6fa6')],
   sailCloth: '#f6e6c0',
   sailTrim: '#c44b42',
+  goods: GOODS_LOOKS.dnd_atlas,
 };
 
 const PIRATE: TradeHouseLook = {
@@ -262,6 +269,7 @@ const PIRATE: TradeHouseLook = {
   craneRoofs: [covering('planks', '#b3834f'), covering('tiles', '#b56c42')],
   sailCloth: '#ecdcae',
   sailTrim: '#a5713f',
+  goods: GOODS_LOOKS.pirate,
 };
 
 /** Réglages de chaque style, par identifiant de style. */

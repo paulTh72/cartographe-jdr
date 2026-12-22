@@ -8,6 +8,7 @@ import { boxPoints, type Point } from '../city-houses/house-pen.js';
 import type { SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { addOutline } from '../sacred-buildings/sacred-shadows.js';
 import { cssColor } from '../ships/ship-tones.js';
+import { movedPoints } from './hand-shapes.js';
 import type { TradeHouseLook } from './trade-house-looks.js';
 
 /** Écart entre deux copies du contour, le long de l'ombre. */
@@ -76,7 +77,4 @@ export class TradeHouseScene {
 
 /** Un rectangle tourné de `angle` autour de son centre. */
 export const turnedBox = (x: number, y: number, width: number, height: number, angle: number): Point[] =>
-  boxPoints(0, 0, width, height).map(([dx, dy]) => [
-    x + dx * Math.cos(angle) - dy * Math.sin(angle),
-    y + dx * Math.sin(angle) + dy * Math.cos(angle),
-  ]);
+  movedPoints(boxPoints(0, 0, width, height), x, y, angle);

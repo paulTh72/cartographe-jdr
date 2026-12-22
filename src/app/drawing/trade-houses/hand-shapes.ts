@@ -19,6 +19,19 @@ export const roughRound = (
     return [x + dx * radiusX * reach, y + dy * radiusY * reach];
   });
 
+/** Des points placés dans un repère tourné de `angle` autour de (x, y). */
+export const movedPoints = (points: Point[], x: number, y: number, angle: number): Point[] =>
+  points.map(([dx, dy]) => [
+    x + dx * Math.cos(angle) - dy * Math.sin(angle),
+    y + dx * Math.sin(angle) + dy * Math.cos(angle),
+  ]);
+
+/** Le point à cette part du chemin entre deux autres. */
+export const pointBetween = (from: Point, to: Point, share: number): Point => [
+  from[0] + (to[0] - from[0]) * share,
+  from[1] + (to[1] - from[1]) * share,
+];
+
 /** Une ligne qui passe par tous les points. */
 export function strokeLine(pen: HousePen, points: Point[], width: number, color = pen.ink()) {
   for (let i = 1; i < points.length; i++) pen.stroke(points[i - 1], points[i], width, color, 0.01, 0.85);

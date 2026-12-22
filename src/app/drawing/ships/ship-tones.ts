@@ -129,9 +129,10 @@ export function shipStyleFor(style: MapStyle): ShipStyle {
   return style.icon === 'paint' ? PAINTED_SHIPS : WATERCOLOR_SHIPS;
 }
 
-/** Rouge, vert, bleu d'une couleur « #rrggbb ». */
-export function rgbOf(hexColor: string): Rgb {
-  return [1, 3, 5].map((start) => parseInt(hexColor.slice(start, start + 2), 16));
+/** Rouge, vert, bleu d'une couleur « #rrggbb », ou d'un ton déjà nuancé par `cssColor`. */
+export function rgbOf(color: string): Rgb {
+  if (color.startsWith('rgba(')) return color.slice(5).split(',', 3).map(Number);
+  return [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
 }
 
 /** Couleur CSS, avec son opacité. */

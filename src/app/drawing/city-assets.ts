@@ -172,20 +172,7 @@ export const CITY_ASSETS = {
   arbre: treeAsset,
   buisson: bushAsset,
   masure: houseAsset('Masure', 'masure', 8),
-  tente: {
-    n: 'Tente',
-    r: 9,
-    d(c) {
-      shadowRect(c, 14, 14);
-      for (let k = 0; k < 4; k++) {
-        c.save();
-        c.rotate((k * Math.PI) / 2);
-        polygonPath(c, [0, 0, -7, -7, 7, -7]);
-        fillStroke(c, k % 2 ? '#b9a576' : '#dccb9e', INK, 0.6);
-        c.restore();
-      }
-    },
-  },
+  tente: tradeHouseAsset('Tente', 'tente', 9),
   bateau: {
     n: 'Barque',
     r: 11,
@@ -234,37 +221,7 @@ export const CITY_ASSETS = {
       }
     },
   },
-  caisses: {
-    n: 'Caisses, tonneaux',
-    r: 9,
-    d(c) {
-      for (const [x, y] of [
-        [-6, -3],
-        [2, -6],
-      ]) {
-        c.fillStyle = '#a37b4b';
-        c.fillRect(x, y, 7, 7);
-        c.strokeStyle = INK;
-        c.lineWidth = 0.6;
-        c.strokeRect(x, y, 7, 7);
-        c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(x + 7, y + 7);
-        c.moveTo(x + 7, y);
-        c.lineTo(x, y + 7);
-        c.stroke();
-      }
-      for (const [x, y] of [
-        [4, 4],
-        [-2, 5],
-      ]) {
-        circlePath(c, x, y, 3.1);
-        fillStroke(c, '#8a5e3a', INK, 0.6);
-        circlePath(c, x, y, 1.8);
-        fillStroke(c, null, 'rgba(0,0,0,.4)', 0.5);
-      }
-    },
-  },
+  caisses: tradeHouseAsset('Caisses, tonneaux', 'caisses', 9),
   // enseignes des commerces et artisans
   ...SHOPS,
   // éléments de place et stands du marché

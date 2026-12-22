@@ -110,7 +110,8 @@ quartier change ses toits. Dessins : `drawing/city-houses/` ; parts de chaque qu
 
 Le **modèle du château** (quinze, les mêmes dans tous les styles) vient du nombre `v` que la génération tirait déjà : aucun
 tirage ni champ de plus. Dessins : `drawing/city-castles/` ; noms et ordre : `models/castle.model.ts`.
-Il en va de même des cinq **modèles** de la taverne, de la forge, de la grange, du moulin, de l'entrepôt et de la grue : `drawing/trade-houses/`,
+Il en va de même des cinq **modèles** de la taverne, de la forge, de la grange, du moulin, de l'entrepôt, de la grue, du tas de
+marchandises et de la tente : `drawing/trade-houses/`,
 `models/trade-house.model.ts`.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
