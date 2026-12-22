@@ -12,6 +12,7 @@
  * Seules les données enregistrées (cases peintes, tracés) servent : rien n'est tiré au hasard.
  */
 import { tracePolyline } from '../paths.drawing.js';
+import { PAVING_LETTERS } from '../../models/terrain.model.js';
 import type { MapData, MapPath } from '../../models/map.model.js';
 
 /** Points de la grille fine dans le côté d'une case. */
@@ -26,7 +27,7 @@ const BLOCK_DIVIDER_WIDTHS: Record<string, number> = { rue: 17, ruelle: 9, rempa
 const SQUARE_PAVING = 'q';
 const WATER = 'e';
 /** Terrains qui gardent le quartier peint sur leurs cases : les places et l'eau ne se remplissent pas avec leur pâté. */
-const TERRAINS_KEEPING_PAINTED_DISTRICT = new Set([SQUARE_PAVING, WATER]);
+const TERRAINS_KEEPING_PAINTED_DISTRICT = new Set([SQUARE_PAVING, ...PAVING_LETTERS, WATER]);
 /** Tracés d'enceinte : une boucle fermée de l'un d'eux borde les quartiers. */
 const WALL_PATH_TYPES = new Set(['rempart', 'palissade']);
 /** Deux bouts d'une enceinte plus proches que ce nombre de cases : l'enceinte est une boucle fermée. */

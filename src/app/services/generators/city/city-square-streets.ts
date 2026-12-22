@@ -7,6 +7,7 @@
  */
 import { appState } from '../../../core/state.js';
 import { newUniqueId, round1 } from '../../../core/utils/math.util.js';
+import { isSquarePaving } from '../../../models/terrain.model.js';
 import type { CityGen, CityStreet } from './city-context.js';
 
 /** Écart entre deux points testés le long d'une rue, en unités de dessin. */
@@ -50,7 +51,7 @@ function findPavedCells(c: CityGen): Set<number> {
     pavedCells = new Set(squareCells);
   for (let row = plaza.y0 / cellSize; row < plaza.y1 / cellSize; row++)
     for (let column = plaza.x0 / cellSize; column < plaza.x1 / cellSize; column++)
-      if (cityMap.cells[row * W + column] === 'q') pavedCells.add(row * W + column);
+      if (isSquarePaving(cityMap.cells[row * W + column])) pavedCells.add(row * W + column);
   return pavedCells;
 }
 

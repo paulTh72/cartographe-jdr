@@ -5,13 +5,15 @@
 import { INK } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
 import { round1, newUniqueId, shuffle } from '../../../core/utils/math.util.js';
+import { isSquarePaving } from '../../../models/terrain.model.js';
+import { MARKET_KEYS, SQUARE_KEYS } from '../../../drawing/plazas/plaza-assets.js';
 import { randomName } from '../../names.service.js';
 import type { CityGen } from './city-context.js';
 
 /** Quartiers (noble, marchand, artisans…) de chaque case à l'intérieur du rempart. */
 export function paintDistricts(c: CityGen) {
   const { H, W, cityMap, districtAt, insideWalls, profile, squareCells } = c,
-    isSquare = (cell: number) => squareCells.has(cell) || cityMap.cells[cell] === 'q';
+    isSquare = (cell: number) => squareCells.has(cell) || isSquarePaving(cityMap.cells[cell]);
   if (!profile.districts) return;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -91,6 +93,9 @@ function addDistrictLabels(
   }
 }
 
+/** Éléments de place : retournés, ils restent à l'endroit, avec leur ombre du bon côté. */
+const PLAZA_KEYS = new Set([...SQUARE_KEYS, ...MARKET_KEYS]);
+
 /** Une fois sur deux, plan retourné de gauche à droite : l'eau n'est pas toujours à l'est de la ville. */
 export function maybeMirror(c: CityGen) {
   const { H, W, cityMap, items, paths, rand, widthPx } = c;
@@ -99,7 +104,8 @@ export function maybeMirror(c: CityGen) {
   if (rand() < 0.5) {
     for (const o of items) {
       o.x = round1(widthPx - o.x);
-      if (o.t !== 'text') o.r = round1((Math.PI - (o.r || 0)) * 1000) / 1000;
+      if (PLAZA_KEYS.has(o.t)) o.r = -o.r || 0;
+      else if (o.t !== 'text') o.r = round1((Math.PI - (o.r || 0)) * 1000) / 1000;
     }
     for (const p of paths) p.pts = p.pts.map(([x, y]) => [round1(widthPx - x), y]);
     if (cityMap.deco) for (const d of cityMap.deco) d[1] = round1(widthPx - d[1]);

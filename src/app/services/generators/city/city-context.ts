@@ -102,6 +102,9 @@ export interface CityGen {
   /** Autres places (parvis, grandes et petites places), et leurs cases. */
   squares: CitySquare[];
   squareCells: Set<number>;
+  /** Pavages et pièces du milieu déjà pris par une place : la suivante en prend d'autres tant qu'il en reste. */
+  usedPavings: Set<string>;
+  usedCenterpieces: Set<string>;
   /** Largeur de la rivière (1 = normale). */
   riverWidth: number;
   /** Abscisse du milieu de la rivière à une hauteur y. */
@@ -197,6 +200,8 @@ export function startCityMap(c: CityGen) {
     name ||
     randomName(2) +
       pickRandom(['', 'bourg', 'ville', 'mont', water === 'aucune' ? 'bourg' : 'port', 'castel', 'val', '']);
+  c.usedPavings = new Set();
+  c.usedCenterpieces = new Set();
   const plaza = stampPlaza(c, cityMap, rand, { centerX, centerY, radius });
   Object.assign(c, {
     cityMap,

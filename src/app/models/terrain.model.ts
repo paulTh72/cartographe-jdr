@@ -60,11 +60,33 @@ export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Déserts, neiges, marais', ['d', 'n', 'w']],
 ];
 
+/** Lettres enregistrées des six pavages de place, en plus des dalles en rangs (`q`). */
+export const PAVINGS = {
+  irregularFlagstones: 'D',
+  fanCobbles: 'V',
+  herringboneBricks: 'H',
+  lozengeCheckerboard: 'L',
+  rosette: 'R',
+  riverPebbles: 'G',
+};
+
+/** Les lettres des six pavages, dans l'ordre où ils se peignent. */
+export const PAVING_LETTERS = Object.values(PAVINGS);
+
+/** Ce terrain est-il le sol d'une place : dalles en rangs, ou l'un des six pavages ? */
+export const isSquarePaving = (terrain: string) => terrain === 'q' || PAVING_LETTERS.includes(terrain);
+
 export const CITY_TERRAINS = {
   g: { n: 'Herbe', c: '#a5c182' },
   d: { n: 'Terre battue', c: '#cbb088' },
   c: { n: 'Pavés', c: '#b8afa1' },
   q: { n: 'Dalles (place)', c: '#d9d0bd' },
+  [PAVINGS.irregularFlagstones]: { n: 'Grandes dalles irrégulières', c: '#d9d0bd' },
+  [PAVINGS.fanCobbles]: { n: 'Pavés en éventail', c: '#d9d0bd' },
+  [PAVINGS.herringboneBricks]: { n: 'Briques en chevrons', c: '#c9a08a' },
+  [PAVINGS.lozengeCheckerboard]: { n: 'Damier de losanges', c: '#d0cabd' },
+  [PAVINGS.rosette]: { n: 'Rosace', c: '#d9d0bd' },
+  [PAVINGS.riverPebbles]: { n: 'Galets', c: '#cbbfa6' },
   e: { n: 'Eau', c: '#6ea2b6' },
   s: { n: 'Sable', c: '#e6d6a5' },
   f: { n: 'Champs', c: '#d3bf70' },

@@ -5,7 +5,7 @@
  * Les places se posent sur les rues déjà tracées (aux carrefours d'abord), à l'écart de la grande place et les unes
  * des autres : d'abord le parvis de l'église (près du centre), puis les autres grandes places (place aux Herbes,
  * place du Change…), puis les petites places de quartier. Chacune a sa taille, une forme irrégulière et son propre
- * aménagement : marché, statue, fontaine, puits ou arbre. Leur nombre dépend du type de lieu.
+ * aménagement, avec un sol et une pièce du milieu différents des autres. Leur nombre dépend du type de lieu.
  * À la fin, les rues s'arrêtent au bord des places (city-square-streets) : elles ne passent plus par-dessus.
  */
 import { TAU } from '../../../core/constants.js';
@@ -14,6 +14,7 @@ import { distToPolyline, round1, shuffle } from '../../../core/utils/math.util.j
 import type { CityGen } from './city-context.js';
 import { castleDistanceShare, TEMPLE_DISTANCE_SHARE } from './city-landmark-spots.js';
 import { furnishPlaza } from './city-plaza.js';
+import { chooseSquarePaving } from './city-square-pavings.js';
 import { cutStreetsAtSquares } from './city-square-streets.js';
 import { distanceToPond } from './city-water.js';
 import { isOnReliefObstacle } from '../../city-relief/relief-geometry.js';
@@ -144,7 +145,7 @@ function findReservedSpots(c: CityGen): number[][] {
   return spots;
 }
 
-/** Pave les cases d'une place au contour irrégulier : dalles pour les grandes, dalles ou terre battue pour les petites. */
+/** Pave les cases d'une place au contour irrégulier, avec un sol qui convient à sa sorte. */
 function paveSquare(c: CityGen, square: CitySquare) {
   const { W, H, cityMap, rand, squareCells } = c;
   const cornerCount = SQUARE_MIN_CORNERS + Math.floor(rand() * SQUARE_EXTRA_CORNERS),
@@ -155,7 +156,7 @@ function paveSquare(c: CityGen, square: CitySquare) {
       d = square.radius * (1 - SQUARE_IRREGULARITY / 2 + rand() * SQUARE_IRREGULARITY);
     corners.push([square.x + Math.cos(a) * d, square.y + Math.sin(a) * d]);
   }
-  const paving = square.kind === 'small' && rand() < 0.5 ? 'd' : 'q';
+  const paving = chooseSquarePaving(c, square.kind, rand);
   const cellSize = appState.cellSize,
     reach = Math.ceil((square.radius * 1.3) / cellSize);
   const column0 = Math.floor(square.x / cellSize),
@@ -180,14 +181,10 @@ function isInsidePolygon(x: number, y: number, corners: number[][]): boolean {
   return inside;
 }
 
-/** Aménagement d'une place : étals et décor pour une grande place, une statue sur le parvis, le décor seul sinon. */
+/** Aménagement d'une place : une place de marché peut recevoir des stands, les autres sont calmes. */
 function furnishSquare(c: CityGen, square: CitySquare) {
-  const { x, y } = square;
-  if (square.kind === 'parvis') {
-    c.addItem('statue', x, y, 0, 0.9, 7);
-    return;
-  }
-  const half = square.radius * SQUARE_USABLE_SHARE;
+  const { x, y } = square,
+    half = square.radius * SQUARE_USABLE_SHARE;
   furnishPlaza(c, { x, y, halfWidth: half, halfHeight: half }, square.kind === 'market');
 }
 

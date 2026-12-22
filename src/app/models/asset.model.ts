@@ -42,4 +42,15 @@ export const SETTLE = WORLD_ASSET_CATEGORIES[0][1];
 
 export const TOWN_RANK = { hameau: 0, village: 1, bourg: 2, ville: 3, grandeville: 4, capitale: 5 };
 
-export const KEYCITY = ['eglise', 'temple', 'chateau', 'taverne', 'marche', 'forge', 'porte', 'fontaine', 'moulin'];
+export const KEYCITY = [
+  'eglise',
+  'temple',
+  'chateau',
+  'taverne',
+  'marche',
+  'halle',
+  'forge',
+  'porte',
+  'fontaine',
+  'moulin',
+];
