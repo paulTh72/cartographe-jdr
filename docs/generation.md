@@ -110,6 +110,8 @@ quartier change ses toits. Dessins : `drawing/city-houses/` ; parts de chaque qu
 
 Le **modèle du château** (quinze, les mêmes dans tous les styles) vient du nombre `v` que la génération tirait déjà : aucun
 tirage ni champ de plus. Dessins : `drawing/city-castles/` ; noms et ordre : `models/castle.model.ts`.
+Il en va de même des cinq **modèles de taverne** et des cinq **modèles de forge** : `drawing/trade-houses/`,
+`models/trade-house.model.ts`.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
 l'eau à l'est ; `turned-draft.ts` lui montre donc la ville tournée, et remet ses points dans le sens de la carte.

@@ -1,8 +1,8 @@
 /**
  * item-aspect.service
  * Le bouton « Autre aspect » d'un élément posé : une rose des vents passe à la rose suivante de son style, un lieu
- * habité à l'architecture suivante, un château de plan de ville au modèle suivant, les autres éléments tirent un
- * nouvel aspect au hasard.
+ * habité à l'architecture suivante, un château, une taverne ou une forge de plan de ville au modèle suivant, les
+ * autres éléments tirent un nouvel aspect au hasard.
  */
 import { appState } from '../core/state.js';
 import { nextCompassDesign } from '../drawing/compass/compass-rose.js';
@@ -10,6 +10,7 @@ import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
 import { nextSettlementDesign } from '../drawing/settlements/settlement-designs.js';
 import { CASTLE_TYPE, castleModelOf, valueOfCastleModel } from '../models/castle.model.js';
 import type { MapItem } from '../models/map.model.js';
+import { isTradeHouse, tradeHouseModelOf, valueOfTradeHouseModel } from '../models/trade-house.model.js';
 
 /** Vrai si l'élément est un lieu de la carte du monde qui a plusieurs architectures (sur un plan, une tour n'en a pas). */
 function hasSettlementDesigns(item: MapItem): boolean {
@@ -23,5 +24,6 @@ export function changeItemAspect(item: MapItem) {
   if (item.t === 'rose') item.compassDesign = nextCompassDesign(item.compassDesign);
   else if (hasSettlementDesigns(item)) item.settlementDesign = nextSettlementDesign(item, appState.currentMap.style);
   else if (item.t === CASTLE_TYPE) item.v = valueOfCastleModel(castleModelOf(item.v) + 1);
+  else if (isTradeHouse(item.t)) item.v = valueOfTradeHouseModel(item.t, tradeHouseModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
 }

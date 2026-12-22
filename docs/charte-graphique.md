@@ -136,6 +136,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les châteaux des plans de ville (`drawing/city-castles/`) : quinze plans très différents (douves, donjon carré, triangle,
   motte, nid d'aigle, palais, fort en étoile…), tous dans les cinq styles ; ce sont les matières qui font le style. Créneaux
   posés un par un, cour vivante (puits, chapelle, dépendances), et une ombre plus longue pour le donjon.
+- les tavernes et les forges des plans de ville (`drawing/trade-houses/`) : cinq modèles de chacune, tous dans les cinq
+  styles. On les reconnaît à ce qui se passe dehors : tables et chopes, cuves de cuivre, tonneau géant, vigne ; foyer et
+  braises, enclume, haut fourneau, travail à ferrer. Fumée ourlée, poussée par le même vent partout, et le milieu du toit
+  laissé calme pour l'emblème du métier.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en

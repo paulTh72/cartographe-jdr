@@ -29,10 +29,6 @@ export function circlePath(c, x, y, r) {
   c.arc(x, y, r, 0, TAU);
 }
 
-const ROOFS = ['#b6573d', '#a8492f', '#c46a45', '#6b7680', '#5d6a73', '#c9a45c', '#9a5a3c'];
-
-export const roofOf = (o) => ROOFS[Math.floor((o.v || 0) * ROOFS.length) % ROOFS.length];
-
 export function flag(c, x, y) {
   c.strokeStyle = INK;
   c.lineWidth = 0.9;
