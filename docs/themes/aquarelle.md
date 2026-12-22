@@ -28,7 +28,7 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 ## Éléments
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : rouleau de papier lavé entre deux rouleaux, fleurons à la plume ; l'échelle est posée sur un petit rouleau.
-- **Rose des vents** (`drawing/compass/`) : huit vents lavés de sépia et de bleu (par défaut), seize vents sur une couronne graduée, ou étoile à fleur de lys et croix à l'est. On passe à la suivante en sélectionnant la rose, bouton *Autre aspect*.
+- **Rose des vents** (`drawing/compass/`) : huit vents lavés de sépia et de bleu (par défaut), seize vents sur une couronne graduée, ou étoile à fleur de lys et croix à l'est. On en choisit une autre en sélectionnant la rose, bouton *Aspect*.
 - **Terrain :** lavis flou entre les cases, ombrage du relief à pleine force.
 - **Côtes :** liseré blanc translucide et trait gris-bleu.
 - **Montagnes :** triangles aquarellés ; hauteur selon la chaîne. Les pics enneigés sont de roche grise sous un manteau de neige dessiné, qui descend en doigts dans les ravines : blanc au soleil, bleuté à l'ombre, bord mouillé plus foncé (`drawing/mountains/watercolor-snow.ts`). Les grands pics de roche ont la même neige, en petite calotte.

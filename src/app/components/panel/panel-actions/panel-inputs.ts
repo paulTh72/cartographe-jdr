@@ -3,10 +3,6 @@
  * Réactions du panneau d’options aux curseurs, cases à cocher et champs texte.
  */
 import { CITY_MARKS } from '../../../models/city-automation.model.js';
-import { valueOfCastleModel } from '../../../models/castle.model.js';
-import { valueOfCityBridgeModel } from '../../../models/city-bridge.model.js';
-import { isStreetFurniture, valueOfStreetFurnitureModel } from '../../../models/street-furniture.model.js';
-import { isTradeHouse, valueOfTradeHouseModel } from '../../../models/trade-house.model.js';
 import { measureInput } from '../measure-panel.js';
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
@@ -195,22 +191,6 @@ export function onPanelInput(e) {
       break;
     case 'o-trade':
       editSelectedItem((o) => (v ? (o.trade = v) : delete o.trade));
-      break;
-    case 'o-castle-model':
-      editSelectedItem((castle) => (castle.v = valueOfCastleModel(+v)));
-      break;
-    case 'o-city-bridge-model':
-      editSelectedItem((bridge) => (bridge.v = valueOfCityBridgeModel(+v)));
-      break;
-    case 'o-trade-house-model':
-      editSelectedItem((building) => {
-        if (isTradeHouse(building.t)) building.v = valueOfTradeHouseModel(building.t, +v);
-      });
-      break;
-    case 'o-street-furniture-model':
-      editSelectedItem((item) => {
-        if (isStreetFurniture(item.t)) item.v = valueOfStreetFurnitureModel(item.t, +v);
-      });
       break;
     case 'o-note':
       editSelectedItem((o) => (o.note = String(v).slice(0, 4000)));
