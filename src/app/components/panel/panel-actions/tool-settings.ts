@@ -5,7 +5,13 @@
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { type RealmDrawMode, type ShipNaming, toolOptions } from '../../../models/editor.model.js';
-import type { AutomaticWallKind, HarborSize } from '../../../models/city-automation.model.js';
+import type {
+  AutomaticWallKind,
+  AutomaticWaterKind,
+  HarborSize,
+  WaterSide,
+} from '../../../models/city-automation.model.js';
+import type { CityReliefKind } from '../../../models/city-relief.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -41,6 +47,15 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'tcol':
       toolOptions.textColor = v;
+      return true;
+    case 'citywaterkind':
+      toolOptions.cityWaterKind = v as AutomaticWaterKind;
+      return true;
+    case 'citywaterside':
+      toolOptions.cityWaterSide = v as WaterSide;
+      return true;
+    case 'cityreliefkind':
+      toolOptions.cityReliefKind = v as 'hasard' | CityReliefKind;
       return true;
     case 'citywallkind':
       toolOptions.cityWallKind = v as AutomaticWallKind;

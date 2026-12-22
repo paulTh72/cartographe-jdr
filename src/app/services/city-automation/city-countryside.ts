@@ -22,7 +22,7 @@ export function sowCountryside(cityMap: MapData): boolean {
   c.profile = { ...c.profile, fieldCount: FIELD_COUNTS[toolOptions.cityFieldAmount - 1] };
   if (!cityMap.objs.some((item) => item.t === 'moulin')) placeMill(c);
   addFieldsAndTrees(c);
-  paintGround(cityMap, c.cityMap.cells, CROPS);
+  paintGround(cityMap, 'terrainUnderFields', c.cityMap.cells, CROPS);
   for (const item of c.items) item.auto = CITY_MARKS.countryside;
   cityMap.objs.push(...c.items);
   return c.items.length > 0;
@@ -32,5 +32,5 @@ export function sowCountryside(cityMap: MapData): boolean {
 export function clearCountryside(cityMap: MapData): boolean {
   const hadItems = cityMap.objs.some(isInCountryside);
   cityMap.objs = cityMap.objs.filter((item) => !isInCountryside(item));
-  return restoreGround(cityMap, CROPS) || hadItems;
+  return restoreGround(cityMap, 'terrainUnderFields', CROPS) || hadItems;
 }

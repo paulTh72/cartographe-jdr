@@ -2,7 +2,8 @@
  * editor.model
  * Options de l’éditeur (outil, pinceau, couleurs…).
  */
-import type { AutomaticWallKind, HarborSize } from './city-automation.model.js';
+import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } from './city-automation.model.js';
+import type { CityReliefKind } from './city-relief.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
 import { INK } from '../core/constants.js';
@@ -100,6 +101,10 @@ interface EditorOptions {
   /** Taille de la ville (1 à 5), enceinte et son état, quantité de rues et de places (1 à 5). */
   citySize: number;
   cityWallKind: AutomaticWallKind;
+  /** Eau et relief automatiques de l'étape « Terrain ». */
+  cityWaterKind: AutomaticWaterKind;
+  cityWaterSide: WaterSide;
+  cityReliefKind: 'hasard' | CityReliefKind;
   cityWallRuined: boolean;
   cityStreetAmount: number;
   citySquareAmount: number;
@@ -213,6 +218,9 @@ export const toolOptions: EditorOptions = {
   settleFields: true,
   citySize: 3,
   cityWallKind: 'rampart',
+  cityWaterKind: 'hasard',
+  cityWaterSide: 'hasard',
+  cityReliefKind: 'hasard',
   cityWallRuined: false,
   cityStreetAmount: 3,
   citySquareAmount: 3,

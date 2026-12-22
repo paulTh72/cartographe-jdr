@@ -6,6 +6,8 @@
 import type { MapItem, MapPath } from './map.model.js';
 
 export const CITY_MARKS = {
+  /** Rivière ; le sol des cases d'eau et de sable est retenu dans `terrainUnderWater`. */
+  water: 'cityWater',
   /** Rempart ou palissade, avec ses tours et ses portes. */
   wall: 'cityWall',
   /** Grande rue, de la place centrale vers le bord de la carte : les portes sont sur son passage. */
@@ -26,6 +28,14 @@ export const CITY_MARKS = {
   /** Monument, et tout ce qui n'a pas sa propre marque. */
   building: 'cityBuilding',
 };
+
+/** Les parties de l'étape « Terrain ». */
+export type CityGroundPart = 'water' | 'relief';
+export const CITY_GROUND_PARTS: CityGroundPart[] = ['water', 'relief'];
+
+/** L'eau à faire, et le côté de la ville où la mettre. */
+export type AutomaticWaterKind = 'hasard' | 'riviere' | 'mer' | 'lac';
+export type WaterSide = 'hasard' | 'nord' | 'est' | 'sud' | 'ouest';
 
 /** Les parties de l'étape « Rues et rempart » qu'on génère ou qu'on efface une par une. */
 export type CityStreetPart = 'wall' | 'streets' | 'squares' | 'bridges';
@@ -58,7 +68,7 @@ export type HarborSize = 'small' | 'medium' | 'large';
 /** Enceinte à construire : rempart de pierre ou palissade de bois. */
 export type AutomaticWallKind = 'rampart' | 'palisade';
 
-/** Case sans champ ni faubourg automatique, dans `terrainUnderFields` (valeur enregistrée). */
+/** Case sans sol automatique, dans `terrainUnderFields` et `terrainUnderWater` (valeur enregistrée). */
 export const NO_FIELD = '0';
 
 /** Case où aucune place automatique n'a été posée, dans `terrainUnderSquares` (valeur enregistrée). */

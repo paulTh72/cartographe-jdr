@@ -14,7 +14,7 @@ import {
   WALL_PATHS,
 } from '../../../models/city-automation.model.js';
 import type { MapItem } from '../../../models/map.model.js';
-import { BEATEN_EARTH, CROPS, isSquarePaving } from '../../../models/terrain.model.js';
+import { BEATEN_EARTH, CROPS, isSquarePaving, WATER_AND_SAND } from '../../../models/terrain.model.js';
 import { findPavedAreas } from '../../city-automation/city-surroundings.js';
 import type { CityGen } from './city-context.js';
 import { findPavedCells } from './city-square-streets.js';
@@ -45,6 +45,7 @@ export function markGeneratedParts(c: CityGen) {
   for (const path of c.paths) {
     if (EARLY_MARKS.includes(path.auto)) continue;
     if (WALL_PATHS.includes(path.t)) path.auto = CITY_MARKS.wall;
+    else if (path.t === 'riviere') path.auto = CITY_MARKS.water;
     else if (STREET_PATHS.includes(path.t))
       path.auto = mainStreetPoints.has(path.pts) ? CITY_MARKS.mainStreet : CITY_MARKS.street;
   }
@@ -67,7 +68,7 @@ function markOfItem(c: CityGen, item: MapItem, pavedCells: Set<number>): string 
 }
 
 /**
- * Retient le centre de la ville, et les cases des places, des faubourgs et des champs, une fois le plan dans son sens
+ * Retient le centre de la ville, et les cases des places, des faubourgs, des champs et de l'eau, une fois le plan dans son sens
  * définitif : dessous, il y avait de l'herbe.
  */
 export function rememberGroundAndCenter(c: CityGen) {
@@ -87,5 +88,6 @@ export function rememberGroundAndCenter(c: CityGen) {
   cityMap.terrainUnderFields = cityMap.cells.map((soil, cell) =>
     CROPS.includes(soil) || (soil === BEATEN_EARTH && !squareCells.has(cell)) ? GRASS : NO_FIELD,
   );
+  cityMap.terrainUnderWater = cityMap.cells.map((soil) => (WATER_AND_SAND.includes(soil) ? GRASS : NO_FIELD));
   if (c.plazaCenterpiece) c.cityMap.cityCenter = [c.plazaCenterpiece.x, c.plazaCenterpiece.y];
 }

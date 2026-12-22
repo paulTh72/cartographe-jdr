@@ -142,7 +142,7 @@ function middleOfWidestGap(c: CityGen, takenAngles: number[]): number {
 }
 
 /** Direction de l'eau au bord de la ville : celle des quais s'il y en a, sinon de l'eau proche ; null sans eau. */
-function findWaterAngle(c: CityGen, cityMap: MapData): number | null {
+export function findWaterAngle(c: CityGen, cityMap: MapData): number | null {
   const quayPoints = cityMap.paths.filter((path) => path.t === 'quai').flatMap((path) => path.pts);
   if (quayPoints.length) return meanAngle(quayPoints.map(([x, y]) => c.angleFromCenter(x, y)));
   // le ravin n'est pas de l'eau : la carte est lue sans son relief

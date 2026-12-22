@@ -49,7 +49,7 @@ export function clearSuburbs(cityMap: MapData): boolean {
     hadSuburbs = cityMap.objs.some(isInSuburb) || cityMap.paths.some(isLane);
   cityMap.objs = cityMap.objs.filter((item) => !isInSuburb(item));
   cityMap.paths = cityMap.paths.filter((path) => !isLane(path));
-  return restoreGround(cityMap, [BEATEN_EARTH]) || hadSuburbs;
+  return restoreGround(cityMap, 'terrainUnderFields', [BEATEN_EARTH]) || hadSuburbs;
 }
 
 /** Une rue tracée à la main peut venir du bord de la carte : le générateur suit les siennes en partant du centre. */
@@ -68,7 +68,7 @@ function mergeSuburbs(c: CityGen, cityMap: MapData) {
     lanes = c.paths.filter((path) => path.auto === CITY_MARKS.suburb && !existingIds.has(path.id)),
     names = new Set(c.items.filter((item) => item.t === 'text')),
     buildings = c.items.filter((item) => !names.has(item));
-  paintGround(cityMap, c.cityMap.cells, [BEATEN_EARTH]);
+  paintGround(cityMap, 'terrainUnderFields', c.cityMap.cells, [BEATEN_EARTH]);
   removeBuildingsInTheWay(cityMap, lanes, new Set());
   removeBuildingsUnder(cityMap, buildings);
   cityMap.paths.push(...lanes);

@@ -27,6 +27,9 @@ function snapshot() {
   for (const k of KEYS) o[k] = p[k];
   // seulement s'il y en a : sinon les versions déjà enregistrées ne seraient plus reconnues comme identiques
   if (p.terrainUnderFields) o['terrainUnderFields'] = p.terrainUnderFields;
+  if (p.terrainUnderWater) o['terrainUnderWater'] = p.terrainUnderWater;
+  // noté même sans relief : une version qui n'en dit rien date d'avant, et garde celui de la carte
+  if (p.kind === 'city') o['cityRelief'] = p.cityRelief || null;
   if (p.terrainUnderSquares) o['terrainUnderSquares'] = p.terrainUnderSquares;
   if (p.automaticDistricts) o['automaticDistricts'] = p.automaticDistricts;
   if (p.cityCenter) o['cityCenter'] = p.cityCenter;
@@ -76,6 +79,7 @@ export function applyVersion(id: string) {
   const d = fromPlain({
     ...toPlain(appState.currentMap),
     terrainUnderFields: '',
+    terrainUnderWater: '',
     terrainUnderSquares: '',
     automaticDistricts: '',
     cityCenter: null,
@@ -88,6 +92,8 @@ export function applyVersion(id: string) {
   pushUndo();
   for (const k of KEYS) appState.currentMap[k] = d[k];
   appState.currentMap.terrainUnderFields = d.terrainUnderFields;
+  appState.currentMap.terrainUnderWater = d.terrainUnderWater;
+  appState.currentMap.cityRelief = d.cityRelief;
   appState.currentMap.terrainUnderSquares = d.terrainUnderSquares;
   appState.currentMap.automaticDistricts = d.automaticDistricts;
   appState.currentMap.cityCenter = d.cityCenter;

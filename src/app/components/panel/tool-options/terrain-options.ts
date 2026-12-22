@@ -8,6 +8,7 @@ import { appState } from '../../../core/state.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
+import { automaticCityGroundHtml } from './city-ground-options.js';
 import { automaticCityDistrictsHtml } from './city-districts-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
@@ -140,9 +141,12 @@ function cityPaintOptionsHtml(): string {
   );
 }
 
-/** Quartiers automatiques et passage à l'étape suivante, aux deux étapes d'un plan de ville où l'on commence par peindre. */
+/** Terrain ou quartiers automatiques, et passage à l'étape suivante, aux deux étapes d'un plan de ville où l'on commence par peindre. */
 function cityPaintNextStepHtml(): string {
-  if (toolOptions.cityBuildStep === 'ground') return nextStepHtml('streets', 'Terrain terminé : étape 2');
+  if (toolOptions.cityBuildStep === 'ground')
+    return (
+      automaticBlockHtml('cityGround', automaticCityGroundHtml()) + nextStepHtml('streets', 'Terrain terminé : étape 2')
+    );
   if (toolOptions.cityBuildStep === 'districts')
     return (
       automaticBlockHtml('cityDistricts', automaticCityDistrictsHtml()) +

@@ -19,9 +19,11 @@ import { pushUndo } from '../../../services/history.service.js';
 import {
   CITY_BUILDING_PARTS,
   CITY_DISTRICT_PARTS,
+  CITY_GROUND_PARTS,
   CITY_STREET_PARTS,
   type CityBuildingPart,
   type CityDistrictPart,
+  type CityGroundPart,
   type CityStreetPart,
 } from '../../../models/city-automation.model.js';
 import {
@@ -32,6 +34,10 @@ import {
   clearDistrictParts,
   generateDistrictParts,
 } from '../../../services/city-automation/city-districts-automation.service.js';
+import {
+  clearGroundParts,
+  generateGroundParts,
+} from '../../../services/city-automation/city-ground-automation.service.js';
 import {
   clearStreetParts,
   generateStreetParts,
@@ -62,6 +68,10 @@ const streetPartsOf = (buttonValue: string) =>
 /** Les parties de l'étape « Quartiers » que désigne un bouton : une seule, ou toutes. */
 const districtPartsOf = (buttonValue: string) =>
   buttonValue === 'all' ? CITY_DISTRICT_PARTS : [buttonValue as CityDistrictPart];
+
+/** Les parties de l'étape « Terrain » que désigne un bouton : une seule, ou toutes. */
+const groundPartsOf = (buttonValue: string) =>
+  buttonValue === 'all' ? CITY_GROUND_PARTS : [buttonValue as CityGroundPart];
 
 /** Les parties de l'étape « Bâtiments » que désigne un bouton : une seule, ou toutes. */
 const buildingPartsOf = (buttonValue: string) =>
@@ -113,6 +123,14 @@ export function generationButtons(a: string, v: string): boolean | undefined {
     case 'clearcitystreets':
       appState.selectedItem = null;
       editMapWithUndo(() => clearStreetParts(streetPartsOf(v)), null);
+      return true;
+    case 'cityground':
+      appState.selectedItem = null;
+      editMapWithUndo(() => generateGroundParts(groundPartsOf(v)), null);
+      return true;
+    case 'clearcityground':
+      appState.selectedItem = null;
+      editMapWithUndo(() => clearGroundParts(groundPartsOf(v)), null);
       return true;
     case 'citydistricts':
       appState.selectedItem = null;

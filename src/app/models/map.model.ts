@@ -158,6 +158,8 @@ export interface MapData {
    * Plan de ville : avant les champs et les faubourgs automatiques.
    */
   terrainUnderFields?: string[];
+  /** Plan de ville : sol qu'avait chaque case avant la mer ou le lac automatiques (lettre, '0' = pas d'eau automatique). */
+  terrainUnderWater?: string[];
   /** Plan de ville : sol qu'avait chaque case avant les places automatiques (lettre, '0' = pas de place automatique). */
   terrainUnderSquares?: string[];
   /** Plan de ville : quartier posé automatiquement sur chaque case (code de DISTRICTS, '0' = aucun). */
@@ -229,6 +231,7 @@ export const toPlain = (m) => ({
   realm: m.realm ? m.realm.join('') : '',
   realms: m.realms || [],
   terrainUnderFields: m.terrainUnderFields ? m.terrainUnderFields.join('') : '',
+  ...(m.terrainUnderWater ? { terrainUnderWater: m.terrainUnderWater.join('') } : {}),
   ...(m.terrainUnderSquares ? { terrainUnderSquares: m.terrainUnderSquares.join('') } : {}),
   ...(m.automaticDistricts ? { automaticDistricts: m.automaticDistricts.join('') } : {}),
   ...(m.cityCenter ? { cityCenter: m.cityCenter } : {}),
@@ -326,9 +329,11 @@ export function fromPlain(d) {
         ? [...letters].map((letter) => (T[letter] ? letter : '0'))
         : undefined,
     terrainUnderFields = readTerrainUnder(d.terrainUnderFields),
+    terrainUnderWater = readTerrainUnder(d.terrainUnderWater),
     terrainUnderSquares = readTerrainUnder(d.terrainUnderSquares);
   return {
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
+    ...(terrainUnderWater ? { terrainUnderWater } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
     ...(typeof d.automaticDistricts === 'string' && d.automaticDistricts.length === W * H
       ? { automaticDistricts: [...d.automaticDistricts].map((code) => (DISTRICTS[code] ? code : '0')) }

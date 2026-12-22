@@ -19,8 +19,9 @@ export const swatchHtml = (act, v, on, img, name) =>
 export const rangeHtml = (act, lab, min, max, step, val, unit) =>
   `<label class="rng"><span>${lab}</span><input type="range" data-act="${act}" min="${min}" max="${max}" step="${step}" value="${val}"><output>${val}${unit || ''}</output></label>`;
 
-export const segmentedHtml = (act, items, cur) =>
-  `<div class="seg">${items.map(([v, l]) => `<button data-act="${act}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+/** Choix côte à côte ; `segmentClass` vaut « seg wrap » pour passer à la ligne quand il y en a trop pour la largeur. */
+export const segmentedHtml = (act, items, cur, segmentClass = 'seg') =>
+  `<div class="${segmentClass}">${items.map(([v, l]) => `<button data-act="${act}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
 export const blockHtml = (lab, html) => `<div class="blk">${lab ? `<p class="lab">${lab}</p>` : ''}${html}</div>`;
 
