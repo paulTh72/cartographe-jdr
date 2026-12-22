@@ -100,7 +100,11 @@ function riverShape(river: MapPath, width: number): RiverShape {
     toShore = mouth > 0 ? (i: number) => distanceToEnd[i] - shore : null,
     widths = riverWidths(river, width, count, toShore),
     depth = widths.map((_, i) => (toShore ? Math.max(0, Math.min(1, toShore(i) / MOUTH_DEPTH_FADE)) : 1));
-  if (mouth > 0) extendMouthTowardSea(points, widths, depth, mouth, distanceToEnd);
+  if (mouth > 0) {
+    extendMouthTowardSea(points, widths, depth, mouth, distanceToEnd);
+    // le bout refait peut avoir moins de points que l'ancien : le rivage reste sur un point qui existe
+    mouth = Math.min(mouth, points.length - 1);
+  }
   let source = sourceExitIndex(points, mouth);
   if (source > 0) {
     // le début du tracé est refait : les indices qui suivent se décalent d'autant
