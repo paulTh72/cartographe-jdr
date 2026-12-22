@@ -32,8 +32,8 @@ const SEARCH_DISTANCE = 24;
 const MAX_DISTANCE_FROM_CITY = 100;
 /** Le quai reste à cette distance du bord de la carte. */
 const MAP_MARGIN = 20;
-/** Un quai plus court (en points) ne fait pas un port. */
-const SHORTEST_QUAY = 4;
+/** Longueur de quai qu'il faut pour chaque taille : plus court, les pontons se touchent. */
+const NEEDED_QUAY_LENGTH: Record<HarborSize, number> = { large: 270, medium: 130, small: 54 };
 /** Nombre d'endroits essayés pour chaque taille. */
 const MAX_TRIED_SPOTS = 40;
 /** Part de hasard dans le choix de l'endroit (en part du rayon de la ville) : relancer déplace le port. */
@@ -71,7 +71,7 @@ export function findHarborSite(c: CityGen, wantedSize: HarborSize): HarborSite |
     const wideSpots = spots.filter((spot) => hasWaterAhead(c, spot, WATER_WIDTH[size]));
     for (const spot of wideSpots.slice(0, MAX_TRIED_SPOTS)) {
       const quay = traceQuay(c, spot, c.radius * QUAY_LENGTH[size]);
-      if (quay.length >= SHORTEST_QUAY)
+      if ((quay.length - 1) * QUAY_POINT_SPACING >= NEEDED_QUAY_LENGTH[size])
         return {
           size,
           quay,
