@@ -10,19 +10,11 @@ import { LAND_MONSTER_KEYS } from '../drawing/land-monsters/land-monster-assets.
 import { MARKET_KEYS, SQUARE_KEYS } from '../drawing/plazas/plaza-assets.js';
 import { PAPER_MARK_KEYS } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 
-/**
- * Sommets qu'on ne pose plus : les montagnes et les volcans se peignent à l'étape Relief.
- * Les cartes déjà enregistrées peuvent en contenir : on continue à les dessiner et à les lister.
- */
-const RETIRED_RELIEF_CATEGORY: [string, string[]] = ['Relief remarquable', ['pic', 'massif', 'volcan']];
-
-/** Tous les éléments qu'une carte du monde peut contenir, par catégorie. */
 export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Lieux habités', ['hameau', 'village', 'bourg', 'ville', 'grandeville', 'capitale']],
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
   ['Campagne', ['ferme', 'moulinavent', 'moulinaeau']],
   ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
-  RETIRED_RELIEF_CATEGORY,
   ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'ilot', 'arche']],
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
   ['Grandes vagues', WAVE_KEYS],
@@ -32,11 +24,6 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Décor', ['rose']],
   ['Usure du papier', PAPER_MARK_KEYS],
 ];
-
-/** Les catégories proposées par l'outil « Placer » sur une carte du monde. */
-export const PLACEABLE_WORLD_ASSET_CATEGORIES = WORLD_ASSET_CATEGORIES.filter(
-  (category) => category !== RETIRED_RELIEF_CATEGORY,
-);
 
 export const CITY_ASSET_CATEGORIES: [string, string[]][] = [
   ['Habitations', ['maison', 'maisonL', 'masure', 'demeure', 'grange', 'tente']],

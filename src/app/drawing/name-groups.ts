@@ -10,7 +10,7 @@ import { currentMapLayout } from '../models/layout.model.js';
 import type { MapItem } from '../models/map.model.js';
 import type { NameKind } from '../models/name-colors.model.js';
 import type { NameGroup } from '../models/name-groups.model.js';
-import { placeNameKind, textNameKind } from './name-colors.js';
+import { textNameKind } from './name-colors.js';
 
 /** Famille des noms générés, selon ce qu'ils désignent. */
 const GROUP_BY_NAME_KIND: Record<NameKind, NameGroup> = {
@@ -35,10 +35,10 @@ export function textNameGroup(text: MapItem): NameGroup | null {
   return nameKind ? GROUP_BY_NAME_KIND[nameKind] : null;
 }
 
-/** Famille du nom d'un lieu du monde : villes et villages, relief, ou autres lieux. */
+/** Famille du nom d'un lieu du monde : villes et villages, ou autres lieux. */
 export function placeNameGroup(place: MapItem): NameGroup {
   if (SETTLE.includes(place.t)) return 'towns';
-  return placeNameKind(place, 'world') === 'relief' ? 'mountains' : 'landmarks';
+  return 'landmarks';
 }
 
 /** Famille d'un nom écrit sur la carte ouverte (texte libre ou nom de lieu), ou null s'il n'en a pas. */

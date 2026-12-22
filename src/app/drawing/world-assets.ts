@@ -16,7 +16,7 @@ import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
-import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wpeak, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
+import { W_BANNERS, W_TREES, W_INK, W_GOLD, W_RED, W_ROCK, W_SLATE, W_STONE, W_WOOD, drawSorted, circPath, ellipsePath, polyPath, rectPath, randomRoof, scatterPoints, seedIconRandom, wbanner, fillShapeInMapStyle, wfence, wgate, wgnd, whouse, wline, wspire, iconRandom, wstakes, wtower, wtree, wwall, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   hameau: {
@@ -393,81 +393,6 @@ export const WORLD_ASSETS = {
         W_RED,
       );
       fillShapeInMapStyle(c, circPath(c, 0, -5, 3.3), '#f6efdf', false);
-    },
-  },
-  pic: {
-    n: 'Pic, mont',
-    r: 20,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 14, 25, 4.8);
-      const j = () => 0.82 + iconRandom() * 0.36;
-      if (iconRandom() < 0.8) wpeak(c, -12, 14, 10, 16 * j(), 0.38);
-      if (iconRandom() < 0.8) wpeak(c, 13, 14, 9, 13 * j(), 0.35);
-      wpeak(c, (iconRandom() - 0.5) * 4, 14, 17, 34 * j(), 0.3 + iconRandom() * 0.1);
-    },
-  },
-  massif: {
-    n: 'Massif, chaîne',
-    r: 24,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 13, 30, 5.2);
-      const j = () => 0.8 + iconRandom() * 0.4;
-      wpeak(c, -14, 9, 10, 20 * j(), 0.38);
-      wpeak(c, 13, 10, 11, 22 * j(), 0.38);
-      wpeak(c, -21, 14, 8, 12 * j(), 0.42);
-      wpeak(c, 21, 14, 7, 11 * j(), 0.42);
-      wpeak(c, -4 + (iconRandom() - 0.5) * 6, 14, 13, 27 * j(), 0.36);
-      wpeak(c, 9, 14, 10, 18 * j(), 0.38);
-    },
-  },
-  volcan: {
-    n: 'Volcan',
-    r: 20,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 14, 23, 4.8);
-      c.globalAlpha = 0.4;
-      c.fillStyle = '#8e8984';
-      for (const [x, y, r] of [
-        [2, -17, 4],
-        [5, -23, 5.5],
-        [1, -30, 6.5],
-        [-4, -35, 5],
-      ]) {
-        c.beginPath();
-        c.arc(x, y, r, 0, TAU);
-        c.fill();
-      }
-      c.globalAlpha = 1;
-      fillShapeInMapStyle(c, polyPath(c, [-18, 14, -4, -12, 4, -12, 18, 14]), '#7a675e', false);
-      fillShapeInMapStyle(c, polyPath(c, [2, -12, 4, -12, 18, 14, 4, 14]), '#4a3b36', false);
-      c.globalAlpha = 0.55;
-      c.fillStyle = '#f08a3c';
-      c.beginPath();
-      c.ellipse(0, -12, 7, 3, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      wline(c, '#e0612f', 1.7, 1, [
-        [-1, -11, -3, -4],
-        [-3, -4, -6, 7],
-        [2, -11, 3.5, -1],
-        [3.5, -1, 6, 10],
-      ]);
-      wline(c, '#f6c95c', 0.6, 1, [
-        [-1, -11, -2.8, -4],
-        [2, -11, 3.2, -2],
-      ]);
-      fillShapeInMapStyle(c, ellipsePath(c, 0, -12, 4, 1.4), '#e0612f', false);
-      c.strokeStyle = W_INK;
-      c.lineWidth = 0.8;
-      c.beginPath();
-      c.moveTo(-18, 14);
-      c.lineTo(-4, -12);
-      c.moveTo(4, -12);
-      c.lineTo(18, 14);
-      c.stroke();
     },
   },
   pont: {
