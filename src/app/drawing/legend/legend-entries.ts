@@ -5,13 +5,14 @@
  * Ordre : terrains, puis tracés (rivières, routes…), puis lieux (villes, châteaux…).
  */
 import { appState } from '../../core/state.js';
-import { CITY_ASSET_CATEGORIES, SETTLE, WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
+import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
 import { currentMapLayout } from '../../models/layout.model.js';
 import type { MapPath } from '../../models/map.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { assetDefinition } from '../assets.js';
-import { BLASON_T, drawBlason } from '../blason.drawing.js';
+import { drawCoatOfArms } from '../heraldry/coat-of-arms.js';
+import { hasCoatOfArms } from '../heraldry/signs/place-signs.js';
 import { drawPath } from '../paths.drawing.js';
 import { seedIconRandom } from '../watercolor.js';
 import { SHIP_KEYS } from '../ship-assets.js';
@@ -130,11 +131,10 @@ function pathEntries(): LegendEntry[] {
 /** Dessine l'icône d'un lieu comme sur la carte : blason ou icône illustrée. */
 function drawPlaceIcon(c: CanvasRenderingContext2D, placeType: string) {
   const map = appState.currentMap,
-    isTown = map.kind === 'world' && SETTLE.includes(placeType),
     legendPlace = { t: placeType, x: 0, y: 0, v: LEGEND_ICON_VARIANT, s: 1 };
   seedIconRandom(legendPlace);
-  if (map.icons === 'blason' && map.kind === 'world' && BLASON_T.has(placeType))
-    drawBlason(c, legendPlace, null, isTown ? { port: false } : null);
+  if (map.icons === 'blason' && map.kind === 'world' && hasCoatOfArms(placeType))
+    drawCoatOfArms(c, legendPlace, null);
   else assetDefinition(placeType).d(c, legendPlace);
 }
 

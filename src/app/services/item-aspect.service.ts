@@ -42,9 +42,12 @@ export interface AspectChoice {
   aspect: ItemAspect;
 }
 
-/** Vrai si l'élément est un lieu de la carte du monde qui a plusieurs architectures (sur un plan, une tour n'en a pas). */
+/**
+ * Vrai si l'élément est un lieu de la carte du monde qui montre son architecture : sur un plan, une tour n'en a pas,
+ * et une carte à blasons montre un écu, tiré avec `v`.
+ */
 function hasSettlementDesigns(item: MapItem): boolean {
-  return appState.currentMap.kind === 'world' && item.t in SETTLEMENT_ASSETS;
+  return appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && item.t in SETTLEMENT_ASSETS;
 }
 
 /** Vrai pour un pont de plan de ville ; ceux de la carte du monde ont leurs propres sortes. */

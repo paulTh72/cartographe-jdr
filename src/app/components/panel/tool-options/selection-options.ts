@@ -12,9 +12,11 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
+import { BRIDGE_TYPE, LONGEST_CITY_BRIDGE_SPAN, SHORTEST_CITY_BRIDGE_SPAN } from '../../../models/city-bridge.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
+import { hasCoatOfArms } from '../../../drawing/heraldry/signs/place-signs.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { LAND_MONSTER_ASSETS } from '../../../drawing/land-monsters/land-monster-assets.js';
@@ -28,6 +30,7 @@ import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { WALL_PATHS } from '../../../models/city-automation.model.js';
 import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { aspectGalleryHtml, isAspectGalleryOpen } from './aspect-gallery.js';
+import { heraldryOptionsHtml } from './heraldry-options.js';
 import { houseRoofOptionsHtml } from './house-roof-options.js';
 import { quaySelectionHtml } from './quay-options.js';
 import { streetSelectionHtml } from './street-options.js';
@@ -243,6 +246,13 @@ function textSelectionHtml(text: MapItem): string {
   );
 }
 
+/** Longueur d'un pont ; seul un pont de plan de ville peut aussi raccourcir. */
+function bridgeLengthHtml(bridge: MapItem, world: boolean): string {
+  const shortest = world ? 1 : SHORTEST_CITY_BRIDGE_SPAN,
+    current = Math.round((bridge.span || 1) * 100);
+  return rangeHtml('o-span', 'Longueur', shortest * 100, LONGEST_CITY_BRIDGE_SPAN * 100, 10, current, '%');
+}
+
 /** Réglages d'une icône sélectionnée (lieu, bâtiment, monstre…). */
 function iconSelectionHtml(item: MapItem, world: boolean): string {
   const wall = wallUnderItem(item);
@@ -253,6 +263,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
       `<input class="txt" data-act="o-label" value="${escapeHtml(item.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
     ) +
     (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
+    (world && hasCoatOfArms(item.t) ? heraldryOptionsHtml(item) : '') +
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
@@ -266,7 +277,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     ) +
     rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((item.r || 0) * 180) / Math.PI), '°') +
     rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((item.s || 1) * 100), '%') +
-    (item.t === 'pont' ? rangeHtml('o-span', 'Longueur', 100, 800, 10, Math.round((item.span || 1) * 100), '%') : '') +
+    (item.t === BRIDGE_TYPE ? bridgeLengthHtml(item, world) : '') +
     (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
   );
 }

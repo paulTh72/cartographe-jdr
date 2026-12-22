@@ -82,6 +82,10 @@ export interface MapItem {
   compassDesign?: number;
   /** Lieu habité, château ou tour : numéro de son architecture dans le style (absent : tirée avec `v`). */
   settlementDesign?: number;
+  /** Emblème du blason et de la bannière d'un lieu (voir emblem-designs) ; absent : le signe du lieu. */
+  emblem?: string;
+  /** Bannière d'un lieu : absente, automatique ; 'non', jamais ; sinon le numéro de son modèle, '1' à '4'. */
+  banner?: string;
   /**
    * Marque du papier posée par un niveau d'usure : là où le niveau l'a posée. Tant qu'elle y est,
    * changer de niveau la remplace ; déplacée, tournée ou agrandie, elle reste (voir paper-marks.service).

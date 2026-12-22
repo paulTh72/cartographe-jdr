@@ -30,7 +30,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 - **Montagnes :** gravure ancienne (`mountains: 'engraving'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, seule la crête est encrée, des contreforts en descendent, hachures courtes et serrées côté ombre, pied ouvert.
 - **Forêts et jungles :** arbres de profil à la plume, dessinés pour ce style et regroupés en bosquets : vieux chênes tordus, pins frangés d'aiguilles, bouleaux aux feuilles une par une, peupliers ; en jungle, grands feuillus à lianes, cocotiers, fougères arborescentes.
 - **Routes et rivières :** à l'encre, rivières en double trait.
-- **Blasons :** en encre, les couleurs deviennent les hachures héraldiques (gueules verticales, azur horizontales…).
+- **Blasons :** rondache, pierre levée, bouclier long et peau tendue ; la couleur du royaume est une teinture passée, mêlée à l'encre.
 - **Noms :** lettres gravées : titres et capitales en « Playfair Display SC » gras, lieux, mers et reliefs en « Playfair Display » italique, encre sur halo parchemin.
 
 ## À garder

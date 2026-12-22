@@ -47,8 +47,6 @@ export interface MapStyle {
   riverWater: string;
   /** Couleur des routes et trajets maritimes (sinon : selon le mode d'icône). */
   accent?: string;
-  /** Fanion aux couleurs du royaume sur les villes et forteresses. */
-  flags?: boolean;
   /** Bords assombris / brûlés de la carte. */
   vignette?: { col: string; size: number };
   /** Carte entièrement en niveaux de gris (écran et exports). */

@@ -3,7 +3,8 @@
  * Aperçus des boutons du panneau (terrains, lieux, tracés, décors), dessinés dans le style de la carte.
  */
 import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
-import { BLASON_T, drawBlason } from '../../drawing/blason.drawing.js';
+import { drawCoatOfArms } from '../../drawing/heraldry/coat-of-arms.js';
+import { hasCoatOfArms } from '../../drawing/heraldry/signs/place-signs.js';
 import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.js';
 import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
@@ -118,6 +119,8 @@ export function chipPath(kind, t, look: { quayKind?: QuayKind; streetKind?: stri
 /** Milieu de la vignette, en hauteur, et place qu'y prend le dessin d'un lieu habité. */
 const CHIP_MIDDLE_Y = 44;
 const SETTLEMENT_CHIP_HEIGHT = 80;
+/** Agrandissement d'un blason dans une vignette : la coiffe d'une capitale y tient. */
+const COAT_OF_ARMS_CHIP_SCALE = 1.6;
 
 /** Vignette d'un élément à placer, dessinée dans le style de la carte ouverte. */
 export function assetChipHtml(t) {
@@ -139,8 +142,8 @@ export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
   const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t in LIGHTHOUSE_ASSETS || t === 'bouee';
   x.fillStyle = activeMapStyle.current.mono ? (sea ? '#f4f4f2' : '#a8a8a4') : kd === 'world' ? (sea ? '#a9c9d4' : '#e2d9bc') : '#b2c992';
   x.fillRect(0, 0, 112, 88);
-  const isCoatOfArms = kd === 'world' && appState.currentMap?.icons === 'blason' && BLASON_T.has(t),
-    radiusScale = Math.min(2.6, 70 / (d.r * 2.1)),
+  const isCoatOfArms = kd === 'world' && appState.currentMap?.icons === 'blason' && hasCoatOfArms(t),
+    radiusScale = isCoatOfArms ? COAT_OF_ARMS_CHIP_SCALE : Math.min(2.6, 70 / (d.r * 2.1)),
     // un lieu monte plus haut que son rayon : il est réduit et descendu pour tenir entier dans la vignette
     fit = kd === 'world' && !isCoatOfArms ? fitSettlementInBox(t, SETTLEMENT_CHIP_HEIGHT, radiusScale) : null,
     chipScale = fit?.scale ?? radiusScale;
@@ -148,7 +151,7 @@ export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
   x.scale(chipScale, chipScale);
   seedIconRandom(item);
   // même rendu que sur la carte : blason ou icône illustrée
-  if (isCoatOfArms) drawBlason(x, { t, v: item.v }, null);
+  if (isCoatOfArms) drawCoatOfArms(x, { ...item, t }, null);
   else drawItemIcon(x, item as MapItem, () => d.d(x, item));
   mono(c);
   return c.toDataURL();
