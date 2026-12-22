@@ -8,6 +8,8 @@ import { drawCityRiver } from './rivers/city-river.js';
 import { drawRampart } from './city-walls/rampart.js';
 import { drawPalisade } from './city-walls/palisade.js';
 import { drawPier } from './city-harbor/pier.js';
+import { drawQuay } from './quays/quay-drawing.js';
+import { quayKindOf } from '../models/quay.model.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
 export const PATH_PASS_COUNT = RIVER_PASS_COUNT;
@@ -123,6 +125,9 @@ export function drawPath(c, p, kind, pass?: number) {
   if (pass === 1 && under === undefined) return;
   // les passes 2 et suivantes (eau profonde) ne concernent que les rivières, sauf les échantillons de la légende
   if (pass !== undefined && pass >= 2 && (p.t !== 'riviere' || p.taper === false)) return;
+  // un quai ou une jetée qui a une matière ; sans matière (cartes d'avant), l'ancien dessin plus bas
+  const quayKind = quayKindOf(p);
+  if (quayKind) return drawQuay(c, p, quayKind, pass);
   let idx = 0;
   const skip = () => {
     const isUnder = idx < (under ?? 99);

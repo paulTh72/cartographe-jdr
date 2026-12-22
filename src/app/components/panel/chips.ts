@@ -17,6 +17,7 @@ import { SEA_PATHS } from '../../models/path.model.js';
 import { appState } from '../../core/state.js';
 import { assetDefinition } from '../../drawing/assets.js';
 import { drawDeco } from '../../drawing/deco.drawing.js';
+import type { QuayKind } from '../../models/quay.model.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
 import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
 import { drawWithEveryHill } from '../../drawing/hill-placement.js';
@@ -60,8 +61,9 @@ export function chipTerrain(kind, code) {
   return (swatchPreviewCache[key] = c.toDataURL());
 }
 
-export function chipPath(kind, t) {
-  const key = sk() + 'p' + kind + t;
+/** Aperçu d'un type de tracé ; `quayKind` : la matière d'un quai ou d'une jetée. */
+export function chipPath(kind, t, quayKind?: QuayKind) {
+  const key = sk() + 'p' + kind + t + (quayKind || '');
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
   const c = document.createElement('canvas');
   c.width = 128;
@@ -100,6 +102,7 @@ export function chipPath(kind, t) {
           [108, 14],
         ],
         w: t === 'riviere' ? 0.6 : 1,
+        quayKind,
       },
       'city',
     );

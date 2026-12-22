@@ -27,7 +27,7 @@ export const CITY_PATH_TYPES = {
   ruelle: { n: 'Ruelle', hw: 4.5 },
   rempart: { n: 'Rempart', hw: 5.5 },
   palissade: { n: 'Palissade', hw: 2 },
-  quai: { n: 'Quai de pierre', hw: 7 },
+  quai: { n: 'Quai', hw: 7 },
   ponton: { n: 'Ponton, jetée', hw: 4.5 },
 };
 

@@ -3,6 +3,8 @@
  * Fin d'un geste sur la carte (doigt levé, bouton de souris relâché ou geste annulé) :
  * on enregistre ce que le geste a fait, selon son type (tracé, coup de pinceau, lasso, cadre…).
  */
+import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { turnQuayTowardWater } from '../../../services/quay-side.service.js';
 import { finishTrace } from '../../../services/junctions.service.js';
 import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
@@ -114,8 +116,10 @@ function keepUndoStepIfChanged(changed: boolean) {
 function finishTraceGesture(gesture: PointerGesture, cancel: boolean) {
   if (!cancel && gesture.pts.length >= 2) {
     pushUndo();
-    const path = { id: newUniqueId(), t: currentPathType(), pts: gesture.pts, w: toolOptions.pathWidth },
+    const path: MapPath = { id: newUniqueId(), t: currentPathType(), pts: gesture.pts, w: toolOptions.pathWidth },
       message = finishTrace(path);
+    if (QUAY_PATH_TYPES.includes(path.t)) path.quayKind = toolOptions.quayKinds[path.t];
+    if (path.t === 'quai') turnQuayTowardWater(path, appState.currentMap);
     appState.currentMap.paths.push(path);
     if (path.t === 'riviere') {
       clearTreesUnder(path);

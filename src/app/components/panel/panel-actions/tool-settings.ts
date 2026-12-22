@@ -5,6 +5,7 @@
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
+import type { QuayKind } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 
 /**
@@ -27,6 +28,9 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'path':
       appState.currentMap.kind === 'world' ? (toolOptions.worldPathType = v) : (toolOptions.cityPathType = v);
+      return true;
+    case 'quay-kind':
+      toolOptions.quayKinds[toolOptions.cityPathType] = v as QuayKind;
       return true;
     case 'asset':
       appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);

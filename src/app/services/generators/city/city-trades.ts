@@ -1,8 +1,8 @@
 /**
  * city-trades
- * Génération d'une ville : métiers et commerces, la toute dernière étape qui tire au hasard.
+ * Génération d'une ville : métiers et commerces, l'avant-dernière étape qui tire au hasard (avant la matière du port).
  *
- * Elle vient après toutes les autres (et après le retournement du plan) : ses tirages ne déplacent
+ * Elle vient après toutes celles qui placent quelque chose (et après le retournement du plan) : ses tirages ne déplacent
  * donc aucune maison des villes déjà générées, ils ne font que choisir les métiers et les noms.
  * Étapes : nom unique de chaque auberge, logo des tavernes et forges, liste des commerces selon
  * la taille du lieu, puis pour chaque commerce la maison la mieux placée (quartier, marché, porte, eau).

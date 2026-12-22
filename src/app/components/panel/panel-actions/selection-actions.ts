@@ -25,6 +25,7 @@ import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { changeItemAspect } from '../../../services/item-aspect.service.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
+import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 
@@ -54,6 +55,14 @@ export function mirrorSelectedItem() {
   else item.mirrored = true;
   markMapModified();
   requestMapRedraw();
+}
+
+/** Donne la matière du quai ou de la jetée sélectionnée à tous les quais et jetées de la carte. */
+function giveQuayKindToWholeHarbor() {
+  const { quayKind } = appState.selectedItem.path;
+  editSelectedItem(() => {
+    for (const path of appState.currentMap.paths) if (QUAY_PATH_TYPES.includes(path.t)) path.quayKind = quayKind;
+  });
 }
 
 /** Modifie l’élément ou le tracé sélectionné (une seule étape d’annulation par sélection), puis redessine. */
@@ -238,6 +247,12 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'p-rev':
       editSelectedItem((p) => p.pts.reverse());
+      return true;
+    case 'p-quay-kind':
+      editSelectedItem((path) => (path.quayKind = v));
+      return true;
+    case 'p-quay-all':
+      giveQuayKindToWholeHarbor();
       return true;
     case 'p-part':
       if (appState.selectedItem && appState.selectedItem.kind === 'path') {

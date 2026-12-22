@@ -93,6 +93,8 @@ export interface MapPath {
   wd?: number[];
   /** Rivière qui s'affine vers sa source. */
   taper?: boolean;
+  /** Matière d'un quai ou d'une jetée (voir quay.model) ; absente sur les cartes d'avant : ancien dessin. */
+  quayKind?: string;
   /** Terrain où se jette une rivière, générée ou tracée à la main (lettre de terrain). */
   into?: string;
   /** Tracé posé automatiquement : true (routes), ou le générateur qui l'a posé ('river', 'border'…). */
