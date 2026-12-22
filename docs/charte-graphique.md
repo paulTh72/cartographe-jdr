@@ -176,6 +176,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   peintes à la manière du style, conifères en étoile à plusieurs étages, et un arbre propre à chaque style. En aquarelle,
   trois feuillus mélangés, avec leurs branches visibles au milieu. Ils restent droits quand on les tourne, pour garder
   la lumière en haut à gauche.
+- les décors à poser à la main (`drawing/decorations/`) : buissons, rochers, souches, arbres morts, pierres levées et
+  ossements, trois modèles de chacun, tous dans les cinq styles. Rochers à facettes, face de droite à l'ombre ; branchettes
+  fines au bout des arbres morts ; contour plus fin sur les petites pièces ; crânes sans hachures, pour garder l'expression.
 
 **Refusés** (à ne pas refaire) :
 

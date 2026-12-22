@@ -3,6 +3,7 @@
  * Fin d'un geste sur la carte (doigt levé, bouton de souris relâché ou geste annulé) :
  * on enregistre ce que le geste a fait, selon son type (tracé, coup de pinceau, lasso, cadre…).
  */
+import { WOODY_DECORATIONS } from '../../../models/deco.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { giveChosenStreetKinds } from '../../../services/city-automation/automatic-street-kinds.js';
 import { turnQuayTowardWater } from '../../../services/quay-side.service.js';
@@ -157,7 +158,7 @@ function clearTreesUnder(river: MapPath) {
   const points = river.pts,
     widths = Array.isArray(river.wd) && river.wd.length === points.length ? river.wd : null;
   appState.currentMap.deco = appState.currentMap.deco.filter((d) => {
-    if (d[0] !== 'arbre' && d[0] !== 'buisson') return true;
+    if (!WOODY_DECORATIONS.has(d[0])) return true;
     for (let i = 1; i < points.length; i++) {
       const halfWidth = (widths ? widths[i] : 2.7 * (river.w || 1)) / 2 + 5;
       if (distToSegment(d[1], d[2], points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]) < halfWidth)

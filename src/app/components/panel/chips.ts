@@ -17,7 +17,8 @@ import { SHIP_ASSETS } from '../../drawing/ship-assets.js';
 import { SEA_PATHS } from '../../models/path.model.js';
 import { appState } from '../../core/state.js';
 import { assetDefinition } from '../../drawing/assets.js';
-import { drawDeco } from '../../drawing/deco.drawing.js';
+import { decorationReach, drawDeco } from '../../drawing/deco.drawing.js';
+import type { DecorationType } from '../../models/deco.model.js';
 import { drawItemIcon } from '../../drawing/mirror.drawing.js';
 import type { MapItem } from '../../models/map.model.js';
 import type { QuayKind } from '../../models/quay.model.js';
@@ -153,25 +154,34 @@ export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
   return c.toDataURL();
 }
 
-export function chipDeco(t) {
-  const key = sk() + 'd' + t;
+/** Fonds des vignettes de décors : herbe, sauf pour ceux du sable ou de l'eau. */
+const DECORATION_CHIP_GROUND = '#d5dcae';
+const DECORATION_CHIP_GROUNDS: Partial<Record<DecorationType, string>> = {
+  dune: '#e7cc8e',
+  cactus: '#e7cc8e',
+  acacia: '#dccb8a',
+  baobab: '#dccb8a',
+  corail: '#a9c9d4',
+};
+/** Place du décor dans la vignette de 112 sur 88 : largeur et hauteur au plus, puis ligne du sol. */
+const DECORATION_CHIP_BOX = { width: 104, height: 74, groundY: 80 };
+
+/** Vignette d'un décor : un exemplaire en grand, dans le style de la carte. */
+export function chipDeco(type: DecorationType): string {
+  const key = sk() + 'd' + type;
   if (swatchPreviewCache[key]) return swatchPreviewCache[key];
-  const c = document.createElement('canvas');
-  c.width = 112;
-  c.height = 88;
-  const x = c.getContext('2d');
-  x.fillStyle = t === 'dune' ? '#e7cc8e' : t === 'roseaux' ? '#98ac82' : t === CORAL_DECORATION ? '#a9c9d4' : '#b3cc84';
-  x.fillRect(0, 0, 112, 88);
-  x.scale(4, 4);
-  const pts = [
-    [7, 9],
-    [16, 8],
-    [11, 15],
-    [20, 15],
-    [5, 17],
-  ];
-  if (t === CORAL_DECORATION) drawCoralLagoon(x, pts.map(([px, py]): [number, number, number] => [px, py, 1]));
-  pts.forEach((p, i) => drawDeco(x, [t, p[0], p[1], t === 'dune' ? 0.7 : 1, (i * 0.27) % 1]));
-  mono(c);
-  return (swatchPreviewCache[key] = c.toDataURL());
+  const canvas = document.createElement('canvas');
+  canvas.width = 112;
+  canvas.height = 88;
+  const context = canvas.getContext('2d'),
+    { side, above, below } = decorationReach(type, 1),
+    { width, height, groundY } = DECORATION_CHIP_BOX,
+    size = Math.min(width / (side * 2), height / above),
+    footY = type === CORAL_DECORATION ? 48 : groundY - (below * size) / 3;
+  context.fillStyle = DECORATION_CHIP_GROUNDS[type] || DECORATION_CHIP_GROUND;
+  context.fillRect(0, 0, 112, 88);
+  if (type === CORAL_DECORATION) drawCoralLagoon(context, [[56, footY, size]]);
+  drawDeco(context, [type, 56, footY, size, 0]);
+  mono(canvas);
+  return (swatchPreviewCache[key] = canvas.toDataURL());
 }

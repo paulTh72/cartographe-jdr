@@ -9,7 +9,7 @@ import { STYLES } from './style.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { CULTURES } from './culture.model.js';
-import { DECORATIONS } from './deco.model.js';
+import { DECORATIONS, type PlacedDecoration } from './deco.model.js';
 import { ANNOTATION_COLORS } from './editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
@@ -135,9 +135,6 @@ export interface MapZone {
   name: string;
 }
 
-/** Un élément de décor peint : [type (clé de DECORATIONS), x, y, …]. */
-export type DecorItem = any[];
-
 /** Une carte (monde ou ville) telle qu'elle vit en mémoire. */
 export interface MapData {
   id: string;
@@ -155,7 +152,7 @@ export interface MapData {
   /** Tracés (rivières, routes, rues…). */
   paths: MapPath[];
   /** Décor peint (arbres, rochers…). */
-  deco?: DecorItem[];
+  deco?: PlacedDecoration[];
   /** Régions reliées à des cartes détaillées. */
   zones?: MapZone[];
   /** Annotations du MJ (flèches, zones, cercles, notes). */
@@ -302,6 +299,8 @@ export function fromPlain(d) {
   );
   const deco = (Array.isArray(d.deco) ? d.deco : [])
     .filter((q) => Array.isArray(q) && DECORATIONS[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
+    // une vieille carte peut ne pas avoir la taille ou le modèle
+    .map(([type, x, y, size, look]): PlacedDecoration => [type, x, y, Number(size) || 1, Number(look) || 0])
     .slice(0, 8000);
   const zones = (Array.isArray(d.zones) ? d.zones : [])
     .filter(

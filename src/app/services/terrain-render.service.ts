@@ -8,7 +8,8 @@ import { WORLD_TERRAINS } from '../models/terrain.model.js';
 import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { drawDeco } from '../drawing/deco.drawing.js';
+import { decorationReach, drawDeco } from '../drawing/deco.drawing.js';
+import type { PlacedDecoration } from '../models/deco.model.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
 import { forgetWaveTones } from '../drawing/sea-waves/wave-tones.js';
 import { paintCityGround } from '../drawing/city-ground/city-ground.js';
@@ -317,17 +318,21 @@ export function renderRegion(x0, y0, x1, y1) {
   appState.terrainCtx.restore();
 }
 
-function renderDeco(c, x0, y0, x1, y1) {
-  if (!appState.currentMap.deco || !appState.currentMap.deco.length || toolOptions.hiddenLayers.details) return;
-  const X0 = x0 * appState.cellSize - 14,
-    Y0 = y0 * appState.cellSize - 14,
-    X1 = (x1 + 1) * appState.cellSize + 14,
-    Y1 = (y1 + 1) * appState.cellSize + 14;
-  const L = appState.currentMap.deco
-    .filter((d) => d[1] > X0 && d[1] < X1 && d[2] > Y0 && d[2] < Y1)
+/** Dessine les décors qui touchent les cases de x0, y0 à x1, y1, du fond vers l'avant. */
+function renderDeco(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+  if (!appState.currentMap.deco?.length || toolOptions.hiddenLayers.details) return;
+  const left = x0 * appState.cellSize,
+    top = y0 * appState.cellSize,
+    right = (x1 + 1) * appState.cellSize,
+    bottom = (y1 + 1) * appState.cellSize;
+  const visibleDecorations = (appState.currentMap.deco as PlacedDecoration[])
+    .filter(([type, x, y, size]) => {
+      const { side, above, below } = decorationReach(type, size);
+      return x + side > left && x - side < right && y + below > top && y - above < bottom;
+    })
     .sort((a, b) => a[2] - b[2]);
   drawCoralLagoon(c, coralClustersNear(x0, y0, x1, y1));
-  for (const d of L) drawDeco(c, d);
+  for (const decoration of visibleDecorations) drawDeco(c, decoration);
 }
 
 /** Plus grande taille d'un détail (curseur « Taille » au maximum, avec sa petite variation). */

@@ -3,9 +3,8 @@
  * Édition : pinceaux, formes, relief, gomme, sélection.
  */
 import { applyClimate, riverMask } from './generators/climate.js';
-import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
-import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, round1, newUniqueId } from '../core/utils/math.util.js';
+import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { RIVERS_STEP, toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
@@ -17,57 +16,9 @@ import { requestMapRedraw, textBounds } from './scene.service.js';
 import { isNameShown } from '../drawing/name-groups.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
-import { wetAt } from './harbor.service.js';
-import { CORAL_DECORATION } from '../drawing/coral-cluster.js';
+import { eraseDecorationsAt } from './decoration-brush.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, TERRAIN_PATH_TYPES, WATER_PATHS } from '../models/path.model.js';
-
-/** Pinceau « Décors » : sème de petits détails peints autour du point touché. */
-export function decorationAt(w, first) {
-  const radius = toolOptions.brushSize * 16 * 0.5;
-  if (!appState.currentMap.deco) appState.currentMap.deco = [];
-  const last = appState.pointerGesture && appState.pointerGesture.lastD;
-  if (!first && last && Math.hypot(w.x - last.x, w.y - last.y) < radius * 0.6) return;
-  if (appState.pointerGesture) appState.pointerGesture.lastD = w;
-  if (appState.currentMap.deco.length > 6000) {
-    toast("Beaucoup de détails déjà : effacez-en avant d'en ajouter");
-    return;
-  }
-  sowDecorationsAround(w, radius);
-  appState.pointerGesture && (appState.pointerGesture.hit = true);
-  redrawDecorationsAround(w, radius);
-}
-
-/** Sème des détails du type choisi au hasard dans le disque du pinceau ; les coraux ne vont que dans l'eau. */
-function sowDecorationsAround(w, radius: number) {
-  const count = Math.max(1, Math.round(toolOptions.decorDensity * (0.4 + toolOptions.brushSize * 0.35))),
-    onlyInWater = toolOptions.decorType === CORAL_DECORATION;
-  for (let k = 0; k < count; k++) {
-    const angle = Math.random() * TAU,
-      distance = Math.sqrt(Math.random()) * radius,
-      x = w.x + Math.cos(angle) * distance,
-      y = w.y + Math.sin(angle) * distance;
-    if (x < 0 || y < 0 || x > appState.currentMap.w * appState.cellSize || y > appState.currentMap.h * appState.cellSize) continue;
-    if (onlyInWater && !wetAt(x, y)) continue;
-    appState.currentMap.deco.push([
-      toolOptions.decorType,
-      round1(x),
-      round1(y),
-      round1(toolOptions.decorScale * (0.8 + Math.random() * 0.4)),
-      Math.round(Math.random() * 1000) / 1000,
-    ]);
-  }
-}
-
-/** Redessine le terrain sous le pinceau, détails compris. */
-function redrawDecorationsAround(w, radius: number) {
-  const left = Math.floor((w.x - radius) / appState.cellSize),
-    top = Math.floor((w.y - radius) / appState.cellSize),
-    right = Math.floor((w.x + radius) / appState.cellSize),
-    bottom = Math.floor((w.y + radius) / appState.cellSize);
-  renderRegion(left - 1, top - 1, right + 1, bottom + 1);
-  requestMapRedraw();
-}
 
 export const currentPathType = () => (appState.currentMap.kind === 'world' ? toolOptions.worldPathType : toolOptions.cityPathType);
 
@@ -379,14 +330,7 @@ export function eraseAt(w, mode?: string) {
           : true;
   let ch = false;
   // étape Relief, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
-  if ((md === 'terrain' || md === 'deco' || md === 'all') && appState.currentMap.deco && appState.currentMap.deco.length) {
-    const n = appState.currentMap.deco.length;
-    appState.currentMap.deco = appState.currentMap.deco.filter((d) => Math.hypot(d[1] - w.x, d[2] - w.y) > rad);
-    if (appState.currentMap.deco.length !== n) {
-      ch = true;
-      renderRegion(Math.floor((w.x - rad) / appState.cellSize) - 1, Math.floor((w.y - rad) / appState.cellSize) - 1, Math.floor((w.x + rad) / appState.cellSize) + 1, Math.floor((w.y + rad) / appState.cellSize) + 1);
-    }
-  }
+  if ((md === 'terrain' || md === 'deco' || md === 'all') && eraseDecorationsAt(w, rad)) ch = true;
   const keep = appState.currentMap.objs.filter((o) => {
     // en gommant des tracés, les ponts posés automatiquement sur ces tracés partent avec
     if (!objs) {
