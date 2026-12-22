@@ -8,12 +8,14 @@ import { boxPoints, type HousePen, type Point, shiftTone } from './house-pen.js'
 import { drawGables, drawRidges } from './roof-ridge.js';
 import { roofOutline, type RoofShape, roofShapeOf, type RoofSlope } from './roof-shape.js';
 import type { DrawRoofTexture, RoofArea } from './roof-textures/roof-area.js';
+import { drawSlates } from './roof-textures/slates.js';
 import { drawStoneSlabs } from './roof-textures/stone-slabs.js';
 import { drawPalms, drawThatch } from './roof-textures/straw.js';
 import { drawPaintedTiles, drawTiles } from './roof-textures/tiles.js';
 import { drawPlanks, drawShingles } from './roof-textures/wood.js';
 
-const ROOF_TEXTURES: Record<RoofTexture, DrawRoofTexture> = {
+/** Le dessin de chaque matière de toit. */
+export const ROOF_TEXTURES: Record<RoofTexture, DrawRoofTexture> = {
   stoneSlabs: drawStoneSlabs,
   tiles: drawTiles,
   paintedTiles: drawPaintedTiles,
@@ -21,6 +23,7 @@ const ROOF_TEXTURES: Record<RoofTexture, DrawRoofTexture> = {
   palms: drawPalms,
   shingles: drawShingles,
   planks: drawPlanks,
+  slates: drawSlates,
 };
 
 /** L'ombre d'un pan varie de cette part le long du faîte : elle se perd par endroits. */

@@ -6,8 +6,16 @@
 import type { HouseRoof } from '../../models/house-roof.model.js';
 import type { Rgb } from '../ships/ship-tones.js';
 
-/** Façon de dessiner un toit : lauzes, tuiles au lavis ou à la plume, tuiles peintes, chaume, palmes, bardeaux, planches. */
-export type RoofTexture = 'stoneSlabs' | 'tiles' | 'paintedTiles' | 'thatch' | 'palms' | 'shingles' | 'planks';
+/** Façon de dessiner un toit : lauzes, tuiles au lavis ou à la plume, tuiles peintes, chaume, palmes, bardeaux, planches, ardoises. */
+export type RoofTexture =
+  | 'stoneSlabs'
+  | 'tiles'
+  | 'paintedTiles'
+  | 'thatch'
+  | 'palms'
+  | 'shingles'
+  | 'planks'
+  | 'slates';
 
 /** Un toit : son dessin, et trois tons voisins pour que deux maisons se distinguent. */
 export interface RoofLook {
