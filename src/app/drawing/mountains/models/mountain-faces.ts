@@ -8,6 +8,7 @@ import type { TreePen } from '../../forest/trees/tree-pen.js';
 import type { Point } from '../../sea-waves/wave-brush.js';
 import type { FaceTones, MountainLook } from './mountain-looks.js';
 import { type MountainRelief, pointAlong, type RidgeLines } from './mountain-relief.js';
+import { snowRegion, type SnowZone } from './mountain-snow.js';
 
 /** Largeur du creux plus sombre contre l'arête, en part de la largeur de l'ombre, et sa force. */
 const DEEP_SHADE_WIDTH = 0.42;
@@ -17,49 +18,34 @@ const SHADE_VEILS = 9;
 const SHADE_VEIL_STRENGTH = 0.17;
 /** Touches de pinceau par arête, dans les styles peints. */
 const BRUSH_MARKS = 7;
-/** Écart entre deux doigts de neige, et leur longueur. */
-const SNOW_FINGER_GAP = 8;
-const SNOW_FINGER_LENGTH = 17;
 /** Le trait du bord de la neige s'épaissit et s'affine plusieurs fois : plus grand, plus souvent. */
 const SNOW_EDGE_WAVES = 40;
 
-/** Peint la roche du massif, puis sa neige au-dessus de `snowLine` (hauteur, ou null sans neige). */
-export function paintFaces(pen: TreePen, look: MountainLook, relief: MountainRelief, snowEdge: Point[] | null) {
+/** Peint la roche du massif, puis ses zones de neige. */
+export function paintFaces(pen: TreePen, look: MountainLook, relief: MountainRelief, snowZones: SnowZone[]) {
   const { context } = pen;
   context.save();
   pen.traceOutline(relief.outline);
   context.clip();
   paintMaterial(pen, look, relief, look.rock);
-  if (snowEdge) {
-    context.save();
-    pen.traceOutline(snowRegion(relief, snowEdge));
-    context.clip();
-    paintMaterial(pen, look, relief, look.snow);
-    context.restore();
-    pen.ribbon(snowEdge, (t) => look.hatchWidth * (0.6 + 0.35 * Math.sin(t * SNOW_EDGE_WAVES)), look.snowEdge);
-  }
+  for (const zone of snowZones) paintSnowZone(pen, look, relief, zone);
   context.restore();
 }
 
-/** Bord inférieur de la neige, de gauche à droite : des doigts qui descendent dans les ravins. */
-export function buildSnowEdge(relief: MountainRelief, snowLine: number, random: () => number): Point[] {
-  const left = relief.crest[0][0],
-    right = relief.crest[relief.crest.length - 1][0],
-    edge: Point[] = [];
-  for (let x = left; x < right + SNOW_FINGER_GAP; x += SNOW_FINGER_GAP * (0.7 + random() * 0.6)) {
-    // le carré du tirage donne beaucoup de petits doigts et quelques grands : pas une rangée de stalactites
-    const slant = (x - relief.peak[0]) * 0.12,
-      reach = SNOW_FINGER_LENGTH * (0.1 + random() ** 2 * 0.9);
-    edge.push([x, -snowLine - random() * 5], [x + 2, -snowLine + reach * 0.45]);
-    edge.push([x + 3.6 + slant, -snowLine + reach], [x + 5.6, -snowLine + reach * 0.3]);
+function paintSnowZone(pen: TreePen, look: MountainLook, relief: MountainRelief, { edge, side }: SnowZone) {
+  const { context } = pen;
+  context.save();
+  if (side) {
+    pen.traceOutline(side);
+    context.clip();
   }
-  return edge;
-}
-
-/** Tout ce qui est au-dessus du bord de la neige. */
-function snowRegion(relief: MountainRelief, edge: Point[]): Point[] {
-  const top = relief.peak[1] - 5;
-  return [[edge[0][0], top], ...edge, [edge[edge.length - 1][0], top]];
+  context.save();
+  pen.traceOutline(snowRegion(relief, edge));
+  context.clip();
+  paintMaterial(pen, look, relief, look.snow);
+  context.restore();
+  pen.ribbon(edge, (t) => look.hatchWidth * (0.6 + 0.35 * Math.sin(t * SNOW_EDGE_WAVES)), look.snowEdge);
+  context.restore();
 }
 
 /** Lumière, ombres et rehauts d'une matière, sur tout le massif. */

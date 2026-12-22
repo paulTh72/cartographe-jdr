@@ -83,15 +83,18 @@ function drawSpurs(pen: TreePen, look: MountainLook, { ridge }: RidgeLines, isSn
       end: Point = [start[0] - down * (0.4 + pen.random() * 0.25), start[1] + down],
       spur = roughen([start, end], 0.5, pen.random),
       tones = isSnow(end) ? look.snow : look.rock;
-    pen.traceOutline([...spur, [end[0] + down * 0.3, end[1] - down * 0.06]]);
-    pen.fillGradient(
-      [end[0], 0],
-      [start[0], 0],
-      [
-        [0, fadeColor(tones.shadeNear, 0.65)],
-        [1, fadeColor(tones.shadeFar, 0.15)],
-      ],
-    );
+    // à cheval sur le bord de la neige, un creux d'une seule teinte ferait une tache : on ne garde que le trait
+    if (isSnow(start) === isSnow(end)) {
+      pen.traceOutline([...spur, [end[0] + down * 0.3, end[1] - down * 0.06]]);
+      pen.fillGradient(
+        [end[0], 0],
+        [start[0], 0],
+        [
+          [0, fadeColor(tones.shadeNear, 0.65)],
+          [1, fadeColor(tones.shadeFar, 0.15)],
+        ],
+      );
+    }
     inkRock(pen, spur, (t) => look.ridgeWidth * 0.8 * (1 - t * 0.8), look.ink);
     for (let i = 1; i < 4; i++) {
       const hatch = slopeStroke(pointAlong(spur, i / 4), down * 0.08, down * (0.18 + pen.random() * 0.16));

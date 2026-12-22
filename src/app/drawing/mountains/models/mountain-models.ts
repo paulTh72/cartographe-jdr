@@ -4,22 +4,19 @@
  * Pour chaque massif, du fond vers l'avant : versants et neige, traits à la plume, puis ce qui le rend unique.
  */
 import type { TreePen } from '../../forest/trees/tree-pen.js';
-import type { Point } from '../../sea-waves/wave-brush.js';
 import { LARGE_MOUNTAINS } from './large-mountains.js';
 import { MEDIUM_MOUNTAINS } from './medium-mountains.js';
-import { buildSnowEdge, paintFaces } from './mountain-faces.js';
+import { paintFaces } from './mountain-faces.js';
 import { drawFeature } from './mountain-features.js';
 import { inkMountain, scatterPebbles } from './mountain-lines.js';
 import { type MountainLook, mountainLookOf } from './mountain-looks.js';
 import type { MountainMass, MountainModel } from './mountain-model.js';
 import { buildRelief } from './mountain-relief.js';
+import { buildSnowZones, isUnderSnow } from './mountain-snow.js';
 import { SMALL_MOUNTAINS } from './small-mountains.js';
 
 /** Les vingt modèles, de la plus petite montagne à la plus grande. */
 export const MOUNTAIN_MODELS: MountainModel[] = [...SMALL_MOUNTAINS, ...MEDIUM_MOUNTAINS, ...LARGE_MOUNTAINS];
-
-/** Sur un pic enneigé, la neige descend jusqu'à cette part de la hauteur du massif. */
-const SNOWY_LINE = 0.42;
 
 /** Dessine le modèle numéro `modelIndex` dans le style `styleId`, le pied en (0, 0) ; `snowy` : pic enneigé. */
 export function drawMountainModel(pen: TreePen, styleId: string, modelIndex: number, snowy: boolean) {
@@ -34,10 +31,8 @@ export function drawMountainModel(pen: TreePen, styleId: string, modelIndex: num
 
 function drawMass(pen: TreePen, look: MountainLook, mass: MountainMass, snowy: boolean) {
   const relief = buildRelief(mass, pen.random),
-    snowLine = snowy ? -relief.peak[1] * SNOWY_LINE : mass.snowLine,
-    snowEdge = snowLine === undefined ? null : buildSnowEdge(relief, snowLine, pen.random),
-    isSnow = ([, y]: Point) => snowLine !== undefined && -y > snowLine;
-  paintFaces(pen, look, relief, snowEdge);
-  inkMountain(pen, look, relief, isSnow);
+    snowZones = buildSnowZones(mass, relief, snowy, pen.random);
+  paintFaces(pen, look, relief, snowZones);
+  inkMountain(pen, look, relief, (point) => isUnderSnow(snowZones, point));
   for (const feature of mass.features || []) drawFeature(pen, look, relief, feature);
 }

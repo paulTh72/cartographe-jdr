@@ -37,6 +37,8 @@ export interface MountainMass {
   ridges: MountainRidge[];
   /** Hauteur au-dessus de laquelle la neige tient, même hors des pics enneigés. */
   snowLine?: number;
+  /** Numéro de l'arête qui sépare le versant tout enneigé, à sa gauche, du versant de roche. */
+  snowySide?: number;
   features?: MountainFeature[];
 }
 

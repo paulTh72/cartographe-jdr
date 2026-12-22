@@ -76,13 +76,17 @@ export const SMALL_MOUNTAINS: MountainModel[] = [
     ],
   },
   {
-    name: 'Petite table',
+    name: 'Petit versant blanc',
     size: 'small',
     masses: [
       {
-        crest: [[-45, 0], [-31, 9], [-26, 23], [-22, 27], [-5, 29], [12, 27], [18, 25], [22, 12], [29, 8], [45, 0]],
-        ridges: [ridge(5, [15, -2], 9, [44, 0]), ridge(3, [-19, 0], 3, [-11, -1])],
-        features: [{ kind: 'strata', heights: [22, 13], slope: -0.02 }],
+        crest: [[10, 0], [20, 14], [28, 23], [34, 15], [50, 0]],
+        ridges: [ridge(2, [31, -1], 4, [49, 0])],
+      },
+      {
+        crest: [[-50, 0], [-36, 10], [-27, 19], [-16, 24], [-3, 41], [5, 33], [11, 20], [19, 13], [32, 0]],
+        ridges: [ridge(4, [4, -2], 8, [31, 0]), ridge(2, [-25, 0], 3, [-14, -1])],
+        snowySide: 0,
       },
     ],
   },
