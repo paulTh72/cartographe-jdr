@@ -9,7 +9,7 @@ import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
 import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, circPath, ellipsePath, polyPath, rectPath, wbanner, fillShapeInMapStyle, wline, iconRandom, wtower, wwall } from './watercolor.js';
 
-type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
+export type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
 
 /** Vocations choisies à la main (champ `role` du lieu). */
 export const ROLES: [string, string][] = [

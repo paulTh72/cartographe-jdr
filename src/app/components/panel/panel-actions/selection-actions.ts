@@ -32,6 +32,7 @@ import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 import { chooseAspect, toggleAspectGallery } from '../tool-options/aspect-gallery.js';
+import { chooseBanner, chooseEmblem, toggleHeraldryGallery } from '../tool-options/heraldry-options.js';
 
 /** Pas d'un quart de tour de l'élément sélectionné, en degrés. */
 const TURN_STEP_DEGREES = 15;
@@ -343,6 +344,15 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'p-tap':
       editSelectedItem((p) => (p.taper = p.taper === false));
       return true;
+    case 'o-heraldry':
+      toggleHeraldryGallery(appState.selectedItem.item);
+      return true;
+    case 'o-emblem':
+      editSelectedItem((place) => chooseEmblem(place, v));
+      return false;
+    case 'o-banner':
+      editSelectedItem((place) => chooseBanner(place, v));
+      return false;
     case 'o-aspects':
       toggleAspectGallery(appState.selectedItem.item);
       return true;

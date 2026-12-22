@@ -207,7 +207,7 @@ export const StyleDialogComponent: ComponentDef = {
   </div>
   <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
   <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
-  <p class="help">En blason : un écu aux couleurs du royaume, chargé de la silhouette du lieu, couronné pour les grandes villes. Fonctionne avec tous les styles (en encre, les couleurs deviennent des hachures héraldiques).</p>
+  <p class="help">En blason : un écu aux couleurs du royaume, qui porte le signe du lieu ou l’emblème choisi dans ses réglages. Chaque style a ses écus ; celui d’une capitale porte une coiffe.</p>
 </section>
 <section class="appane" data-pane="lettering" hidden>
   <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; Ctrl+Z revient à la précédente.</p>

@@ -35,7 +35,7 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 - **Neige au sol :** congères dessinées (trois formes : ombre bleutée, crête effilée, rehaut, rides du vent) sur le lavis blanc (`drawing/snow-field/`).
 - **Forêts et jungles :** arbres vus de profil, en lavis sans trait d'encre, sur un voile vert léger, regroupés en bosquets : chênes et peupliers en taches mouillées, pins en petits coups de pinceau, bouleaux jaunes ou verts ; en jungle, grands feuillus à lianes, cocotiers et fougères arborescentes (`drawing/forest/trees/`). La chênaie, la pinède, la boulaie et la peupleraie n'ont qu'une essence.
 - **Champs :** parcelles irrégulières avec sillons et haies.
-- **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons.
+- **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons (écu à devise, pavois, targe, ovale aux lauriers).
 - **Noms :** italique « IM Fell English » brun sur halo crème ; capitale en Cinzel.
 - **Royaumes :** lavis léger de la couleur du royaume, bord plus marqué.
 
