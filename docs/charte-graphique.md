@@ -107,6 +107,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   effilé plus appuyé en bas à droite.
 - les quais et jetées vus du dessus (`drawing/quays/`) : douze matières, pierres et planches dessinées une par une, mur ou
   pieux dans l'eau, bittes, cordages et escaliers.
+- les six pavages de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
+  damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
 
 **Refusés** (à ne pas refaire) :
 

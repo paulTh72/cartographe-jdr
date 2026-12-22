@@ -5,12 +5,15 @@
  * 2. le lavis de l'herbe ;
  * 3. la terre battue, le sable puis l'eau, chacun découpé dans son contour lisse (city-ground-outlines) :
  *    plus de marches d'escalier sur les rives, les plages et les faubourgs ;
- * 4. le trait de la rive, le long du contour lisse de l'eau.
+ * 4. les places pavées, dans leur contour lisse (city-pavings) ;
+ * 5. le trait de la rive, le long du contour lisse de l'eau.
  * Les cases enregistrées ne changent pas : les cartes d'avant prennent aussi les rives lisses.
  */
 import { appState } from '../../core/state.js';
+import { PAVING_LETTERS } from '../../models/terrain.model.js';
 import { drawCityCell } from '../terrain-decor.js';
 import { paintCityGrassWash } from './city-grass-wash.js';
+import { paintCityPavings } from './city-pavings.js';
 import { traceSmoothOutlines } from './city-ground-outlines.js';
 
 /** Lettres enregistrées de l'herbe, de la terre battue, du sable et de l'eau (voir CITY_TERRAINS). */
@@ -28,7 +31,7 @@ const SMOOTHED_LAYERS = [
   { terrain: WATER, region: new Set([WATER]) },
 ];
 /** Terrains peints d'abord en herbe, avant d'être repeints dans leur contour lisse. */
-const SMOOTHED_TERRAINS = new Set(SMOOTHED_LAYERS.map((layer) => layer.terrain));
+const SMOOTHED_TERRAINS = new Set([...SMOOTHED_LAYERS.map((layer) => layer.terrain), ...PAVING_LETTERS]);
 /** Couleur et épaisseur du trait de la rive. */
 const SHORELINE_COLOR = '#4b7a8c';
 const SHORELINE_WIDTH = 1.2;
@@ -95,6 +98,7 @@ export function paintCityGround(context: CanvasRenderingContext2D, x0: number, y
     }
   paintCityGrassWash(context);
   paintSmoothedLayers(context, x0, y0, x1, y1);
+  paintCityPavings(context, { x0, y0, x1, y1 });
   const waterOutline = smoothedOutlines().get(WATER);
   if (!waterOutline) return;
   context.strokeStyle = SHORELINE_COLOR;
