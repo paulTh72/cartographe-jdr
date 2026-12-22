@@ -40,7 +40,7 @@ Une carte de campagne peinte, comme les cartes vendues avec les scénarios de Do
   deux bruits fixes cassent les cercles. Par-dessus, des touches de pinceau allongées un peu plus sèches ou plus vertes,
   puis un grain de toile léger. Réglage `meadow` du thème ; fichiers dans `drawing/meadow/` (`meadow-wetness.ts` pour
   l'humidité, `meadow-dabs.ts` pour les touches, `canvas-weave.ts` pour la toile). Pas d'herbe dessinée.
-- **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
+- **Forêts et jungles :** arbres de profil aux couleurs vives, cernés de vert sombre, dessinés pour ce style : chênes ronds, sapins bleu-vert, bouleaux dorés, peupliers ; en jungle, grands feuillus en fleurs, cocotiers, fougères arborescentes.
 - **Taïga :** fond vert bleuté de conifères, sapins vert sombre.
 - **Villes :** quatre architectures peintes (cité blanche, cité des dômes, cité en terrasses, cité du désert), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* passe de l'une à l'autre.
 - **Noms de lieux :** « Almendra » gras, blanc cerné de brun ; titres et capitales en « Almendra SC », mers et reliefs en « Almendra » italique.

@@ -33,7 +33,7 @@ Les couleurs de référence sont celles du catalogue (`models/terrain.model.ts`)
 - **Côtes :** liseré blanc translucide et trait gris-bleu.
 - **Montagnes :** triangles aquarellés ; hauteur selon la chaîne. Les pics enneigés sont de roche grise sous un manteau de neige dessiné, qui descend en doigts dans les ravines : blanc au soleil, bleuté à l'ombre, bord mouillé plus foncé (`drawing/mountains/watercolor-snow.ts`). Les grands pics de roche ont la même neige, en petite calotte.
 - **Neige au sol :** congères dessinées (trois formes : ombre bleutée, crête effilée, rehaut, rides du vent) sur le lavis blanc (`drawing/snow-field/`).
-- **Forêts et jungles :** arbres vus de profil, en lavis sans trait d'encre (bord mouillé), sur un voile vert léger. Essences regroupées en bosquets : chênes, pins, bouleaux, peupliers ; en jungle, grands feuillus, fromagers, palmiers et fougères arborescentes (`drawing/forest/`). La chênaie, la pinède, la boulaie et la peupleraie n'ont qu'une essence.
+- **Forêts et jungles :** arbres vus de profil, en lavis sans trait d'encre, sur un voile vert léger, regroupés en bosquets : chênes et peupliers en taches mouillées, pins en petits coups de pinceau, bouleaux jaunes ou verts ; en jungle, grands feuillus à lianes, cocotiers et fougères arborescentes (`drawing/forest/trees/`). La chênaie, la pinède, la boulaie et la peupleraie n'ont qu'une essence.
 - **Champs :** parcelles irrégulières avec sillons et haies.
 - **Lieux :** icônes illustrées détaillées (villes, châteaux, temples, mines…), avec variations ; option blasons.
 - **Noms :** italique « IM Fell English » brun sur halo crème ; capitale en Cinzel.

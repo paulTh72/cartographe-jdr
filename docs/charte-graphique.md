@@ -100,6 +100,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   style**, reconnaissable d'un style à l'autre. Pin en petits coups de pinceau et bouleaux jaunes ou verts en aquarelle,
   épicéa étroit et bouleau nu en Brigandine, branches frangées d'aiguilles en DnD encre, sapin en jupes en DnD peint,
   bouleau dentelé et peuplier penché par le vent en pirate. La taïga reprend les pins de la pinède.
+- les arbres de la jungle (`drawing/forest/trees/jungle/`), propres à chaque style aussi : palmier (à éventails en
+  Brigandine, couché par le vent en pirate), grand feuillu (à lianes, banian, en fleurs ou palétuvier) et fougère
+  arborescente. Trois silhouettes chacun, dont une à deux troncs pour le palmier et la fougère.
 - les montagnes des styles aquarelle, brigandine et atlas (`drawing/mountains/`) : le dessin classique plus trois
   silhouettes fixes (pic, double sommet, épaulée), retournées ou non, jamais la même que la voisine.
 - la neige de l'aquarelle (`drawing/mountains/watercolor-snow.ts`, `drawing/snow-field/`) : manteau en doigts sur
@@ -136,6 +139,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la toundra : les amas et plaques de neige dessinés par-dessus le sol (ils font des nuages ou des coussins) ;
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les arbres des forêts : le même pin dans tous les styles, le pin au tronc courbé, et le bouleau pirate en grappes.
+- pour la jungle : le fromager, haut tronc nu et feuillage en parasol.
 - pour les montagnes : le massif arrondi (trop proche d'une colline) et les aiguilles à trois dents.
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.

@@ -45,12 +45,12 @@ interface WashLook {
 }
 
 /** Ombre au sol des arbres de l'aquarelle. */
-function paintShadow(pen: TreePen, width: number) {
+export function paintWatercolorShadow(pen: TreePen, width: number) {
   pen.groundShadow(width, SHADOW_COLOR, SHADOW_STRENGTH);
 }
 
 /** Couronne en taches mouillées : lavis, bord plus sombre, puis quelques feuilles échappées du pinceau. */
-function washCrown(pen: TreePen, spots: TuftSpot[], tones: LeafTones, look: WashLook) {
+export function washCrown(pen: TreePen, spots: TuftSpot[], tones: LeafTones, look: WashLook) {
   const tufts = spots.map((spot) => createTuft(pen, spot, look.scallops, 0.3));
   pen.drawLayer(WASH_OPACITY, () => {
     fillTufts(pen.context, tufts, tones.mid);
@@ -128,7 +128,7 @@ function paintWetEdge(pen: TreePen, tufts: Scallop[][], color: string) {
 
 /** Chêne : couronne large au-dessus de trois branches. */
 export function drawWatercolorOak(pen: TreePen, variant: number) {
-  paintShadow(pen, 34);
+  paintWatercolorShadow(pen, 34);
   const fork: Point = [variant ? -1 : 1, -34],
     trunk: Point[] = [[0, 1], [variant ? 2 : -2, -16], fork];
   drawTrunk(pen, trunk, { startWidth: 9, endWidth: 6, color: TRUNK_COLOR });
@@ -163,7 +163,7 @@ export function drawWatercolorOak(pen: TreePen, variant: number) {
 
 /** Pin tout en petits coups de pinceau, aéré, tronc visible au travers. */
 export function drawWatercolorPine(pen: TreePen) {
-  paintShadow(pen, 22);
+  paintWatercolorShadow(pen, 22);
   drawLimb(
     pen,
     [
@@ -250,7 +250,7 @@ export function drawGreenBirch(pen: TreePen, variant: number) {
 /** Bouleau au tronc blanc et à la couronne ovale et légère. */
 function drawWatercolorBirch(pen: TreePen, variant: number, tones: LeafTones) {
   const side = variant ? -1 : 1;
-  paintShadow(pen, 20);
+  paintWatercolorShadow(pen, 20);
   paintBirchTrunk(
     pen,
     [
@@ -315,7 +315,7 @@ function dabBirchLeaves(pen: TreePen, spots: TuftSpot[], tones: LeafTones) {
 
 /** Peuplier : haute colonne de taches mouillées, avec des coups de pinceau qui montent. */
 export function drawWatercolorPoplar(pen: TreePen, variant: number) {
-  paintShadow(pen, 16);
+  paintWatercolorShadow(pen, 16);
   drawTrunk(
     pen,
     [

@@ -5,7 +5,7 @@
  * ombre à droite, hachures, contour effilé, rehauts.
  */
 import type { ForestSpecies } from '../forest/trees/tree-designs.js';
-import { drawForestTree } from '../forest/trees/tree-image.js';
+import { drawTree } from '../forest/trees/tree-image.js';
 import { randomBetween, type VariantRandom } from '../grass/grass-brush.js';
 import {
   drawGroundShadow,
@@ -390,5 +390,5 @@ export function drawFence(c: CanvasRenderingContext2D, tones: CountrysideTones, 
 
 /** Arbre d'une essence des forêts, peint comme dans les forêts du style courant. */
 export function drawFarmTree(c: CanvasRenderingContext2D, species: ForestSpecies, x: number, y: number, size: number) {
-  drawForestTree(c, species, x, y, size, { designChoice: 0, mirrorChoice: 0 });
+  drawTree(c, species, x, y, size, { designChoice: 0, mirrorChoice: 0 });
 }

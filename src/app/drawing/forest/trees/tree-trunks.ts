@@ -1,7 +1,7 @@
 /**
  * tree-trunks
- * Le bois des arbres de forêt : branches effilées au pied évasé, troncs avec leur écorce, fourches cernées d'encre,
- * marques de l'écorce du bouleau.
+ * Le bois des arbres : branches effilées au pied évasé, troncs avec leur écorce, fourches cernées d'encre,
+ * racines et contreforts, marques de l'écorce du bouleau.
  */
 import { blendColors } from '../../plazas/plaza-colors.js';
 import { type Point, smoothCurve } from '../../sea-waves/wave-brush.js';
@@ -18,6 +18,8 @@ const GROUND_CUT = 1.8;
 const TRUNK_INK_START = 3.2;
 const FORK_INK_START = 3;
 const INK_END = 2.6;
+/** Largeur que le contour d'encre ajoute aux contreforts. */
+const BUTTRESS_INK = 2.8;
 /** Part de noir dans les veines de l'écorce, quand on ne donne pas leur couleur. */
 const BARK_DARKENING = 0.35;
 
@@ -37,6 +39,13 @@ export interface TrunkLook {
   barkWidth?: number;
 }
 
+/** Limite le dessin à ce qui dépasse du sol. */
+function clipAtGround(context: CanvasRenderingContext2D) {
+  context.beginPath();
+  context.rect(-200, -300, 400, 300 + GROUND_CUT);
+  context.clip();
+}
+
 /** Branche ou tronc plein, aminci vers le bout, évasé au départ et coupé à plat au niveau du sol. */
 export function drawLimb(pen: TreePen, points: Point[], startWidth: number, endWidth: number, color: string) {
   const [[footX, footY], [nextX, nextY]] = points;
@@ -50,9 +59,7 @@ export function drawLimb(pen: TreePen, points: Point[], startWidth: number, endW
     return startWidth + (endWidth - startWidth) * Math.pow(t, 0.7) + flare;
   };
   pen.context.save();
-  pen.context.beginPath();
-  pen.context.rect(-200, -300, 400, 300 + GROUND_CUT);
-  pen.context.clip();
+  clipAtGround(pen.context);
   pen.ribbon(longer, widthAt, color);
   pen.context.restore();
 }
@@ -110,4 +117,33 @@ export function drawBirchMarks(pen: TreePen, points: Point[], width: number, col
 /** Branchette nue et courbe, du tronc jusqu'au milieu d'une touffe. */
 export function drawTwig(pen: TreePen, from: Point, to: Point, width: number, color: string) {
   pen.stroke(bentLine(from, to, from[0] < to[0] ? 0.12 : -0.12), width, color, 0.45);
+}
+
+/** Contreforts d'un grand arbre : abscisse de chaque pied, hauteur du départ, évasement et couleurs. */
+export interface ButtressLook {
+  feet: number[];
+  top: number;
+  width: number;
+  color: string;
+  ink?: string;
+}
+
+/** Contreforts : ils partent du tronc et s'élargissent jusqu'au sol, où ils sont coupés à plat. */
+export function drawButtresses(pen: TreePen, { feet, top, width, color, ink }: ButtressLook) {
+  const drawAll = (margin: number, layerColor: string) => {
+    for (const x of feet) {
+      const points: Point[] = [
+        [0, top],
+        [x * 0.22, top * 0.45],
+        [x * 0.55, top * 0.16],
+        [x * 1.1, 2.5],
+      ];
+      pen.ribbon(points, (t) => 1.2 + t * width + margin, layerColor);
+    }
+  };
+  pen.context.save();
+  clipAtGround(pen.context);
+  if (ink) drawAll(BUTTRESS_INK, ink);
+  drawAll(0, color);
+  pen.context.restore();
 }

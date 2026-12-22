@@ -30,7 +30,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Relief des terres :** lavis peint (`drawing/painted-wash/`) au lieu de l'ombrage flou : flaques de gris par paliers, au bord irrégulier et plus foncé là où le lavis a séché, puis touches de pinceau légères qui suivent les courbes du relief (grises à l'ombre, blanches au soleil, lumière en haut à gauche).
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
-- **Forêts et jungles :** arbres de profil en gris, cernés de noir, aux essences variées (chênes, pins, bouleaux, peupliers ; grands feuillus, fromagers, palmiers, fougères arborescentes).
+- **Forêts et jungles :** arbres de profil en gris, cernés de noir, dessinés pour ce style : chênes trapus, épicéas étroits, bouleaux sans feuilles, peupliers en flamme ; en jungle, banians, palmiers à éventails, fougères arborescentes.
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
 - **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* passe de l'une à l'autre.
 - **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
