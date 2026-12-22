@@ -245,6 +245,8 @@ Lancée par l'outil *Royaumes* ou, sur un monde qu'on vient de générer, par la
   curseur *Sinuosité* (0 à 5, 3 par défaut) : les bouts, les carrefours et les ponts posés à la main restent en place,
   et là où une route entrerait dans la mer, un lac ou une rivière, elle ondule moins. Les méandres ne tirent pas au
   hasard : ils dépendent de la place de la route, donc une même graine donne la même carte.
+  Un pont franchit au plus 32 pixels d'eau environ (`MAX_BRIDGE_CELLS`, dans `road-tracing.service.ts`) : au-delà, les
+  deux rives ne sont pas reliées.
 - **Peupler une carte** : `autoSettlements` (`services/settlements.service.ts`), villages et villes sur une carte existante.
   Avec l'option *Semer des champs autour*, `sowFieldsAround` (`services/settlement-fields.service.ts`) sème ensuite
   leurs champs, moulins et fermes avec la même étape `sowFarmland` que les mondes générés. Seuls les lieux posés
