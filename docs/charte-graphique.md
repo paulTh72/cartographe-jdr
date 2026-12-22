@@ -133,6 +133,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   en Brigandine, poutres croisées en DnD encre, tourelles en DnD peint, terrasses et voiles en pirate. Quatre matières de
   toit : lauzes irrégulières, tuiles posées une par une, chaume cousu sous le faîte (palmes en pirate), et bois en DnD
   encre et en pirate. La lumière reste en haut à gauche de la carte, quel que soit le sens de la maison.
+- les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
+  toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
+  pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
+  Brigandine, têtes de dragon en DnD encre, coupoles dorées en DnD peint, coque retournée et totems à bec en pirate.
 
 **Refusés** (à ne pas refaire) :
 

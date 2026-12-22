@@ -48,7 +48,7 @@ export class HousePen {
     readonly look: HouseLook,
     readonly roofLook: RoofLook,
     /** Suite de nombres fixe : un modèle se redessine toujours pareil. */
-    private readonly nextRandom: () => number,
+    protected readonly nextRandom: () => number,
     /** Direction vers la lumière (vecteur unité), dans le repère courant. */
     public light: Point,
   ) {}
@@ -174,7 +174,7 @@ export class HousePen {
       );
   }
 
-  private edgeWidth(facing: Point, width: number): number {
+  protected edgeWidth(facing: Point, width: number): number {
     return width * (1 + OUTLINE_PRESSURE * (2 * this.shadowOf(...facing) - 1));
   }
 

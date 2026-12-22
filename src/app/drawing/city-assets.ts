@@ -8,6 +8,7 @@ import { circlePath, fillStroke, polygonPath, roofOf } from './primitives.js';
 import { W_INK, W_GOLD, circPath, polyPath, rectPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { drawCityBlock } from './city-blocks/block-image.js';
 import { houseAsset } from './city-houses/house-image.js';
+import { sacredAsset } from './sacred-buildings/sacred-image.js';
 import { SHOPS } from './shop-assets.js';
 import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
@@ -130,66 +131,8 @@ export const CITY_ASSETS = {
       c.fill();
     },
   },
-  eglise: {
-    n: 'Église',
-    r: 28,
-    d(c) {
-      const col = '#5d6871';
-      circlePath(c, 27, 0, 9);
-      fillStroke(c, lightenOrDarken(col, -0.05), INK, 0.9);
-      c.save();
-      c.translate(4, 0);
-      gable(c, 46, 18, col);
-      c.restore();
-      c.save();
-      c.translate(12, 0);
-      c.rotate(Math.PI / 2);
-      gable(c, 38, 16, col);
-      c.restore();
-      c.save();
-      c.translate(-22, 0);
-      hip(c, 14, 14, '#454e55');
-      c.restore();
-      c.strokeStyle = '#efe0ad';
-      c.lineWidth = 1.3;
-      c.beginPath();
-      c.moveTo(-25, 0);
-      c.lineTo(-19, 0);
-      c.moveTo(-22, -3.5);
-      c.lineTo(-22, 3.5);
-      c.stroke();
-    },
-  },
-  temple: {
-    n: 'Temple',
-    r: 26,
-    d(c) {
-      shadowRect(c, 46, 32);
-      c.fillStyle = '#ddd5c3';
-      c.fillRect(-23, -16, 46, 32);
-      c.strokeStyle = INK;
-      c.lineWidth = 0.9;
-      c.strokeRect(-23, -16, 46, 32);
-      c.save();
-      c.translate(0, 0);
-      hip(c, 32, 18, '#b98a5c');
-      c.restore();
-      c.beginPath();
-      for (let x = -19.5; x <= 19.6; x += 5.57) {
-        c.moveTo(x + 1.5, -13);
-        c.arc(x, -13, 1.5, 0, TAU);
-        c.moveTo(x + 1.5, 13);
-        c.arc(x, 13, 1.5, 0, TAU);
-      }
-      for (const y of [-7.5, -2.5, 2.5, 7.5]) {
-        c.moveTo(-18.5, y);
-        c.arc(-20, y, 1.5, 0, TAU);
-        c.moveTo(21.5, y);
-        c.arc(20, y, 1.5, 0, TAU);
-      }
-      fillStroke(c, '#f4eee2', INK, 0.6);
-    },
-  },
+  eglise: sacredAsset('Église', 'eglise', 28),
+  temple: sacredAsset('Temple', 'temple', 26),
   marche: {
     n: 'Étals de marché',
     r: 20,

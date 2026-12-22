@@ -36,7 +36,10 @@ const HOUSE_ANNEX: LocalRectangle = { x: -6, y: 5, halfWidth: 5, halfHeight: 6 }
 /** Les maisons dont la variante dépasse ce seuil réservent la place d'un appentis. */
 const HOUSE_ANNEX_VARIANT = 0.7;
 
-/** Rectangles du dessin de chaque bâtiment (hors maison, qui dépend de sa variante). */
+/**
+ * Rectangles du dessin de chaque bâtiment (hors maison, qui dépend de sa variante). Ceux de l'église et du temple
+ * valent pour tous leurs modèles (voir drawing/sacred-buildings/models), dessinés pour y tenir.
+ */
 const BUILDING_RECTANGLES: Record<string, LocalRectangle[]> = {
   maisonL: [{ x: 0, y: 0, halfWidth: 17, halfHeight: 7 }],
   demeure: [
