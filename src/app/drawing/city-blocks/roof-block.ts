@@ -14,7 +14,7 @@ const RIDGE_SHIFT = 0.13;
 /** Écart entre deux rangs de tuiles. */
 const TILE_SPACING = [0.32, 0.6];
 /** Part des tuiles dessinées sur le versant à l'ombre et sur le versant éclairé, au trait et en couleur. */
-const TILES_IN_LINE_DRAWING = { shaded: 0.88, lit: 0.22, alpha: 0.8 };
+const TILES_IN_LINE_DRAWING = { shaded: 0.7, lit: 0.18, alpha: 0.6 };
 const TILES_IN_COLOR = { shaded: 0.6, lit: 0.3, alpha: 0.5 };
 /** Part des maisons qui ont une cheminée, et sa demi-largeur. */
 const CHIMNEY_CHANCE = 0.4;

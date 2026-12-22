@@ -2,6 +2,7 @@
  * selection-actions
  * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
  */
+import { type BlockRoofColor, blockRoofColorOf, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { setTool } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
@@ -86,6 +87,12 @@ function giveWallStyleToAllWalls(style?: string) {
   editSelectedItem(() => {
     for (const path of appState.currentMap.paths) if (WALL_PATHS.includes(path.t)) giveWallStyle(path, style);
   });
+}
+
+/** Donne cette couleur de toits à toute la ville : les îlots qui avaient la leur la perdent. */
+export function paintAllBlockRoofs(color: BlockRoofColor) {
+  appState.currentMap.blockRoofColor = color;
+  for (const item of appState.currentMap.objs) if (item.t === CITY_BLOCK_TYPE) delete item.roofColor;
 }
 
 /** Modifie l’élément ou le tracé sélectionné (une seule étape d’annulation par sélection), puis redessine. */
@@ -255,6 +262,12 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'o-population':
       editSelectedItem((o) => (v && v !== 'normale' ? (o.population = v) : delete o.population));
+      return true;
+    case 'o-roof':
+      editSelectedItem((block) => (v ? (block.roofColor = v) : delete block.roofColor));
+      return true;
+    case 'o-roof-all':
+      editSelectedItem((block) => paintAllBlockRoofs(blockRoofColorOf(block, appState.currentMap.blockRoofColor)));
       return true;
     case 'o-port':
       editSelectedItem((o) => (v ? (o.port = v) : delete o.port));

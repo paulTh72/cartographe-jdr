@@ -100,6 +100,8 @@ cases libres : dans les murs ou au bord d'une grande route, hors de l'eau, des p
 contour (`outline`) et sa façon d'être dessiné (`blockKind`), qu'on déplace ou qu'on efface comme une maison. Une ville peu
 peuplée laisse des îlots vides, une ville très peuplée en a de plus petits. Le tirage « bâti au hasard » n'a lieu que si on le
 demande : une ville en maisons séparées garde ses tirages d'avant. Dessins : `drawing/city-blocks/`.
+La couleur des toits se choisit après coup, sans tirage : celle de l'îlot (`roofColor`), sinon celle de la carte
+(`blockRoofColor`), sinon les tons du style.
 
 Le **terrain automatique** (`city-ground-automation.service.ts`, même dossier que la suite) : le générateur met toujours
 l'eau à l'est ; `turned-draft.ts` lui montre donc la ville tournée, et remet ses points dans le sens de la carte.

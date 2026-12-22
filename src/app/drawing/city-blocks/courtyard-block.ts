@@ -113,7 +113,7 @@ function drawShadedSlope(
     bottom = top + depth / 2;
   pen.fill([at(start, top), at(end, top), at(end, bottom), at(start, bottom)], pen.shadeColor(0.8));
   for (let row = start + 0.4; row < end; row += pen.random(0.45, 0.8)) {
-    if (pen.random() > (pen.isLineDrawing ? 0.8 : 0.4)) continue;
+    if (pen.random() > (pen.isLineDrawing ? 0.6 : 0.4)) continue;
     const tileEnd = top + depth * pen.random(0.25, 0.48);
     pen.line([at(row, top + depth * 0.05), at(row + pen.random(-0.1, 0.1), tileEnd)], 0.2, 0.6, 1);
   }

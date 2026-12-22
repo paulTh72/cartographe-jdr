@@ -60,3 +60,36 @@ export function blockKindOf(item: Partial<MapItem>): CityBlockKind {
   if (CITY_BLOCK_KINDS.includes(item.blockKind)) return item.blockKind;
   return CITY_BLOCK_KINDS[Math.floor((item.v || 0) * CITY_BLOCK_KINDS.length) % CITY_BLOCK_KINDS.length];
 }
+
+/** Couleur des toits des îlots : variée (celle du style de la carte), ou une teinte choisie. */
+export type BlockRoofColor = 'varie' | 'rouge' | 'brun' | 'ocre' | 'ardoise' | 'bleu' | 'vert';
+export const VARIED_ROOFS: BlockRoofColor = 'varie';
+
+/** Les teintes proposées, avec leur nom : quatre tons voisins chacune, pour que deux maisons se distinguent. */
+export const BLOCK_ROOF_COLORS: Record<Exclude<BlockRoofColor, 'varie'>, { name: string; tones: string[] }> = {
+  rouge: { name: 'Rouge', tones: ['#b9483a', '#a83c30', '#c65a48', '#94382e'] },
+  brun: { name: 'Brun', tones: ['#91603f', '#7f5236', '#a4714c', '#6f4a34'] },
+  ocre: { name: 'Ocre', tones: ['#cf9f52', '#bf8d43', '#dbb068', '#b37f3c'] },
+  ardoise: { name: 'Ardoise', tones: ['#6b7680', '#5d6a73', '#7c8790', '#525d66'] },
+  bleu: { name: 'Bleu', tones: ['#4a7a9c', '#3f6b8c', '#5f8daa', '#37607d'] },
+  vert: { name: 'Vert', tones: ['#6b9279', '#5c826a', '#7fa48b', '#50735d'] },
+};
+
+/** Choix de la couleur, dans l'ordre des boutons. */
+export const BLOCK_ROOF_COLOR_CHOICES: [BlockRoofColor, string][] = [
+  [VARIED_ROOFS, 'Variée'],
+  ...Object.entries(BLOCK_ROOF_COLORS).map(([key, { name }]): [BlockRoofColor, string] => [
+    key as BlockRoofColor,
+    name,
+  ]),
+];
+
+/** Une couleur de toit lue dans une carte : vraie si elle existe. */
+export const isBlockRoofColor = (color: unknown): color is BlockRoofColor =>
+  color === VARIED_ROOFS || (typeof color === 'string' && Object.hasOwn(BLOCK_ROOF_COLORS, color));
+
+/** Couleur des toits d'un îlot : la sienne, sinon celle de la ville, sinon variée. */
+export function blockRoofColorOf(item: Partial<MapItem>, cityColor: unknown): BlockRoofColor {
+  if (isBlockRoofColor(item.roofColor)) return item.roofColor;
+  return isBlockRoofColor(cityColor) ? cityColor : VARIED_ROOFS;
+}

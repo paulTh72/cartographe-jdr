@@ -120,7 +120,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   le terrain, un monument qui domine et se reconnaît de loin. Pour la cité des dômes, une vraie mosquée : coupole en
   bulbe sur tambour, minarets fins à balcons et croissant.
 - les îlots serrés des plans de ville (`drawing/city-blocks/`) : toits mitoyens coupés par un faîte, masse gravée aux
-  hachures irrégulières, et couronne de maisons autour d'un jardin. Traits fins, ombre du même côté pour tous.
+  hachures irrégulières, et couronne de maisons autour d'un jardin. Traits fins, ombre du même côté pour tous. En
+  pirate, c'est le lavis brun qui porte le dessin : traits encore plus fins, hachures courtes du seul côté à l'ombre.
 
 **Refusés** (à ne pas refaire) :
 

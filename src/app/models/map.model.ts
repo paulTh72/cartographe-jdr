@@ -14,6 +14,7 @@ import { ANNOTATION_COLORS } from './editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
+import { type BlockRoofColor, isBlockRoofColor } from './city-block.model.js';
 import { type CityRelief, readCityRelief } from './city-relief.model.js';
 
 /**
@@ -190,6 +191,8 @@ export interface MapData {
   icons?: string;
   /** Plan de ville : relief sous la ville (colline, pente, falaise, ravin) ; sans lui, la ville est plate. */
   cityRelief?: CityRelief;
+  /** Plan de ville : couleur des toits des îlots serrés (voir city-block.model) ; absente, elle est variée. */
+  blockRoofColor?: BlockRoofColor;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -246,6 +249,7 @@ export const toPlain = (m) => ({
   icons: m.icons || '',
   relief: m.relief || '',
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
+  ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
   versions: m.versions || [],
   created: m.created || 0,
   updated: m.updated || 0,
@@ -372,6 +376,7 @@ export function fromPlain(d) {
     icons: d.icons === 'blason' ? 'blason' : '',
     relief: d.relief === 'plat' ? 'plat' : '',
     ...(d.kind === 'city' && readCityRelief(d.cityRelief) ? { cityRelief: readCityRelief(d.cityRelief) } : {}),
+    ...(d.kind === 'city' && isBlockRoofColor(d.blockRoofColor) ? { blockRoofColor: d.blockRoofColor } : {}),
     versions: (Array.isArray(d.versions) ? d.versions : [])
       .filter((v) => v && typeof v.data === 'string')
       .slice(0, 12)

@@ -2,13 +2,13 @@
  * engraved-block
  * Îlot « gravé » : une masse d'un seul ton, hachurée à la plume comme sur un vieux plan, avec parfois une cour.
  */
-import { insetPolygon, orientedBoxOf, polygonArea } from '../../core/utils/polygon.util.js';
+import { insetPolygon, inwardNormals, orientedBoxOf, polygonArea } from '../../core/utils/polygon.util.js';
+import { VARIED_ROOFS } from '../../models/city-block.model.js';
 import type { Point } from '../ships/ship-surfaces.js';
 import type { BlockPen } from './block-pen.js';
 
-/** Tons de la masse : terre cuite pâle en couleur, papier bis au trait. */
+/** Tons de la masse quand la couleur des toits n'est pas choisie : terre cuite pâle. */
 const MASS_COLORS = ['#c98a76', '#c2806a', '#cf967c', '#bd8672'];
-const DRAWN_MASS = '#d6b684';
 const YARD_COLOR = '#e6d6b0';
 /** Direction des hachures (radians) et son écart d'un îlot à l'autre. */
 const HATCH_ANGLE = -Math.PI * 0.3;
@@ -18,6 +18,12 @@ const HATCH_SPACING = [0.42, 0.72];
 const MISSING_HATCH_SHARE = 0.07;
 /** Part des hachures qui s'arrêtent avant le bord de l'îlot. */
 const SHORT_HATCH_SHARE = 0.22;
+/** À l'encre : hachures courtes le long des côtés à l'ombre, leur écart, et leur longueur en part de la largeur de l'îlot. */
+const EDGE_HATCH_SPACING = [0.28, 0.5];
+const EDGE_HATCH_LENGTH = [0.18, 0.5];
+const EDGE_HATCH_LEAN = 0.35;
+/** Filet clair qui double le contour, comme sur une plaque gravée. */
+const INNER_LINE_MARGIN = 0.38;
 /** Un îlot plus large que cela a une cour une fois sur deux environ ; elle s'arrête à cette part des bords. */
 const YARD_MIN_WIDTH = 5;
 const YARD_CHANCE = 0.45;
@@ -27,14 +33,51 @@ const YARD_MIN_AREA = 1.6;
 /** Dessine un îlot gravé. */
 export function drawEngravedBlock(pen: BlockPen, outline: Point[]) {
   const { center, length, width } = orientedBoxOf(outline);
-  pen.fillBlock(outline, pen.isLineDrawing ? DRAWN_MASS : pen.pick(MASS_COLORS));
+  pen.fillBlock(outline, massColorOf(pen));
   pen.clipTo(outline, () => {
     shadeMass(pen, center, length);
-    hatchMass(pen, center, length);
+    if (pen.isLineDrawing) hatchShadedSides(pen, outline, width);
+    else hatchMass(pen, center, length);
   });
   if (width > YARD_MIN_WIDTH && pen.random() < YARD_CHANCE)
     drawYard(pen, insetPolygon(outline, width * YARD_MARGIN_SHARE) as Point[]);
   pen.outline(outline, 0.55);
+}
+
+/** Ton de la masse : la couleur choisie pour les toits, sinon celle du style. */
+function massColorOf(pen: BlockPen): string {
+  return pen.isLineDrawing || pen.roofColor !== VARIED_ROOFS ? pen.pickRoofColor() : pen.pick(MASS_COLORS);
+}
+
+/** Hachures courtes et serrées depuis les côtés du bas et de droite, qui laissent respirer le milieu de l'îlot. */
+function hatchShadedSides(pen: BlockPen, outline: Point[], width: number) {
+  const normals = inwardNormals(outline);
+  outline.forEach(([startX, startY], i) => {
+    const [normalX, normalY] = normals[i],
+      [endX, endY] = outline[(i + 1) % outline.length],
+      length = Math.hypot(endX - startX, endY - startY);
+    if (normalX + normalY > 0) return;
+    for (let along = 0; along < length; along += pen.random(EDGE_HATCH_SPACING[0], EDGE_HATCH_SPACING[1])) {
+      const x = startX + ((endX - startX) * along) / length,
+        y = startY + ((endY - startY) * along) / length,
+        reach = width * pen.random(EDGE_HATCH_LENGTH[0], EDGE_HATCH_LENGTH[1]),
+        tipX = x + (normalX - normalY * EDGE_HATCH_LEAN) * reach,
+        tipY = y + (normalY + normalX * EDGE_HATCH_LEAN) * reach;
+      pen.taperedLine(
+        [
+          [x, y],
+          [(x + tipX) / 2, (y + tipY) / 2],
+          [tipX, tipY],
+        ],
+        0.13,
+        pen.ink(0.55),
+        0.15,
+        2,
+      );
+    }
+  });
+  const inner = insetPolygon(outline, INNER_LINE_MARGIN) as Point[];
+  if (inner.length > 2) pen.outline(inner, 0.2);
 }
 
 /** Lumière en haut à gauche, ombre douce en bas à droite. */

@@ -5,7 +5,8 @@
  */
 import { blockHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import type { CityBuildingPart } from '../../../models/city-automation.model.js';
-import { CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
+import { appState } from '../../../core/state.js';
+import { BLOCK_ROOF_COLOR_CHOICES, blockRoofColorOf, CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 
 /** Boutons d'une partie : la générer, et l'effacer. */
@@ -45,9 +46,18 @@ export function automaticCityBuildingsHtml(): string {
     ) +
     blockHtml(
       'Maisons',
-      segmentedHtml('cityfabric', FABRIC_CHOICES, toolOptions.cityFabric).replace('class="seg"', 'class="seg wrap"') +
+      segmentedHtml('cityfabric', FABRIC_CHOICES, toolOptions.cityFabric, 'seg wrap') +
         rangeHtml('citypopulation', 'Population', 1, 5, 1, toolOptions.cityPopulationLevel, '') +
         partButtonsHtml('houses', 'Bâtir les maisons'),
+    ) +
+    blockHtml(
+      'Toits des îlots serrés, toute la ville',
+      segmentedHtml(
+        'cityroofs',
+        BLOCK_ROOF_COLOR_CHOICES,
+        blockRoofColorOf({}, appState.currentMap.blockRoofColor),
+        'seg wrap',
+      ) + `<p class="help">Pour un seul îlot : touchez-le avec l'outil Choisir.</p>`,
     ) +
     blockHtml(
       'Faubourgs',

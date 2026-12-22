@@ -4,8 +4,15 @@
  * style et par finesse, dans une image gardée en mémoire, puis recopié sur le plan.
  */
 import { activeMapStyle } from '../../core/render-style.js';
+import { appState } from '../../core/state.js';
 import { extentAlong, rotatePolygon } from '../../core/utils/polygon.util.js';
-import { type CityBlockKind, blockKindOf, blockOutlineOf } from '../../models/city-block.model.js';
+import {
+  type BlockRoofColor,
+  type CityBlockKind,
+  blockKindOf,
+  blockOutlineOf,
+  blockRoofColorOf,
+} from '../../models/city-block.model.js';
 import type { MapItem } from '../../models/map.model.js';
 import type { Point } from '../ships/ship-surfaces.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
@@ -36,6 +43,13 @@ interface BlockImage {
   top: number;
 }
 
+/** Ce qui change le dessin d'un îlot, en plus de son contour : `variant` est son hasard, entre 0 et 1. */
+interface BlockLook {
+  kind: CityBlockKind;
+  roofColor: BlockRoofColor;
+  variant: number;
+}
+
 const blockImages = new Map<string, BlockImage>();
 let cachedPixels = 0;
 
@@ -57,12 +71,13 @@ function blockImage(item: Partial<MapItem>, neededResolution: number): BlockImag
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     outline = blockOutlineOf(item),
     kind = blockKindOf(item),
-    imageKey = [activeMapStyle.current.id, resolution, kind, item.v, item.r, outline].join('/');
+    roofColor = blockRoofColorOf(item, appState.currentMap?.blockRoofColor),
+    imageKey = [activeMapStyle.current.id, resolution, kind, roofColor, item.v, item.r, outline].join('/');
   let image = blockImages.get(imageKey);
   // remise en dernier : les images qui servent encore ne sont pas celles qu'on oublie
   if (image) blockImages.delete(imageKey);
   else {
-    image = drawBlockImage(rotatePolygon(outline, item.r || 0), kind, item.v || 0, resolution);
+    image = drawBlockImage(rotatePolygon(outline, item.r || 0), { kind, roofColor, variant: item.v || 0 }, resolution);
     cachedPixels += image.canvas.width * image.canvas.height;
   }
   blockImages.set(imageKey, image);
@@ -80,7 +95,7 @@ function forgetOldestImages() {
 }
 
 /** Dessine l'image d'un îlot, son contour déjà tourné. */
-function drawBlockImage(outline: number[][], kind: CityBlockKind, variant: number, resolution: number): BlockImage {
+function drawBlockImage(outline: number[][], { kind, roofColor, variant }: BlockLook, resolution: number): BlockImage {
   const [left, right] = extentAlong(outline, [1, 0]),
     [top, bottom] = extentAlong(outline, [0, 1]),
     canvas = document.createElement('canvas'),
@@ -91,7 +106,12 @@ function drawBlockImage(outline: number[][], kind: CityBlockKind, variant: numbe
   context.scale(resolution, resolution);
   context.translate(-frame.left, -frame.top);
   context.scale(BLOCK_DRAWING_SCALE, BLOCK_DRAWING_SCALE);
-  const pen = new BlockPen(context, shipStyleFor(activeMapStyle.current), Math.floor(variant * SEED_COUNT) + 1);
+  const pen = new BlockPen(
+    context,
+    shipStyleFor(activeMapStyle.current),
+    Math.floor(variant * SEED_COUNT) + 1,
+    roofColor,
+  );
   BLOCK_DRAWINGS[kind](
     pen,
     outline.map(([x, y]): Point => [x / BLOCK_DRAWING_SCALE, y / BLOCK_DRAWING_SCALE]),
