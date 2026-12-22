@@ -103,6 +103,8 @@ interface EditorOptions {
   cityWallRuined: boolean;
   cityStreetAmount: number;
   citySquareAmount: number;
+  /** Nombre de quartiers automatiques, au plus (2 à 7). */
+  cityDistrictCount: number;
 
   // --- Textes ---
   /** Texte posé, sa police, sa taille, sa couleur et sa courbure. */
@@ -201,6 +203,7 @@ export const toolOptions: EditorOptions = {
   cityWallRuined: false,
   cityStreetAmount: 3,
   citySquareAmount: 3,
+  cityDistrictCount: 5,
   decorType: 'arbre',
   decorDensity: 3,
   decorScale: 1,

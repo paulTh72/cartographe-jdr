@@ -23,28 +23,19 @@ import { toast } from '../../shared/toast.service.js';
 import { placeGatesAndTowers } from '../generators/city/city-buildings.js';
 import { cutStreetsAtCliff } from '../generators/city/city-cliff-streets.js';
 import { stampPlaza } from '../generators/city/city-main-plaza.js';
+import { addPlazaName, addSquareNames } from '../generators/city/city-finishing.js';
 import { furnishPlaza } from '../generators/city/city-plaza.js';
 import { cutStreetsAtSquares } from '../generators/city/city-square-streets.js';
 import { addSquares } from '../generators/city/city-squares.js';
 import { growSideStreets } from '../generators/city/city-street-network.js';
-import { buildRamparts, chooseMainAxes, shapeOutline, traceStreets } from '../generators/city/city-streets.js';
+import { buildRamparts, chooseMainAxes, traceStreets } from '../generators/city/city-streets.js';
 import { breachesFrom, breakWalls } from '../generators/city/city-wall-variety.js';
-import {
-  type CityDraft,
-  copyMapIntoDraft,
-  followTracedWall,
-  groundRadiusOf,
-  hasCentralPlaza,
-  startCityDraft,
-} from './city-draft.js';
+import { type CityDraft, copyMapIntoDraft, groundRadiusOf, hasCentralPlaza, startCityDraft } from './city-draft.js';
+import { shapeCity, squarePoints } from './city-outline.js';
 import { clearAutomaticPart, hasAutomaticPart } from './clear-street-parts.js';
 import { placeMissingBridges } from './street-bridges.js';
 import { piecesClearOfObstacles, removeBuildingsInTheWay } from './street-obstacles.js';
 
-/** Une nouvelle enceinte passe au moins à cette distance des rues secondaires déjà tracées. */
-const WALL_DISTANCE_FROM_STREETS = 26;
-/** Au-delà de cette part du rayon de la ville, une rue sort de la ville : l'enceinte ne l'entoure pas. */
-const MAX_SURROUNDED_SHARE = 1.4;
 /** Marge que le générateur garde autour d'une place : on la retire pour ne compter que la place elle-même. */
 const SQUARE_WALL_MARGIN = 16;
 /** Il faut au moins ce nombre de points pour faire une rue ou un mur. */
@@ -97,41 +88,6 @@ function prepare(requested: CityStreetPart[]) {
   return { cityMap, draft, parts };
 }
 
-/** Le contour de la ville : celui de l'enceinte déjà tracée, ou un nouveau qui entoure les rues existantes. */
-function shapeCity(draft: CityDraft, wantsNewWall: boolean) {
-  const { c } = draft,
-    keepsWall = draft.tracedWallRadius && (!wantsNewWall || draft.handmadeWalls.length > 0);
-  shapeOutline(c);
-  if (keepsWall) followTracedWall(draft);
-  else surroundStreetsAndSquares(c);
-  c.insideWalls = (x, y, margin = 0) =>
-    Math.hypot(x - c.centerX, y - c.centerY) < c.wallRadius(c.angleFromCenter(x, y)) - margin;
-}
-
-/** Le milieu de chaque case de place. */
-const squarePoints = ({ squareCells, W }: CityDraft['c']) =>
-  [...squareCells].map((cell) => [
-    ((cell % W) + 0.5) * appState.cellSize,
-    (Math.floor(cell / W) + 0.5) * appState.cellSize,
-  ]);
-
-/** Écarte le contour là où une rue secondaire ou une place déjà tracée irait plus loin que lui. */
-function surroundStreetsAndSquares(c: CityDraft['c']) {
-  const outline = c.wallRadius,
-    points = [...c.streets.slice(c.axes.length).flatMap((street) => street.pts), ...squarePoints(c)],
-    reaches = points
-      .map(([x, y]) => ({ angle: c.angleFromCenter(x, y), distance: Math.hypot(x - c.centerX, y - c.centerY) }))
-      .filter(({ angle, distance }) => distance < c.radius * MAX_SURROUNDED_SHARE);
-  c.wallRadius = (angle) =>
-    reaches.reduce(
-      (radius, reach) =>
-        c.angleDiff(angle, reach.angle) < WALL_DISTANCE_FROM_STREETS / reach.distance
-          ? Math.max(radius, reach.distance + WALL_DISTANCE_FROM_STREETS)
-          : radius,
-      outline(angle),
-    );
-}
-
 /** Trace l'enceinte dans le brouillon, et la met de côté : les rues et les places ne doivent pas la voir comme un obstacle. */
 function buildWall({ c }: CityDraft): MapPath[] {
   buildRamparts(c);
@@ -168,6 +124,7 @@ function placeSquares(draft: CityDraft) {
   if (!hasCentralPlaza(c)) stampCentralPlaza(draft, { centerX, centerY, radius });
   addSquares(c);
   c.insideWalls = insideWalls;
+  addSquareNames(c);
   markNewItems(c.items, CITY_MARKS.square);
 }
 
@@ -190,12 +147,13 @@ function stampCentralPlaza(draft: CityDraft, spot: { centerX: number; centerY: n
     return;
   }
   c.plaza = plaza;
-  furnishPlaza(c, {
+  c.plazaHasMarket = furnishPlaza(c, {
     x: (plaza.x0 + plaza.x1) / 2,
     y: (plaza.y0 + plaza.y1) / 2,
     halfWidth: (plaza.x1 - plaza.x0) / 2,
     halfHeight: (plaza.y1 - plaza.y0) / 2,
   });
+  addPlazaName(c);
 }
 
 /** Remet l'enceinte, pose ses portes et ses tours, puis l'ouvre au bord de l'eau et aux brèches d'une ruine. */

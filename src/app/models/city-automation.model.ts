@@ -14,6 +14,7 @@ export const CITY_MARKS = {
   /** Ce qui est posé sur une place (fontaine, stands…) ; son sol est retenu dans `terrainUnderSquares`. */
   square: 'citySquare',
   bridge: 'cityBridge',
+  districtName: 'cityDistrictName',
   /** Maison, monument, arbre… posé par la génération d'une ville entière. */
   building: 'cityBuilding',
 };
@@ -21,6 +22,15 @@ export const CITY_MARKS = {
 /** Les parties de l'étape « Rues et rempart » qu'on génère ou qu'on efface une par une. */
 export type CityStreetPart = 'wall' | 'streets' | 'squares' | 'bridges';
 export const CITY_STREET_PARTS: CityStreetPart[] = ['wall', 'streets', 'squares', 'bridges'];
+
+/** Les parties de l'étape « Quartiers ». */
+export type CityDistrictPart = 'districts' | 'names';
+export const CITY_DISTRICT_PARTS: CityDistrictPart[] = ['districts', 'names'];
+
+/** Case sans quartier, dans `dist` et `automaticDistricts` (valeur enregistrée). */
+export const NO_DISTRICT = '0';
+/** Taille du nom d'un quartier. */
+export const DISTRICT_NAME_SIZE = 17;
 
 /** Enceinte à construire : rempart de pierre ou palissade de bois. */
 export type AutomaticWallKind = 'rampart' | 'palisade';

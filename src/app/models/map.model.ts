@@ -151,6 +151,8 @@ export interface MapData {
   terrainUnderFields?: string[];
   /** Plan de ville : sol qu'avait chaque case avant les places automatiques (lettre, '0' = pas de place automatique). */
   terrainUnderSquares?: string[];
+  /** Plan de ville : quartier posé automatiquement sur chaque case (code de DISTRICTS, '0' = aucun). */
+  automaticDistricts?: string[];
   /** Plan de ville : centre de la ville générée [x, y], d'où partent ses grandes rues. */
   cityCenter?: number[];
   /** Culture des noms de la carte (clé de CULTURES). */
@@ -219,6 +221,7 @@ export const toPlain = (m) => ({
   realms: m.realms || [],
   terrainUnderFields: m.terrainUnderFields ? m.terrainUnderFields.join('') : '',
   ...(m.terrainUnderSquares ? { terrainUnderSquares: m.terrainUnderSquares.join('') } : {}),
+  ...(m.automaticDistricts ? { automaticDistricts: m.automaticDistricts.join('') } : {}),
   ...(m.cityCenter ? { cityCenter: m.cityCenter } : {}),
   notes: m.notes || [],
   culture: m.culture || '',
@@ -318,6 +321,9 @@ export function fromPlain(d) {
   return {
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
+    ...(typeof d.automaticDistricts === 'string' && d.automaticDistricts.length === W * H
+      ? { automaticDistricts: [...d.automaticDistricts].map((code) => (DISTRICTS[code] ? code : '0')) }
+      : {}),
     ...(Array.isArray(d.cityCenter) && d.cityCenter.length === 2 && d.cityCenter.every(Number.isFinite)
       ? { cityCenter: d.cityCenter }
       : {}),

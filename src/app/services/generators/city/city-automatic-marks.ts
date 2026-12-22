@@ -17,7 +17,7 @@ const GRASS = 'g';
 /** La pièce du milieu est au centre de la place, à l'arrondi près. */
 const CENTERPIECE_TOLERANCE = 0.1;
 
-/** Marque les rues, l'enceinte, les ponts, l'aménagement des places et les bâtiments. Les textes ne le sont pas. */
+/** Marque les rues, l'enceinte, les ponts, l'aménagement des places et les bâtiments. Les textes le sont déjà. */
 export function markGeneratedParts(c: CityGen) {
   const pavedCells = findPavedCells(c),
     { plaza } = c,
@@ -48,7 +48,9 @@ function markOfItem(c: CityGen, item: MapItem, pavedCells: Set<number>): string 
 export function rememberSquaresAndCenter(c: CityGen) {
   const { cityMap } = c,
     cellOf = (item: MapItem) => Math.floor(item.y / cityMap.cs) * cityMap.w + Math.floor(item.x / cityMap.cs),
-    furnishedCells = new Set(cityMap.objs.filter((item) => item.auto === CITY_MARKS.square).map(cellOf)),
+    furnishedCells = new Set(
+      cityMap.objs.filter((item) => item.auto === CITY_MARKS.square && item.t !== 'text').map(cellOf),
+    ),
     // une petite place peut être en terre battue, comme un faubourg : celle-ci a quelque chose de posé dessus
     beatenEarthSquares = findPavedAreas(cityMap.cells, cityMap.w, (soil) => soil === BEATEN_EARTH).filter((area) =>
       area.some((cell) => furnishedCells.has(cell)),

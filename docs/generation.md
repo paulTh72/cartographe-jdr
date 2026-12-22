@@ -99,6 +99,11 @@ les étapes du générateur y travaillent, puis `city-streets-automation.service
 marque. Ce qui n'a pas de marque est fait à la main et n'est jamais changé ; les tracés automatiques s'interrompent
 devant un bâtiment posé à la main ou un monument.
 
+Les **quartiers automatiques** (`city-districts-automation.service.ts`, même dossier) lisent la ville de la même façon.
+`district-plan.ts` choisit les quartiers et leur côté : d'abord ceux qu'un monument ou l'eau attire, puis les autres
+dans les plus grands vides. `automaticDistricts` retient ce qui a été peint case par case : une case repeinte à la main
+n'est plus automatique. `district-names.ts` écrit un nom au milieu de chaque quartier qui n'en a pas.
+
 Les **noms des lieux** (villes, châteaux, auberges…) ne sont pas placés par la génération : au dessin de la carte
 (`drawing/labels/place-label-layout.ts`), chaque nom s'écrit sous son lieu, et s'il y touche un autre nom, un texte ou
 une icône, il passe à la place libre la plus proche (dessus, à côté, en biais, puis un peu plus loin). Les plus grands

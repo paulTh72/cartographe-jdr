@@ -8,6 +8,7 @@ import { appState } from '../../../core/state.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
+import { automaticCityDistrictsHtml } from './city-districts-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Forme » : dessiner les terres et la mer. */
@@ -139,10 +140,14 @@ function cityPaintOptionsHtml(): string {
   );
 }
 
-/** Passage à l'étape suivante, aux deux étapes d'un plan de ville où l'on commence par peindre. */
+/** Quartiers automatiques et passage à l'étape suivante, aux deux étapes d'un plan de ville où l'on commence par peindre. */
 function cityPaintNextStepHtml(): string {
   if (toolOptions.cityBuildStep === 'ground') return nextStepHtml('streets', 'Terrain terminé : étape 2');
-  if (toolOptions.cityBuildStep === 'districts') return nextStepHtml('buildings', 'Quartiers terminés : étape 4');
+  if (toolOptions.cityBuildStep === 'districts')
+    return (
+      automaticBlockHtml('cityDistricts', automaticCityDistrictsHtml()) +
+      nextStepHtml('buildings', 'Quartiers terminés : étape 4')
+    );
   return '';
 }
 
@@ -181,7 +186,7 @@ function cityDistrictChoicesHtml(): string {
       )
       .join(
         '',
-      )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte.</p>`,
+      )}</div><p class="help" style="margin-top:8px">Les quartiers teintent le sol. Ajoutez leur nom avec l'outil Texte, ou plus bas avec « Faire automatiquement ».</p>`,
   );
 }
 
