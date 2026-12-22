@@ -38,7 +38,7 @@ export function landMonsterStyleOf(savedStyle: string | undefined): LandMonsterS
 
 /** Couleurs et façon de dessiner d'un style. */
 interface StyleRecipe {
-  tonesFor: (beast: BeastName, mapStyle: MapStyle) => BeastTones;
+  tonesFor: (beast: BeastName, mapStyle: MapStyle, bodyColor?: string) => BeastTones;
   createRendering?: () => BeastRendering;
 }
 
@@ -51,21 +51,22 @@ const STYLE_RECIPES: Record<Exclude<LandMonsterStyle, 'encre'>, StyleRecipe> = {
   brume: { tonesFor: mistTones, createRendering: createMistRendering },
 };
 
-/** Dessine une bête dans un style, sur une image transparente à elle seule. */
+/** Dessine une bête dans un style et sa couleur, choisie ou d'origine, sur une image transparente à elle seule. */
 export function drawBeastInStyle(
   context: CanvasRenderingContext2D,
   beast: BeastName,
   drawBeast: (pen: BeastPen) => void,
   monsterStyle: LandMonsterStyle,
   mapStyle: MapStyle,
+  bodyColor?: string,
 ) {
   if (monsterStyle === 'encre') {
-    drawInkWashBeast(context, beast, mapStyle);
+    drawInkWashBeast(context, beast, mapStyle, bodyColor);
     return;
   }
   const { tonesFor, createRendering } = STYLE_RECIPES[monsterStyle],
     rendering = createRendering?.(),
-    pen = new BeastPen(context, tonesFor(beast, mapStyle), rendering);
+    pen = new BeastPen(context, tonesFor(beast, mapStyle, bodyColor), rendering);
   drawBeast(pen);
   rendering?.finish?.(pen, beast);
 }

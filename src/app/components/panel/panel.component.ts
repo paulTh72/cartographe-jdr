@@ -55,6 +55,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 .cols{display:flex;gap:8px}
 .cols button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line)}
+.cols.monster-colors{flex-wrap:wrap;margin-top:10px}
 .cols button.on{outline:2px solid var(--acc);outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--chip);border:1px solid var(--line);font-weight:500;display:inline-flex;align-items:center;gap:8px}
@@ -108,6 +109,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     });
     appState.optionsPanelEl.addEventListener('change', (e) => {
       if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true }));
+      // Couleur libre : appliquée une fois choisie, car redessiner un monstre à chaque nuance survolée serait trop lent.
+      const freeColorAction = e.target.dataset.freeColor;
+      if (freeColorAction && onPanelButton(freeColorAction, e.target.value)) {
+        renderOptionsPanel();
+        requestMapRedraw();
+      }
     });
     appState.optionsPanelEl.addEventListener('input', onPanelInput);
     // « toggle » ne remonte pas : on l'écoute à la descente

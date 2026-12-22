@@ -1,13 +1,14 @@
 /**
  * monster-assets
  * Les monstres marins gravés de la carte du monde, comme éléments à poser sur la mer, à la manière des
- * cartes du XVIe siècle. Ils prennent la couleur de la mer sous eux, comme les grandes vagues, et
+ * cartes du XVIe siècle. Ils prennent la couleur choisie, sinon celle de la mer sous eux, comme les grandes vagues, et
  * regardent à gauche ou à droite selon le nombre tiré à la pose. Leur style de dessin (voir monster-styles)
  * est celui choisi sur le monstre, sinon celui de la carte.
  */
-import { waveTonesAt } from '../sea-waves/wave-tones.js';
+import { monsterTonesFromColor, waveTonesAt } from '../sea-waves/wave-tones.js';
 import type { WaveTones } from '../sea-waves/wave-tones.js';
 import type { MapItem } from '../../models/map.model.js';
+import { monsterColorOf } from '../../models/monster-color.model.js';
 import { drawSpoutingWhale } from './whale.js';
 import { drawGapingMonster } from './gaping-monster.js';
 import { drawGiantTurtle } from './turtle.js';
@@ -35,13 +36,15 @@ export function monsterStyleOfItem(item: Partial<MapItem>): MonsterStyle {
   return monsterStyleOf(item.monsterStyle || currentMapLayout().monsterStyle);
 }
 
-/** Un élément « monstre » qui dessine `naiveDrawing` (ou son dessin dans le style choisi) aux couleurs de la mer. */
+/** Un élément « monstre » : `naiveDrawing` ou son dessin dans le style choisi, à sa couleur ou à celle de la mer. */
 function monsterAsset(key: string, name: string, naiveDrawing: MonsterDrawing) {
   return {
     n: name,
     r: MONSTER_RADIUS,
     d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
-      const tones = waveTonesAt(item.x, item.y),
+      const seaTones = waveTonesAt(item.x, item.y),
+        color = monsterColorOf(item),
+        tones = color ? monsterTonesFromColor(color, seaTones) : seaTones,
         facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1,
         styledDrawing = styledMonsterDrawing(key, monsterStyleOfItem(item));
       c.save();

@@ -5,6 +5,7 @@
  * (dragon).
  */
 import { Point, smoothCurve, taperedStroke } from '../../../sea-waves/wave-brush.js';
+import { lightnessOf } from '../../../../core/utils/color.util.js';
 import type { WaveTones } from '../../../sea-waves/wave-tones.js';
 import { flickLine } from '../../engraving-brush.js';
 import {
@@ -28,8 +29,36 @@ export interface InkTones {
   paper: string;
 }
 
-/** Les encres d'une bête posée sur cette mer : le noir garde un peu de la couleur de l'encre du style. */
+/** Part de la couleur choisie dans les lavis teintés, le reste est de l'encre. */
+const INK_TINT = 0.72;
+/** Clarté maximale (0 à 255) de la couleur mêlée à l'encre : plus claire, le lavis disparaît sur la carte. */
+const PALEST_TINT = 150;
+
+/** Les mêmes encres, lavis teintés de `body` (rouge, vert, bleu) ; l'encre noire et le papier ne changent pas. */
+export function tintInk(ink: InkTones, body: number[]): InkTones {
+  const darkening = Math.min(1, PALEST_TINT / Math.max(1, lightnessOf(body))),
+    pigment = body.map((channel) => channel * darkening),
+    tinted = (wash: string) => rgbaColor(mixColors(wash, pigment, INK_TINT), colorChannels(wash)[3]);
+  return {
+    ...ink,
+    dark: tinted(ink.dark),
+    middle: tinted(ink.middle),
+    pale: tinted(ink.pale),
+    faint: tinted(ink.faint),
+  };
+}
+
+/**
+ * Les encres d'une bête posée sur cette mer : le noir garde un peu de la couleur de l'encre du style, et les lavis
+ * prennent la couleur du monstre si elle est choisie.
+ */
 export function inkTones(tones: WaveTones): InkTones {
+  const shades = blackInkTones(tones);
+  return tones.chosen ? tintInk(shades, tones.chosen.body) : shades;
+}
+
+/** Les encres sans couleur choisie. */
+function blackInkTones(tones: WaveTones): InkTones {
   const black = mixColors(tones.ink, [12, 11, 12], 0.75);
   return {
     black: rgbaColor(black, 0.92),

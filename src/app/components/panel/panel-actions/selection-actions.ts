@@ -295,6 +295,9 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     case 'o-monster-style':
       editSelectedItem((o) => (v ? (o.monsterStyle = v) : delete o.monsterStyle));
       return true;
+    case 'o-monster-color':
+      editSelectedItem((o) => (v ? (o.monsterColor = v) : delete o.monsterColor));
+      return true;
     case 'o-role':
       editSelectedItem((o) => (v ? (o.role = v) : delete o.role));
       return true;
