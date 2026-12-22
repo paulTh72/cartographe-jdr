@@ -19,11 +19,13 @@ import { ANNOTATION_COLORS, RIVERS_STEP, toolOptions } from '../../../models/edi
 import type { RealmDrawMode } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
+import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
 import { currentPathType } from '../../../services/editing.service.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
 import { currentWire, MIN_WIRE_POINTS } from '../../../services/realm-borders/realm-wire.service.js';
 import { quayKindsHtml } from './quay-options.js';
+import { streetKindsHtml } from './street-options.js';
 import { automaticCityStreetsHtml } from './city-streets-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
@@ -122,6 +124,9 @@ export function traceToolOptions(world: boolean): ToolOptionsPanel {
     (!world && QUAY_PATH_TYPES.includes(toolOptions.cityPathType)
       ? quayKindsHtml('quay-kind', toolOptions.cityPathType, toolOptions.quayKinds[toolOptions.cityPathType])
       : '') +
+    (!world && hasStreetKinds(toolOptions.cityPathType)
+      ? streetKindsHtml('street-kind', toolOptions.cityPathType, toolOptions.streetKinds[toolOptions.cityPathType])
+      : '') +
     rangeHtml('pw', 'Épaisseur', 30, 300, 10, Math.round(toolOptions.pathWidth * 100), '%') +
     `<label class="chk"><input type="checkbox" data-act="smartTrace" ${toolOptions.autoConnectPaths !== false ? 'checked' : ''}>Raccords automatiques : affluents, embouchures, carrefours et ponts</label>` +
     (world ? automaticTraceBlockHtml() : '') +
@@ -163,7 +168,7 @@ function pathTypesHtml(world: boolean): string {
           'path',
           type,
           current === type,
-          `<img src="${chipPath(mapKind, type, { quayKind: toolOptions.quayKinds[type] })}" alt="">`,
+          `<img src="${chipPath(mapKind, type, { quayKind: toolOptions.quayKinds[type], streetKind: toolOptions.streetKinds[type] })}" alt="">`,
           pathTypes[type].n,
         ),
       )

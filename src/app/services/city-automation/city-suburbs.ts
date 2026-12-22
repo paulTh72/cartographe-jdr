@@ -13,6 +13,7 @@ import type { CityGen } from '../generators/city/city-context.js';
 import { nameFaubourgs } from '../generators/city/city-finishing.js';
 import { buildFaubourgs } from '../generators/city/city-outskirts.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
+import { matchStreetKinds } from './automatic-street-kinds.js';
 import { startBuildingDraft } from './building-draft.js';
 import { groundWithoutCrops, paintGround, restoreGround } from './painted-ground.js';
 import { removeBuildingsInTheWay, removeBuildingsUnder } from './street-obstacles.js';
@@ -71,6 +72,7 @@ function mergeSuburbs(c: CityGen, cityMap: MapData) {
   paintGround(cityMap, 'terrainUnderFields', c.cityMap.cells, [BEATEN_EARTH]);
   removeBuildingsInTheWay(cityMap, lanes, new Set());
   removeBuildingsUnder(cityMap, buildings);
+  matchStreetKinds(lanes, cityMap.paths);
   cityMap.paths.push(...lanes);
   cityMap.objs.push(...c.items);
   spreadNamesApart(cityMap, (item) => names.has(item));

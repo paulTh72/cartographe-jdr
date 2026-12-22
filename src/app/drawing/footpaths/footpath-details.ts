@@ -60,7 +60,7 @@ function drawTuft({ c, random }: FootpathPen, x: number, y: number, size: number
 }
 
 /** Les deux verts (ou gris, ou bruns) de l'herbe dans le style de la carte. */
-function bladeColors(): string[] {
+export function bladeColors(): string[] {
   const { icon, mono } = activeMapStyle.current;
   if (mono) return GREY_BLADES;
   if (icon === 'ink') return INK_BLADES;

@@ -43,11 +43,28 @@ function stoneCenters(area: StripArea, size: number, irregularity: number, rando
   return centers;
 }
 
+/**
+ * Les milieux rangés par tranches de `reach` le long du quai ou de la rue ; chaque tranche a aussi ceux de ses deux
+ * voisines. Une longue rue a des milliers de pierres : on ne compare chacune qu'à celles qui peuvent la toucher.
+ */
+function groupNearbyCenters(centers: Point[], reach: number): Map<number, Point[]> {
+  const slices = new Map<number, Point[]>();
+  for (const center of centers) {
+    const slice = Math.floor(center[0] / reach);
+    for (const near of [slice - 1, slice, slice + 1]) {
+      if (!slices.has(near)) slices.set(near, []);
+      slices.get(near).push(center);
+    }
+  }
+  return slices;
+}
+
 /** Pierres irrégulières qui remplissent le rectangle, chacune par ses coins. */
 export function stoneCells(area: StripArea, size: number, irregularity: number, random: () => number): Point[][] {
   const [alongStart, acrossStart, alongEnd, acrossEnd] = area,
     centers = stoneCenters(area, size, irregularity, random),
-    reach = size * NEIGHBOR_REACH;
+    reach = size * NEIGHBOR_REACH,
+    nearbyCenters = groupNearbyCenters(centers, reach);
   return centers
     .map((center) => {
       let cell: Point[] = [
@@ -56,7 +73,7 @@ export function stoneCells(area: StripArea, size: number, irregularity: number, 
         [alongEnd, acrossEnd],
         [alongStart, acrossEnd],
       ];
-      for (const other of centers)
+      for (const other of nearbyCenters.get(Math.floor(center[0] / reach)))
         if (other !== center && Math.hypot(center[0] - other[0], center[1] - other[1]) < reach)
           cell = cutTowardNeighbor(cell, center, other);
       return cell;

@@ -7,6 +7,7 @@ import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } fro
 import type { CityReliefKind } from './city-relief.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
+import type { StreetKind } from './street-kind.model.js';
 import { INK } from '../core/constants.js';
 
 /** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
@@ -53,6 +54,8 @@ interface EditorOptions {
   cityPathType: string;
   /** Matière des quais et des jetées tracés à la main, pour chaque type de tracé (voir quay.model). */
   quayKinds: Record<string, QuayKind>;
+  /** Modèle des rues et des ruelles, pour chaque type de tracé (voir street-kind.model) ; vide : dessin d'origine. */
+  streetKinds: Record<string, StreetKind | ''>;
   /** Épaisseur du tracé (1 = normale). */
   pathWidth: number;
   /** Raccords automatiques en fin de tracé (affluents, embouchures, carrefours, ponts). */
@@ -188,6 +191,7 @@ export const toolOptions: EditorOptions = {
   autoConnectPaths: true,
   cityPathType: 'rue',
   quayKinds: { quai: 'ashlar', ponton: 'oak' },
+  streetKinds: { rue: 'arched', ruelle: 'rutted' },
   pathWidth: 1,
   worldAssetType: 'ville',
   cityAssetType: 'maison',
