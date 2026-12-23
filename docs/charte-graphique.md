@@ -192,6 +192,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   cinq styles, reconnaissables à leur silhouette. Roche à arêtes, un pan clair à gauche et un pan à l'ombre à droite, contour
   cassé et pied qui ondule ; bouches sombres aux bords irréguliers. Toile des tentes en pans, avec haubans et piquets ;
   palmiers, toiles rapiécées et pavillon à tête de mort en pirate.
+- les postes-frontière de la carte du monde (`drawing/border-posts/`) : cinq modèles, tous dans les cinq styles, de la même
+  main que les lieux habités. La barrière rayée à contrepoids et la guérite disent la frontière. Chaque style a sa porte et sa
+  tour : châtelet à piques en Brigandine, portique à têtes de dragon en DnD encre, coupoles dorées en DnD peint, côtes de
+  baleine et mât de vigie en pirate.
 
 **Refusés** (à ne pas refaire) :
 

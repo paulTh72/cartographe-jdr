@@ -20,7 +20,7 @@ import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
 import { PAPER_MARK_KEYS } from '../worn-paper/paper-marks/paper-mark-assets.js';
 import { LAND_MONSTER_KEYS } from '../land-monsters/land-monster-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
-import { fitTallIconInBox } from '../icon-fit.js';
+import { fitTallIconInBox } from '../settlements/settlement-assets.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
 /** Les trois parties de la légende. */

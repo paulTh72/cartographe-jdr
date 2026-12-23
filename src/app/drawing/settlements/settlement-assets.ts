@@ -56,3 +56,17 @@ export const SETTLEMENT_ASSETS: Record<SettlementType, SettlementAsset> = {
   chateau: settlementAsset('Château', 'chateau', 18, { halfWidth: 58, above: 120, below: 22 }),
   tour: settlementAsset('Tour', 'tour', 13, { halfWidth: 34, above: 86, below: 18 }),
 };
+
+/**
+ * Échelle et décalage vertical du centre pour montrer un élément entier dans une case de hauteur `boxHeight`
+ * (vignette, légende) : un lieu ou un poste-frontière monte plus haut que son rayon. Null pour les autres éléments.
+ */
+export function fitTallIconInBox(
+  { above, below }: { above?: number; below?: number },
+  boxHeight: number,
+  largestScale: number,
+) {
+  if (above === undefined || below === undefined) return null;
+  const scale = Math.min(largestScale, boxHeight / (above + below));
+  return { scale, centerOffset: ((above - below) / 2) * scale };
+}

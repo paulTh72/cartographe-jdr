@@ -9,7 +9,7 @@ import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.j
 import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
-import { fitTallIconInBox } from '../../drawing/icon-fit.js';
+import { fitTallIconInBox } from '../../drawing/settlements/settlement-assets.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
 import { LAND_MONSTER_ASSETS } from '../../drawing/land-monsters/land-monster-assets.js';
 import { currentMapLayout } from '../../models/layout.model.js';
