@@ -10,7 +10,7 @@ import { appState } from '../core/state.js';
 import { newUniqueId, round1 } from '../core/utils/math.util.js';
 import { RIVER_OUTLINE_WIDTH } from '../drawing/rivers/river-shape.js';
 import { TOWN_RANK } from '../models/asset.model.js';
-import { WORLD_BRIDGE_LENGTH } from '../models/bridge.model.js';
+import { type BridgeKind, shortestSpanOf, WORLD_BRIDGE_LENGTH, worldBridgeKindOf } from '../models/bridge.model.js';
 import type { MapItem, MapPath } from '../models/map.model.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
@@ -27,6 +27,9 @@ const MINIMUM_CROSSING_SINE = 0.5;
 
 /** Largeur d'un ruisseau : celle qu'on suppose quand le pont n'est pas sur une rivière. */
 const STREAM_LENGTH = 5.5;
+
+/** Un pont est posé sur une rivière si elle passe à moins de cette distance de son milieu. */
+const ON_RIVER_DISTANCE = 6;
 
 /** Un sentier passe à moins de cette distance du pont : le pont est sur le sentier. */
 const FOOTPATH_DISTANCE = 6;
@@ -80,7 +83,26 @@ export function fitBridgeOverStrait(bridge: MapItem, bankToBank: number) {
 /** Choisit le modèle du pont s'il n'en a pas encore, puis règle sa longueur. Un pont déplacé garde son modèle. */
 function fitBridge(bridge: MapItem, site: BridgeSite, deckLength: number) {
   bridge.bridgeKind ??= chooseBridgeKind(site, bridge);
-  bridge.span = Math.max(1, Math.round((deckLength / (WORLD_BRIDGE_LENGTH * (bridge.s || 1))) * 100) / 100);
+  bridge.span = spanForLength(bridge, worldBridgeKindOf(bridge), deckLength);
+}
+
+/** Le `span` qui donne cette longueur au pont, sans descendre sous le plus court de son modèle. */
+function spanForLength(bridge: MapItem, kind: BridgeKind, deckLength: number): number {
+  const span = deckLength / (WORLD_BRIDGE_LENGTH * (bridge.s || 1));
+  return Math.max(shortestSpanOf(kind), Math.round(span * 100) / 100);
+}
+
+/**
+ * Le `span` d'un pont déjà posé qui prend ce modèle : un pont allongé garde sa longueur ; un pont court devenu gué se
+ * resserre sur la rivière, et un gué redevenu pont reprend la longueur ordinaire.
+ */
+export function spanForKind(bridge: MapItem, kind: BridgeKind): number {
+  const span = bridge.span || 1,
+    shortest = shortestSpanOf(kind);
+  if (span > 1 || shortest === 1) return Math.max(shortest, span);
+  const river = nearestSegment(bridge.x, bridge.y, WATER_PATHS);
+  if (!river || river.distance > ON_RIVER_DISTANCE) return span;
+  return Math.min(1, spanForLength(bridge, kind, measureRiverCrossing(bridge) + BANK_OVERLAP * 2));
 }
 
 /** Donne un modèle, à sa longueur ordinaire, à un pont posé loin de l'eau. */

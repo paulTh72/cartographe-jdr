@@ -27,6 +27,8 @@ const SLAB_CORNERS = 8;
 const DASH_SHARE_OF_STONE = 0.34;
 /** Ce trait est plus fin que sur la route, pour laisser voir la pierre. */
 const DASH_THINNING_ON_STONE = 0.65;
+/** La route du sol entre de cette longueur dans le gué : sans tablier pour la cacher, on la verrait en double. */
+const GROUND_ROAD_OVERLAP = 2;
 /** Demi-largeur de la route peinte sur les pierres. */
 const ROAD_HALF_WIDTH = 4;
 
@@ -120,5 +122,5 @@ const withoutVerge = (road: DeckRoad): DeckRoad => ({ ...road, verge: { ...road.
 /** La route traverse le haut-fond au ras de l'eau. */
 function addSunkenRoad(scene: BridgeScene) {
   const { halfLength } = scene;
-  addDeckRoad(scene, -halfLength, halfLength, () => 0, ROAD_HALF_WIDTH);
+  addDeckRoad(scene, -halfLength + GROUND_ROAD_OVERLAP, halfLength - GROUND_ROAD_OVERLAP, () => 0, ROAD_HALF_WIDTH);
 }

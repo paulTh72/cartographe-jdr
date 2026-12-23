@@ -30,6 +30,8 @@ export const FORD_COLORS = { sand: '#d8c596', wetSand: '#b39a68', moss: '#7d9455
 const STONE_CORNERS = 9;
 const PEBBLE_CORNERS = 6;
 const CORNER_VARIATION = 0.24;
+/** Demi-longueur du gué de la planche validée par Paul, qui compte le nombre ordinaire de galets. */
+const USUAL_HALF_LENGTH = 22;
 /** Part de rive à chaque bout : le sable du haut-fond reste dans l'eau. */
 const BANK_LENGTH = 5;
 /** Le milieu du passage reste sans galets, pour la route. */
@@ -165,9 +167,10 @@ export function addShoal(scene: BridgeScene, halfWidth: number) {
   });
 }
 
-/** Ajoute des galets épars, à demi noyés, de chaque côté du passage. */
-export function addPebbles(scene: BridgeScene, count: number, halfWidth: number, largest: number) {
+/** Ajoute des galets épars, à demi noyés, de chaque côté du passage ; un gué plus long en a davantage. */
+export function addPebbles(scene: BridgeScene, usualCount: number, halfWidth: number, largest: number) {
   const { pen, halfLength } = scene,
+    count = Math.round((usualCount * halfLength) / USUAL_HALF_LENGTH),
     colors = [BRIDGE_COLORS.oldStone, BRIDGE_COLORS.stone, BRIDGE_COLORS.paleStone];
   for (let i = 0; i < count; i++) {
     const size = largest * (0.4 + pen.nextFixed() * 0.6),

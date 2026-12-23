@@ -21,7 +21,7 @@ import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { WILD_PLACE_ASSETS } from './wild-places/wild-place-assets.js';
 import { drawWorldBridge } from './world-bridges/world-bridge-image.js';
-import { W_GOLD, W_RED, circPath, ellipsePath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wline, iconRandom } from './watercolor.js';
+import { W_GOLD, W_RED, circPath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wline } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   ...SETTLEMENT_ASSETS,
@@ -71,25 +71,6 @@ export const WORLD_ASSETS = {
     n: 'Pont',
     r: 13,
     d: drawWorldBridge,
-  },
-  gue: {
-    n: 'Gué',
-    r: 10,
-    d(c, o) {
-      seedIconRandom(o);
-      for (let k = 0; k < 5; k++) {
-        const x = -9 + k * 4.5,
-          y = (iconRandom() - 0.5) * 2.2;
-        fillShapeInMapStyle(c, ellipsePath(c, x, y, 1.8 + iconRandom() * 0.6, 1.3), k % 2 ? '#b8b0a0' : '#a9a190');
-        c.globalAlpha = 0.6;
-        c.strokeStyle = '#eef6fa';
-        c.lineWidth = 0.5;
-        c.beginPath();
-        c.ellipse(x + 0.6, y + 0.4, 2.6, 1.8, 0, 0, Math.PI);
-        c.stroke();
-        c.globalAlpha = 1;
-      }
-    },
   },
   barrage: {
     n: 'Barrage',

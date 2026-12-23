@@ -133,7 +133,7 @@ function bridges(p) {
   if (!types || appState.currentMap.kind !== 'world') return 0;
   let n = 0;
   for (const X of crossingsOf(p, types)) {
-    if (appState.currentMap.objs.some((o) => (o.t === 'pont' || o.t === 'gue') && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
+    if (appState.currentMap.objs.some((o) => o.t === 'pont' && Math.hypot(o.x - X.x, o.y - X.y) < 14)) continue;
     appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.roadAng));
     n++;
   }
