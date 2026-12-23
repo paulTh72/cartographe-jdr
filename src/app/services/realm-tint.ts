@@ -9,7 +9,7 @@ import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import type { MapData } from '../models/map.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { isKnownLand } from '../models/terrain.model.js';
 import { growBox } from './terrain-changes.js';
 import type { CellBox } from './world-decor.js';
 
@@ -57,7 +57,7 @@ export function paintRealmTint(box: CellBox): HTMLCanvasElement | null {
     for (let x = x0; x <= x1; x++) {
       const cell = y * width + x,
         color = colors.get(realmCodes[cell]);
-      if (!color || isWater(worldMap.cells[cell])) continue;
+      if (!color || !isKnownLand(worldMap.cells[cell])) continue;
       hasTint = true;
       image.data.set(
         [...color, touchesOtherRealm(worldMap, realmCodes, cell) ? edgeAlpha : insideAlpha],
@@ -73,7 +73,7 @@ function touchesOtherRealm(worldMap: MapData, realmCodes: string[], cell: number
   const { w: width, h: height, cells } = worldMap,
     x = cell % width,
     y = Math.floor(cell / width),
-    isOtherLand = (neighbor: number) => realmCodes[neighbor] !== realmCodes[cell] && !isWater(cells[neighbor]);
+    isOtherLand = (neighbor: number) => realmCodes[neighbor] !== realmCodes[cell] && isKnownLand(cells[neighbor]);
   return (
     (x + 1 < width && isOtherLand(cell + 1)) ||
     (x > 0 && isOtherLand(cell - 1)) ||

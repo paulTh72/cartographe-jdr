@@ -181,13 +181,17 @@ export function generationButtons(a: string, v: string): boolean | undefined {
       editMapWithUndo(() => smoothTerrainByMajority(true), 'Côtes adoucies');
       return true;
     case 'gshape':
-      editMapWithUndo(generateLandShape, 'Nouvelle forme : retouchez-la');
+      editMapWithUndo(generateLandShape, 'Nouvelle forme : retouchez-la', true);
       return true;
     case 'clear':
-      editMapWithUndo(() => {
-        appState.currentMap.cells.fill('o');
-        return true;
-      }, 'Tout est en mer. Annuler pour revenir.');
+      editMapWithUndo(
+        () => {
+          appState.currentMap.cells.fill('o');
+          return true;
+        },
+        'Tout est en mer. Annuler pour revenir.',
+        true,
+      );
       return true;
     case 'rivers':
       appState.selectedItem = null;

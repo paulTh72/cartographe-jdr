@@ -12,7 +12,7 @@
 import { appState } from '../../core/state.js';
 import type { MapData } from '../../models/map.model.js';
 import { RCODES } from '../../models/realm.model.js';
-import { isWater } from '../../models/terrain.model.js';
+import { isKnownLand } from '../../models/terrain.model.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { generateInfrastructure } from '../placement.service.js';
 import { refreshBorderPaths, traceBorderPaths } from '../realm-borders/border-paths.service.js';
@@ -73,7 +73,9 @@ function startRealmGeneration(random: () => number): RealmGen {
     scale: REFERENCE_CELL_SIZE / grid.cellSize,
     seed: Math.floor(random() * SEED_RANGE),
     random,
-    freeLand: grid.cells.flatMap((terrain, cell) => (!isWater(terrain) && grid.realm[cell] === NO_REALM ? [cell] : [])),
+    freeLand: grid.cells.flatMap((terrain, cell) =>
+      isKnownLand(terrain) && grid.realm[cell] === NO_REALM ? [cell] : [],
+    ),
     seats: [],
     realms: [],
   };

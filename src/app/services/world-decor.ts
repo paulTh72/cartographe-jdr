@@ -121,11 +121,17 @@ export function readDecorBlocks(): DecorBlocks {
     placeBlocks = findPlaceBlocks(blockSize, columns),
     // chaque bloc est relu des dizaines de fois : son terrain n'est cherché qu'une fois
     knownTerrains = new Map<number, string | null>();
+  let knownCells = appState.currentMap.cells;
   return {
     columns,
     rows,
     terrainAt: (blockX, blockY) => {
       if (blockX < 0 || blockY < 0 || blockX >= columns || blockY >= rows) return null;
+      // sous les terres inconnues, le terrain est prolongé le temps du dessin (voir known-terrain) : on relit tout
+      if (knownCells !== appState.currentMap.cells) {
+        knownCells = appState.currentMap.cells;
+        knownTerrains.clear();
+      }
       const block = blockY * columns + blockX;
       let terrain = knownTerrains.get(block);
       if (terrain === undefined) {

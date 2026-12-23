@@ -24,6 +24,7 @@ import { openMap } from '../../../services/maps.service.js';
 import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../../services/placement.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { createRegion, zoneLabelHit } from '../../../services/region.service.js';
+import { eraseUnderNewUnknownLands } from '../../../services/unknown-lands/unknown-lands-eraser.service.js';
 import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -175,6 +176,7 @@ function clearTreesUnder(river: MapPath) {
 /** Fin d'un coup de pinceau (terrain ou forme des terres). */
 function finishPaintStroke(gesture: PointerGesture) {
   if (gesture.hit) {
+    if (gesture.cellsBefore) eraseUnderNewUnknownLands(gesture.cellsBefore);
     pruneRangeLabels();
     markMapModified();
   } else {

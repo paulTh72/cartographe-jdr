@@ -5,7 +5,7 @@
  * Numéros : nœud = y × (largeur + 1) + x ; arête = nœud × 2 (vers la droite) ou nœud × 2 + 1 (vers le bas).
  */
 import { appState } from '../../core/state.js';
-import { isWater } from '../../models/terrain.model.js';
+import { isKnownLand } from '../../models/terrain.model.js';
 
 /** Code d'une case qui n'appartient à aucun royaume. */
 export const NO_REALM = '0';
@@ -40,7 +40,7 @@ export function currentRealmGrid(): RealmGrid {
 
 /** Vrai si la case existe et n'est pas de l'eau. */
 export const isLandAt = (grid: RealmGrid, x: number, y: number): boolean =>
-  x >= 0 && y >= 0 && x < grid.width && y < grid.height && !isWater(grid.cells[y * grid.width + x]);
+  x >= 0 && y >= 0 && x < grid.width && y < grid.height && isKnownLand(grid.cells[y * grid.width + x]);
 
 /** Position d'un nœud sur la carte [x, y]. */
 export const nodePoint = (grid: RealmGrid, node: number): number[] => [

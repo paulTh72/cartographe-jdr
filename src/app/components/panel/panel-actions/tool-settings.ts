@@ -18,6 +18,7 @@ import type { QuayKind } from '../../../models/quay.model.js';
 import type { CrossingKind } from '../../../models/sea-crossing.model.js';
 import type { StreetKind } from '../../../models/street-kind.model.js';
 import { pushUndo } from '../../../services/history.service.js';
+import { DEFAULT_UNKNOWN_LANDS_EDGE, isUnknownLandsEdge } from '../../../models/unknown-lands.model.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { chooseCityRoof, chooseDistrictRoof } from './house-roof-actions.js';
 import { paintAllBlockRoofs } from './selection-actions.js';
@@ -34,6 +35,12 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'terr':
       appState.currentMap.kind === 'world' ? (toolOptions.worldTerrain = v) : (toolOptions.cityTerrain = v);
+      return true;
+    case 'unknown-edge':
+      pushUndo();
+      if (v === DEFAULT_UNKNOWN_LANDS_EDGE) delete appState.currentMap.unknownLandsEdge;
+      else if (isUnknownLandsEdge(v)) appState.currentMap.unknownLandsEdge = v;
+      markMapModified();
       return true;
     case 'dist':
       toolOptions.cityDistrict = v;

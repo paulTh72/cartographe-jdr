@@ -9,7 +9,7 @@ import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES } from '../../models/asse
 import { currentMapLayout } from '../../models/layout.model.js';
 import type { MapPath } from '../../models/map.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
-import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
+import { CITY_TERRAINS, UNKNOWN_LAND, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { assetDefinition } from '../assets.js';
 import { drawCoatOfArms } from '../heraldry/coat-of-arms.js';
 import { hasCoatOfArms } from '../heraldry/signs/place-signs.js';
@@ -38,7 +38,7 @@ export interface LegendEntry {
 /** Cases d'un terrain en dessous desquelles il n'entre pas dans la légende (simple tache). */
 const MIN_TERRAIN_CELLS = 24;
 /** Terrains du monde laissés hors de la légende : la mer se reconnaît seule, la plage est trop étroite. */
-const WORLD_TERRAINS_LEFT_OUT = ['o', 'e', 'x', 'z', 'b'];
+const WORLD_TERRAINS_LEFT_OUT = ['o', 'e', 'x', 'z', 'b', UNKNOWN_LAND];
 /** Éléments de pur décor, qu'une légende n'explique pas. */
 const DECORATIVE_PLACES = new Set<string>([
   'rose',

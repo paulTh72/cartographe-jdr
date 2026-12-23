@@ -24,6 +24,8 @@ import { forgetTerrainMipmaps, refreshTerrainMipmaps } from './terrain-mipmaps.j
 import { paintShade, smoothedHeights } from './terrain-shade.js';
 import { type CellBox, includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
+import { withTerrainUnderUnknownLands } from './unknown-lands/known-terrain.js';
+import { repaintUnknownLands } from './unknown-lands/unknown-lands-layer.service.js';
 import { toolOptions } from '../models/editor.model.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 import { meadowWetness } from '../drawing/meadow/meadow-wetness.js';
@@ -127,7 +129,7 @@ export function repaintTerrain(changed: CellBox | null): boolean {
   return true;
 }
 
-/** Peint le terrain sur les cases de x0, y0 à x1, y1, et plus loin si un repère y a changé ; renvoie les cases peintes. */
+/** Peint le terrain sur les cases de x0, y0 à x1, y1, et plus loin si un repère y a changé ; renvoie les cases changées. */
 export function renderRegion(x0: number, y0: number, x1: number, y1: number): CellBox | null {
   useStyle(appState.currentMap.style);
   // les grandes vagues prennent la couleur de la mer peinte sous elles
@@ -158,9 +160,19 @@ export function renderRegion(x0: number, y0: number, x1: number, y1: number): Ce
   x1 = Math.min(W - 1, x1);
   y1 = Math.min(H - 1, y1);
   if (x1 < x0 || y1 < y0) return null;
-  const isWholeMap = x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1,
-    nearbyCells = growBox({ x0, y0, x1, y1 }, BLURRED_CELLS_MARGIN);
+  const isWholeMap = x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1;
   if (isWholeMap) rememberPaintedRoads();
+  withTerrainUnderUnknownLands(() => paintTerrainBox({ x0, y0, x1, y1 }, decorBlocks));
+  if (isWholeMap) forgetTerrainMipmaps();
+  else refreshTerrainMipmaps({ x0, y0, x1, y1 });
+  return repaintUnknownLands(x0, y0, x1, y1);
+}
+
+/** Peint le terrain de la carte ouverte sur les cases de `box`. */
+function paintTerrainBox({ x0, y0, x1, y1 }: CellBox, decorBlocks: ReturnType<typeof readDecorBlocks> | null) {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h,
+    nearbyCells = growBox({ x0, y0, x1, y1 }, BLURRED_CELLS_MARGIN);
   appState.terrainCtx.save();
   appState.terrainCtx.setTransform(appState.terrainScale, 0, 0, appState.terrainScale, 0, 0);
   appState.terrainCtx.beginPath();
@@ -218,9 +230,6 @@ export function renderRegion(x0: number, y0: number, x1: number, y1: number): Ce
   }
   renderDeco(appState.terrainCtx, x0, y0, x1, y1);
   appState.terrainCtx.restore();
-  if (isWholeMap) forgetTerrainMipmaps();
-  else refreshTerrainMipmaps({ x0, y0, x1, y1 });
-  return { x0, y0, x1, y1 };
 }
 
 /** Dessine les décors qui touchent les cases de x0, y0 à x1, y1, du fond vers l'avant. */
