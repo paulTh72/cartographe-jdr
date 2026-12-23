@@ -30,7 +30,7 @@ import { isNameShown } from '../drawing/name-groups.js';
 import { seedIconRandom } from '../drawing/watercolor.js';
 import { drawTradeLogo } from '../drawing/trade-logos.js';
 import { toolOptions } from '../models/editor.model.js';
-import { STYLEF, currentMapLayout } from '../models/layout.model.js';
+import { currentMapLayout } from '../models/layout.model.js';
 import type { MapPath } from '../models/map.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
 import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
@@ -46,6 +46,9 @@ import { isFogBrushMode } from '../components/map-canvas/gestures/fog-gesture.js
 import { syncPresentationFogButton } from '../components/map-canvas/presentation-fog-button.js';
 import { fogRadius } from './fog/fog-lifting.service.js';
 import { drawFog } from './fog/fog-layer.service.js';
+import { mapCanvasFilter } from './map-canvas-filter.js';
+import { schedulePlayersRefresh } from './players-window/players-window.service.js';
+import { syncPlayersBar } from '../components/players-bar/players-bar.component.js';
 import { drawWaterLayer } from './water-layer.service.js';
 import {
   drawUnknownLands,
@@ -364,7 +367,7 @@ export function drawScene(c, exp, vis) {
 }
 
 /** Dessine à l'écran, ou dans une image de même échelle, la partie de la carte que `context` montre. */
-function drawVisibleScene(context: CanvasRenderingContext2D) {
+export function drawVisibleScene(context: CanvasRenderingContext2D) {
   const { a: scale, e, f } = context.getTransform(),
     { width, height } = context.canvas;
   drawScene(context, false, [-e / scale, -f / scale, (width - e) / scale, (height - f) / scale]);
@@ -375,9 +378,10 @@ export function renderFrame() {
   updateSelectionBar();
   syncNamesButton();
   syncPresentationFogButton();
+  syncPlayersBar();
   if (appState.currentMap) {
     useStyle(appState.currentMap.style);
-    const sf = [STYLEF[currentMapLayout().style] || '', activeMapStyle.current.mono ? 'grayscale(1)' : ''].filter(Boolean).join(' ');
+    const sf = mapCanvasFilter();
     if (appState.canvas.style.filter !== sf) appState.canvas.style.filter = sf;
   }
   const w = appState.canvas.clientWidth,
@@ -535,12 +539,14 @@ let hasMapChanged = true;
 export const requestMapRedraw = () => {
   hasMapChanged = true;
   forgetSceneSnapshot();
+  schedulePlayersRefresh();
   requestViewRedraw();
 };
 
 /** Redessine à la prochaine image la partie de la carte dont le terrain vient d'être repeint, sans toucher au reste. */
 export const requestTerrainRedraw = (box: CellBox | null) => {
   if (box) markSnapshotCells(box);
+  schedulePlayersRefresh();
   requestViewRedraw();
 };
 

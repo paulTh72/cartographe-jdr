@@ -8,6 +8,7 @@ import { setPresent } from '../header/header.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { fitView, resize, zoomAt } from '../../services/view.service.js';
+import { openPlayersWindow } from '../../services/players-window/players-window.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { listenToPointerGestures } from './gestures/listen-to-gestures.js';
 import {
@@ -27,6 +28,7 @@ export const MapCanvasComponent: ComponentDef = {
 <main id="stage">
   <canvas id="cv"></canvas>
   <div class="zoom">
+    <button class="ib" id="playersBtn" title="Fenêtre des joueurs, à glisser sur un second écran" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h13v9H3zM7 18h5M9.5 14v4M19 9h2v11h-9"/></svg></button>
     <button class="ib" id="fHand" title="Main : déplacer la carte sans utiliser l'outil (ou maintenir Espace)"><svg class="i" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7.5c0 4-2.5 6.5-6 6.5-2.6 0-4.2-1.2-5.6-3.4L3.6 13.4a1.5 1.5 0 012.5-1.6L8 14"/></svg></button>
     <button class="ib" id="zIn" title="Zoomer"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="ib" id="zOut" title="Dézoomer"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -86,6 +88,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
     $('#zFit').onclick = () => appState.currentMap && fitView();
     listenToKeyboardShortcuts();
     initPresentationFogButton();
+    $('#playersBtn').onclick = openPlayersWindow;
     $('#exitPres').onclick = () => setPresent(false);
   },
 };
