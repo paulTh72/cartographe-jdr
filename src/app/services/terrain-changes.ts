@@ -16,7 +16,7 @@ const CHANGE_REACH = 96;
 const SHORE_CHANGE_REACH = 192;
 
 /** Ce qui se dessine par-dessus le terrain, ou ne se voit pas dessus : le changer ne demande pas de le repeindre. */
-const FIELDS_WITHOUT_TERRAIN = ['name', 'icons', 'lettering'];
+const FIELDS_WITHOUT_TERRAIN = ['name', 'icons', 'lettering', 'notes', 'zones', 'culture'];
 /** Ce qui se compare morceau par morceau ; tout autre changement (style, relief…) touche la carte entière. */
 const LOCAL_FIELDS = ['cells', 'realm', 'dist', 'deco', 'objs', 'paths'];
 
@@ -127,3 +127,11 @@ export function unionOfBoxes(first: CellBox | null, second: CellBox | null): Cel
     y1: Math.max(first.y1, second.y1),
   };
 }
+
+/** Le rectangle agrandi de `margin` cases de chaque côté, sans sortir de la carte. */
+export const growBox = ({ x0, y0, x1, y1 }: CellBox, margin: number): CellBox => ({
+  x0: Math.max(0, x0 - margin),
+  y0: Math.max(0, y0 - margin),
+  x1: Math.min(appState.currentMap.w - 1, x1 + margin),
+  y1: Math.min(appState.currentMap.h - 1, y1 + margin),
+});

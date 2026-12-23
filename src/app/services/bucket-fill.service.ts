@@ -10,7 +10,7 @@ import type { MapPoint } from '../models/pointer-gesture.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { toast } from '../shared/toast.service.js';
 import { cityZoneLimit, type ZoneLimit } from './city-fill-zone.js';
-import { chosenPaintCode, paintedLayer } from './editing.service.js';
+import { chosenPaintCode, paintedLayer, protectsSea } from './editing.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 
@@ -49,7 +49,7 @@ export function fillZoneAt(point: MapPoint): boolean {
 /** Sur une carte du monde, l'option « Ne peindre que sur les terres » garde la mer telle quelle. */
 function isProtectedSea(touchedCode: string, paintCode: string): boolean {
   return (
-    appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && isWater(touchedCode) && !isWater(paintCode)
+    appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && isWater(touchedCode) && protectsSea(paintCode)
   );
 }
 

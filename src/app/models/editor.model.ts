@@ -6,6 +6,7 @@ import type { DecorationPlacing, DecorationType } from './deco.model.js';
 import type { CityFabricChoice } from './city-block.model.js';
 import type { AutomaticWallKind, AutomaticWaterKind, HarborSize, WaterSide } from './city-automation.model.js';
 import type { CityReliefKind } from './city-relief.model.js';
+import type { FogGesture } from './fog.model.js';
 import type { CityStep } from './city-step.model.js';
 import type { QuayKind } from './quay.model.js';
 import type { CrossingKind } from './sea-crossing.model.js';
@@ -172,6 +173,12 @@ interface EditorOptions {
   annotationColor: string;
   annotationText: string;
 
+  // --- Brouillard ---
+  /** Façon de faire, lever (vrai) ou remettre (faux), et rayon en cases. */
+  fogGesture: FogGesture;
+  fogLifts: boolean;
+  fogRadius: number;
+
   // --- Gomme, sélection, affichage ---
   /** Ce que la gomme efface : 'objs' (icônes et textes), 'paths' (rivières, routes…), 'all'. */
   eraserTarget: string;
@@ -226,6 +233,9 @@ export const toolOptions: EditorOptions = {
   annotationType: 'arrow',
   annotationColor: '#c0392b',
   annotationText: '',
+  fogGesture: 'brush',
+  fogLifts: true,
+  fogRadius: 4,
   placeNameCulture: 'auto',
   shipNaming: 'none',
   realmCount: 4,

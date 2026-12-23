@@ -20,7 +20,7 @@ const STEPS = {
     forme: ['main', 'shape'],
     terrain: ['main', 'paint', 'deco', 'erase'],
     [RIVERS_STEP]: ['main', 'trace', 'erase'],
-    details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'erase'],
+    details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'fog', 'party', 'erase'],
   },
   PRIMARY = { forme: 'shape', terrain: 'paint', [RIVERS_STEP]: 'trace', details: 'place' };
 
@@ -39,7 +39,7 @@ function toolOverflow() {
 }
 
 /** Outils rangés sous « Pour le MJ » dans la barre. */
-const GAME_MASTER_TOOLS = ['measure', 'annot'];
+const GAME_MASTER_TOOLS = ['measure', 'annot', 'fog', 'party'];
 
 /** Donne à l'outil Tracer le nom et l'icône des tracés qu'il fait à cette étape. */
 function labelTraceTool() {
@@ -148,6 +148,8 @@ export const ToolbarComponent: ComponentDef = {
   <div class="tgrp" id="tbGameMaster" hidden>Pour le MJ</div>
   <button class="tb" data-tool="measure"><svg class="i" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="tbl">Règle</span></button>
   <button class="tb" data-tool="annot"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10.5-10.5-3-3L5 16zM14 7l3 3M13 20h7"/></svg><span class="tbl">Notes MJ</span></button>
+  <button class="tb" data-tool="fog" title="Cacher la carte aux joueurs et la révéler au fil de la partie"><svg class="i" viewBox="0 0 24 24"><path d="M7 15a4 4 0 01.5-8 5 5 0 019.3 1.3A3.4 3.4 0 0117 15zM4 18.5h10M17 18.5h3M8 21.5h9"/></svg><span class="tbl">Brouillard</span></button>
+  <button class="tb" data-tool="party" title="Suivre le voyage des joueurs : leur pion, leur chemin et les jours de route"><svg class="i" viewBox="0 0 24 24"><circle cx="15" cy="5.5" r="2.5"/><path d="M12.5 17c1-2.5 1.2-4.5 1-7h3c-.2 2.5 0 4.5 1 7zM11.5 20h7M3 20c1.5-1 .5-2.5 2-3.5M6.500 14c1.5-.5 1.5-2 2.5-3"/></svg><span class="tbl">Groupe</span></button>
   <button class="tb" id="tbMore" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg><span id="tbMoreL">Plus</span></button>
   <button class="tb" data-tool="erase"><svg class="i" viewBox="0 0 24 24"><path d="M8 20h12M4.5 15.5l9-9 6 6-7.5 7.5H8.5z"/></svg><span class="tbl">Gomme</span></button>
 </nav>
@@ -161,6 +163,8 @@ export const ToolbarComponent: ComponentDef = {
 #tools [data-tool=erase]{margin-top:8px;position:relative}
 #tools [data-tool=erase]::before{content:'';position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}
 @media(max-width:760px){#tools .tgrp{display:none}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
+/* téléphone couché : tous les outils ne tiennent pas en hauteur, la barre défile */
+@media(min-width:761px) and (max-height:700px){#tools{overflow-y:auto;scrollbar-width:none}.tb{flex:none;padding:5px 2px}}
 `,
   init(): void {
     mobileQ.addEventListener ? mobileQ.addEventListener('change', layoutTools) : mobileQ.addListener(layoutTools);
@@ -178,6 +182,10 @@ export const ToolbarComponent: ComponentDef = {
         .join('');
       pop.hidden = false;
     };
+    // toucher ailleurs referme le menu « Plus »
+    document.addEventListener('pointerdown', (e) => {
+      if (!(e.target as Element).closest('#toolPop, #tbMore')) $('#toolPop').hidden = true;
+    });
     $('#toolPop').addEventListener('click', (e) => {
       const b = e.target.closest('[data-t]');
       if (b) setTool(b.dataset.t);

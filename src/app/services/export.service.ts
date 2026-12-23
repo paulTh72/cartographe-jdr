@@ -9,6 +9,7 @@ import { $ } from '../core/utils/dom.util.js';
 import { stylePixels } from '../drawing/layout.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import { toPlain } from '../models/map.model.js';
+import { createPlayersMap } from './players-file/players-map.js';
 import { drawScene } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
@@ -60,6 +61,13 @@ function downloadText(fileName: string, text: string) {
 export function exportAllMaps() {
   const fileName = `cartographe-toutes-les-cartes-${new Date().toLocaleDateString('sv-SE')}.json`;
   const fileText = JSON.stringify({ app: 'cartographe', version: 2, maps: appState.savedMaps.map(toPlain) });
+  saveFile(fileName, fileText, () => downloadText(fileName, fileText));
+}
+
+/** Télécharge la carte ouverte pour les joueurs : sans les notes du MJ ni ce qui est sous le brouillard. */
+export function exportMapForPlayers() {
+  const fileName = exportFileName('json').replace(/\.json$/, ' - joueurs.json'),
+    fileText = JSON.stringify({ app: 'cartographe', version: 2, ...toPlain(createPlayersMap()) });
   saveFile(fileName, fileText, () => downloadText(fileName, fileText));
 }
 

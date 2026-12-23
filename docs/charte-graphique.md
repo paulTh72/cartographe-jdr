@@ -218,6 +218,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - la banquise de la carte du monde (`drawing/pack-ice/`) : cinq modèles, tous dans les cinq styles, reconnaissables à la
   forme des plaques : grandes plaques cassées, crêpes à bourrelet, dalles craquelées, crêtes de blocs dressés, falaise
   cannelée. On voit l'épaisseur de la glace en bas de chaque plaque, et l'eau plus sombre autour la détache de la mer.
+- les terres inconnues de la carte du monde (`drawing/unknown-lands/`) : un parchemin vierge à fibres et taches pâles, aux
+  couleurs du papier de chaque style, et cinq bords : fondu, coups de pinceau secs, déchirure à lèvre claire, nuages à
+  volutes, pointillé et lignes de visée. Le bord ne suit jamais les cases, et aucune côte n'en fait le tour.
 - les glaces et le grand large de la carte du monde (`drawing/open-sea/`) : icebergs, glaces flottantes, phoques, poissons, varech,
   volcans sous-marins et brume, quatre modèles de chacun, tous dans les cinq styles. La glace a une encre et une ombre bleues dans
   les styles en couleurs, et sa partie immergée se devine sous l'eau. Bêtes et poissons assez gros pour se lire à la taille
@@ -226,6 +229,13 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les récifs et les écueils de la carte du monde (`drawing/reefs/`) : huit modèles, tous dans les cinq styles, chacun avec sa
   silhouette. Les coraux sont **sous l'eau**, vus d'en haut : traits plus fins, voile d'eau qui pâlit l'encre, contours qui
   ondulent un peu et reflets par-dessus. Seuls la roche, le sable et les épaves sortent de la mer, avec un pied mouillé.
+- le brouillard à lever (`drawing/fog/`) : trois aspects, dans les couleurs de chaque style. Bancs de brume fondus, avec des
+  filets à la plume qui s'enroulent au bout ; rouleaux de fumée sombre qui se recouvrent, à la plume claire ; ciel étoilé à
+  constellations. À l'encre et en pirate, la brume est grise ou couleur de fumée, jamais couleur de parchemin : on ne doit
+  pas la confondre avec les terres inconnues.
+- le pion du groupe et son chemin (`drawing/party/`) : cinq pions sur un socle rond au liseré de la couleur du groupe, qui dit que
+  c'est un pion et pas un décor ; les coiffes font le style (heaume, casque à cornes, turban, tricorne). Cinq chemins aux marques
+  cernées d'un voile clair, chacun avec son signe d'étape.
 
 **Refusés** (à ne pas refaire) :
 

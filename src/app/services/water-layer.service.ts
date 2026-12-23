@@ -24,11 +24,22 @@ type PathsPainter = (
   lastPass?: number,
 ) => void;
 
-const waterImage = new ViewImage();
-/** Ce que montre l'image : les tracés et le style, puis le terrain dont l'eau dépend, lu à la peinture de ce numéro. */
-let imageSignature = '';
-let imageGround = '';
-let imageTerrainPainting = -1;
+/** Une image de l'eau et ce qu'elle montre. */
+interface WaterImage {
+  image: ViewImage;
+  /** Les tracés et le style. */
+  signature: string;
+  /** Le terrain dont l'eau dépend, lu à la peinture de ce numéro. */
+  ground: string;
+  terrainPainting: number;
+}
+
+const createWaterImage = (): WaterImage => ({ image: new ViewImage(), signature: '', ground: '', terrainPainting: -1 });
+/** Une image pour l'éditeur et une pour la fenêtre des joueurs : leurs zooms diffèrent, une seule serait sans cesse refaite. */
+const editorWater = createWaterImage(),
+  playersWater = createWaterImage();
+const currentWater = () => (appState.drawsForPlayers ? playersWater : editorWater);
+
 /** Contenu de chaque tracé au dernier dessin, pour voir lesquels changent. */
 const knownContents = new WeakMap<MapPath, string>();
 /** Tracés qui ont changé depuis le début du geste : ils sont redessinés à chaque image. */
@@ -66,27 +77,29 @@ function groundUnderWater(paths: MapPath[]): string {
 /** L'eau de l'image s'accorde encore au terrain, même s'il a été repeint. */
 function isGroundUnchanged(paths: MapPath[]): boolean {
   // pendant un coup de pinceau, le terrain est repeint sans arrêt : l'eau s'y accorde à la fin du geste
-  if (appState.pointerGesture || imageTerrainPainting === currentTerrainPainting()) return true;
-  if (imageGround !== groundUnderWater(paths)) return false;
-  imageTerrainPainting = currentTerrainPainting();
+  const water = currentWater();
+  if (appState.pointerGesture || water.terrainPainting === currentTerrainPainting()) return true;
+  if (water.ground !== groundUnderWater(paths)) return false;
+  water.terrainPainting = currentTerrainPainting();
   return true;
 }
 
 /** Refait l'image des tracés `paths` si elle ne montre plus la même chose, ou plus assez de la carte. */
 function refreshImage(context: CanvasRenderingContext2D, paths: MapPath[], signature: string, paint: PathsPainter) {
+  const water = currentWater();
   if (
-    signature === imageSignature &&
+    signature === water.signature &&
     isGroundUnchanged(paths) &&
-    waterImage.stretchOn(context) === 1 &&
-    waterImage.covers(context)
+    water.image.stretchOn(context) === 1 &&
+    water.image.covers(context)
   )
     return;
   // l'image d'un instantané a déjà ses marges
   const marginShare = context === appState.canvasCtx ? VIEW_MARGIN_SHARE : 0;
-  waterImage.paint(context, marginShare, (imageContext) => paint(imageContext, paths));
-  imageSignature = signature;
-  imageGround = groundUnderWater(paths);
-  imageTerrainPainting = currentTerrainPainting();
+  water.image.paint(context, marginShare, (imageContext) => paint(imageContext, paths));
+  water.signature = signature;
+  water.ground = groundUnderWater(paths);
+  water.terrainPainting = currentTerrainPainting();
 }
 
 /** Dessine à l'écran les tracés du dessous de la carte, en reprenant leur image quand ils n'ont pas changé. */
@@ -98,7 +111,7 @@ export function drawWaterLayer(context: CanvasRenderingContext2D, paths: MapPath
   if (changing.length) paint(context, changing, 0, 0);
   if (still.length) {
     refreshImage(context, still, [id, style, ...still.map((path) => contents.get(path))].join('|'), paint);
-    waterImage.show(context);
+    currentWater().image.show(context);
   }
   if (changing.length) paint(context, changing, 1);
 }

@@ -20,6 +20,8 @@ export interface MapPoint {
  * 'box' cadre de sélection, 'rbox' cadre d'une carte de région, 'portionbox' cadre d'une partie du tracé sélectionné,
  * 'paint' pinceau de terrain, 'shapebrush' pinceau de forme, 'erase' gomme, 'pathsmooth' pinceau « Lisser » des tracés, 'deco' pinceau de décor, 'realm' pinceau de royaume,
  * 'trace' tracé, 'lasso' lasso de forme, 'flasso' lasso de remplissage d'un plan de ville,
+ * 'fog' pinceau de brouillard, 'fogzone' zone de brouillard entourée,
+ * 'party' pion du groupe tiré le long de son chemin,
  * 'annot' annotation à main levée, 'acirc' annotation en cercle,
  * 'shapepoint' point tiré en mode « Modifier la forme » d'un tracé,
  * 'wirepoint' point tiré du fil de fer d'un royaume, 'borderpoint' point tiré d'une frontière de royaume.
@@ -41,6 +43,9 @@ export type PointerGestureType =
   | 'trace'
   | 'lasso'
   | 'flasso'
+  | 'fog'
+  | 'fogzone'
+  | 'party'
   | 'annot'
   | 'acirc'
   | 'shapepoint'
@@ -49,6 +54,8 @@ export type PointerGestureType =
 
 export interface PointerGesture {
   type: PointerGestureType;
+  /** paint : le terrain de chaque case avant le geste, pour savoir ce que les terres inconnues viennent de couvrir. */
+  cellsBefore?: string[];
   /** pan : position de départ à l'écran. */
   sx?: number;
   sy?: number;
@@ -64,6 +71,14 @@ export interface PointerGesture {
   w?: MapPoint;
   /** pan : un toucher sans glisser sert à l'outil (poser un lieu, une note, mesurer…). */
   tap?: boolean;
+  /** pan, seau : ce que remplit un toucher sans glisser. */
+  fillOnTap?: () => void;
+  /** Quand l'outil a commencé ce geste (ms), pour reconnaître un zoom à deux doigts. */
+  startedAt?: number;
+  /** pan : un toucher sans glisser lève le brouillard autour d'un lieu ou d'une route. */
+  fogTap?: boolean;
+  /** pan : un toucher sans glisser pose le groupe ou le fait avancer. */
+  partyTap?: boolean;
   /** pan, outil Placer : icône sous le doigt, prise par un appui long. */
   hold?: MapItem;
   /** pinch : écart entre les deux doigts au début, et leur milieu à l'écran. */
@@ -91,7 +106,7 @@ export interface PointerGesture {
   mode?: string;
   /** erase : le conseil « passez à l'étape Terrain » a déjà été affiché. */
   hinted?: boolean;
-  /** trace, lasso, flasso, annot : les points du trait. */
+  /** trace, lasso, flasso, annot, party : les points du trait. */
   pts?: number[][];
   /** shapepoint, wirepoint : index du point tiré ; shapepoint : son décalage au début du geste [dx, dy]. */
   pointIndex?: number;

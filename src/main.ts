@@ -9,12 +9,11 @@ import { loadLetteringFonts } from './app/core/map-fonts.js';
 import { LETTERINGS } from './app/models/lettering.model.js';
 import { STYLES } from './app/models/style.model.js';
 import { appState } from './app/core/state.js';
-import { genCity } from './app/services/generators/city-generator.service.js';
-import { genWorld } from './app/services/generators/world-generator.service.js';
 import { guardClosing } from './app/services/map-storage/closing-guard.js';
 import { loadStoredMaps, saveRecoveredMaps } from './app/services/map-storage/startup-maps.js';
 import { followOtherTabs } from './app/services/map-storage/tab-sync.js';
 import { openMap } from './app/services/maps.service.js';
+import { prepareSampleMaps } from './app/services/sample-maps.service.js';
 import { requestMapRedraw } from './app/services/scene.service.js';
 import { initRemote, updateSyncNote } from './app/services/storage.service.js';
 import { resize } from './app/services/view.service.js';
@@ -26,6 +25,7 @@ import { SelectionBarComponent } from './app/components/selection-bar/selection-
 import { FicheComponent } from './app/components/fiche/fiche.component.js';
 import { MapsDialogComponent } from './app/components/dialogs/maps-dialog/maps-dialog.component.js';
 import { PlacesDialogComponent } from './app/components/dialogs/places-dialog/places-dialog.component.js';
+import { CatalogueDialogComponent } from './app/components/dialogs/catalogue-dialog/catalogue-dialog.component.js';
 import { ExportDialogComponent } from './app/components/dialogs/export-dialog/export-dialog.component.js';
 import { AppearanceDialogComponent } from './app/components/dialogs/appearance-dialog/appearance-dialog.component.js';
 import { ColorsPaneComponent } from './app/components/dialogs/appearance-dialog/colors-pane.component.js';
@@ -36,6 +36,7 @@ import { OutputDialogComponent } from './app/components/dialogs/output-dialog/ou
 import { VersionsDialogComponent } from './app/components/dialogs/versions-dialog/versions-dialog.component.js';
 import { PrintDialogComponent } from './app/components/dialogs/print-dialog/print-dialog.component.js';
 import { StyleDialogComponent } from './app/components/dialogs/style-dialog/style-dialog.component.js';
+import { PlayersBarComponent } from './app/components/players-bar/players-bar.component.js';
 import { SaveAlertComponent } from './app/components/save-alert/save-alert.component.js';
 import { bootstrap } from './app/core/component.js';
 import { AppComponent } from './app/app.component.js';
@@ -43,17 +44,9 @@ import { AppComponent } from './app/app.component.js';
 // avant l'écran : rien ne peut être dessiné, ni enregistré, tant que les vraies cartes ne sont pas là
 await loadStoredMaps();
 
-bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
+bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PlayersBarComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, CatalogueDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
 
-if (!appState.savedMaps.length) {
-  const w = genWorld(192, 128, 8);
-  w.name = 'Exemple : ' + w.name;
-  w.sample = true;
-  const c = genCity(72, 54);
-  c.name = 'Exemple : ' + c.name;
-  c.sample = true;
-  appState.savedMaps = [w, c];
-}
+prepareSampleMaps();
 let last = null;
 try {
   last = localStorage.getItem(STORAGE_KEY + '.last');

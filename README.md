@@ -13,7 +13,7 @@
 - **Plans de ville** : générés ou bâtis étape par étape, avec rues, remparts, quartiers, bâtiments et métiers.
 - **Apparence** : plusieurs styles de carte (aquarelle, brigandine, encre, atlas, pirate…), écritures, cadres,
   papier usé, couleurs et légende.
-- **Autour de la table** : mode présentation pour les joueurs, notes privées du MJ, règle de voyage, export et impression.
+- **Autour de la table** : mode présentation pour les joueurs, brouillard à lever, fenêtre des joueurs sur un second écran, carte à envoyer aux joueurs, trajet du groupe, notes privées du MJ, règle de voyage, export et impression.
 
 Le détail de chaque fonction : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
@@ -24,7 +24,7 @@ Comment les mondes, les villes et les rivières sont générés, étape par éta
 Il faut Node.js 20 ou plus récent.
 
 ```bash
-npm install        # installe TypeScript (seule dépendance, de développement)
+npm install        # installe les outils de développement (TypeScript, esbuild, Playwright)
 npm run build      # compile src/ vers dist/
 npm start          # sert le dossier sur http://localhost:8080
 ```
@@ -44,7 +44,9 @@ npm install && npm run build && npm start
 ```
 
 **Version en ligne (GitHub Pages)** : le workflow `.github/workflows/pages.yml` compile et publie
-l'app à chaque `git push` sur `main`. À activer une seule fois dans le dépôt :
+l'app à chaque `git push` sur `main`. Avant de publier, `npm run build:site` regroupe le code en un seul fichier avec esbuild :
+le site s'ouvre bien plus vite qu'avec un millier de petits fichiers. Pour essayer cette version chez vous :
+`npm run build && npm run build:site`, puis servez le dossier `_site/`. À activer une seule fois dans le dépôt :
 *Settings → Pages → Source : GitHub Actions*. L'adresse est
 <https://paulth72.github.io/cartographe-jdr/> (sur un fork : `https://<votre-compte>.github.io/cartographe-jdr/`),
 utilisable depuis un téléphone.
@@ -56,6 +58,7 @@ Pour passer une carte d'une version à l'autre (artefact Claude → votre site),
 
 ```
 index.html               page hôte : <app-root> + dist/main.js
+scripts/build-site.mjs   prépare le site publié dans _site/ (code regroupé en un seul fichier)
 src/
   main.ts                point d'entrée : bootstrap des composants puis démarrage
   styles.css             styles globaux
@@ -138,11 +141,16 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les sentes (petits chemins entre les maisons) | `drawing/footpaths/` (dessin), `services/generators/city/city-footpaths.ts` (tracé) |
 | modifier les rues et les ruelles des plans de ville (cinq modèles de chacune) | `drawing/streets/` (un modèle par constante, dans `main-streets.ts` et `alleys.ts` ; images par carreaux dans `street-tiles.ts`), `models/street-kind.model.ts` (noms), `services/generators/city/city-street-kinds.ts` (modèle selon le lieu) ; le dessin d'origine est dans `drawing/paths.drawing.ts` |
 | modifier les quais et les jetées (douze matières) | `drawing/quays/` (une matière par constante, dans `stone-quays.ts`, `rubble-quays.ts`, `plank-quays.ts` et `timber-quays.ts`), `models/quay.model.ts` (noms), `services/generators/city/city-quay-kinds.ts` (matière selon le lieu) |
-| modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
-| la fluidité des gestes (images gardées au lieu de tout redessiner) | `services/scene-snapshot.service.ts` (toute la carte, pour la déplacer et la zoomer), `services/water-layer.service.ts` (les rivières, pendant qu'on déplace un lieu ou étire une route), `services/view-image.ts` , `services/terrain-changes.ts` (la partie du terrain à repeindre quand on annule ou qu'on modifie une route); `requestMapRedraw` quand la carte change, `requestViewRedraw` quand seule la vue bouge |
+| modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` (ordre des étapes), `services/terrain-ground.ts` (couleur du sol), `services/terrain-shade.ts` (ombrage) |
+| la fluidité des gestes (images gardées au lieu de tout redessiner) | `services/scene-snapshot.service.ts` (toute la carte, pour la déplacer et la zoomer), `services/water-layer.service.ts` (les rivières, pendant qu'on déplace un lieu ou étire une route), `services/view-image.ts` , `services/terrain-changes.ts` (la partie du terrain à repeindre quand on annule ou qu'on modifie une route); `requestMapRedraw` quand la carte change, `requestTerrainRedraw` quand le pinceau n'en repeint qu'une partie, `requestViewRedraw` quand seule la vue bouge |
 | modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
 | modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
 | modifier la banquise (grandes plaques, crêpes, glace craquelée, crêtes et blocs, falaise) | `drawing/pack-ice/` : `ice-levels.ts` (taille des plaques, chenaux, épaisseur), `ice-ridges.ts` (où sont les blocs), `ice-blocks.ts` (leur dessin), `ice-details.ts` (congères, fissures, crevasses), `ice-tones.ts` (couleurs) ; `services/generators/world/world-pack-ice.ts` (où elle naît) |
+| modifier les terres inconnues (parchemin vierge et ses cinq bords) | `drawing/unknown-lands/` : `parchment-tile.ts` (le papier), `parchment-edges.ts` (les bords), `cloud-models.ts` et `cloud-bank.ts` (nuages), `survey-lines.ts` (tracés du cartographe) ; `services/unknown-lands/` : ce qu'elles effacent (`unknown-lands-eraser.service.ts`) et leur image posée sur la carte (`unknown-lands-layer.service.ts`) ; `models/unknown-lands.model.ts` (noms) |
+| modifier le brouillard à lever | `drawing/fog/` (les trois aspects et leurs couleurs), `services/fog/` (`fog-lifting.service.ts` pour lever, `fog-mask.ts` pour le bord), `components/map-canvas/gestures/fog-gesture.ts` |
+| modifier le groupe de joueurs et son chemin | `drawing/party/` (pions, marques, signes d'étape et leurs couleurs), `services/party/` (`party-travel.service.ts` pour avancer et compter les jours), `components/map-canvas/gestures/party-gesture.ts` |
+| la fenêtre des joueurs sur un second écran | `services/players-window/` (`players-view.ts` pour ce qu'ils voient, `players-window.service.ts` pour ouvrir et suivre la carte), `components/players-bar/` |
+| le fichier à donner aux joueurs (ce qu'il garde, ce qu'il retire) | `services/players-file/` : `players-map.ts` (la recette, champ par champ), `fog-sight.ts` (ce que le brouillard laisse voir), `seen-cells.ts`, `seen-items.ts`, `seen-paths.ts`, `seen-party.ts` et `seen-relief.ts` ; un nouveau champ de carte n'y part que si on l'ajoute |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les balises, les bouées et les arches rocheuses | `drawing/seamarks/` : `buoys.ts`, `arches.ts` (les modèles), `arch-rock.ts` (la roche percée), `surf.ts` (l'écume et les mouettes) ; `models/seamark.model.ts` (noms) |
@@ -160,6 +168,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |
 | les raccourcis clavier                  | `components/map-canvas/keyboard-shortcuts.ts` |
 | le contenu du panneau d'options d'un outil | `components/panel/tool-options/`          |
+| le catalogue (familles, recherche, favoris) | `models/catalogue.model.ts`, `services/catalogue/`, `components/dialogs/catalogue-dialog/`, `components/panel/catalogue-shelf.ts` |
 | ce que fait un bouton ou un curseur du panneau | `components/panel/panel-actions/`      |
 | une étape de la génération d'un monde, d'une ville ou des rivières | [docs/generation.md](docs/generation.md) |
 | ajouter ou régler un style de carte     | `models/style.model.ts` (palettes, côtes, étiquettes), `core/render-style.ts` (rendu des formes) |
@@ -189,12 +198,18 @@ npm run test:sauvegarde
 Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se perd : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets, navigateur plein, export et import. À lancer quand on touche à la sauvegarde ; il prend environ 30 secondes.
 
 ```bash
+npm run test:edition
+```
+
+Ce test vérifie des actions courantes dans un navigateur : annuler et rétablir, créer une carte de région, importer une carte avec ses versions. À compléter quand on corrige un bug d'édition.
+
+```bash
 npm run test:cartes
 ```
 
 Ce test génère et dessine les cartes de `tests/non-regression/cas.js` avec la version actuelle seule, et vérifie qu'aucune ne provoque d'erreur. Il ne compare pas les pixels.
 
-**Sur GitHub**, `test:sauvegarde` et `test:cartes` se lancent tout seuls sur chaque pull request, puis avant chaque mise en ligne (`.github/workflows/verifier.yml`, appelé par `pages.yml`). Si l'un d'eux échoue, le site n'est pas publié et la version précédente reste en ligne.
+**Sur GitHub**, `test:cartes`, `test:sauvegarde` et `test:edition` se lancent tout seuls sur chaque pull request, puis avant chaque mise en ligne (`.github/workflows/verifier.yml`, appelé par `pages.yml`). Si l'un d'eux échoue, le site n'est pas publié et la version précédente reste en ligne.
 
 ### Conventions de nommage
 
@@ -214,13 +229,15 @@ Ce test génère et dessine les cartes de `tests/non-regression/cas.js` avec la 
 | `k` canyon | `d` désert | `n` neige | `w` roselière |
 | `C` chênaie | `P` pinède | `B` boulaie | `E` peupleraie |
 | `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | `K` crêpes de glace |
-| `Q` glace craquelée | `X` crêtes et blocs de glace | `F` falaise de glace | |
+| `Q` glace craquelée | `X` crêtes et blocs de glace | `F` falaise de glace | `I` terres inconnues |
 
 Les quatre forêts d'une seule essence se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
 
 Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur les pose au bas des grands fleuves, et choisit leur sorte : mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, tourbière au frais loin des rivières, roselière ailleurs. Leurs chenaux s'ouvrent dans la rivière qui les traverse.
 
 Les cinq banquises (`g`, `K`, `Q`, `X`, `F`) sont de l'eau gelée : on peut y marcher, et la toundra blanchit à côté. Le générateur en pose sur les mers du nord d'un monde sur deux, et change de sorte d'une banquise à l'autre.
+
+Les terres inconnues (`I`) se peignent seulement à la main : le générateur n'en pose jamais, et n'y met rien.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 
@@ -235,6 +252,7 @@ Chaque carte est enregistrée à part dans la base IndexedDB `cartographe` du na
 - **Échec** : si le navigateur refuse d'enregistrer (plus de place, par exemple), une alerte reste affichée, avec un bouton pour tout exporter.
 - **Plusieurs onglets** : un onglet reçoit les cartes enregistrées par les autres. Si la même carte est modifiée des deux côtés en même temps, les deux versions sont gardées, l'une avec « (autre onglet) » dans son nom.
 - **Fermeture rapide** : ce qui n'est pas encore enregistré est mis dans le `localStorage` (clés `cartographe.maps.v1.unsaved.…`), puis repris au démarrage suivant.
+- **Cartes d'exemple** : à la première visite, seul un monde est créé. La ville d'exemple est une ligne de « Mes cartes », générée quand on l'ouvre pour que le site s'affiche plus vite (`services/sample-maps.service.ts`, clé `cartographe.maps.v1.sampleCity`).
 - **Ancienne sauvegarde** : avant, toutes les cartes étaient dans un seul texte du `localStorage` (clé `cartographe.maps.v1`). Elles sont reprises au premier démarrage, et ce texte n'est jamais effacé.
 
 Effacer les données du navigateur efface les cartes : utilisez *Fichier → Exporter toutes mes cartes (.json)* pour en garder une copie ou changer d'ordinateur.

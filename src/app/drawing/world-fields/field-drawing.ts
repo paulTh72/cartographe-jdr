@@ -193,7 +193,7 @@ function drawOnLayer(c: CanvasRenderingContext2D, box: FieldBlockBox, draw: (lay
 function isRoadNear({ points }: FieldRoad, box: FieldBlockBox): boolean {
   const xs = points.map(({ x }) => x / BLOCK_UNITS),
     ys = points.map(({ y }) => y / BLOCK_UNITS),
-    margin = PARCEL_OVERFLOW + 1;
+    margin = 2 * PARCEL_OVERFLOW + 1;
   return (
     Math.min(...xs) <= box.lastX + margin &&
     Math.max(...xs) >= box.firstX - margin &&
@@ -202,7 +202,10 @@ function isRoadNear({ points }: FieldRoad, box: FieldBlockBox): boolean {
   );
 }
 
-/** Dessine les champs des blocs de `box` ; `roads` sont les routes et les chemins de la carte. */
+/**
+ * Peint les champs sur les blocs de `box`, avec ce qui déborde des blocs voisins ; `roads` sont les routes et les
+ * chemins de la carte.
+ */
 export function drawWorldFields(
   c: CanvasRenderingContext2D,
   box: FieldBlockBox,
@@ -213,8 +216,9 @@ export function drawWorldFields(
     tones = fieldTonesForCurrentStyle(),
     mesh = { isField, roads: indexRoadSegments(nearbyRoads), corners: new Map<string, ParcelCorner>() },
     parcels: FieldParcel[] = [];
-  for (let row = box.firstY; row <= box.lastY; row++)
-    for (let column = box.firstX; column <= box.lastX; column++) parcels.push(...listBlockParcels(mesh, column, row));
+  for (let row = box.firstY - PARCEL_OVERFLOW; row <= box.lastY + PARCEL_OVERFLOW; row++)
+    for (let column = box.firstX - PARCEL_OVERFLOW; column <= box.lastX + PARCEL_OVERFLOW; column++)
+      parcels.push(...listBlockParcels(mesh, column, row));
   if (!parcels.length) return;
   const drawParcels = (target: CanvasRenderingContext2D) =>
     parcels.forEach((parcel) => drawParcel(target, parcel, tones));

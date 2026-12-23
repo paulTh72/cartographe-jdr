@@ -6,12 +6,15 @@ import type { CityPopulation } from '../services/generators/city/city-population
 import type { NameKind } from './name-colors.model.js';
 import { LETTERINGS } from './lettering.model.js';
 import { STYLES } from './style.model.js';
+import { type MapParty, readParty } from './party.model.js';
+import { fogToPlain, type MapFog, readFog } from './fog.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { CULTURES } from './culture.model.js';
 import { DECORATIONS, type PlacedDecoration } from './deco.model.js';
 import { ANNOTATION_COLORS } from './editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
+import { type UnknownLandsEdge, isUnknownLandsEdge } from './unknown-lands.model.js';
 import { RCODES, REALM_COLORS } from './realm.model.js';
 import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
 import { type BlockRoofColor, isBlockRoofColor } from './city-block.model.js';
@@ -206,6 +209,14 @@ export interface MapData {
   /** Plan de ville : toit choisi pour toutes les maisons, et par quartier (code de DISTRICTS) ; voir house-roof.model. */
   houseRoof?: HouseRoof;
   districtRoofs?: Record<string, HouseRoof>;
+  /** Bord des terres inconnues (voir unknown-lands.model) ; absent : le parchemin nu. */
+  unknownLandsEdge?: UnknownLandsEdge;
+  /** Brouillard qui cache la carte aux joueurs (voir fog.model) ; absent : tout se voit. */
+  fog?: MapFog;
+  /** Carte donnée par le MJ à ses joueurs, sans ce qui est caché : son brouillard est opaque et ne se lève pas. */
+  forPlayers?: boolean;
+  /** Le groupe de joueurs et son chemin (voir party.model) ; absent : il n'est pas sur la carte. */
+  party?: MapParty;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -264,6 +275,10 @@ export const toPlain = (m) => ({
   ...(m.lettering ? { lettering: m.lettering } : {}),
   icons: m.icons || '',
   relief: m.relief || '',
+  ...(m.unknownLandsEdge ? { unknownLandsEdge: m.unknownLandsEdge } : {}),
+  ...(m.fog ? { fog: fogToPlain(m.fog) } : {}),
+  ...(m.forPlayers ? { forPlayers: true } : {}),
+  ...(m.party ? { party: m.party } : {}),
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
   ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
@@ -358,7 +373,13 @@ export function fromPlain(d) {
     terrainUnderFields = readTerrainUnder(d.terrainUnderFields),
     terrainUnderWater = readTerrainUnder(d.terrainUnderWater),
     terrainUnderSquares = readTerrainUnder(d.terrainUnderSquares);
+  const cs = d.kind === 'world' && +d.cs === 8 ? 8 : 16,
+    fog = readFog(d.fog, { w: W, h: H, cs }),
+    party = readParty(d.party);
   return {
+    ...(fog ? { fog } : {}),
+    ...(d.forPlayers === true ? { forPlayers: true } : {}),
+    ...(party ? { party } : {}),
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
     ...(terrainUnderWater ? { terrainUnderWater } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
@@ -383,7 +404,7 @@ export function fromPlain(d) {
     kind: d.kind,
     w: W,
     h: H,
-    cs: d.kind === 'world' && +d.cs === 8 ? 8 : 16,
+    cs,
     cells,
     dist,
     objs,
@@ -395,6 +416,7 @@ export function fromPlain(d) {
     ...(LETTERINGS[d.lettering] ? { lettering: d.lettering } : {}),
     icons: d.icons === 'blason' ? 'blason' : '',
     relief: d.relief === 'plat' ? 'plat' : '',
+    ...(d.kind === 'world' && isUnknownLandsEdge(d.unknownLandsEdge) ? { unknownLandsEdge: d.unknownLandsEdge } : {}),
     ...(d.kind === 'city' && readCityRelief(d.cityRelief) ? { cityRelief: readCityRelief(d.cityRelief) } : {}),
     ...(d.kind === 'city' && isBlockRoofColor(d.blockRoofColor) ? { blockRoofColor: d.blockRoofColor } : {}),
     ...(d.kind === 'city' && isHouseRoof(d.houseRoof) ? { houseRoof: d.houseRoof } : {}),

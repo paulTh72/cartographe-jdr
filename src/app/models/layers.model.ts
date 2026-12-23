@@ -11,4 +11,6 @@ export const LAYERS = [
   ['quartiers', 'Quartiers (plans de ville)'],
   ['royaumes', 'Royaumes (couleurs)'],
   ['notes', 'Annotations MJ'],
+  ['groupe', 'Groupe et son chemin'],
+  ['brouillard', 'Brouillard (vue du MJ)'],
 ];

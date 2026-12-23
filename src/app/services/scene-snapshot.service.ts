@@ -7,9 +7,14 @@
  *  1. tant que la vue reste dans cette image, on la fait seulement glisser ;
  *  2. pendant un zoom, on l'agrandit ou la rétrécit ;
  *  3. dès que la vue s'arrête, on refait l'image, nette et centrée, si elle ne convient plus.
+ * Pendant un coup de pinceau, c'est l'inverse : la vue ne bouge pas, et seule la partie repeinte est redessinée dans
+ * l'image (voir requestTerrainRedraw).
  * L'image est oubliée dès que la carte change (voir requestMapRedraw).
  */
+import { appState } from '../core/state.js';
 import { ViewImage } from './view-image.js';
+import { unionOfBoxes } from './terrain-changes.js';
+import type { CellBox } from './world-decor.js';
 
 /** Marge dessinée de chaque côté de l'écran, en part de sa taille. Plus grande : moins de dessins, mais plus longs. */
 export const VIEW_MARGIN_SHARE = 0.25;
@@ -21,12 +26,31 @@ const MAX_STRETCH = 2;
 const SETTLE_DELAY_MS = 160;
 
 const snapshot = new ViewImage();
+/** Gestes qui déplacent la vue ; pendant tous les autres, elle reste en place. */
+const VIEW_GESTURES = ['pan', 'pinch'];
+/** Cases repeintes depuis le dernier dessin, à refaire dans l'image. */
+let repaintedCells: CellBox | null = null;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Oublie l'image : à appeler quand la carte, ou la façon de la dessiner, a changé. */
 export function forgetSceneSnapshot() {
   snapshot.forget();
+  repaintedCells = null;
   clearTimeout(settleTimer);
+}
+
+/** Note que le terrain a été repeint sur ces cases : l'image y sera redessinée. */
+export function markSnapshotCells(box: CellBox) {
+  repaintedCells = unionOfBoxes(repaintedCells, box);
+}
+
+/** Redessine dans l'image les cases repeintes, avec tout ce qui passe par-dessus. */
+function repaintSnapshotCells({ x0, y0, x1, y1 }: CellBox, drawMap: (context: CanvasRenderingContext2D) => void) {
+  const { cellSize } = appState;
+  snapshot.repaintPart(
+    { left: x0 * cellSize, top: y0 * cellSize, right: (x1 + 1) * cellSize, bottom: (y1 + 1) * cellSize },
+    drawMap,
+  );
 }
 
 /**
@@ -38,11 +62,18 @@ export function drawSceneFromSnapshot(
   drawMap: (context: CanvasRenderingContext2D) => void,
   redraw: () => void,
 ) {
-  const stretch = snapshot.stretchOn(context);
-  if (stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH || !snapshot.covers(context))
-    snapshot.paint(context, VIEW_MARGIN_SHARE, drawMap);
+  const gesture = appState.pointerGesture,
+    isViewStill = !!gesture && !VIEW_GESTURES.includes(gesture.type),
+    maxStretch = isViewStill ? 1 : MAX_STRETCH,
+    stretch = snapshot.stretchOn(context);
+  if (stretch > maxStretch || stretch < 1 / maxStretch || !snapshot.covers(context))
+    // la vue ne bougera pas pendant ce geste : pas besoin de marge
+    snapshot.paint(context, isViewStill ? 0 : VIEW_MARGIN_SHARE, drawMap);
+  else if (repaintedCells) repaintSnapshotCells(repaintedCells, drawMap);
+  repaintedCells = null;
   snapshot.show(context);
   clearTimeout(settleTimer);
+  if (isViewStill) return;
   if (snapshot.stretchOn(context) === 1 && snapshot.covers(context, COMFORTABLE_MARGIN_SHARE)) return;
   settleTimer = setTimeout(() => {
     snapshot.forget();

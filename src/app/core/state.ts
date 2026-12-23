@@ -64,6 +64,10 @@ interface AppState {
   hoverPoint: { x: number; y: number } | null;
   /** Mode présentation : la carte en plein écran, sans édition. */
   presentationMode: boolean;
+  /** Vrai le temps de dessiner la fenêtre des joueurs, à la place de l'éditeur. */
+  drawsForPlayers: boolean;
+  /** Pendant la présentation, le MJ lève le brouillard au lieu de déplacer la vue. */
+  liftsFogInPresentation: boolean;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
   handMode: boolean;
   /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
@@ -92,9 +96,8 @@ interface AppState {
   terrainCanvas: HTMLCanvasElement;
   terrainCtx: CanvasRenderingContext2D | null;
   terrainScale: number;
-  /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
+  /** Versions réduites du terrain peint, pour dézoomer vite (voir terrain-mipmaps). */
   terrainMipmaps: HTMLCanvasElement[];
-  terrainMipmapsDirty: boolean;
   /** Motif de hachures du fond (style gravure). */
   hatchPattern: CanvasPattern | null;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountainDepth). */
@@ -158,6 +161,8 @@ export const appState: AppState = {
   redoStack: [],
   redrawPending: false,
   presentationMode: false,
+  drawsForPlayers: false,
+  liftsFogInPresentation: false,
   pointerGesture: null,
   hoverPoint: null,
   travelSteps: [],
@@ -171,7 +176,6 @@ export const appState: AppState = {
   terrainCtx: null,
   terrainScale: 2,
   terrainMipmaps: [],
-  terrainMipmapsDirty: true,
   nameCulture: 'generique',
   hatchPattern: null,
   mapClipboard: null,

@@ -34,14 +34,9 @@ jobs:
           node-version: 22
       - run: npm ci || npm install
       - run: npm run build
+      # Regroupe le code en un seul fichier : un millier de petits fichiers ralentissait beaucoup l'ouverture.
       - name: Préparer le site
-        run: |
-          mkdir -p _site/src
-          cp index.html _site/
-          cp -r dist _site/
-          cp src/styles.css _site/src/
-          cp -r src/assets _site/src/
-          touch _site/.nojekyll
+        run: npm run build:site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

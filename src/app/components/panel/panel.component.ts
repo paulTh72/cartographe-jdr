@@ -2,6 +2,8 @@
  * panel.component
  * Panneau de droite (en bas sur téléphone) : les réglages de l'outil actif.
  */
+import { toggleFavorite } from '../../services/catalogue/catalogue-shelf.service.js';
+import { chosenEntryHeading } from './catalogue-shelf.js';
 import { measureAction } from './measure-panel.js';
 import { ComponentDef } from '../../core/component.js';
 import { appState } from '../../core/state.js';
@@ -20,7 +22,19 @@ export function renderOptionsPanel() {
   const fill = appState.selectedItem ? selectionToolOptions : TOOL_OPTIONS[appState.activeTool];
   const { title, html } = fill ? fill(world) : { title: '', html: '' };
   $('#pTitle').textContent = title;
+  renderHeading();
+  // sur téléphone, l'étagère défile de côté : elle reste où elle était quand on y choisit une vignette
+  const shelfScroll = $('#opts .shelf')?.scrollLeft || 0;
   $('#opts').innerHTML = html;
+  if (shelfScroll && $('#opts .shelf')) $('#opts .shelf').scrollLeft = shelfScroll;
+}
+
+/** Montre, autour du titre, la vignette, la famille et l'étoile de ce qui est choisi dans le catalogue. */
+function renderHeading() {
+  const { imageHtml, familyTitle, starHtml } = chosenEntryHeading();
+  $('#pImage').innerHTML = imageHtml;
+  $('#pFamily').textContent = familyTitle;
+  $('#pStar').innerHTML = starHtml;
 }
 
 /** Composant PanelComponent : template + styles + initialisation des interactions. */
@@ -28,14 +42,25 @@ export const PanelComponent: ComponentDef = {
   selector: 'app-panel',
   template: `
 <aside id="panel">
-  <div class="ph"><h2 id="pTitle">Déplacer</h2><button class="ib" id="pCol" title="Replier les options"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <div class="ph"><span id="pImage"></span><div class="pheading"><h2 id="pTitle">Déplacer</h2><small id="pFamily"></small></div><span id="pStar"></span><button class="ib" id="pCol" title="Replier les options"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <div id="opts"></div>
 </aside>
 `,
   styles: `
 #panel{grid-area:panel;background:var(--bar);border-left:1px solid var(--line);overflow:auto;padding:14px 14px 24px}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.ph h2{font:600 17px Cinzel,serif;margin:0;flex:1;letter-spacing:.03em}
+.ph h2{font:600 17px/1.2 Cinzel,serif;margin:0;letter-spacing:.03em}
+.pheading{flex:1}
+#pFamily{color:var(--mut);font-size:13px}
+#pImage:empty,#pStar:empty,#pFamily:empty{display:none}
+#pImage img{display:block;width:62px;border-radius:7px}
+.star[aria-pressed=true]{color:#f0c766}.star[aria-pressed=true] svg{fill:currentColor}
+.toolrow{display:flex;gap:8px;margin-bottom:10px}
+.toolrow>*{flex:1 1 0;justify-content:center;padding:0 8px;line-height:1.1}
+.toolrow>.seg{flex-grow:1.6;padding:3px}.toolrow .seg button{padding:0 4px}
+.toolrow .btn.on{border-color:var(--acc);color:var(--acc)}
+.open-catalogue{width:100%;justify-content:center;margin-bottom:12px}
+.shelf .lab{grid-column:1/-1;margin:2px 0 -2px}
 #pCol{display:none}
 .blk{margin:0 0 14px}
 .lab{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:500}
@@ -84,6 +109,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 @media(max-width:760px){
   #panel{border-left:0;border-top:1px solid var(--line);max-height:36dvh;padding:8px 12px 10px}
   #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}
+  #pImage img{width:48px}.open-catalogue{margin-bottom:8px}.toolrow{margin-bottom:8px}
+  .shelf .lab{display:none}
   .ph{margin-bottom:6px}.ph h2{font-size:15px}#pCol{display:grid}
   .grid{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px;scroll-snap-type:x proximity}
   .grid>.sw{flex:0 0 76px;scroll-snap-align:start}
@@ -123,6 +150,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       (e) => rememberAutomaticBlock(e.target as HTMLDetailsElement),
       true,
     );
+    $('#pStar').addEventListener('click', (event: MouseEvent) => {
+      const star = (event.target as HTMLElement).closest<HTMLElement>('[data-star]');
+      if (!star) return;
+      toggleFavorite(star.dataset.star);
+      renderOptionsPanel();
+    });
     $('#pCol').onclick = () => $('#panel').classList.toggle('min');
   },
 };

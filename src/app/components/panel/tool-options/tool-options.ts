@@ -6,6 +6,8 @@
 import { selectionToolOptions } from './selection-options.js';
 import { shapeToolOptions, paintToolOptions, eraseToolOptions } from './terrain-options.js';
 import { realmToolOptions, traceToolOptions, annotationToolOptions, measureToolOptions } from './drawing-options.js';
+import { fogToolOptions } from './fog-options.js';
+import { partyToolOptions } from './party-options.js';
 import { placeToolOptions, decorationToolOptions, textToolOptions } from './placing-options.js';
 
 /** Ce que le panneau affiche pour un outil : son titre et son contenu HTML. */
@@ -22,6 +24,8 @@ export const TOOL_OPTIONS: Record<string, (world: boolean) => ToolOptionsPanel> 
   realm: realmToolOptions,
   measure: measureToolOptions,
   annot: annotationToolOptions,
+  fog: fogToolOptions,
+  party: partyToolOptions,
   deco: decorationToolOptions,
   trace: traceToolOptions,
   place: placeToolOptions,

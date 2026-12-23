@@ -5,7 +5,7 @@
  * fleuve ou prendre la mer coûte cher : c'est là que deux voisins se rencontrent, donc que passent les frontières.
  */
 import { fractalNoise } from '../../../core/utils/math.util.js';
-import { isWater, withTerrainVariants } from '../../../models/terrain.model.js';
+import { UNKNOWN_LAND, isWater, withTerrainVariants } from '../../../models/terrain.model.js';
 import { naturalLines } from '../../realm-borders/natural-lines.js';
 import { cellsBesideEdge, NO_REALM } from '../../realm-borders/realm-lattice.js';
 import type { RealmGen } from './realm-context.js';
@@ -76,12 +76,12 @@ export function growTerritories(c: RealmGen): Int8Array {
   return owner;
 }
 
-/** L'effort de chaque case ; infini sur un royaume gardé, qu'on ne traverse pas. */
+/** L'effort de chaque case ; infini sur un royaume gardé et sur l'inconnu, qu'on ne traverse pas. */
 function effortOfCells(c: RealmGen): Float64Array {
   const { cells, realm, width } = c.grid,
     frequency = ROUGHNESS_FREQUENCY / c.scale;
   return Float64Array.from(cells, (terrain, cell) => {
-    if (realm[cell] !== NO_REALM) return Infinity;
+    if (realm[cell] !== NO_REALM || terrain === UNKNOWN_LAND) return Infinity;
     if (isWater(terrain)) return WATER_EFFORT;
     const roughness = fractalNoise((cell % width) * frequency, Math.floor(cell / width) * frequency, c.seed);
     return (TERRAIN_EFFORT[terrain] ?? 1) * (1 + ROUGHNESS * (2 * roughness - 1));

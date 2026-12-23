@@ -8,15 +8,16 @@ import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, newUni
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { RIVERS_STEP, toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { UNKNOWN_LAND, isWater } from '../models/terrain.model.js';
 import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
-import { requestMapRedraw, textBounds } from './scene.service.js';
+import { requestMapRedraw, requestTerrainRedraw, textBounds } from './scene.service.js';
 import { isNameShown } from '../drawing/name-groups.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { eraseDecorationsAt } from './decoration-brush.service.js';
+import { withUnknownLandsProtected } from './unknown-lands/unknown-lands-eraser.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, TERRAIN_PATH_TYPES, WATER_PATHS } from '../models/path.model.js';
 
@@ -71,15 +72,17 @@ export function brushLine(a, b, size, arr, f, okc?) {
       }
   }
   if (ch) {
-    renderRegion(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2);
-    requestMapRedraw();
+    requestTerrainRedraw(renderRegion(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2));
     appState.pointerGesture && (appState.pointerGesture.hit = true);
   }
 }
 
+/** Avec « Ne peindre que sur les terres », ce terrain laisse-t-il la mer ? L'inconnu, lui, couvre tout. */
+export const protectsSea = (terrain: string) => !isWater(terrain) && terrain !== UNKNOWN_LAND;
+
 function paintF() {
   const v = chosenPaintCode();
-  return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
+  return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && protectsSea(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
 }
 
 export const shapeBrushEffect = () => (toolOptions.landShapeAdds ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
@@ -273,9 +276,13 @@ export function generateTerrain() {
   return any;
 }
 
-export function editMapWithUndo(fn, msg) {
+/**
+ * Change la carte avec `fn`, en gardant une étape d'annulation, puis affiche `msg`. Les terres inconnues restent
+ * vierges, sauf si `startsOver` est vrai (la carte est refaite depuis le début).
+ */
+export function editMapWithUndo(fn, msg, startsOver = false) {
   pushUndo();
-  const ch = fn();
+  const ch = startsOver ? fn() : withUnknownLandsProtected(fn);
   if (ch === false) {
     appState.undoStack.pop();
     updateUndoButtons();
@@ -439,12 +446,16 @@ export function itemAt(w) {
   return null;
 }
 
+/** Un tracé se prend à moins de cette distance à l'écran (pixels) : plus large au doigt, moins précis que la souris. */
+const PATH_TOUCH_PIXELS = window.matchMedia('(pointer:coarse)').matches ? 14 : 9;
+
+/** Tracé visible sous le point `w` de la carte, ou null. */
 export function pathAt(w) {
   const T = appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
   for (let i = appState.currentMap.paths.length - 1; i >= 0; i--) {
     const p = appState.currentMap.paths[i];
     if (!visPath(p)) continue;
-    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), 9 / appState.viewport.s)) return p;
+    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), PATH_TOUCH_PIXELS / appState.viewport.s)) return p;
   }
   return null;
 }

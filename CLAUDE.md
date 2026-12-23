@@ -61,8 +61,8 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 
 ## 5. Vérifications et PR
 
-- **GitHub lance `test:cartes` et `test:sauvegarde`** sur chaque PR, puis avant chaque mise en ligne : un échec
-  bloque la publication. On ne fusionne pas une PR dont ces tests échouent.
+- **GitHub lance `test:cartes`, `test:sauvegarde` et `test:edition`** sur chaque PR, puis avant chaque mise en
+  ligne : un échec bloque la publication. On ne fusionne pas une PR dont ces tests échouent.
 - **Avant chaque PR**, l'auteur lance lui-même ces vérifications, que GitHub ne fait pas :
   - `npm run typecheck` passe sans erreur ;
   - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.

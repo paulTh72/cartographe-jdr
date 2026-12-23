@@ -2,12 +2,17 @@
  * terrain-options
  * Réglages des outils qui changent le sol : forme, peinture et gomme.
  */
-import { chipTerrain } from '../chips.js';
-import { automaticBlockHtml, blockHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
+import { catalogueShelfHtml } from '../catalogue-shelf.js';
+import { chipUnknownLands } from '../chips.js';
+import { automaticBlockHtml, blockHtml, foldedSettingsHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
-import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
-import { currentCityStep } from '../../../services/city-step.service.js';
+import { DISTRICTS, CITY_TERRAINS, UNKNOWN_LAND, WORLD_TERRAINS } from '../../../models/terrain.model.js';
+import {
+  DEFAULT_UNKNOWN_LANDS_EDGE,
+  UNKNOWN_LANDS_EDGES,
+  type UnknownLandsEdge,
+} from '../../../models/unknown-lands.model.js';
 import { automaticCityGroundHtml } from './city-ground-options.js';
 import { automaticCityDistrictsHtml } from './city-districts-options.js';
 import { districtRoofHtml } from './house-roof-options.js';
@@ -56,38 +61,52 @@ export function shapeToolOptions(world: boolean): ToolOptionsPanel {
 export function paintToolOptions(world: boolean): ToolOptionsPanel {
   if (!world) return { title: cityPaintTitle(), html: cityPaintOptionsHtml() };
   const html =
-    `<p class="help">Coloriez vos terres : forêts, montagnes, prairies… Le littoral reste intact.</p>` +
-    paintModeHtml() +
-    WORLD_TERRAIN_GROUPS.map(([groupTitle, terrains]) =>
-      blockHtml(
-        groupTitle,
-        `<div class="grid">${terrains.map((terrain) => swatchHtml('terr', terrain, toolOptions.worldTerrain === terrain, `<img src="${chipTerrain('world', terrain)}" alt="">`, WORLD_TERRAINS[terrain].n)).join('')}</div>`,
-      ),
-    ).join('') +
-    reliefSettingsHtml() +
+    paintModeHtml(worldPaintSettingsHtml()) +
+    catalogueShelfHtml() +
+    unknownLandsHtml() +
     automaticBlockHtml('paint', automaticReliefHtml()) +
     nextStepHtml(RIVERS_STEP, 'Relief terminé : étape 3');
-  return { title: 'Étape 2 · Relief', html };
+  return { title: WORLD_TERRAINS[toolOptions.worldTerrain].n, html };
 }
 
-/** Pinceau ou remplissage, taille du pinceau et protection de la côte. */
-function paintModeHtml(): string {
-  return (
-    blockHtml(
-      '',
-      segmentedHtml(
-        'fill',
-        [
-          ['0', 'Pinceau'],
-          ['1', 'Remplir une zone'],
-        ],
-        toolOptions.bucketFill ? 1 : 0,
-      ),
-    ) +
-    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')) +
-    `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label>`
+/** Terres inconnues choisies : ce qu'elles effacent, et le choix de leur bord, le même pour toute la carte. */
+function unknownLandsHtml(): string {
+  if (toolOptions.worldTerrain !== UNKNOWN_LAND) return '';
+  const chosenEdge = appState.currentMap.unknownLandsEdge ?? DEFAULT_UNKNOWN_LANDS_EDGE;
+  return blockHtml(
+    'Bord des terres inconnues',
+    `<p class="help">Sous le pinceau, la carte redevient vierge, terre et mer : <b>lieux, noms, décors et royaumes sont effacés</b>, rivières et routes sont coupées au bord. « Annuler » ramène tout.</p>` +
+      `<div class="grid">${Object.entries(UNKNOWN_LANDS_EDGES)
+        .map(([edge, name]) =>
+          swatchHtml(
+            'unknown-edge',
+            edge,
+            edge === chosenEdge,
+            `<img src="${chipUnknownLands(edge as UnknownLandsEdge)}" alt="">`,
+            name,
+          ),
+        )
+        .join('')}</div>`,
   );
 }
+
+/** Pinceau ou remplissage, et les réglages repliés : taille du pinceau, puis `otherSettingsHtml`. */
+function paintModeHtml(otherSettingsHtml: string): string {
+  const modes = [
+    ['0', 'Pinceau'],
+    ['1', 'Remplir'],
+  ];
+  return foldedSettingsHtml(
+    segmentedHtml('fill', modes, toolOptions.bucketFill ? 1 : 0),
+    'Réglages',
+    rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '') + otherSettingsHtml,
+  );
+}
+
+/** Protection de la côte et dessin du relief d'une carte du monde. */
+const worldPaintSettingsHtml = (): string =>
+  `<label class="chk"><input type="checkbox" data-act="landOnly" ${toolOptions.paintLandOnly ? 'checked' : ''}>Ne peindre que sur les terres (protège la côte)</label>` +
+  reliefSettingsHtml();
 
 /** Réglages du dessin du relief : ombrage et hauteur des montagnes. */
 function reliefSettingsHtml(): string {
@@ -118,31 +137,20 @@ function automaticReliefHtml(): string {
   );
 }
 
-/** Titre de l'outil « Peindre » d'un plan de ville. */
-const cityPaintTitle = () => (toolOptions.cityPaintLayer === 'sol' ? 'Peindre le sol' : 'Peindre les quartiers');
+/** Titre de l'outil « Peindre » d'un plan de ville : le sol choisi, ou les quartiers. */
+const cityPaintTitle = () =>
+  toolOptions.cityPaintLayer === 'sol' ? CITY_TERRAINS[toolOptions.cityTerrain].n : 'Peindre les quartiers';
 
-/** Panneau « Peindre » d'un plan de ville : les sols de l'étape, ou les quartiers. */
+/** Panneau « Peindre » d'un plan de ville : les sols, ou les quartiers. */
 function cityPaintOptionsHtml(): string {
-  const fillChoice = blockHtml(
-    '',
-    segmentedHtml(
-      'fill',
-      [
-        ['0', 'Pinceau'],
-        ['1', 'Remplir une zone'],
-      ],
-      toolOptions.bucketFill ? 1 : 0,
-    ),
-  );
-  const fillHelp =
-    toolOptions.cityPaintLayer === 'sol'
-      ? "Touchez une zone : le sol change jusqu'au bord du quartier coloré, de la muraille ou d'un autre sol."
-      : "Touchez une zone : la couleur s'arrête aux murailles et aux autres quartiers.";
+  const isSoil = toolOptions.cityPaintLayer === 'sol';
+  const fillHelp = isSoil
+    ? "Touchez une zone : le sol change jusqu'au bord du quartier coloré, de la muraille ou d'un autre sol."
+    : "Touchez une zone : la couleur s'arrête aux murailles et aux autres quartiers.";
   return (
-    fillChoice +
+    paintModeHtml('') +
     (toolOptions.bucketFill ? `<p class="help">${fillHelp}</p>` : '') +
-    (toolOptions.cityPaintLayer === 'sol' ? citySoilChoicesHtml() : cityDistrictChoicesHtml()) +
-    (toolOptions.bucketFill ? '' : rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')) +
+    (isSoil ? catalogueShelfHtml() : cityDistrictChoicesHtml()) +
     cityPaintNextStepHtml()
   );
 }
@@ -159,24 +167,6 @@ function cityPaintNextStepHtml(): string {
       nextStepHtml('buildings', 'Quartiers terminés : étape 4')
     );
   return '';
-}
-
-/** Les sols proposés à l'étape en cours d'un plan de ville. */
-function citySoilChoicesHtml(): string {
-  return blockHtml(
-    'Sol',
-    `<div class="grid">${currentCityStep()
-      .soils.map((soil) =>
-        swatchHtml(
-          'terr',
-          soil,
-          toolOptions.cityTerrain === soil,
-          `<img src="${chipTerrain('city', soil)}" alt="">`,
-          CITY_TERRAINS[soil].n,
-        ),
-      )
-      .join('')}</div>`,
-  );
 }
 
 /** Les quartiers d'un plan de ville. */
