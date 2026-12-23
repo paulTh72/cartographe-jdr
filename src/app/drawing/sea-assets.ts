@@ -1,11 +1,11 @@
 /**
  * sea-assets
- * Icônes marines de la carte du monde : écueils, coraux, épaves, tourbillons,
+ * Icônes marines de la carte du monde : icebergs, épaves, tourbillons,
  * créatures… Chaque icône a ses variations (tirées de la graine de l'objet).
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
+import { W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 /** Écume : petits arcs blancs autour d'un point. */
 function foam(c, x, y, rx, n = 3) {
@@ -137,75 +137,6 @@ export const SEA_ASSETS = {
       }
       c.restore();
       foam(c, 0, 6.4, 12, 4);
-    },
-  },
-  ecueil: {
-    n: 'Rochers, écueils',
-    r: 10,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 6, 13, 3.6);
-      const n = 2 + Math.floor(iconRandom() * 3);
-      const P = scatterPoints(n, 9, 1.5, 6, 5).sort((a, b) => a[1] - b[1]);
-      for (const [x, y] of P) {
-        const hw = 3 + iconRandom() * 3;
-        rock(c, x, y, hw, hw * (1.5 + iconRandom() * 0.9), iconRandom() < 0.3 ? W_ROCKS : W_ROCK);
-        foam(c, x, y + 0.6, hw + 1.5, 2);
-      }
-    },
-  },
-  corail: {
-    n: 'Récif de corail',
-    r: 11,
-    d(c, o) {
-      seedIconRandom(o);
-      // lagon turquoise
-      c.globalAlpha = 0.45;
-      c.fillStyle = '#8fd0cc';
-      c.beginPath();
-      c.ellipse(0, 3, 15, 7, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 0.6;
-      c.strokeStyle = '#eef8f6';
-      c.lineWidth = 0.7;
-      c.setLineDash([2, 2]);
-      c.beginPath();
-      c.ellipse(0, 3, 15, 7, 0, 0, TAU);
-      c.stroke();
-      c.setLineDash([]);
-      c.globalAlpha = 1;
-      const COLS = ['#e8846e', '#f0a65c', '#d96a8a', '#e9c35a', '#c9756a'];
-      const P = scatterPoints(5 + Math.floor(iconRandom() * 3), 10, 3.5, 3, 4).sort((a, b) => a[1] - b[1]);
-      for (const [x, y] of P) {
-        const col = COLS[Math.floor(iconRandom() * COLS.length)];
-        if (iconRandom() < 0.55) {
-          // corail branchu
-          const h = 4 + iconRandom() * 3;
-          c.lineCap = 'round';
-          for (const [lw, cl] of [
-            [2, lightenOrDarken(col, -0.35)],
-            [1.3, col],
-          ] as [number, string][]) {
-            c.strokeStyle = cl;
-            c.lineWidth = lw;
-            c.beginPath();
-            c.moveTo(x, y);
-            c.lineTo(x, y - h);
-            c.moveTo(x, y - h * 0.4);
-            c.quadraticCurveTo(x - 2.5, y - h * 0.6, x - 2.6, y - h * 0.95);
-            c.moveTo(x, y - h * 0.55);
-            c.quadraticCurveTo(x + 2.5, y - h * 0.75, x + 2.4, y - h * 1.1);
-            c.stroke();
-          }
-        } else {
-          // corail rond (cerveau)
-          fillShapeInMapStyle(c, ellipsePath(c, x, y - 1.6, 2.6, 1.9), col);
-          wline(c, lightenOrDarken(col, -0.4), 0.4, 0.7, [
-            [x - 1.6, y - 1.8, x + 1.4, y - 1.4],
-            [x - 1.2, y - 0.9, x + 1.6, y - 2.4],
-          ]);
-        }
-      }
     },
   },
   epave: {

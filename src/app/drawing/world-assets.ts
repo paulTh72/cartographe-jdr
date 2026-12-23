@@ -17,6 +17,7 @@ import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
 import { OPEN_SEA_ASSETS } from './open-sea/open-sea-assets.js';
 import { PORT_ASSETS } from './ports/port-assets.js';
+import { REEF_ASSETS } from './reefs/reef-assets.js';
 import { SEAMARK_ASSETS } from './seamarks/seamark-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
@@ -126,6 +127,7 @@ export const WORLD_ASSETS = {
   ...SEA_ASSETS,
   ...SEAMARK_ASSETS,
   ...OPEN_SEA_ASSETS,
+  ...REEF_ASSETS,
   ...WAVE_ASSETS,
   ...MONSTER_ASSETS,
   ...LAND_MONSTER_ASSETS,
