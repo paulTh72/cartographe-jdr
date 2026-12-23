@@ -15,7 +15,6 @@ import { followOtherTabs } from './app/services/map-storage/tab-sync.js';
 import { openMap } from './app/services/maps.service.js';
 import { prepareSampleMaps } from './app/services/sample-maps.service.js';
 import { requestMapRedraw } from './app/services/scene.service.js';
-import { initRemote, updateSyncNote } from './app/services/storage.service.js';
 import { resize } from './app/services/view.service.js';
 import { HeaderComponent } from './app/components/header/header.component.js';
 import { ToolbarComponent } from './app/components/toolbar/toolbar.component.js';
@@ -64,8 +63,6 @@ if (document.fonts && document.fonts.ready)
     renderOptionsPanel();
     requestMapRedraw();
   });
-updateSyncNote();
 guardClosing();
 followOtherTabs();
 saveRecoveredMaps();
-initRemote();

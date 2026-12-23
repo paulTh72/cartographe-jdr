@@ -282,5 +282,3 @@ Chaque carte est enregistrée à part dans la base IndexedDB `cartographe` du na
 - **Ancienne sauvegarde** : avant, toutes les cartes étaient dans un seul texte du `localStorage` (clé `cartographe.maps.v1`). Elles sont reprises au premier démarrage, et ce texte n'est jamais effacé.
 
 Effacer les données du navigateur efface les cartes : utilisez *Fichier → Exporter toutes mes cartes (.json)* pour en garder une copie ou changer d'ordinateur.
-
-Lancée comme artefact Claude, l'app synchronise aussi vos cartes avec le stockage de l'hôte (`window.claude`). En local cette API est absente et l'app s'en passe.
