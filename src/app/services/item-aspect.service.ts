@@ -6,6 +6,13 @@
  * une bouée, un iceberg ou une épave ses modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré
  * avec eux.
  */
+import {
+  ANCIENT_PLACE_MODEL_NAMES,
+  ancientPlaceModelOf,
+  type AncientPlaceType,
+  isAncientPlace,
+  valueOfAncientPlaceModel,
+} from '../models/ancient-place.model.js';
 import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
 import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
@@ -54,6 +61,10 @@ import { spanForKind } from './bridge-fitting.service.js';
 /** Vrai pour une grotte, une mine ou un campement qui montre son dessin, et non un blason tiré avec `v`. */
 const showsWildPlaceModel = (type: string): type is WildPlaceType =>
   appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && isWildPlace(type);
+
+/** Vrai pour un temple ou des ruines de la carte du monde, hors blasons ; le temple des plans de ville a ses dessins. */
+const showsAncientPlaceModel = (type: string): type is AncientPlaceType =>
+  appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && isAncientPlace(type);
 
 /** Aspects proposés pour un élément sans modèles nommés ; plus haut, la galerie est plus longue à dessiner. */
 const SAMPLED_ASPECT_COUNT = 12;
@@ -109,6 +120,8 @@ export function changeItemAspect(item: MapItem) {
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
   else if (showsWildPlaceModel(item.t)) item.v = valueOfWildPlaceModel(item.t, wildPlaceModelOf(item.t, item.v) + 1);
+  else if (showsAncientPlaceModel(item.t))
+    item.v = valueOfAncientPlaceModel(item.t, ancientPlaceModelOf(item.t, item.v) + 1);
   else if (isSeamark(item.t)) item.v = valueOfSeamarkModel(item.t, seamarkModelOf(item.t, item.v) + 1);
   else if (isSeaPeril(item.t)) item.v = valueOfSeaPerilModel(item.t, seaPerilModelOf(item.t, item.v) + 1);
   else if (isOpenSea(item.t)) item.v = valueOfOpenSeaModel(item.t, openSeaModelOf(item.t, item.v) + 1);
@@ -161,6 +174,8 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
     return namedChoices(STREET_FURNITURE_MODEL_NAMES[type], (model) => valueOfStreetFurnitureModel(type, model));
   if (showsWildPlaceModel(type))
     return namedChoices(WILD_PLACE_MODEL_NAMES[type], (model) => valueOfWildPlaceModel(type, model));
+  if (showsAncientPlaceModel(type))
+    return namedChoices(ANCIENT_PLACE_MODEL_NAMES[type], (model) => valueOfAncientPlaceModel(type, model));
   if (isSeamark(type)) return namedChoices(SEAMARK_MODEL_NAMES[type], (model) => valueOfSeamarkModel(type, model));
   if (isSeaPeril(type)) return namedChoices(SEA_PERIL_MODEL_NAMES[type], (model) => valueOfSeaPerilModel(type, model));
   if (isOpenSea(type)) return namedChoices(OPEN_SEA_MODEL_NAMES[type], (model) => valueOfOpenSeaModel(type, model));

@@ -4,10 +4,9 @@
  */
 import { TAU } from '../core/constants.js';
 import { activeMapStyle } from '../core/render-style.js';
+import { ANCIENT_PLACE_ASSETS } from './ancient-places/ancient-place-assets.js';
 import { BORDER_POST_ASSETS } from './border-posts/border-post-assets.js';
 import { drawCompassRose } from './compass/compass-rose.js';
-import { TEMPLES } from './temple-assets.js';
-import { RUINS } from './ruin-assets.js';
 import { COUNTRYSIDE_ASSETS } from './countryside/countryside-assets.js';
 import { LIGHTHOUSE_ASSETS } from './lighthouses/lighthouse-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
@@ -134,7 +133,6 @@ export const WORLD_ASSETS = {
   ...MONSTER_ASSETS,
   ...LAND_MONSTER_ASSETS,
   ...PAPER_MARK_ASSETS,
-  ...TEMPLES,
-  ...RUINS,
+  ...ANCIENT_PLACE_ASSETS,
   ...COUNTRYSIDE_ASSETS,
 };

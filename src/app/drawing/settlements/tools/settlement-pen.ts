@@ -106,6 +106,26 @@ export class SettlementPen extends ShipPen {
     target.restore();
   }
 
+  /** Dessine à part, puis perce des ouvertures à travers lesquelles on voit la carte. */
+  drawPierced(draw: () => void, eraseOpenings: () => void) {
+    const target = this.context,
+      layer = document.createElement('canvas');
+    layer.width = target.canvas.width;
+    layer.height = target.canvas.height;
+    this.context = layer.getContext('2d');
+    this.context.setTransform(target.getTransform());
+    draw();
+    this.context.save();
+    this.context.globalCompositeOperation = 'destination-out';
+    eraseOpenings();
+    this.context.restore();
+    this.context = target;
+    target.save();
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    target.drawImage(layer, 0, 0);
+    target.restore();
+  }
+
   /** Limite un dessin à l'intérieur d'un contour. */
   clipTo(outline: Point[], draw: () => void) {
     this.context.save();
