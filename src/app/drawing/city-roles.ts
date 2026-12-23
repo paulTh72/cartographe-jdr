@@ -129,8 +129,14 @@ const SHIP_HULL_HEIGHT_AT_PIER = 2.5;
 /** Rivière : longueur du ponton sur la berge, et ce qu'il avance sur l'eau. */
 const RIVER_PONTOON_LENGTH = 5.5;
 const RIVER_PONTOON_IN_WATER = 1.5;
-/** Au-delà de cette distance (en part du rayon), le navire au large est trop loin : la rivière voisine est préférée. */
-const FAR_SHIP_DISTANCE = 2.2;
+/** Plus long chemin de terre jusqu'à la jetée, en part du rayon : au-delà, il couperait routes et forêts. */
+const LONGEST_PATH_TO_PIER = 0.6;
+/** Plus longue jetée, chemin compris, en part du rayon : au-delà, le navire est loin des maisons, et on essaie un autre côté. */
+const LONGEST_PIER = 1.8;
+/** Eau au nord : ce que les maisons cachent du chemin, en part du rayon. */
+const PATH_HIDDEN_BY_TOWN = 0.7;
+/** Côtés où essayer le port, après celui où il y a le plus d'eau. */
+const PORT_SIDES = [-1, 1, 0, 2] as const;
 
 /** Hauteur du pied des maisons, en part du rayon : une barque plus haut que cette ligne est derrière la ville. */
 const TOWN_FOOT_Y = 0.5;
@@ -155,21 +161,34 @@ interface PortPlan {
  * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
  * En mer, les navires grandissent avec la ville jusqu'au galion ou à la caraque ; sur un lac, la caravelle au plus.
- * Une jetée en bois relie la ville à son grand navire, amarré à son bout ; si l'eau est loin, un chemin de terre
- * mène à la jetée. Sur une rivière, une barque dans le lit, tout près. Aucun navire n'est jamais posé sur la terre.
+ * Une jetée en bois relie la ville à son grand navire, amarré à son bout ; si l'eau est un peu loin, un chemin de
+ * terre mène à la jetée ; bien plus loin, on essaie
+ * les autres côtés de la ville, puis la rivière. Sur une rivière, une barque dans le lit, tout près. Aucun navire n'est jamais posé sur la terre.
  * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord, rivière au-dessus du pied des maisons),
  * 'front' le reste.
  */
 export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWater | null, layer: 'back' | 'front') {
   const isBack = layer === 'back',
-    plan = planOpenWaterPort(R, rank, h, water),
-    isShipFar = !plan.big.ok || Math.hypot(plan.big.x, plan.big.y) > R * FAR_SHIP_DISTANCE;
-  if (h.river && isShipFar) {
-    if (h.river.ship[1] < R * TOWN_FOOT_Y === isBack) drawRiverMooring(c, R, h.river, plan.fleet.k);
+    spots = [h, ...PORT_SIDES.filter((side) => side !== h.side).map((side): PortSpot => ({ ...h, side }))],
+    spot = spots.find((candidate) => isPortNear(R, candidate.side, planOpenWaterPort(R, rank, candidate, water))) ?? null;
+  if (!spot && h.river) {
+    if (h.river.ship[1] < R * TOWN_FOOT_Y === isBack) drawRiverMooring(c, R, h.river, chooseFleet(rank, h.sea).k);
     return;
   }
-  if ((h.side === 2) !== isBack || !(plan.big.ok || h.isForced)) return;
-  drawOpenWaterPort(c, plan, h, rank >= 4 && h.sea && h.side !== 2);
+  if (!spot && !h.isForced) return;
+  const chosen = spot ?? h;
+  if ((chosen.side === 2) !== isBack) return;
+  drawOpenWaterPort(c, planOpenWaterPort(R, rank, chosen, water), chosen, rank >= 4 && h.sea && chosen.side !== 2);
+}
+
+/** Le grand navire flotte-t-il au bout d'une jetée, assez près de la ville, sans long chemin ? */
+function isPortNear(R: number, side: PortSpot['side'], { fleet, big, pier }: PortPlan): boolean {
+  if (!big.ok || !pier) return false;
+  // eau au nord : le début du chemin est caché derrière les maisons
+  const longestPath = LONGEST_PATH_TO_PIER + (side === 2 ? PATH_HIDDEN_BY_TOWN : 0),
+    // eau devant : le navire mouille plus bas exprès, pour que son mât ne cache pas le nom
+    extraLength = side === 0 ? fleet.big.mastHeight : 0;
+  return pier.pathLength <= R * longestPath && pier.length <= R * LONGEST_PIER + extraLength;
 }
 
 /** Places des navires et de la jetée d'un port de mer ou de lac. */

@@ -22,6 +22,9 @@ interface Harbor {
 const SEA = 'oexzri',
   LAKE = 'l';
 
+/** Où l'on cherche l'eau autour d'un lieu : part de son rayon, plus une marge. Plus loin, le port serait loin des maisons. */
+const WATER_REACH = { radiusShare: 1.6, margin: 6 };
+
 const cache = new Map<string, { key: string; h: Harbor | null }>();
 
 function sideOf(vx: number, vy: number): -1 | 0 | 1 | 2 {
@@ -44,7 +47,7 @@ function detect(o, r: number): Harbor | null {
     W = appState.currentMap.w,
     H = appState.currentMap.h,
     C = appState.currentMap.cells,
-    R = r * 1.6 + 24,
+    R = r * WATER_REACH.radiusShare + WATER_REACH.margin,
     x0 = Math.max(0, Math.floor((o.x - R) / CS)),
     x1 = Math.min(W - 1, Math.floor((o.x + R) / CS)),
     y0 = Math.max(0, Math.floor((o.y - R) / CS)),
