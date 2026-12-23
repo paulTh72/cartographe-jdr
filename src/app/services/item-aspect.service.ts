@@ -2,8 +2,8 @@
  * item-aspect.service
  * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
  * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
- * architectures, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits ou une grotte ses
- * modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré avec eux.
+ * architectures, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits, une grotte ou
+ * une bouée ses modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré avec eux.
  */
 import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
@@ -25,6 +25,7 @@ import {
 } from '../models/city-bridge.model.js';
 import type { MapItem } from '../models/map.model.js';
 import { PORT_MODEL_NAMES, PORT_TYPE, portModelOf, valueOfPortModel } from '../models/port.model.js';
+import { isSeamark, SEAMARK_MODEL_NAMES, seamarkModelOf, valueOfSeamarkModel } from '../models/seamark.model.js';
 import {
   isStreetFurniture,
   STREET_FURNITURE_MODEL_NAMES,
@@ -93,6 +94,7 @@ export function changeItemAspect(item: MapItem) {
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
   else if (showsWildPlaceModel(item.t)) item.v = valueOfWildPlaceModel(item.t, wildPlaceModelOf(item.t, item.v) + 1);
+  else if (isSeamark(item.t)) item.v = valueOfSeamarkModel(item.t, seamarkModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
 }
 
@@ -141,5 +143,6 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
     return namedChoices(STREET_FURNITURE_MODEL_NAMES[type], (model) => valueOfStreetFurnitureModel(type, model));
   if (showsWildPlaceModel(type))
     return namedChoices(WILD_PLACE_MODEL_NAMES[type], (model) => valueOfWildPlaceModel(type, model));
+  if (isSeamark(type)) return namedChoices(SEAMARK_MODEL_NAMES[type], (model) => valueOfSeamarkModel(type, model));
   return Array.from({ length: SAMPLED_ASPECT_COUNT }, (_, i) => ({ aspect: { v: (i + 0.5) / SAMPLED_ASPECT_COUNT } }));
 }

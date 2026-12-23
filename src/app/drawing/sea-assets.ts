@@ -5,7 +5,7 @@
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { W_RED, W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, rectPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
+import { W_ROCK, W_ROCKS, W_WOOD, circPath, ellipsePath, polyPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 /** Écume : petits arcs blancs autour d'un point. */
 function foam(c, x, y, rx, n = 3) {
@@ -439,48 +439,6 @@ export const SEA_ASSETS = {
       }
     },
   },
-  arche: {
-    n: 'Arche rocheuse',
-    r: 11,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 7, 14, 3.6);
-      const flip = iconRandom() < 0.5 ? -1 : 1;
-      c.save();
-      c.scale(flip, 1);
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(-11, 7);
-          c.lineTo(-10, -1);
-          c.quadraticCurveTo(-8, -9, -1, -9.5);
-          c.quadraticCurveTo(7, -9, 9, -3);
-          c.lineTo(10.5, 7);
-          c.lineTo(5.5, 7);
-          c.quadraticCurveTo(4.5, -2.5, 0, -2.8);
-          c.quadraticCurveTo(-4.5, -2.5, -5.5, 7);
-          c.closePath();
-        },
-        W_ROCK,
-      );
-      c.globalAlpha = 0.3;
-      c.fillStyle = lightenOrDarken(W_ROCK, -0.4);
-      c.beginPath();
-      c.moveTo(5.5, 7);
-      c.quadraticCurveTo(4.5, -2.5, 0, -2.8);
-      c.lineTo(1, -5);
-      c.quadraticCurveTo(8, -5, 10.5, 7);
-      c.closePath();
-      c.fill();
-      c.globalAlpha = 1;
-      wline(c, 'rgba(70,55,40,.5)', 0.5, 1, [
-        [-8, -3, -6, -1],
-        [6, -6, 8, -4],
-      ]);
-      c.restore();
-      foam(c, 0, 7.4, 11, 3);
-    },
-  },
   corail: {
     n: 'Récif de corail',
     r: 11,
@@ -704,6 +662,7 @@ export const SEA_ASSETS = {
       foam(c, 0, 7.5, 12, 4);
     },
   },
+  // plus proposé dans les outils : gardé pour les cartes déjà enregistrées qui en ont un
   ilot: {
     n: 'Îlot',
     r: 10,
@@ -747,19 +706,6 @@ export const SEA_ASSETS = {
         fillShapeInMapStyle(c, ellipsePath(c, 3.5, 3.6, 2.6, 1.4), '#8aaa6c', false);
       }
       foam(c, 0, 6.5, 9, 3);
-    },
-  },
-  bouee: {
-    n: 'Balise, bouée',
-    r: 8,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 6, 8, 2.6);
-      const col = iconRandom() < 0.5 ? W_RED : '#3f8a5a';
-      fillShapeInMapStyle(c, polyPath(c, [-3, 6, -1.6, -3, 1.6, -3, 3, 6]), col);
-      fillShapeInMapStyle(c, rectPath(c, -2.4, 0.5, 4.8, 1.6), '#f3ead6', false);
-      wline(c, '#4a3a30', 0.8, 1, [[0, -3, 0, -7]]);
-      fillShapeInMapStyle(c, circPath(c, 0, -7.6, 1.4), '#f6d36a');
     },
   },
 };

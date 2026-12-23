@@ -207,6 +207,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   main que les lieux habités. La barrière rayée à contrepoids et la guérite disent la frontière. Chaque style a sa porte et sa
   tour : châtelet à piques en Brigandine, portique à têtes de dragon en DnD encre, coupoles dorées en DnD peint, côtes de
   baleine et mât de vigie en pirate.
+- les balises, les bouées et les arches rocheuses de la carte du monde (`drawing/seamarks/`) : six modèles de chacune, tous
+  dans les cinq styles. Ce qui flotte penche avec la houle ; la mer se voit par l'ouverture des arches, dont l'épaisseur est
+  à l'ombre à droite. Écume en bourrelets ronds et inégaux au pied, jamais en dents de scie.
 
 **Refusés** (à ne pas refaire) :
 

@@ -15,7 +15,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ["Lieux d'intérêt", ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere']],
   ['Campagne', ['ferme', 'moulinavent', 'moulinaeau']],
   ['Ouvrages (se calent tout seuls)', ['pont', 'gue', 'barrage', 'poste']],
-  ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'ilot', 'arche']],
+  ['Mer et littoral', ['port', 'phare', ...SHIP_KEYS, 'bouee', 'arche']],
   ['Dangers et merveilles marines', ['ecueil', 'corail', 'epave', 'tourbillon', 'serpent', 'tentacules']],
   ['Grandes vagues', WAVE_KEYS],
   ['Monstres marins gravés', MONSTER_KEYS],
