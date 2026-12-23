@@ -2,59 +2,42 @@
  * placing-options
  * Réglages des outils qui posent des éléments : lieux, décor et texte.
  */
-import { assetChipHtml, chipDeco } from '../chips.js';
+import { catalogueShelfHtml } from '../catalogue-shelf.js';
 import {
   automaticBlockHtml,
   blockHtml,
   colorsHtml,
   cultureOptionsHtml,
+  foldedSettingsHtml,
   rangeHtml,
   segmentedHtml,
-  swatchHtml,
 } from '../panel-ui.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
-import { assetDefinition } from '../../../drawing/assets.js';
 import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
-import { WORLD_ASSET_CATEGORIES } from '../../../models/asset.model.js';
-import { DECORATION_FAMILIES, DECORATIONS, type DecorationType } from '../../../models/deco.model.js';
+import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
-import { currentCityStep } from '../../../services/city-step.service.js';
+import { chosenEntry } from '../../../services/catalogue/catalogue.service.js';
 import { currentAssetType } from '../../../services/editing.service.js';
 import { automaticCityBuildingsHtml } from './city-buildings-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Placer » : villes, bâtiments et autres éléments à poser. */
 export function placeToolOptions(world: boolean): ToolOptionsPanel {
+  const { placeSeveral } = toolOptions,
+    severalButton = `<button class="btn${placeSeveral ? ' on' : ''}" data-act="place-several" aria-pressed="${placeSeveral}" title="Garder l’outil Placer après chaque pose">Plusieurs à la suite</button>`;
   const html =
-    `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer ; les navires n’en ont pas, sauf si vous le demandez.' : ''} <b>Une fois posé, il est sélectionné : faites-le glisser pour ajuster sa place.</b></p>` +
-    placeSeveralHtml() +
-    assetChoicesHtml(world) +
-    placementSettingsHtml(world) +
+    foldedSettingsHtml(severalButton, 'Nom, taille, angle', placementSettingsHtml(world)) +
+    catalogueShelfHtml() +
     `<div class="btns blk"><button class="btn" data-act="edit-last">Modifier le dernier posé (nom, notes…)</button></div>` +
-    (world
-      ? automaticBlockHtml('settle', automaticSettlementsHtml())
-      : toolOptions.cityBuildStep === 'buildings'
-        ? automaticBlockHtml('cityfill', automaticCityBuildingsHtml() + automaticCityFillHtml())
-        : '');
-  return { title: 'Placer des éléments', html };
+    automaticPlacingHtml(world);
+  return { title: chosenEntry('place')?.name ?? 'Placer des éléments', html };
 }
 
-/** Case à cocher pour garder l'outil Placer après chaque pose. */
-function placeSeveralHtml(): string {
-  return `<label class="chk"><input type="checkbox" data-act="placeseveral" ${toolOptions.placeSeveral ? 'checked' : ''}>En poser plusieurs à la suite</label>`;
-}
-
-/** Les éléments à poser, par catégorie. */
-function assetChoicesHtml(world: boolean): string {
-  const current = currentAssetType();
-  return (world ? WORLD_ASSET_CATEGORIES : currentCityStep().assetCategories)
-    .map(([categoryTitle, types]) =>
-      blockHtml(
-        categoryTitle,
-        `<div class="grid">${types.map((type) => swatchHtml('asset', type, current === type, `<img src="${assetChipHtml(type)}" alt="">`, assetDefinition(type).n)).join('')}</div>`,
-      ),
-    )
-    .join('');
+/** Cadre « Faire automatiquement » de l'outil : les lieux d'un monde, ou les bâtiments d'une ville. */
+function automaticPlacingHtml(world: boolean): string {
+  if (world) return automaticBlockHtml('settle', automaticSettlementsHtml());
+  if (toolOptions.cityBuildStep !== 'buildings') return '';
+  return automaticBlockHtml('cityfill', automaticCityBuildingsHtml() + automaticCityFillHtml());
 }
 
 /** Style des noms tirés au hasard. */
@@ -151,29 +134,28 @@ function automaticCityFillHtml(): string {
 
 /** Outil « Décors » : arbres, rochers, ossements… posés un par un, ou semés au pinceau. */
 export function decorationToolOptions(): ToolOptionsPanel {
-  const isBrush = toolOptions.decorPlacing === 'brush',
-    placings = [
-      ['single', 'Un par un'],
-      ['brush', 'Au pinceau'],
-    ];
+  const placings = [
+    ['single', 'Un par un'],
+    ['brush', 'Au pinceau'],
+  ];
   const html =
-    `<p class="help">Posez un arbre ou un rocher seul, sans changer le terrain. Pour en effacer, prenez la Gomme.</p>` +
-    blockHtml('Poser', segmentedHtml('decoplacing', placings, toolOptions.decorPlacing)) +
-    DECORATION_FAMILIES.map(([title, types]) =>
-      blockHtml(title, `<div class="grid">${types.map(decorationChoiceHtml).join('')}</div>`),
-    ).join('') +
-    rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decorScale * 100), '%') +
-    (isBrush
-      ? rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
-        rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')
-      : '');
-  return { title: 'Décors', html };
+    foldedSettingsHtml(
+      segmentedHtml('decoplacing', placings, toolOptions.decorPlacing),
+      'Réglages',
+      decorationSettingsHtml(),
+    ) + catalogueShelfHtml();
+  return { title: DECORATIONS[toolOptions.decorType].n, html };
 }
 
-/** Bouton d'un décor : sa vignette et son nom. */
-function decorationChoiceHtml(type: DecorationType): string {
-  const isChosen = toolOptions.decorType === type;
-  return swatchHtml('decot', type, isChosen, `<img src="${chipDeco(type)}" alt="">`, DECORATIONS[type].n);
+/** Taille des décors et, au pinceau, leur densité et la largeur du pinceau. */
+function decorationSettingsHtml(): string {
+  const sizeHtml = rangeHtml('dsc', 'Taille', 50, 250, 10, Math.round(toolOptions.decorScale * 100), '%');
+  if (toolOptions.decorPlacing !== 'brush') return sizeHtml;
+  return (
+    sizeHtml +
+    rangeHtml('ddens', 'Densité', 1, 8, 1, toolOptions.decorDensity, '') +
+    rangeHtml('size', 'Pinceau', 1, 8, 1, toolOptions.brushSize, '')
+  );
 }
 
 /** Outil « Texte » : écrire un nom sur la carte. */
