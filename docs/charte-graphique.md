@@ -110,6 +110,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   style par leurs couleurs et leurs traits : arêtes ramifiées, versant à l'ombre, neige en doigts ou posée sur tout un
   côté, grotte, cascade, glacier. Cinq montagnes sources en plus, d'où descend un ruisseau qui rejoint le fleuve.
   Les grandes sont au cœur des chaînes, les petites au bord, et un sommet dépasse parfois les autres.
+- les champs de la carte du monde (`drawing/world-fields/`) : des parcelles **simples**, de formes variées, aux teintes
+  proches de la prairie du style ; les routes et les chemins passent entre elles, sur une bande d'herbe.
 - les congères de l'aquarelle (`drawing/snow-field/`), sur la neige au sol.
 - les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
   dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
@@ -193,6 +195,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les ponts de la carte du monde (`drawing/world-bridges/`) : onze modèles, tous dans les cinq styles, vus en 3/4 quel que soit
   l'angle de la route. La silhouette suffit à les distinguer, même petits : dos d'âne, tours, toit, cordes, barques, côtes
   de dragon. Un pont plus long gagne des arches, des pieux ou des barques : on ne l'étire pas.
+  La route et ses pointillés passent sur le tablier, dans la suite de ceux du sol.
 - les grottes, les mines et les campements de la carte du monde (`drawing/wild-places/`) : cinq modèles de chacun, tous dans les
   cinq styles, reconnaissables à leur silhouette. Roche à arêtes, un pan clair à gauche et un pan à l'ombre à droite, contour
   cassé et pied qui ondule ; bouches sombres aux bords irréguliers. Toile des tentes en pans, avec haubans et piquets ;

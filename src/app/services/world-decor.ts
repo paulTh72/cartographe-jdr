@@ -2,9 +2,9 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * peindre l'eau des marais, puis dessiner les champs, à plat sur le sol, et enfin les autres blocs et les plantes
- * des marais, du fond vers l'avant. Rien de haut n'est dessiné sous une route (decor-roads) : les arbres des forêts
- * et les repères se décalent, les plantes des marais disparaissent.
+ * peindre l'eau des marais, puis dessiner les champs, à plat sur le sol et de part et d'autre des routes, et enfin les
+ * autres blocs et les plantes des marais, du fond vers l'avant. Rien de haut n'est dessiné sous une route
+ * (decor-roads) : les arbres des forêts et les repères se décalent, les plantes des marais disparaissent.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
@@ -13,8 +13,9 @@ import { placeTreesOffRoads } from '../drawing/forest/roadside-trees.js';
 import { drawMarshPlantsInRow, type MarshMap, paintMarshGrounds, updateMarshes } from '../drawing/marshes/marshes.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
+import { drawWorldFields } from '../drawing/world-fields/field-drawing.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
-import { readRoadPoints } from './decor-roads.js';
+import { readFieldRoads, readRoadPoints } from './decor-roads.js';
 
 /** Taille d'un bloc de décor, en unités de dessin. */
 const BLOCK_UNITS = 16;
@@ -178,24 +179,25 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     c.scale(unitScale, unitScale);
   }
   const left = firstX * BLOCK_UNITS,
-    right = (lastX + 1) * BLOCK_UNITS,
-    treesAt = placeTreesOffRoads(blocks, { left: firstX, top: firstY, right: lastX, bottom: lastY });
+    right = (lastX + 1) * BLOCK_UNITS;
   paintMarshGrounds(c, { left, top: firstY * BLOCK_UNITS, right, bottom: (lastY + 1) * BLOCK_UNITS });
-  const paintRow = (blockY: number, isInLayer: (terrain: string) => boolean) => {
+  // les champs d'abord : une parcelle déborde de son bloc, et recouvrirait le pied d'une montagne déjà dessinée
+  drawWorldFields(
+    c,
+    { firstX, firstY, lastX, lastY },
+    (blockX, blockY) => blocks.terrainAt(blockX, blockY) === FIELDS,
+    readFieldRoads(cellsPerBlock * appState.cellSize),
+  );
+  const treesAt = placeTreesOffRoads(blocks, { left: firstX, top: firstY, right: lastX, bottom: lastY });
+  for (let blockY = firstY; blockY <= lastY; blockY++) {
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
-      if (terrain === null || !isInLayer(terrain)) continue;
-      if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
+      if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
       if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
-      else drawWorldCellDecor(c, terrain, blockX, blockY);
+      else if (terrain !== FIELDS) drawWorldCellDecor(c, terrain, blockX, blockY);
       // aussi hors des bois : une route a pu pousser un arbre jusqu'ici
       drawForestTrees(c, treesAt(blockX, blockY));
     }
-  };
-  // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied
-  for (let blockY = firstY; blockY <= lastY; blockY++) paintRow(blockY, (terrain) => terrain === FIELDS);
-  for (let blockY = firstY; blockY <= lastY; blockY++) {
-    paintRow(blockY, (terrain) => terrain !== FIELDS);
     drawMarshPlantsInRow(c, blockY, left, right);
   }
   c.restore();

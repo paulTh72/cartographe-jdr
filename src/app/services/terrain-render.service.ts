@@ -73,11 +73,11 @@ function updateTiny(meadow: MeadowColoring | null) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x,
         ch = C[i];
-      let col = tcol(ch);
+      // sous les champs, le sol est celui de la prairie : les parcelles apportent la couleur
+      let col = tcol(ch === 'c' ? 'p' : ch);
       if (meadow && MEADOW.includes(ch)) {
         // dégradé sec → verdoyant selon l'eau et le relief (voir meadow-wetness)
         col = mixMeadowTone(meadow.tones, meadow.wetness[i]);
-        if (ch === 'c') col = col.map((v, k2) => v + (tcol('c')[k2] - v) * 0.4);
       }
       if (isModeledBiome(ch)) {
         if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, biomeGroundPainter(ch));
