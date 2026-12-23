@@ -4,6 +4,7 @@
  */
 import { TAU } from '../core/constants.js';
 import { activeMapStyle } from '../core/render-style.js';
+import { BORDER_POST_ASSETS } from './border-posts/border-post-assets.js';
 import { drawCompassRose } from './compass/compass-rose.js';
 import { LANDMARKS } from './landmark-assets.js';
 import { RUINS_CAMPS } from './ruin-camp-assets.js';
@@ -17,7 +18,7 @@ import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
-import { W_BANNERS, W_INK, W_GOLD, W_RED, W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, rectPath, randomRoof, seedIconRandom, fillShapeInMapStyle, wgnd, whouse, wline, iconRandom, wwater } from './watercolor.js';
+import { W_GOLD, W_RED, W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wgnd, wline, iconRandom, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   ...SETTLEMENT_ASSETS,
@@ -177,29 +178,7 @@ export const WORLD_ASSETS = {
       fillShapeInMapStyle(c, rectPath(c, -2.4, -5.6, 4.8, 3), '#9b8a78');
     },
   },
-  poste: {
-    n: 'Poste-frontière',
-    r: 11,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 8, 12, 3);
-      whouse(c, -4, 8, 7, 6, 4.5, randomRoof());
-      wline(c, '#4a3a30', 0.9, 1, [[6, 9, 6, -6]]);
-      fillShapeInMapStyle(c, polyPath(c, [6, -6, 12, -4.6, 10.4, -3.6, 12, -2.6, 6, -2.6]), W_BANNERS[(iconRandom() * W_BANNERS.length) | 0]);
-      c.save();
-      c.translate(2, 6);
-      c.rotate(-0.12);
-      for (let k = 0; k < 5; k++) {
-        c.fillStyle = k % 2 ? '#f3ead6' : W_RED;
-        c.fillRect(k * 3, -0.9, 3, 1.8);
-      }
-      c.strokeStyle = W_INK;
-      c.lineWidth = 0.4;
-      c.strokeRect(0, -0.9, 15, 1.8);
-      c.restore();
-      fillShapeInMapStyle(c, rectPath(c, 1, 5, 2, 4.5), '#6b4e34', false);
-    },
-  },
+  ...BORDER_POST_ASSETS,
   port: {
     n: 'Port',
     r: 13,
