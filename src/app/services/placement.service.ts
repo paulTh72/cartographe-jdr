@@ -5,7 +5,7 @@
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { addMeasurePoint } from './travel.service.js';
 import { WATER_PATHS } from '../models/path.model.js';
-import { TOWN_RANK } from '../models/asset.model.js';
+import { SETTLE, TOWN_RANK } from '../models/asset.model.js';
 import { appState } from '../core/state.js';
 import { round1, segmentIntersection, newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
@@ -21,9 +21,16 @@ import { cultureAtPoint } from './realm.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
-import { SETTLE } from '../models/asset.model.js';
+import { selectPlacedItem } from '../components/toolbar/toolbar.component.js';
+import type { MapItem } from '../models/map.model.js';
+import type { MapPoint } from '../models/pointer-gesture.model.js';
 import { harborOf } from './harbor.service.js';
 import { createRiverBridge, fitBridgeOnLand, fitBridgeOverRiver, fitBridgeOverStrait } from './bridge-fitting.service.js';
+
+/** Écart d'angle au hasard (en radians) entre deux bâtiments d'une ville : plus grand, les maisons ont l'air de travers. */
+const RANDOM_ANGLE_SPREAD = 0.3;
+/** Un texte plus long est coupé à ce nombre de lettres. */
+const MAX_TEXT_LENGTH = 80;
 
 export const SNAP_TO_PATHS = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
@@ -291,7 +298,8 @@ export const NAME_BY_TYPE = {
   ilot: () => 'Îlot ' + nameWithDe(randomName(2)),
 };
 
-export function handleMapTap(w) {
+/** Un toucher sur la carte : colle, mesure, ou pose une note, un élément ou un texte selon l'outil actif. */
+export function handleMapTap(w: MapPoint) {
   if (w.x < 0 || w.y < 0 || w.x > appState.currentMap.w * appState.cellSize || w.y > appState.currentMap.h * appState.cellSize) return;
   if (toolOptions.pasteMode) {
     pasteAt(w);
@@ -316,63 +324,75 @@ export function handleMapTap(w) {
     requestMapRedraw();
     return;
   }
-  if (appState.activeTool === 'place') {
-    pushUndo();
-    const city = appState.currentMap.kind === 'city';
-    const t = currentAssetType();
-    appState.nameCulture = toolOptions.placeNameCulture === 'auto' ? cultureAtPoint(w) : toolOptions.placeNameCulture;
-    const label = nameForPlacedItem(t, city);
-    appState.nameCulture = 'generique';
-    const o = {
-      id: newUniqueId(),
-      t,
-      x: round1(w.x),
-      y: round1(w.y),
-      r: (toolOptions.placeRotation * Math.PI) / 180 + (city && toolOptions.placeRandomAngle ? (Math.random() - 0.5) * 0.3 : 0),
-      s: toolOptions.placeScale,
-      v: Math.random(),
-      label,
-      note: '',
-    };
-    if (SNAP_TO_PATHS[t]) snapItemToPath(o);
-    appState.currentMap.objs.push(o);
-    appState.lastPlacedItem = o;
-    if (toolOptions.placeName) {
-      toolOptions.placeName = '';
-      const li = appState.optionsPanelEl.querySelector('[data-act=label]');
-      if (li) li.value = '';
-    }
-    markMapModified();
-    requestMapRedraw();
-    const hb = !city && SETTLE.includes(t) ? harborOf(o, assetDefinition(t).r) : null;
-    toast(
-      assetDefinition(t).n +
-        (label ? ' « ' + label + ' »' : '') +
-        ' ajouté' +
-        (hb ? (hb.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
-    );
-  } else if (appState.activeTool === 'text') {
-    const t = toolOptions.textToPlace.trim();
-    if (!t) {
-      toast("Écrivez d'abord le texte dans le panneau");
-      return;
-    }
-    pushUndo();
-    const o = {
-      id: newUniqueId(),
-      t: 'text',
-      x: round1(w.x),
-      y: round1(w.y),
-      r: 0,
-      text: t.slice(0, 80),
-      size: toolOptions.textSize,
-      font: toolOptions.textFont,
-      col: toolOptions.textColor,
-      curve: toolOptions.textCurve || 0,
-    };
-    appState.currentMap.objs.push(o);
-    markMapModified();
-    requestMapRedraw();
-    toast("Texte posé. L'outil « Choisir » permet de l'ajuster.");
+  if (appState.activeTool === 'place') placeItemAt(w);
+  else if (appState.activeTool === 'text') placeTextAt(w);
+}
+
+/** Pose l'élément choisi dans le panneau, puis le laisse sélectionné, sauf si on en pose plusieurs à la suite. */
+function placeItemAt(w: MapPoint) {
+  pushUndo();
+  const isCity = appState.currentMap.kind === 'city',
+    type = currentAssetType(),
+    randomAngle = isCity && toolOptions.placeRandomAngle ? (Math.random() - 0.5) * RANDOM_ANGLE_SPREAD : 0;
+  appState.nameCulture = toolOptions.placeNameCulture === 'auto' ? cultureAtPoint(w) : toolOptions.placeNameCulture;
+  const label = nameForPlacedItem(type, isCity);
+  appState.nameCulture = 'generique';
+  const placedItem: MapItem = {
+    id: newUniqueId(),
+    t: type,
+    x: round1(w.x),
+    y: round1(w.y),
+    r: (toolOptions.placeRotation * Math.PI) / 180 + randomAngle,
+    s: toolOptions.placeScale,
+    v: Math.random(),
+    label,
+    note: '',
+  };
+  if (SNAP_TO_PATHS[type]) snapItemToPath(placedItem);
+  appState.currentMap.objs.push(placedItem);
+  appState.lastPlacedItem = placedItem;
+  toolOptions.placeName = ''; // le nom écrit ne sert que pour un seul élément
+  markMapModified();
+  if (toolOptions.placeSeveral) renderOptionsPanel();
+  else selectPlacedItem(placedItem);
+  requestMapRedraw();
+  announcePlacedItem(placedItem);
+}
+
+/** Dit ce qui vient d'être posé, et si le lieu a reçu un port. */
+function announcePlacedItem(item: MapItem) {
+  const isSettlement = appState.currentMap.kind !== 'city' && SETTLE.includes(item.t),
+    harbor = isSettlement ? harborOf(item, assetDefinition(item.t).r) : null;
+  toast(
+    assetDefinition(item.t).n +
+      (item.label ? ' « ' + item.label + ' »' : '') +
+      ' ajouté' +
+      (harbor ? (harbor.sea ? ', avec son port de mer' : ', avec son port de lac ou de rivière') : ''),
+  );
+}
+
+/** Pose le texte écrit dans le panneau, puis le laisse sélectionné. */
+function placeTextAt(w: MapPoint) {
+  const text = toolOptions.textToPlace.trim();
+  if (!text) {
+    toast("Écrivez d'abord le texte dans le panneau");
+    return;
   }
+  pushUndo();
+  const placedText: MapItem = {
+    id: newUniqueId(),
+    t: 'text',
+    x: round1(w.x),
+    y: round1(w.y),
+    r: 0,
+    text: text.slice(0, MAX_TEXT_LENGTH),
+    size: toolOptions.textSize,
+    font: toolOptions.textFont,
+    col: toolOptions.textColor,
+    curve: toolOptions.textCurve || 0,
+  };
+  appState.currentMap.objs.push(placedText);
+  markMapModified();
+  selectPlacedItem(placedText);
+  toast('Texte posé : faites-le glisser pour ajuster sa place');
 }
