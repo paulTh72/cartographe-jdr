@@ -188,6 +188,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les traversées en bateau de la carte du monde (`drawing/sea-crossings/`) : quatre modèles, tous dans les cinq styles. Chaque
   tiret, point ou vaguelette a son creux, son rehaut et un voile pâle qui le détache de la mer ; aux deux bouts, un anneau,
   une ancre ou un ponton de planches.
+- les postes-frontière de la carte du monde (`drawing/border-posts/`) : cinq modèles, tous dans les cinq styles, de la même
+  main que les lieux habités. La barrière rayée à contrepoids et la guérite disent la frontière. Chaque style a sa porte et sa
+  tour : châtelet à piques en Brigandine, portique à têtes de dragon en DnD encre, coupoles dorées en DnD peint, côtes de
+  baleine et mât de vigie en pirate.
 
 **Refusés** (à ne pas refaire) :
 

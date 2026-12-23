@@ -12,11 +12,8 @@ import { drawBarrier, drawBorderStone, drawChain, drawPostFoot, drawSentryBox } 
 import { drawBarrel, drawBrazier, drawCart, drawHalberds, drawTollChest } from './pieces/camp-pieces.js';
 import { drawHangingBanner, drawPostOrnament } from './pieces/post-ornaments.js';
 
-/** Un modèle : son nom et son dessin. */
-export interface BorderPostModel {
-  name: string;
-  draw: (pen: SettlementPen, look: BorderPostLook) => void;
-}
+/** Le dessin d'un modèle, avec les choix d'un style. */
+type BorderPostDrawing = (pen: SettlementPen, look: BorderPostLook) => void;
 
 /** Route qui passe d'arrière en avant, et route qui sort d'une porte. */
 const CROSSING_ROAD = '7,-17 4,-9 1,1 -3,14';
@@ -101,11 +98,11 @@ function drawCustomsCamp(pen: SettlementPen, look: BorderPostLook) {
   drawBarrier(pen, { x: -10, y: 9, reach: 31 }, look.stripes);
 }
 
-/** Dans l'ordre du bouton « Aspect ». */
-export const BORDER_POST_MODELS: BorderPostModel[] = [
-  { name: 'La barrière', draw: drawBarrierPost },
-  { name: 'La porte', draw: drawGatePost },
-  { name: 'La tour de guet', draw: drawWatchtowerPost },
-  { name: 'Les bannières', draw: drawBannerPost },
-  { name: 'Le camp de douane', draw: drawCustomsCamp },
+/** Les dessins, dans l'ordre des noms de `border-post.model`. */
+export const BORDER_POST_DRAWINGS: BorderPostDrawing[] = [
+  drawBarrierPost,
+  drawGatePost,
+  drawWatchtowerPost,
+  drawBannerPost,
+  drawCustomsCamp,
 ];
