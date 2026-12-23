@@ -53,6 +53,9 @@ try {
 } catch (_) {}
 resize();
 openMap(appState.savedMaps.find((m) => m.id === last) || appState.savedMaps[0]);
+// openMap a demandé le dessin pour la prochaine image ; l'écran de chargement part à la suivante, une fois la carte à
+// l'écran : l'enlever dans la même laisserait voir un cadre vide sur un téléphone lent
+requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('loadingScreen')?.remove()));
 // les écritures par défaut des styles se chargent avant que document.fonts.ready ne redessine la carte
 const mapFontsLoaded = loadLetteringFonts(Object.values(STYLES).map((style) => LETTERINGS[style.lettering]));
 if (document.fonts && document.fonts.ready)
