@@ -37,6 +37,8 @@ const PATCH_CONTRAST = 2.4;
 
 /** Largeur et hauteur des nappes de la terre des marais, en blocs, et contraste de leur bord. */
 const MARSH_PATCHES = { width: 2.4, height: 1.7, contrast: 5 };
+/** Part de la seconde teinte là où le bruit est moyen : plus grand, plus de nappes. */
+const MARSH_PATCH_AMOUNT = 0.4;
 /** Force des nappes d'un marais, au plus fort. */
 const MARSH_PATCH_STRENGTH = 0.7;
 
@@ -50,7 +52,8 @@ export function marshGroundPainter(letter: MarshLetter): (cellX: number, cellY: 
         cellY / (MARSH_PATCHES.height * cellsPerBlock),
         PATCH_NOISE_SEED,
       ),
-      cover = Math.max(0, Math.min(1, 0.4 + (noise - 0.5) * MARSH_PATCHES.contrast)) * MARSH_PATCH_STRENGTH;
+      cover =
+        Math.max(0, Math.min(1, MARSH_PATCH_AMOUNT + (noise - 0.5) * MARSH_PATCHES.contrast)) * MARSH_PATCH_STRENGTH;
     return soil.map((channel, i) => channel + (patch[i] - channel) * cover);
   };
 }

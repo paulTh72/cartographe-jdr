@@ -24,7 +24,7 @@ export interface UnitBox {
 }
 
 /** Force de chaque couche de terre détrempée et d'eau profonde ; les couches s'ajoutent. */
-const SOAKED_LAYER_OPACITY = 0.2;
+const SOAKED_LAYER_OPACITY = 0.14;
 const DEEP_LAYER_OPACITY = 0.45;
 /** Force de la vase au bord de l'eau. */
 const MUD_OPACITY = 0.6;
