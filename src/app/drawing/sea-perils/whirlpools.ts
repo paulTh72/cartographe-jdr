@@ -29,6 +29,9 @@ const RINGS = 34;
 const FADING_RINGS = 8;
 /** Couches de lumière et d'ombre sur la paroi, empilées pour ne laisser aucun bord net. */
 const LIT_RINGS = 12;
+/** Finesse des tracés : points d'un anneau, points d'un filet. */
+const RING_POINTS = 40;
+const SPIRAL_POINTS = 12;
 /** Tours que fait un filet du bord jusqu'au fond. */
 const SPIRAL_TURNS = 1.15;
 const FOAM_ARMS = 7;
@@ -42,10 +45,15 @@ function funnelPoint({ y, radius, depth }: Funnel, angle: number, share: number)
   return [Math.cos(angle) * reach, y + Math.sin(angle) * reach * VIEW_FLATNESS + depth * Math.max(0, 1 - share) ** 1.6];
 }
 
+/** Anneau de l'entonnoir, à `share` du rayon. */
+function ringOutline(funnel: Funnel, share: number): Point[] {
+  return Array.from({ length: RING_POINTS }, (_, i) => funnelPoint(funnel, (i / RING_POINTS) * TAU, share));
+}
+
 /** Filet qui descend en spirale, de `from` à `to` (parts du rayon). */
 function spiral(funnel: Funnel, startAngle: number, from: number, to: number): Point[] {
-  return Array.from({ length: 12 }, (_, i): Point => {
-    const share = interpolate(from, to, i / 11);
+  return Array.from({ length: SPIRAL_POINTS }, (_, i): Point => {
+    const share = interpolate(from, to, i / (SPIRAL_POINTS - 1));
     return funnelPoint(funnel, startAngle + (1 - share) * SPIRAL_TURNS * TAU, share);
   });
 }
@@ -57,7 +65,7 @@ function drawFunnel(pen: SettlementPen, funnel: Funnel) {
     ink = rgbOf(pen.style.ink);
   for (let ring = 0; ring < RINGS; ring++) {
     const share = 1 - ring / RINGS,
-      outline = Array.from({ length: 40 }, (_, i) => funnelPoint(funnel, (i / 40) * TAU, share)),
+      outline = ringOutline(funnel, share),
       alpha = Math.min(1, 0.16 + ring / FADING_RINGS);
     pen.fill(outline, cssColor(mixColors(water, ink, (1 - share) ** 1.5 * funnel.darkness), alpha));
   }
@@ -67,10 +75,7 @@ function drawFunnel(pen: SettlementPen, funnel: Funnel) {
   light.addColorStop(1, pen.light(0.25 / LIT_RINGS));
   for (let ring = 0; ring < LIT_RINGS; ring++) {
     const share = 0.95 - (0.6 * ring) / LIT_RINGS;
-    pen.fill(
-      Array.from({ length: 40 }, (_, i) => funnelPoint(funnel, (i / 40) * TAU, share)),
-      light,
-    );
+    pen.fill(ringOutline(funnel, share), light);
   }
   drawThreads(pen, funnel);
   drawFoamArms(pen, funnel);
@@ -98,7 +103,7 @@ function drawFoamArms(pen: SettlementPen, funnel: Funnel) {
       inner = spiral(funnel, start, from - 0.05, to - 0.01),
       thickness = pen.random(0.7, 1.15),
       ribbon = outer.map(([x, y], i): Point => {
-        const swell = Math.sin((Math.PI * i) / 11) * thickness;
+        const swell = Math.sin((Math.PI * i) / (SPIRAL_POINTS - 1)) * thickness;
         return [interpolate(x, inner[i][0], swell), interpolate(y, inner[i][1], swell)];
       });
     pen.fill([...smoothCurve(outer, 4), ...smoothCurve(ribbon, 4).reverse()], foamColor(pen));
@@ -126,8 +131,7 @@ function drawRim(pen: SettlementPen, funnel: Funnel) {
 
 /** Fond du gouffre : un trou noir où tournent encore deux filets. */
 function drawAbyss(pen: SettlementPen, funnel: Funnel) {
-  const hole = Array.from({ length: 24 }, (_, i) => funnelPoint(funnel, (i / 24) * TAU, 0.13));
-  pen.fill(hole, deepWaterColor(pen, 0.94));
+  pen.fill(ringOutline(funnel, 0.13), deepWaterColor(pen, 0.94));
   for (const start of [0.4, 3.4]) pen.taperedLine(spiral(funnel, start, 0.2, 0.05), 0.7, foamColor(pen, 0.6), 0.1, 4);
 }
 

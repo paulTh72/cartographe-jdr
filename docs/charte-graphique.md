@@ -210,6 +210,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les balises, les bouées et les arches rocheuses de la carte du monde (`drawing/seamarks/`) : six modèles de chacune, tous
   dans les cinq styles. Ce qui flotte penche avec la houle ; la mer se voit par l'ouverture des arches, dont l'épaisseur est
   à l'ombre à droite. Écume en bourrelets ronds et inégaux au pied, jamais en dents de scie.
+- les épaves, tourbillons, serpents de mer et créatures des abysses (`drawing/sea-perils/`) : quatre modèles de chacun, tous
+  dans les cinq styles. Corps souples dont la lumière tourne avec la rondeur, écailles semées par endroits, ventouses qui
+  rapetissent jusqu'au bout enroulé ; bois délavé, brèches et voiles en lambeaux ; entonnoir en anneaux de plus en plus
+  sombres. Un liseré d'écume et une ombre fondue les posent sur l'eau.
 
 **Refusés** (à ne pas refaire) :
 
