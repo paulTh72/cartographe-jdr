@@ -6,8 +6,8 @@ import { TAU } from '../core/constants.js';
 import { activeMapStyle } from '../core/render-style.js';
 import { BORDER_POST_ASSETS } from './border-posts/border-post-assets.js';
 import { drawCompassRose } from './compass/compass-rose.js';
-import { LANDMARKS } from './landmark-assets.js';
-import { RUINS_CAMPS } from './ruin-camp-assets.js';
+import { TEMPLES } from './temple-assets.js';
+import { RUINS } from './ruin-assets.js';
 import { COUNTRYSIDE_ASSETS } from './countryside/countryside-assets.js';
 import { LIGHTHOUSE_ASSETS } from './lighthouses/lighthouse-assets.js';
 import { SEA_ASSETS } from './sea-assets.js';
@@ -17,63 +17,13 @@ import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
+import { WILD_PLACE_ASSETS } from './wild-places/wild-place-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
-import { W_GOLD, W_RED, W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wgnd, wline, iconRandom, wwater } from './watercolor.js';
+import { W_GOLD, W_RED, W_WOOD, circPath, ellipsePath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   ...SETTLEMENT_ASSETS,
-  grotte: {
-    n: 'Grotte, donjon',
-    r: 13,
-    d(c, o) {
-      seedIconRandom(o);
-      wgnd(c, 0, 9, 16, 3.6);
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(-15, 9);
-          c.quadraticCurveTo(-12, -6, -4, -10);
-          c.quadraticCurveTo(4, -13, 9, -6);
-          c.quadraticCurveTo(14, 0, 15, 9);
-          c.closePath();
-        },
-        W_ROCK,
-      );
-      c.globalAlpha = 0.3;
-      c.fillStyle = '#4a3e33';
-      c.beginPath();
-      c.moveTo(4, -11);
-      c.quadraticCurveTo(14, 0, 15, 9);
-      c.lineTo(6, 9);
-      c.closePath();
-      c.fill();
-      c.globalAlpha = 1;
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(-6, 9);
-          c.quadraticCurveTo(-5, -5, 1, -4);
-          c.quadraticCurveTo(6, -3, 6, 9);
-          c.closePath();
-        },
-        '#2a211b',
-      );
-      wline(c, '#d9cdb6', 0.6, 0.8, [
-        [-3, -3.5, -2.3, -0.5],
-        [0, -4, 0.6, -1.2],
-        [3, -3.3, 3.4, -0.6],
-      ]);
-      wline(c, '#6b5c4c', 0.5, 0.5, [
-        [-11, 0, -7, -3],
-        [8, -2, 11, 2],
-        [-9, 5, -12, 3],
-      ]);
-      c.fillStyle = '#f1e8d6';
-      c.beginPath();
-      c.arc(-1, 7.4, 1.1, 0, TAU);
-      c.fill();
-    },
-  },
+  ...WILD_PLACE_ASSETS,
   bataille: {
     n: 'Bataille',
     r: 12,
@@ -220,7 +170,7 @@ export const WORLD_ASSETS = {
   ...MONSTER_ASSETS,
   ...LAND_MONSTER_ASSETS,
   ...PAPER_MARK_ASSETS,
-  ...LANDMARKS,
-  ...RUINS_CAMPS,
+  ...TEMPLES,
+  ...RUINS,
   ...COUNTRYSIDE_ASSETS,
 };
