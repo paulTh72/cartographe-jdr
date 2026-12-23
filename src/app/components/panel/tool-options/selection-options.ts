@@ -74,7 +74,7 @@ function portHelp(o, d) {
   const where = h.side === 0 ? 'devant' : h.side === 2 ? 'derrière' : h.side < 0 ? 'à gauche' : 'à droite';
   return o.port === 'oui' && !harborOf({ ...o, port: '' }, d.r)
     ? 'Port forcé, sans eau détectée.'
-    : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle.'}`;
+    : `Port ${h.sea ? 'de mer' : 'de lac ou de rivière'}, quai ${where}. ${h.sea ? 'Navires selon la taille de la ville, jusqu’au galion pour une capitale.' : 'Navires jusqu’à la caravelle sur un lac, une barque sur une rivière.'}`;
 }
 
 /** Ce que règle le curseur « Sinuosité » : tout le tracé, ou la partie choisie par un cadre. */

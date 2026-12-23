@@ -37,6 +37,7 @@ import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
+import type { RiverMooring } from './river-mooring.service.js';
 import { realmColorAt } from './place-realm.service.js';
 import { orderIconsForDrawing } from './icon-order.service.js';
 import type { PortTown } from './icon-order.service.js';
@@ -72,14 +73,17 @@ function waterAroundIcon(o: MapItem, k: number): PortWater {
   return { isWater: (x, y) => wetAt(...toMap(x, y)), isOpenWater: (x, y) => isOpenWaterAt(...toMap(x, y)) };
 }
 
-/** Le point d'une rivière tout près d'un lieu, dans le repère de son icône à l'échelle `k` ; null sans rivière. */
-function riverFromIcon(o: MapItem, river: [number, number] | undefined, k: number): [number, number] | null {
+/** La place d'une barque sur la rivière, dans le repère de l'icône du lieu à l'échelle `k` ; null sans rivière. */
+function riverFromIcon(o: MapItem, river: RiverMooring | undefined, k: number): RiverMooring | null {
   if (!river) return null;
   const cosine = Math.cos(o.r || 0),
     sine = Math.sin(o.r || 0),
-    dx = (river[0] - o.x) / k,
-    dy = (river[1] - o.y) / k;
-  return [cosine * dx + sine * dy, -sine * dx + cosine * dy];
+    toIcon = ([x, y]: [number, number]): [number, number] => {
+      const dx = (x - o.x) / k,
+        dy = (y - o.y) / k;
+      return [cosine * dx + sine * dy, -sine * dx + cosine * dy];
+    };
+  return { ship: toIcon(river.ship), bank: river.bank && toIcon(river.bank) };
 }
 
 /** Icône illustrée d'un lieu habité, avec son port et sa vocation (`k` : échelle de l'icône). */
@@ -92,7 +96,7 @@ function drawSettlement(c, o, d, hb, k) {
     water: PortWater | null = null;
   if (hb) {
     water = waterAroundIcon(o, k);
-    spot = { side: hb.side, sea: hb.sea, river: riverFromIcon(o, hb.river, k) };
+    spot = { side: hb.side, sea: hb.sea, river: riverFromIcon(o, hb.river, k), isForced: hb.isForced };
   }
   if (spot) drawPort(c, R, rank, spot, water, 'back');
   if (role === 'fort') drawFortBack(c, R, rank);
@@ -216,7 +220,7 @@ export function drawScene(c, exp, vis) {
       }
       if (town) drawSettlement(c, o, d, hb, s);
       else if (kind === 'world' && o.t === PORT_TYPE)
-        drawPortOnMap(c, o, waterAroundIcon(o, s), riverFromIcon(o, harborOf(o, d.r)?.river, s));
+        drawPortOnMap(c, o, waterAroundIcon(o, s), riverFromIcon(o, harborOf(o, d.r)?.river, s)?.ship ?? null);
       else drawItemIcon(c, o, () => d.d(c, o));
       if (kind === 'city' && o.trade) drawTradeLogo(c, o);
       // le grand navire d'un port à droite ou derrière la ville mouille à droite : la bannière passe à gauche

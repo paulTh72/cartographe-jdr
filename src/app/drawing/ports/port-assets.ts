@@ -75,9 +75,10 @@ export function drawPortOnMap(
       isWater: (x, y) => water.isWater(...toIcon([x, y])),
       isOpenWater: (x, y) => water.isOpenWater(...toIcon([x, y])),
     },
-    mooring =
-      findMooring(PORT_MODELS[modelIndex], waterAroundDrawing, preferredFacing) ??
-      (river && mooringOnRiver(river, preferredFacing)),
+    mooring = nearestMooring(
+      findMooring(PORT_MODELS[modelIndex], waterAroundDrawing, preferredFacing),
+      river && mooringOnRiver(river, preferredFacing),
+    ),
     facing = mooring?.facing ?? preferredFacing,
     wetPoints = QUAY_FOOT_POINTS.filter(([x, y]) => waterAroundDrawing.isWater(facing * x, y));
   c.save();
@@ -85,6 +86,13 @@ export function drawPortOnMap(
   c.scale(DRAWING_SCALE, DRAWING_SCALE);
   drawPortScene(c, modelIndex, facing, mooring, wetPoints.length > QUAY_FOOT_POINTS.length / 2);
   c.restore();
+}
+
+/** Le navire au bout de la jetée d'abord ; sinon, du large ou de la rivière, la place la plus proche du port. */
+function nearestMooring(openWater: Mooring | null, river: Mooring | null): Mooring | null {
+  if (!openWater || !river) return openWater ?? river;
+  if (openWater.jettyLength) return openWater;
+  return Math.hypot(river.x, river.y) < Math.hypot(openWater.x, openWater.y) ? river : openWater;
 }
 
 /** Une barque au milieu du lit d'une rivière, le port tourné vers lui. */
