@@ -270,4 +270,5 @@ Lancée par l'outil *Royaumes* ou, sur un monde qu'on vient de générer, par la
   plus loin ; un village rejoint le lieu plus grand le plus proche. Elle se raccorde aux routes déjà là, même tracées
   à la main. Le tracé d'une liaison (`services/road-tracing.service.ts`) est le même que pour les routes automatiques.
 - **Fonds marins** : `autoDepths` (`services/sea.service.ts`).
+- **Hauts-fonds** au hasard le long des côtes : `autoShoals` (`services/shoals.service.ts`).
 - **Climat et biomes** : `applyClimate` (`services/generators/climate.ts`).

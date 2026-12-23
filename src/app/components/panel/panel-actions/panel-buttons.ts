@@ -3,7 +3,7 @@
  * Réactions du panneau d’options aux boutons : chaque famille de boutons a sa fonction.
  */
 import { toolSettingButtons } from './tool-settings.js';
-import { selectionButtons } from './selection-actions.js';
+import { selectionButtons } from './selection-buttons.js';
 import { realmAndNoteButtons } from './realm-actions.js';
 import { generationButtons } from './generation-actions.js';
 import { fogButtons } from './fog-actions.js';
