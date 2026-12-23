@@ -65,7 +65,7 @@ export function drawCrag(pen: SettlementPen, { outline, ridges, color = ROCK_COL
 }
 
 /** Ajoute de petites cassures à une silhouette, sans déplacer ses angles. */
-function roughen(pen: SettlementPen, corners: Point[]): Point[] {
+export function roughen(pen: SettlementPen, corners: Point[]): Point[] {
   return corners.flatMap((corner, i): Point[] => {
     const next = corners[i + 1];
     if (!next) return [corner];
@@ -82,7 +82,7 @@ function roughen(pen: SettlementPen, corners: Point[]): Point[] {
 }
 
 /** Pied d'une paroi, du bord droit au bord gauche : il ondule avec le terrain. */
-function footOf(pen: SettlementPen, silhouette: Point[]): Point[] {
+export function footOf(pen: SettlementPen, silhouette: Point[]): Point[] {
   const start = silhouette[silhouette.length - 1],
     end = silhouette[0],
     count = Math.round((start[0] - end[0]) / FOOT_STEP);
@@ -93,7 +93,7 @@ function footOf(pen: SettlementPen, silhouette: Point[]): Point[] {
 }
 
 /** Les deux pans d'une arête : clair à gauche, à l'ombre à droite. */
-function drawRidgePlanes(pen: SettlementPen, ridge: Point[]) {
+export function drawRidgePlanes(pen: SettlementPen, ridge: Point[]) {
   const start = ridge[0],
     end = ridge[ridge.length - 1],
     length = end[1] - start[1];
@@ -109,7 +109,7 @@ function drawRidgePlanes(pen: SettlementPen, ridge: Point[]) {
 }
 
 /** Le trait d'une arête, et ses hachures à l'ombre. */
-function drawRidgeLine(pen: SettlementPen, ridge: Point[]) {
+export function drawRidgeLine(pen: SettlementPen, ridge: Point[]) {
   const start = ridge[0],
     end = ridge[ridge.length - 1],
     count = Math.round((end[1] - start[1]) * HATCHES_PER_LENGTH * (0.35 + pen.style.hatchDensity));
@@ -147,7 +147,7 @@ function drawRidgeLine(pen: SettlementPen, ridge: Point[]) {
 }
 
 /** Fissures courtes et plaques plus claires ou plus sombres. */
-function drawCracks(pen: SettlementPen, corners: Point[]) {
+export function drawCracks(pen: SettlementPen, corners: Point[]) {
   const { left, right, top, bottom } = boundsOf(corners),
     count = Math.round((right - left) * CRACKS_PER_WIDTH);
   for (let i = 0; i < count; i++) {
