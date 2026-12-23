@@ -4,7 +4,7 @@
  * Mis à jour à l'ouverture d'une carte et quand on change de style.
  */
 import { MapStyle, STYLES } from '../models/style.model.js';
-import { SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
+import { ICE_FLOES, isPackIce, SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
 
 export const activeMapStyle: { current: MapStyle } = { current: STYLES.aquarelle };
 
@@ -32,6 +32,8 @@ export function worldTerrainColor(ch: string, base: string) {
   const styleColors = activeMapStyle.current.world;
   // Les forêts d'une seule essence prennent la couleur de la forêt du style quand il en a une.
   if (!styleColors[ch] && SINGLE_SPECIES_FORESTS.includes(ch)) return styleColors.f || base;
+  // Les cinq banquises aussi partagent la couleur de la première.
+  if (!styleColors[ch] && isPackIce(ch)) return styleColors[ICE_FLOES] || base;
   return styleColors[ch] || base;
 }
 

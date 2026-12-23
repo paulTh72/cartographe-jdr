@@ -21,6 +21,7 @@
  * 19. sowFarmland            champs cultivés autour des lieux habités selon leur population, et fermes (world-farmland)
  * 20. settleMarshes       tourbières au frais, mangroves sur les côtes chaudes, cyprès au chaud (world-marshes)
  * 21. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
+ * 22. spreadPackIce          la banquise des mers du nord, dans un monde sur deux (world-pack-ice, sans tirage)
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -37,6 +38,7 @@ import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
 import { sowFarmland } from './world/world-farmland.js';
 import { settleMarshes } from './world/world-marshes.js';
+import { spreadPackIce } from './world/world-pack-ice.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { ISLAND_NAME_PREFIX_WITHOUT_KINGDOM, MAP_NAME_PREFIX, type WorldLandform } from './world/world-landforms.js';
 import type { WorldGen } from './world/world-context.js';
@@ -86,6 +88,7 @@ export function genWorld(
   sowFarmland(c);
   settleMarshes(c);
   spreadNamesApart(c.worldMap);
+  spreadPackIce(c);
   appState.cellSize = openMapCellSize;
   return c.worldMap;
 }

@@ -19,6 +19,7 @@ import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountainDepth } from '../drawing/mountains/mountain-depth.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
+import { seaUnderPackIce } from './pack-ice-ground.js';
 import { biomeGroundPainter, marshGroundPainter } from './biome-ground.js';
 import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
 import { rememberPaintedRoads } from './decor-roads.js';
@@ -63,7 +64,8 @@ function updateTiny(meadow: MeadowColoring | null) {
     H = appState.currentMap.h,
     id = tc.createImageData(W, H),
     d = id.data,
-    C = appState.currentMap.cells,
+    // sous la banquise, on voit la mer qui l'entoure
+    C = seaUnderPackIce(appState.currentMap.cells, W),
     DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
     // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
     TUNDRA_TONES = meadow ? [meadow.tones.mid, meadow.tones.lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
