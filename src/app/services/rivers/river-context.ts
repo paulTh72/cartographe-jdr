@@ -2,7 +2,7 @@
  * river-context
  * Ce que les étapes du tracé des rivières automatiques se transmettent.
  */
-import type { MapItem } from '../../models/map.model.js';
+import type { MapItem, MapPath } from '../../models/map.model.js';
 
 /**
  * Chaque étape lit ce dont elle a besoin et y ajoute ce qu'elle a calculé.
@@ -72,7 +72,7 @@ export interface RiverGen {
   /** Points intermédiaires par pas de tracé. */
   subSteps: number;
   /** Fleuves tracés (le tracé, son débit à l'embouchure, ses cases). */
-  mainRivers: { p: any; acc: number; cells: number[] }[];
+  mainRivers: { p: MapPath; acc: number; cells: number[] }[];
   /** Nombre de rivières tracées. */
   riversMade: number;
   /** Nombre de fleuves nommés. */
