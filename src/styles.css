@@ -31,6 +31,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .loading-winds{fill:#d9e8e1}
 .loading-winds-shade{fill:var(--acc)}
 .loading-screen.failed .loading-compass{animation:none;opacity:.4}
+/* une carte est déjà ouverte : un voile laisse voir la carte et les boutons dessous */
+.loading-screen.see-through{background:rgba(4,12,13,.6)}
+.loading-screen.see-through b{display:none}
+.loading-screen.see-through p{color:#fff;font-weight:700;text-shadow:0 1px 6px #000}
 @keyframes loading-turn{to{transform:rotate(360deg)}}
 
 /* Règle de voyage */

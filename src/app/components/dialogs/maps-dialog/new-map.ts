@@ -66,7 +66,6 @@ function createMap(kind: MapData['kind'], isGenerated: boolean) {
   openMap(map);
   saveLocal();
   $('#nName').value = '';
-  $('#dMaps').hidden = true;
   toast(isGenerated ? 'Carte générée : retouchez-la à votre goût' : 'Carte vierge créée');
 }
 
@@ -74,6 +73,8 @@ function createMap(kind: MapData['kind'], isGenerated: boolean) {
 export function createRequestedMap() {
   const kind = appState.newMapKind() as MapData['kind'],
     isGenerated = appState.newMapGenerate() === '1';
+  // fermée avant le calcul : on voit la carte ouverte sous l'écran de chargement
+  $('#dMaps').hidden = true;
   return runBehindLoadingScreen(isGenerated ? 'Génération de la carte…' : 'Création de la carte…', () =>
     createMap(kind, isGenerated),
   );
