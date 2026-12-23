@@ -10,8 +10,8 @@
  *    la courbe dessinée, et les points de contrôle sont répartis à égale distance (startShapeEdit) ;
  * 2. ce qui est raccordé au tracé est noté : bouts des affluents et des routes, ponts, routes qui passent sur ces
  *    ponts (findShapeFollowers) ;
- * 3. tirer un point lui donne un décalage ; le décalage de chaque point du tracé est une courbe douce qui passe par
- *    les décalages des points de contrôle (moveControlPoint, applyShapeShifts) ;
+ * 3. tirer un point lui donne un décalage ; le tracé suit la courbe douce qui passe par les points de contrôle, et
+ *    garde ses petits détours autour d'elle, réduits là où il raccourcit (moveControlPoint, shapedPointAt) ;
  * 4. les raccords suivent le décalage du tracé à leur endroit (moveShapeFollowers) ;
  * 5. au lâcher, le bout aval d'une rivière tiré dans la mer ou un lac y ouvre son embouchure, les ponts d'une route
  *    remodelée se replacent sur l'eau et des ponts sont posés aux nouveaux croisements (finishShapeDrag).
@@ -23,7 +23,7 @@ import { connectReshapedRiverMouth, placeBridgesOnCrossings } from '../junctions
 import { followDrawnCurve, resampleEvenly } from '../path-sinuosity.service.js';
 import { findShapeFollowers, moveShapeFollowers, seatBridgesOnCrossings } from './path-shape-followers.js';
 import type { ShapeFollowers } from './path-shape-followers.js';
-import { arcLengthsOf, pointAtArcLength, splineShiftAt, tangentAngleAt } from './path-shape-geometry.js';
+import { arcLengthsOf, pointAtArcLength, splinePointAt, tangentAngleAt } from './path-shape-geometry.js';
 
 /** Écart entre deux points du tracé repris, en cases : assez serré pour que la courbe pliée reste douce. */
 const RESAMPLE_STEP_IN_CELLS = 0.5;
@@ -44,6 +44,8 @@ export interface PathShapeEdit {
   baseArcLengths: number[];
   /** Écart entre deux points de contrôle, le long du tracé de départ. */
   spacing: number;
+  /** Position de chaque point de contrôle au début. */
+  baseControls: number[][];
   /** Décalage de chaque point de contrôle depuis le début [dx, dy]. */
   shifts: number[][];
   /** Tracé en boucle : le premier et le dernier point de contrôle ne font qu'un. */
@@ -71,6 +73,9 @@ export function startShapeEdit(path: MapPath, pointCount: number, entrySnapshot:
     baseWidths: even.widths,
     baseArcLengths,
     spacing,
+    baseControls: Array.from({ length: count }, (_, index) =>
+      pointAtArcLength(even.points, baseArcLengths, index * spacing),
+    ),
     shifts: Array.from({ length: count }, () => [0, 0]),
     closed: Math.hypot(first[0] - last[0], first[1] - last[1]) < CLOSED_PATH_DISTANCE_IN_CELLS * appState.cellSize,
     followers: findShapeFollowers({ path, points: even.points, arcLengths: baseArcLengths }, spacing, step),
@@ -80,10 +85,7 @@ export function startShapeEdit(path: MapPath, pointCount: number, entrySnapshot:
 
 /** Position actuelle de chaque point de contrôle sur la carte. */
 export function controlPointPositions(edit: PathShapeEdit): number[][] {
-  return edit.shifts.map((shift, index) => {
-    const base = pointAtArcLength(edit.basePoints, edit.baseArcLengths, index * edit.spacing);
-    return [base[0] + shift[0], base[1] + shift[1]];
-  });
+  return edit.baseControls.map((base, index) => [base[0] + edit.shifts[index][0], base[1] + edit.shifts[index][1]]);
 }
 
 /** Index du point de contrôle le plus proche de (x, y) à moins de `maxDistance`, ou -1. */
@@ -111,25 +113,40 @@ export function moveControlPoint(edit: PathShapeEdit, index: number, shift: numb
   applyShapeShifts(edit);
 }
 
-/** Décalage du tracé à la longueur `arcLength` le long de sa forme de départ. */
-function shiftAtArcLength(edit: PathShapeEdit, arcLength: number): number[] {
-  return splineShiftAt(edit.shifts, arcLength / (edit.spacing || 1));
+/**
+ * Nouvelle position du point `base` du tracé de départ, à la longueur `arcLength` : sur la courbe des points de
+ * contrôle `controls`, avec son petit détour d'origine, réduit si l'écart entre ses deux points de contrôle a
+ * raccourci (sinon les détours se tasseraient en gribouillis).
+ */
+function shapedPointAt(edit: PathShapeEdit, controls: number[][], base: number[], arcLength: number): number[] {
+  const position = arcLength / (edit.spacing || 1),
+    index = Math.max(0, Math.min(edit.pointCount - 2, Math.floor(position))),
+    gapIn = (points: number[][]) =>
+      Math.hypot(points[index + 1][0] - points[index][0], points[index + 1][1] - points[index][1]),
+    detourScale = Math.min(1, gapIn(controls) / (gapIn(edit.baseControls) || 1)),
+    baseCurve = splinePointAt(edit.baseControls, position),
+    curve = splinePointAt(controls, position);
+  return [0, 1].map((axis) => curve[axis] + (base[axis] - baseCurve[axis]) * detourScale);
 }
 
 /** Remodèle le tracé selon les décalages des points de contrôle, et fait suivre ses raccords. */
 function applyShapeShifts(edit: PathShapeEdit) {
-  const path = edit.path;
-  path.pts = edit.basePoints.map((point, index) => {
-    const shift = shiftAtArcLength(edit, edit.baseArcLengths[index]);
-    return [round1(point[0] + shift[0]), round1(point[1] + shift[1])];
-  });
+  const path = edit.path,
+    controls = controlPointPositions(edit);
+  path.pts = edit.basePoints.map((point, index) =>
+    shapedPointAt(edit, controls, point, edit.baseArcLengths[index]).map(round1),
+  );
   if (edit.baseWidths) path.wd = edit.baseWidths.slice();
   const newArcLengths = arcLengthsOf(path.pts),
     totalBase = edit.baseArcLengths[edit.baseArcLengths.length - 1] || 1,
     totalNew = newArcLengths[newArcLengths.length - 1];
   moveShapeFollowers(
     edit.followers,
-    (arcLength) => shiftAtArcLength(edit, arcLength),
+    (arcLength) => {
+      const base = pointAtArcLength(edit.basePoints, edit.baseArcLengths, arcLength),
+        shaped = shapedPointAt(edit, controls, base, arcLength);
+      return [shaped[0] - base[0], shaped[1] - base[1]];
+    },
     // la direction se lit sur la nouvelle forme, à la même part de la longueur
     (arcLength) => tangentAngleAt(path.pts, newArcLengths, (arcLength / totalBase) * totalNew),
   );

@@ -1,11 +1,12 @@
 /**
  * sea-assets
- * Icônes marines de la carte du monde : icebergs, épaves, tourbillons,
- * créatures… Chaque icône a ses variations (tirées de la graine de l'objet).
+ * La baleine et l'îlot de la carte du monde, plus proposés dans les outils mais gardés pour les cartes déjà
+ * enregistrées. Leurs variations sont tirées de la graine de l'objet. Les autres icônes marines ont leur dossier :
+ * `sea-perils/`, `reefs/`, `open-sea/`, `seamarks/`…
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, scatterPoints, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
+import { W_ROCK, ellipsePath, polyPath, seedIconRandom, fillShapeInMapStyle, iconRandom, wwater } from './watercolor.js';
 
 /** Écume : petits arcs blancs autour d'un point. */
 function foam(c, x, y, rx, n = 3) {
@@ -40,27 +41,6 @@ function rock(c, x, b, hw, h, col = W_ROCK) {
   c.lineTo(x + hw * 0.1, b);
   c.closePath();
   c.fill();
-  c.globalAlpha = 1;
-}
-
-/** Un tentacule qui sort de l'eau et s'enroule. */
-function tentacle(c, x, b, h, dir, col) {
-  const w = 2.4;
-  c.lineCap = 'round';
-  for (const [lw, cl, a] of [
-    [w + 1, lightenOrDarken(col, -0.4), 0.8],
-    [w, col, 0.95],
-    [w * 0.35, lightenOrDarken(col, 0.35), 0.8],
-  ] as [number, string, number][]) {
-    c.globalAlpha = a;
-    c.strokeStyle = cl;
-    c.lineWidth = lw;
-    c.beginPath();
-    c.moveTo(x, b);
-    c.bezierCurveTo(x - dir * 3, b - h * 0.5, x + dir * 4, b - h * 0.8, x + dir * 1.5, b - h);
-    c.quadraticCurveTo(x - dir * 1.5, b - h - 2.5, x - dir * 1.2, b - h + 1.2);
-    c.stroke();
-  }
   c.globalAlpha = 1;
 }
 
@@ -137,175 +117,6 @@ export const SEA_ASSETS = {
       }
       c.restore();
       foam(c, 0, 6.4, 12, 4);
-    },
-  },
-  epave: {
-    n: 'Épave',
-    r: 12,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 7, 15, 3.8);
-      const flip = iconRandom() < 0.5 ? -1 : 1,
-        tilt = 0.25 + iconRandom() * 0.2;
-      c.save();
-      c.scale(flip, 1);
-      c.translate(0, 6);
-      c.rotate(-tilt);
-      // coque à moitié engloutie
-      fillShapeInMapStyle(c, polyPath(c, [-12, -1, 9, -1, 6, 3.5, -9, 3.5]), lightenOrDarken(W_WOOD, -0.1));
-      wline(c, '#4a3a30', 0.5, 0.7, [
-        [-10, 1, 7, 1],
-        [-4, -1, -4.5, 3.5],
-        [2, -1, 1.6, 3.5],
-      ]);
-      // mât brisé
-      wline(c, '#4a3a30', 1.1, 1, [[-2, -1, -1, -11]]);
-      wline(c, '#4a3a30', 0.8, 1, [[-1, -11, 3, -13]]);
-      // voile déchirée
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(-0.6, -10);
-          c.quadraticCurveTo(5, -7, 2.5, -3.5);
-          c.lineTo(1, -5.5);
-          c.lineTo(0.2, -3.2);
-          c.closePath();
-        },
-        '#e6dcc4',
-      );
-      c.restore();
-      // eau qui recouvre la poupe
-      c.globalAlpha = 0.55;
-      c.fillStyle = '#7fb0c8';
-      c.beginPath();
-      c.ellipse(flip * 8, 7.5, 7, 2.6, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      foam(c, flip * 6, 7, 5, 2);
-      // débris flottants
-      for (const [x, y] of scatterPoints(2, 12, 1, 9, 6)) fillShapeInMapStyle(c, polyPath(c, [x - 1.6, y, x + 1.6, y - 0.4, x + 1.4, y + 0.6, x - 1.4, y + 0.9]), W_WOOD, false);
-    },
-  },
-  tourbillon: {
-    n: 'Tourbillon',
-    r: 12,
-    d(c, o) {
-      seedIconRandom(o);
-      const dir = iconRandom() < 0.5 ? -1 : 1;
-      c.globalAlpha = 0.5;
-      c.fillStyle = '#3f6f88';
-      c.beginPath();
-      c.ellipse(0, 2, 14, 8, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 0.85;
-      c.fillStyle = '#24465a';
-      c.beginPath();
-      c.ellipse(0, 2, 2.6, 1.6, 0, 0, TAU);
-      c.fill();
-      // spirales
-      c.lineCap = 'round';
-      for (const [col, lw, off] of [
-        ['#9cc7d8', 1.4, 0],
-        ['#eef7fa', 0.7, 0.9],
-      ] as [string, number, number][]) {
-        c.globalAlpha = 0.9;
-        c.strokeStyle = col;
-        c.lineWidth = lw;
-        for (let arm = 0; arm < 3; arm++) {
-          c.beginPath();
-          for (let i = 0; i <= 26; i++) {
-            const t = i / 26,
-              a = dir * (t * 5.2 + arm * (TAU / 3) + off * 0.25),
-              r = 2.4 + t * 11;
-            const x = Math.cos(a) * r,
-              y = 2 + Math.sin(a) * r * 0.55;
-            i ? c.lineTo(x, y) : c.moveTo(x, y);
-          }
-          c.stroke();
-        }
-      }
-      c.globalAlpha = 1;
-    },
-  },
-  serpent: {
-    n: 'Serpent de mer',
-    r: 14,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 6, 18, 4);
-      const flip = iconRandom() < 0.5 ? -1 : 1,
-        col = ['#4f8a6c', '#5a7f95', '#7a6a9a'][Math.floor(iconRandom() * 3)];
-      c.save();
-      c.scale(flip, 1);
-      // anneaux qui émergent (arcs épais)
-      for (const [x, h] of [
-        [-10, 4],
-        [-3, 5.5],
-      ]) {
-        c.lineCap = 'round';
-        for (const [lw, cl] of [
-          [3.4, lightenOrDarken(col, -0.45)],
-          [2.5, col],
-          [0.8, lightenOrDarken(col, 0.4)],
-        ] as [number, string][]) {
-          c.strokeStyle = cl;
-          c.lineWidth = lw;
-          c.beginPath();
-          c.moveTo(x - 3, 6.2);
-          c.quadraticCurveTo(x, 6 - h * 1.7, x + 3, 6.2);
-          c.stroke();
-        }
-        // nageoire dorsale
-        fillShapeInMapStyle(c, polyPath(c, [x - 1.4, 6 - h * 0.8, x - 0.2, 6 - h * 0.8 - 3, x + 1.2, 6 - h * 0.8]), lightenOrDarken(col, -0.25), false);
-      }
-      // cou et tête
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(3, 6);
-          c.quadraticCurveTo(4, -4, 9, -7);
-          c.quadraticCurveTo(13.5, -8, 14, -5.5);
-          c.quadraticCurveTo(11, -5, 9.5, -3.6);
-          c.quadraticCurveTo(7, -1, 7, 6);
-          c.closePath();
-        },
-        col,
-      );
-      fillShapeInMapStyle(c, polyPath(c, [7.5, -7, 6.5, -11, 9.5, -7.6]), lightenOrDarken(col, -0.2), false);
-      fillShapeInMapStyle(c, circPath(c, 10.6, -6.4, 0.7), '#f2d36b', false);
-      // ventre clair
-      c.globalAlpha = 0.5;
-      c.strokeStyle = lightenOrDarken(col, 0.45);
-      c.lineWidth = 0.9;
-      c.beginPath();
-      c.moveTo(6.4, 5);
-      c.quadraticCurveTo(6.6, -1, 9, -3.6);
-      c.stroke();
-      c.globalAlpha = 1;
-      c.restore();
-      foam(c, 0, 6.4, 13, 4);
-    },
-  },
-  tentacules: {
-    n: 'Créature des abysses',
-    r: 13,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 7, 16, 4);
-      const col = ['#a0525a', '#8a5a8f', '#b0664a'][Math.floor(iconRandom() * 3)];
-      // ombre sous l'eau
-      c.globalAlpha = 0.3;
-      c.fillStyle = lightenOrDarken(col, -0.4);
-      c.beginPath();
-      c.ellipse(0, 8, 10, 2.6, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      const n = 3 + Math.floor(iconRandom() * 2);
-      for (let i = 0; i < n; i++) {
-        const x = -9 + (18 * i) / (n - 1) + (iconRandom() - 0.5) * 2;
-        tentacle(c, x, 7, 7 + iconRandom() * 7, i % 2 ? 1 : -1, col);
-      }
-      foam(c, 0, 7.5, 12, 4);
     },
   },
   // plus proposé dans les outils : gardé pour les cartes déjà enregistrées qui en ont un
