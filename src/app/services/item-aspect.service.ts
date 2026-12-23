@@ -2,8 +2,8 @@
  * item-aspect.service
  * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
  * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
- * architectures, un château, un poste-frontière, un pont, un bâtiment de métier, un puits ou une grotte ses modèles ;
- * les autres éléments ont des dessins tirés du nombre `v` enregistré avec eux.
+ * architectures, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits ou une grotte ses
+ * modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré avec eux.
  */
 import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
@@ -24,6 +24,7 @@ import {
   valueOfCityBridgeModel,
 } from '../models/city-bridge.model.js';
 import type { MapItem } from '../models/map.model.js';
+import { PORT_MODEL_NAMES, PORT_TYPE, portModelOf, valueOfPortModel } from '../models/port.model.js';
 import {
   isStreetFurniture,
   STREET_FURNITURE_MODEL_NAMES,
@@ -83,6 +84,7 @@ export function changeItemAspect(item: MapItem) {
   if (item.t === 'rose') item.compassDesign = nextCompassDesign(item.compassDesign);
   else if (hasSettlementDesigns(item)) item.settlementDesign = nextSettlementDesign(item, appState.currentMap.style);
   else if (item.t === CASTLE_TYPE) item.v = valueOfCastleModel(castleModelOf(item.v) + 1);
+  else if (item.t === PORT_TYPE) item.v = valueOfPortModel(portModelOf(item.v) + 1);
   else if (isDrawnBorderPost(item)) item.v = valueOfBorderPostModel(borderPostModelOf(item.v) + 1);
   else if (isCityBridge(item)) item.v = valueOfCityBridgeModel(cityBridgeModelOf(item.v) + 1);
   else if (isWorldBridge(item))
@@ -125,6 +127,7 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
       aspect: { v: item.v, settlementDesign },
     }));
   if (type === CASTLE_TYPE) return namedChoices(CASTLE_MODEL_NAMES, valueOfCastleModel);
+  if (type === PORT_TYPE) return namedChoices(PORT_MODEL_NAMES, valueOfPortModel);
   if (isDrawnBorderPost(item)) return namedChoices(BORDER_POST_MODEL_NAMES, valueOfBorderPostModel);
   if (isCityBridge(item)) return namedChoices(CITY_BRIDGE_MODEL_NAMES, valueOfCityBridgeModel);
   if (isWorldBridge(item))

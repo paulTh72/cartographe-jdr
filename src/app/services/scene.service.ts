@@ -41,11 +41,15 @@ import { drawZones } from './region.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
+import type { RiverMooring } from './river-mooring.service.js';
 import { realmColorAt } from './place-realm.service.js';
 import { orderIconsForDrawing } from './icon-order.service.js';
 import type { PortTown } from './icon-order.service.js';
 import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawPort, drawSainteBack } from '../drawing/city-roles.js';
 import type { PortWater } from '../drawing/city-roles.js';
+import { drawPortOnMap } from '../drawing/ports/port-assets.js';
+import type { MapItem } from '../models/map.model.js';
+import { PORT_TYPE } from '../models/port.model.js';
 import { sinuosityPortionPoints } from './path-sinuosity.service.js';
 import { drawShapeHandles } from '../drawing/path-shape-handles.drawing.js';
 import { activeShapePointIndex } from './path-shape/path-shape-mode.service.js';
@@ -60,6 +64,34 @@ import { drawItemIcon } from '../drawing/mirror.drawing.js';
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
 const PATH_PORTION_COLOR = '#f0a020';
 
+/** Tests d'eau autour d'un lieu, dans le repère de son icône, rotation et échelle `k` comprises. */
+function waterAroundIcon(o: MapItem, k: number): PortWater {
+  const cosine = Math.cos(o.r || 0),
+    sine = Math.sin(o.r || 0),
+    // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
+    margin = appState.cellSize * 0.6;
+  const isOpenWaterAt = (x: number, y: number) =>
+    wetAt(x, y) && wetAt(x + margin, y) && wetAt(x - margin, y) && wetAt(x, y + margin) && wetAt(x, y - margin);
+  const toMap = (x: number, y: number): [number, number] => [
+    o.x + (cosine * x - sine * y) * k,
+    o.y + (sine * x + cosine * y) * k,
+  ];
+  return { isWater: (x, y) => wetAt(...toMap(x, y)), isOpenWater: (x, y) => isOpenWaterAt(...toMap(x, y)) };
+}
+
+/** La place d'une barque sur la rivière, dans le repère de l'icône du lieu à l'échelle `k` ; null sans rivière. */
+function riverFromIcon(o: MapItem, river: RiverMooring | undefined, k: number): RiverMooring | null {
+  if (!river) return null;
+  const cosine = Math.cos(o.r || 0),
+    sine = Math.sin(o.r || 0),
+    toIcon = ([x, y]: [number, number]): [number, number] => {
+      const dx = (x - o.x) / k,
+        dy = (y - o.y) / k;
+      return [cosine * dx + sine * dy, -sine * dx + cosine * dy];
+    };
+  return { ship: toIcon(river.ship), bank: river.bank && toIcon(river.bank) };
+}
+
 /** Icône illustrée d'un lieu habité, avec son port et sa vocation (`k` : échelle de l'icône). */
 function drawSettlement(c, o, d, hb, k) {
   const rank = TOWN_RANK[o.t] ?? 2,
@@ -69,21 +101,8 @@ function drawSettlement(c, o, d, hb, k) {
   let spot = null,
     water: PortWater | null = null;
   if (hb) {
-    // repère de l'icône → carte (et retour), rotation et échelle comprises
-    const cs = Math.cos(o.r || 0),
-      sn = Math.sin(o.r || 0);
-    // marge d'une demi-case : le trait de côte dessiné est lissé, pas en escalier
-    const m = appState.cellSize * 0.6,
-      wetW = (X, Y) => wetAt(X, Y) && wetAt(X + m, Y) && wetAt(X - m, Y) && wetAt(X, Y + m) && wetAt(X, Y - m);
-    const toMap = (x: number, y: number): [number, number] => [o.x + (cs * x - sn * y) * k, o.y + (sn * x + cs * y) * k];
-    water = { isWater: (x, y) => wetAt(...toMap(x, y)), isOpenWater: (x, y) => wetW(...toMap(x, y)) };
-    let river = null;
-    if (hb.river) {
-      const dx = (hb.river[0] - o.x) / k,
-        dy = (hb.river[1] - o.y) / k;
-      river = [cs * dx + sn * dy, -sn * dx + cs * dy];
-    }
-    spot = { side: hb.side, sea: hb.sea, river };
+    water = waterAroundIcon(o, k);
+    spot = { side: hb.side, sea: hb.sea, river: riverFromIcon(o, hb.river, k), isForced: hb.isForced };
   }
   if (spot) drawPort(c, R, rank, spot, water, 'back');
   if (role === 'fort') drawFortBack(c, R, rank);
@@ -227,6 +246,8 @@ export function drawScene(c, exp, vis) {
         continue;
       }
       if (town) drawSettlement(c, o, d, hb, s);
+      else if (kind === 'world' && o.t === PORT_TYPE)
+        drawPortOnMap(c, o, waterAroundIcon(o, s), riverFromIcon(o, harborOf(o, d.r)?.river, s)?.ship ?? null);
       else drawItemIcon(c, o, () => d.d(c, o));
       if (kind === 'city' && o.trade) drawTradeLogo(c, o);
       // le grand navire d'un port à droite ou derrière la ville mouille à droite : la bannière passe à gauche

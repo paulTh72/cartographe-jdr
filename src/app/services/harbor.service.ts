@@ -4,22 +4,26 @@
  * pour lui dessiner un port tourné vers l'eau.
  */
 import { appState } from '../core/state.js';
-import { WATER_PATHS } from '../models/path.model.js';
-import { nearestPointOnPaths } from './placement.service.js';
+import { findRiverMooring, type RiverMooring } from './river-mooring.service.js';
 
 /**
  * Côté de l'eau : -1 à gauche, 1 à droite, 0 devant, 2 derrière (au nord) ;
- * `sea` : mer (sinon lac ou rivière) ; `river` : point du lit le plus proche (rivière seulement).
+ * `sea` : mer (sinon lac ou rivière) ; `river` : place de la barque sur une rivière toute proche ;
+ * `isForced` : port voulu par l'utilisateur, même sans eau autour.
  */
 interface Harbor {
   side: -1 | 0 | 1 | 2;
   sea: boolean;
-  river?: [number, number];
+  river?: RiverMooring;
+  isForced?: boolean;
 }
 
 /** Cases de mer (les glaces dérivantes et les récifs comptent) et de lac. */
 const SEA = 'oexzri',
   LAKE = 'l';
+
+/** Où l'on cherche l'eau autour d'un lieu : part de son rayon, plus une marge. Plus loin, le port serait loin des maisons. */
+const WATER_REACH = { radiusShare: 1.6, margin: 6 };
 
 const cache = new Map<string, { key: string; h: Harbor | null }>();
 
@@ -43,7 +47,7 @@ function detect(o, r: number): Harbor | null {
     W = appState.currentMap.w,
     H = appState.currentMap.h,
     C = appState.currentMap.cells,
-    R = r * 1.6 + 24,
+    R = r * WATER_REACH.radiusShare + WATER_REACH.margin,
     x0 = Math.max(0, Math.floor((o.x - R) / CS)),
     x1 = Math.min(W - 1, Math.floor((o.x + R) / CS)),
     y0 = Math.max(0, Math.floor((o.y - R) / CS)),
@@ -69,26 +73,10 @@ function detect(o, r: number): Harbor | null {
       vx += dx * w;
       vy += dy * w;
     }
-  if (sea + lake >= Math.max(2, all * 0.06)) return { side: sideOf(vx, vy), sea: sea >= lake };
+  const river = findRiverMooring(o, r) ?? undefined;
+  if (sea + lake >= Math.max(2, all * 0.06)) return { side: sideOf(vx, vy), sea: sea >= lake, river };
   // pas d'étendue d'eau : une rivière ou un canal qui passe tout près ?
-  const n = nearestPointOnPaths(o.x, o.y, WATER_PATHS);
-  if (n && n.d < R) {
-    const side = sideOf(n.x - o.x, n.y - o.y);
-    let px = n.x,
-      py = n.y;
-    // rivière devant ou derrière : le bateau s'amarre plus loin sur le lit, pas sous le nom ni sur la ville
-    if (side === 0 || side === 2) {
-      const ux = Math.cos(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
-        uy = Math.sin(n.ang) * (Math.cos(n.ang) < 0 ? -1 : 1),
-        q = nearestPointOnPaths(n.x + ux * (r * 1.1 + 14), n.y + uy * (r * 1.1 + 14), WATER_PATHS);
-      if (q) {
-        px = q.x;
-        py = q.y;
-      }
-    }
-    return { side, sea: false, river: [px, py] };
-  }
-  return null;
+  return river ? { side: sideOf(river.ship[0] - o.x, river.ship[1] - o.y), sea: false, river } : null;
 }
 
 /**
@@ -104,6 +92,6 @@ export function harborOf(o, r: number): Harbor | null {
     cache.set(o.id, c);
     if (cache.size > 4000) cache.clear();
   }
-  if (c.h) return c.h;
-  return o.port === 'oui' ? { side: 1, sea: true } : null;
+  if (o.port === 'oui') return { ...(c.h ?? { side: 1, sea: true }), isForced: true };
+  return c.h;
 }

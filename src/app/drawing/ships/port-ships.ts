@@ -38,7 +38,7 @@ const MODELS_BY_SIZE: PortShipModel[][] = [
 ];
 /** Taille du grand navire selon le rang du lieu, du hameau (0) à la capitale (5). */
 const BIG_SHIP_SIZES = [0, 0, 1, 1, 2, 3];
-/** Sur un lac ou une rivière, rien de plus grand qu'une caravelle. */
+/** Sur un lac, rien de plus grand qu'une caravelle. */
 const LARGEST_SIZE_INLAND = 2;
 /** Le petit navire a deux tailles de moins que le grand. */
 const SMALL_SHIP_STEP = 2;
@@ -55,6 +55,13 @@ export function choosePortShips(rank: number, isSea: boolean, townScale: number)
     return { key, length: hullLength * scale, mastHeight: mastHeight * scale, scale };
   };
   return { big: shipOfSize(bigSize), small: shipOfSize(smallSize) };
+}
+
+/** La barque d'un port de rivière, quelle que soit la ville : le lit est trop étroit pour les autres. */
+export function riverBoat(townScale: number): PortShip {
+  const { key, hullLength, mastHeight } = MODELS_BY_SIZE[0][0],
+    scale = PORT_SHIP_SCALE * townScale;
+  return { key, length: hullLength * scale, mastHeight: mastHeight * scale, scale };
 }
 
 /** Dessine un navire du port, sa ligne de flottaison en (x, y), proue vers `facing` (1 à droite, -1 à gauche). */
