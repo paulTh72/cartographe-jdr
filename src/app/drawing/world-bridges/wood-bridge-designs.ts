@@ -4,12 +4,15 @@
  */
 import type { Point } from '../sea-waves/wave-brush.js';
 import { addCutwater, addGroundShadow } from './bridge-masonry.js';
+import { addDeckRoad } from './bridge-road.js';
 import { BridgeLayer, type BridgePoint, type BridgeScene, type DeckProfile } from './bridge-scene.js';
 import { paintBlock, paintGableRoof, paintHouse, paintPointedRoof } from './bridge-solids.js';
 import { BRIDGE_COLORS, outlineShape } from './bridge-surfaces.js';
 import { addPlanks, addRailing, addTrestles, evenPositions, paintBeam } from './bridge-timber.js';
 
 const HALF_WIDTH = 4.2;
+/** Hauteur où l'on marche sur les troncs. */
+const LOG_TOP = 3.2;
 
 /** Troncs : trois arbres couchés d'une rive à l'autre, liés par des cordes. */
 export function buildLogs(scene: BridgeScene) {
@@ -29,6 +32,7 @@ export function buildLogs(scene: BridgeScene) {
       pen.dot(end, width * 0.45, pen.color(BRIDGE_COLORS.lightWood));
       pen.dot(end, width * 0.14, pen.ink(0.6));
     });
+  addDeckRoad(scene, -halfLength, halfLength, () => LOG_TOP, 4);
   for (const share of [-0.62, 0.58])
     scene.add(BridgeLayer.Above, 0, 0, () => {
       for (const offset of [0, 0.9])

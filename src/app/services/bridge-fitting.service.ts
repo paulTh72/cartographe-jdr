@@ -128,7 +128,7 @@ function drawnWaterWidth(river: SegmentHit) {
 }
 
 /** Le segment de tracé le plus proche d'un point. */
-interface SegmentHit {
+export interface SegmentHit {
   path: MapPath;
   /** Le segment va du point index - 1 au point index ; `along` dit où, de 0 à 1. */
   index: number;
@@ -138,7 +138,7 @@ interface SegmentHit {
 }
 
 /** Cherche le segment le plus proche de (x, y) parmi les tracés des types donnés. */
-function nearestSegment(x: number, y: number, types: string[]): SegmentHit | null {
+export function nearestSegment(x: number, y: number, types: string[]): SegmentHit | null {
   let best: SegmentHit | null = null;
   for (const path of appState.currentMap.paths) {
     if (!types.includes(path.t)) continue;

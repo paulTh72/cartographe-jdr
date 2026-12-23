@@ -17,6 +17,7 @@ import { quayKindOf } from '../models/quay.model.js';
 import { crossingKindOf } from '../models/sea-crossing.model.js';
 import { streetKindOf } from '../models/street-kind.model.js';
 import { wallStyleOf } from '../models/wall-style.model.js';
+import { ACCENT_WIDENING, ROAD_MARKS, type RoadType } from './road-marks.js';
 import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
@@ -167,7 +168,7 @@ export function drawPath(c, p, kind, pass?: number) {
     if (!activeMapStyle.current.accent) return L(col, lw, dash);
     if (skip()) return;
     c.strokeStyle = activeMapStyle.current.accent;
-    c.lineWidth = lw * 1.1;
+    c.lineWidth = lw * ACCENT_WIDENING;
     c.setLineDash(dash || []);
     tracePolyline(c, pts);
     c.stroke();
@@ -194,12 +195,12 @@ export function drawPath(c, p, kind, pass?: number) {
         accentL('rgba(60,48,38,.7)', 0.9 * w, [2.5 * w, 3 * w]);
         break;
       case 'route':
-        L('rgba(250,243,225,.7)', 3 * w);
-        accentL('#7a5835', 1.5 * w, [6 * w, 3.5 * w]);
+      case 'chemin': {
+        const { verge, color, width, dash, gap } = ROAD_MARKS[p.t as RoadType];
+        if (verge) L(verge.color, verge.width * w);
+        accentL(color, width * w, [dash * w, gap * w]);
         break;
-      case 'chemin':
-        accentL('#8a6b47', 1.1 * w, [1.6 * w, 2.6 * w]);
-        break;
+      }
       case 'frontiere':
         if (activeMapStyle.current.dottedBorders) {
           // pointillés blancs lumineux, comme sur les cartes de campagne
