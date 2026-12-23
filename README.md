@@ -182,7 +182,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les quais et les jetées (douze matières) | `drawing/quays/` (une matière par constante, dans `stone-quays.ts`, `rubble-quays.ts`, `plank-quays.ts` et `timber-quays.ts`), `models/quay.model.ts` (noms), `services/generators/city/city-quay-kinds.ts` (matière selon le lieu) |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
-| modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marshes.ts` (quel marais selon le lieu) |
+| modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les postes-frontière (cinq modèles) | `drawing/border-posts/` : les modèles (`border-post-models.ts`), ce que chaque style y met (`border-post-looks.ts`) et les morceaux (`pieces/`) ; noms dans `models/border-post.model.ts` |
@@ -237,7 +237,7 @@ Il se lance à la main avant de proposer une pull request : il n'y a pas de vér
 
 Les quatre forêts d'une seule essence se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
 
-Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur choisit la sorte de chaque marais : tourbière au frais, mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, roselière ailleurs.
+Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur les pose au bas des grands fleuves, et choisit leur sorte : mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, tourbière au frais loin des rivières, roselière ailleurs. Leurs chenaux s'ouvrent dans la rivière qui les traverse.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 

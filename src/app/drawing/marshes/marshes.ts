@@ -8,6 +8,7 @@ import { isMarsh, type MarshLetter } from '../../models/terrain.model.js';
 import { type MarshGround, paintMarshGround, type UnitBox } from './marsh-ground.js';
 import { BLOCK_UNITS, plantMarsh } from './marsh-planting.js';
 import { drawMarshPlant, isTree, type MarshPlant } from './marsh-plants.js';
+import { courseInside, openRiverBanks, type RiverCourse } from './marsh-rivers.js';
 import { type MarshArea, type MarshShape, shapeMarsh } from './marsh-shape.js';
 import { marshPlantTones, marshTonesFor } from './marsh-tones.js';
 
@@ -215,4 +216,14 @@ export function drawMarshPlantsInRow(c: CanvasRenderingContext2D, blockY: number
   const tones = marshPlantTones();
   for (const plant of plants)
     if (plant.x > left - PLANT_REACH && plant.x < right + PLANT_REACH) drawMarshPlant(c, plant, tones);
+}
+
+/** Raccorde aux rivières l'eau de tous les marais ; `blockPixels` est la taille d'un bloc de décor sur la carte. */
+export function openMarshesToRivers(c: CanvasRenderingContext2D, courses: RiverCourse[], blockPixels: number) {
+  const unitScale = blockPixels / BLOCK_UNITS;
+  for (const { area, shape } of zones.values()) {
+    const box = unitBoxOf(area),
+      crossings = courses.flatMap((course) => courseInside(course, box, unitScale));
+    openRiverBanks(c, shape.water, crossings, unitScale);
+  }
 }

@@ -20,6 +20,9 @@ import { drawWornPaper } from '../drawing/worn-paper/worn-paper.js';
 import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { PATH_PASS_COUNT, drawPath, tracePolyline } from '../drawing/paths.drawing.js';
+import { openMarshesToRivers } from '../drawing/marshes/marshes.js';
+import { cachedRiverShape } from '../drawing/rivers/river-shape.js';
+import { decorBlockSize } from '../drawing/terrain-decor.js';
 import { circlePath } from '../drawing/primitives.js';
 import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
 import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
@@ -28,6 +31,7 @@ import { seedIconRandom } from '../drawing/watercolor.js';
 import { drawTradeLogo } from '../drawing/trade-logos.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
+import type { MapPath } from '../models/map.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
 import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
 import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
@@ -118,6 +122,14 @@ export function vignette(c, Wu, Hu) {
   c.strokeRect(0, 0, Wu, Hu);
 }
 
+/** L'eau des marais rejoint les rivières dessinées : à faire entre leur contour et leur eau. */
+function joinMarshesToRivers(c: CanvasRenderingContext2D, paths: MapPath[]) {
+  const courses = paths
+    .filter(({ t: type, taper, pts: points }) => type === 'riviere' && taper !== false && points?.length > 1)
+    .map((river) => cachedRiverShape(river, river.w || 1));
+  openMarshesToRivers(c, courses, decorBlockSize() * appState.cellSize);
+}
+
 export function drawScene(c, exp, vis) {
   useStyle(appState.currentMap.style);
   const Wu = appState.currentMap.w * appState.cellSize,
@@ -144,7 +156,10 @@ export function drawScene(c, exp, vis) {
   for (let i = 0; i < ps.length; ) {
     let j = i;
     while (j < ps.length && (PATH_LAYER[ps[j].t] || 0) === (PATH_LAYER[ps[i].t] || 0)) j++;
-    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPath(c, ps[k], kind, pass);
+    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) {
+      for (let k = i; k < j; k++) drawPath(c, ps[k], kind, pass);
+      if (pass === 0 && kind === 'world') joinMarshesToRivers(c, ps.slice(i, j));
+    }
     i = j;
   }
   // les escaliers descendent la falaise par-dessus les chemins qui y mènent

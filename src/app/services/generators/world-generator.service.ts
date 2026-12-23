@@ -19,7 +19,7 @@
  * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
  * 18. writeWaterNames        une seconde mer, les golfes, les détroits et les grands lacs (world-water-names)
  * 19. sowFarmland            champs cultivés autour des lieux habités selon leur population, et fermes (world-farmland)
- * 20. chooseMarshKinds       tourbières au frais, mangroves sur les côtes chaudes, cyprès au chaud (world-marshes)
+ * 20. settleMarshes       tourbières au frais, mangroves sur les côtes chaudes, cyprès au chaud (world-marshes)
  * 21. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
@@ -36,7 +36,7 @@ import { addSeaWaves } from './world/world-waves.js';
 import { sinkSingleCellIslets } from './world/world-coast.js';
 import { addSeaMonsters } from './world/world-monsters.js';
 import { sowFarmland } from './world/world-farmland.js';
-import { chooseMarshKinds } from './world/world-marshes.js';
+import { settleMarshes } from './world/world-marshes.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { ISLAND_NAME_PREFIX_WITHOUT_KINGDOM, MAP_NAME_PREFIX, type WorldLandform } from './world/world-landforms.js';
 import type { WorldGen } from './world/world-context.js';
@@ -84,7 +84,7 @@ export function genWorld(
   addSeaMonsters(c);
   writeWaterNames(c);
   sowFarmland(c);
-  chooseMarshKinds(c);
+  settleMarshes(c);
   spreadNamesApart(c.worldMap);
   appState.cellSize = openMapCellSize;
   return c.worldMap;
