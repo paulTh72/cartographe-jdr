@@ -12,6 +12,7 @@ import { toolOptions } from '../../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../../models/path.model.js';
 import { PORT_MODES, ROLES } from '../../../drawing/city-roles.js';
 import { BLOCK_ROOF_COLOR_CHOICES, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
+import { shortestSpanOf, worldBridgeKindOf } from '../../../models/bridge.model.js';
 import { BRIDGE_TYPE, LONGEST_CITY_BRIDGE_SPAN, SHORTEST_CITY_BRIDGE_SPAN } from '../../../models/city-bridge.model.js';
 import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
@@ -265,7 +266,7 @@ function textSelectionHtml(text: MapItem): string {
 
 /** Longueur d'un pont ; seul un pont de plan de ville peut aussi raccourcir. */
 function bridgeLengthHtml(bridge: MapItem, world: boolean): string {
-  const shortest = world ? 1 : SHORTEST_CITY_BRIDGE_SPAN,
+  const shortest = world ? shortestSpanOf(worldBridgeKindOf(bridge)) : SHORTEST_CITY_BRIDGE_SPAN,
     current = Math.round((bridge.span || 1) * 100);
   return rangeHtml('o-span', 'Longueur', shortest * 100, LONGEST_CITY_BRIDGE_SPAN * 100, 10, current, '%');
 }

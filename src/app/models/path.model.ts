@@ -18,7 +18,7 @@ export const TERRAIN_PATH_TYPES = ['riviere', 'canal', 'courant'];
 /** Tracés qui se posent sur l'eau (aperçu sur fond de mer). */
 export const SEA_PATHS = ['courant', 'routemer'];
 
-/** Tracés d'eau que les ponts, gués et barrages enjambent. */
+/** Tracés d'eau que les ponts et barrages enjambent. */
 export const WATER_PATHS = ['riviere', 'canal'];
 
 export const CITY_PATH_TYPES = {

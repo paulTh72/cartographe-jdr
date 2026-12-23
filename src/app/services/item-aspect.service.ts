@@ -9,7 +9,7 @@ import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
 import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
 import { nextSettlementDesign, settlementDesignsOf } from '../drawing/settlements/settlement-designs.js';
-import { BRIDGE_KIND_NAMES, BRIDGE_KINDS, worldBridgeKindOf } from '../models/bridge.model.js';
+import { BRIDGE_KIND_NAMES, type BridgeKind, BRIDGE_KINDS, worldBridgeKindOf } from '../models/bridge.model.js';
 import {
   BORDER_POST_MODEL_NAMES,
   BORDER_POST_TYPE,
@@ -46,6 +46,7 @@ import {
   wildPlaceModelOf,
   type WildPlaceType,
 } from '../models/wild-place.model.js';
+import { spanForKind } from './bridge-fitting.service.js';
 
 /** Vrai pour une grotte, une mine ou un campement qui montre son dessin, et non un blason tiré avec `v`. */
 const showsWildPlaceModel = (type: string): type is WildPlaceType =>
@@ -55,7 +56,7 @@ const showsWildPlaceModel = (type: string): type is WildPlaceType =>
 const SAMPLED_ASPECT_COUNT = 12;
 
 /** Les champs enregistrés qui décident de l'aspect d'un élément. */
-export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign' | 'bridgeKind'>;
+export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign' | 'bridgeKind' | 'span'>;
 
 /** Un aspect proposé ; sans nom quand le modèle n'en a pas. */
 export interface AspectChoice {
@@ -79,6 +80,17 @@ const isWorldBridge = (item: MapItem): boolean => appState.currentMap.kind === '
 const isDrawnBorderPost = (item: MapItem): boolean =>
   item.t === BORDER_POST_TYPE && appState.currentMap.icons !== 'blason';
 
+/** Le modèle de pont qui suit, dans l'ordre de la galerie. */
+const nextBridgeKind = (kind: BridgeKind): BridgeKind =>
+  BRIDGE_KINDS[(BRIDGE_KINDS.indexOf(kind) + 1) % BRIDGE_KINDS.length];
+
+/** L'aspect d'un pont du monde qui prend ce modèle : un gué est plus court qu'un pont. */
+const bridgeAspectOf = (bridge: MapItem, bridgeKind: BridgeKind): ItemAspect => ({
+  v: bridge.v,
+  bridgeKind,
+  span: spanForKind(bridge, bridgeKind),
+});
+
 /** Donne un autre aspect à l'élément `item` (sans effet sur un texte). */
 export function changeItemAspect(item: MapItem) {
   if (item.t === 'text') return;
@@ -89,8 +101,7 @@ export function changeItemAspect(item: MapItem) {
   else if (item.t === PORT_TYPE) item.v = valueOfPortModel(portModelOf(item.v) + 1);
   else if (isDrawnBorderPost(item)) item.v = valueOfBorderPostModel(borderPostModelOf(item.v) + 1);
   else if (isCityBridge(item)) item.v = valueOfCityBridgeModel(cityBridgeModelOf(item.v) + 1);
-  else if (isWorldBridge(item))
-    item.bridgeKind = BRIDGE_KINDS[(BRIDGE_KINDS.indexOf(worldBridgeKindOf(item)) + 1) % BRIDGE_KINDS.length];
+  else if (isWorldBridge(item)) applyItemAspect(item, bridgeAspectOf(item, nextBridgeKind(worldBridgeKindOf(item))));
   else if (isTradeHouse(item.t)) item.v = valueOfTradeHouseModel(item.t, tradeHouseModelOf(item.t, item.v) + 1);
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
@@ -101,8 +112,8 @@ export function changeItemAspect(item: MapItem) {
 }
 
 /** L'aspect actuel d'un élément. */
-export function aspectOf({ v, settlementDesign, compassDesign, bridgeKind }: MapItem): ItemAspect {
-  return { v, settlementDesign, compassDesign, bridgeKind };
+export function aspectOf({ v, settlementDesign, compassDesign, bridgeKind, span }: MapItem): ItemAspect {
+  return { v, settlementDesign, compassDesign, bridgeKind, span };
 }
 
 /** Donne cet aspect à l'élément `item`. */
@@ -137,7 +148,7 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
   if (isWorldBridge(item))
     return BRIDGE_KINDS.map((bridgeKind) => ({
       name: BRIDGE_KIND_NAMES[bridgeKind],
-      aspect: { v: item.v, bridgeKind },
+      aspect: bridgeAspectOf(item, bridgeKind),
     }));
   if (isTradeHouse(type))
     return namedChoices(TRADE_HOUSE_MODEL_NAMES[type], (model) => valueOfTradeHouseModel(type, model));

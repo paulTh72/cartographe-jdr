@@ -20,21 +20,31 @@ const WIDEST_VERGE_SHARE = 0.72;
 export function addDeckRoad(scene: BridgeScene, start: number, end: number, deck: DeckProfile, halfWidth: number) {
   const { road } = scene;
   if (!road) return;
-  scene.add(BridgeLayer.Road, (start + end) / 2, 0, () => {
-    const { accent } = activeMapStyle.current,
-      { verge, dash, gap } = road,
-      period = dash + gap,
-      // un pont retourné est décrit dans l'autre sens que la route
-      dashStart = scene.isReversed ? -road.dashStart - dash : road.dashStart,
-      vergeWidth = Math.min(verge.width, halfWidth * 2 * WIDEST_VERGE_SHARE);
-    strokeOnDeck(scene, start, end, deck, pathColor(verge.color), vergeWidth, 'butt');
-    const width = accent ? road.width * ACCENT_WIDENING : road.width;
-    for (let from = dashStart - Math.ceil((dashStart - start) / period) * period; from < end; from += period) {
-      const [visibleStart, visibleEnd] = [Math.max(start, from), Math.min(end, from + dash)];
-      if (visibleStart < visibleEnd)
-        strokeOnDeck(scene, visibleStart, visibleEnd, deck, accent || pathColor(road.color), width, 'round');
-    }
-  });
+  scene.add(BridgeLayer.Road, (start + end) / 2, 0, () => paintDeckRoad(scene, road, start, end, deck, halfWidth));
+}
+
+/** Peint tout de suite la route sur un morceau de tablier. */
+export function paintDeckRoad(
+  scene: BridgeScene,
+  road: DeckRoad,
+  start: number,
+  end: number,
+  deck: DeckProfile,
+  halfWidth: number,
+) {
+  const { accent } = activeMapStyle.current,
+    { verge, dash, gap } = road,
+    period = dash + gap,
+    // un pont retourné est décrit dans l'autre sens que la route
+    dashStart = scene.isReversed ? -road.dashStart - dash : road.dashStart,
+    vergeWidth = Math.min(verge.width, halfWidth * 2 * WIDEST_VERGE_SHARE);
+  strokeOnDeck(scene, start, end, deck, pathColor(verge.color), vergeWidth, 'butt');
+  const width = accent ? road.width * ACCENT_WIDENING : road.width;
+  for (let from = dashStart - Math.ceil((dashStart - start) / period) * period; from < end; from += period) {
+    const [visibleStart, visibleEnd] = [Math.max(start, from), Math.min(end, from + dash)];
+    if (visibleStart < visibleEnd)
+      strokeOnDeck(scene, visibleStart, visibleEnd, deck, accent || pathColor(road.color), width, 'round');
+  }
 }
 
 /** Un trait au milieu du tablier, de `start` à `end`. */
