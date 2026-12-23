@@ -4,12 +4,26 @@
  * Étapes :
  *   1. regrouper les blocs de décor voisins d'un même biome en zones ;
  *   2. dans chaque zone, suivre les règles de sa taille (biome-landmark-rules) : combien de repères, et lesquels ;
- *   3. leur chercher une place dans la zone, assez loin des autres repères, et ni sur une rivière ni sur un lieu.
+ *   3. leur chercher une place dans la zone, assez loin des autres repères, et ni sur une rivière, ni sur une
+ *      route, ni sur un lieu ;
+ *      un repère que toucherait une route se décale juste à côté (road-shift).
  * Tout suit des tirages fixés par la position : une même carte se dessine toujours pareil.
  */
 import { randomAt } from '../../core/utils/math.util.js';
-import { BiomeLetter, drawBiomeModel, isModeledBiome } from './biome-models.js';
+import { BIOME_MODEL_SIZES, BiomeLetter, drawBiomeModel, isModeledBiome } from './biome-models.js';
+import { findShiftOffRoad } from '../road-shift.js';
 import { LANDMARK_RULES, LandmarkRule } from './biome-landmark-rules.js';
+
+/** Un rectangle, en unités de dessin. */
+export interface UnitBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Les points des routes qui passent dans un rectangle, ou tout près de lui (unités de dessin). */
+export type RoadPointsIn = (box: UnitBox) => number[][];
 
 /** Les blocs de décor de la carte : leur nombre et leur terrain (null : rien à y dessiner). */
 export interface DecorBlocks {
@@ -19,15 +33,18 @@ export interface DecorBlocks {
   hasRiver: (blockX: number, blockY: number) => boolean;
   /** Un lieu (ville, ruine…) occupe-t-il le bloc ? */
   hasPlace: (blockX: number, blockY: number) => boolean;
+  /** Où passent les routes et les sentiers. */
+  roadPointsIn: RoadPointsIn;
 }
 
-/** Un repère posé : son bloc, son modèle et sa règle. */
+/** Un repère posé : son bloc, son modèle, sa règle et son décalage au bord d'une route (unités de dessin). */
 interface Landmark {
   biome: BiomeLetter;
   blockX: number;
   blockY: number;
   variant: number;
   rule: LandmarkRule;
+  shift: [number, number];
 }
 
 type Block = [number, number];
@@ -42,9 +59,10 @@ const FOOT_SHIFT = 6;
 const SIZE_VARIATION = 0.12;
 /** Taille du repère d'une vignette : le panache du volcan y tient tout juste. */
 const SWATCH_SCALE = 1.1;
-/** Débord d'un repère autour de son bloc, en blocs : ce qu'il faut repeindre quand il apparaît ou disparaît. */
-const REACH_BESIDE = 2;
-const REACH_ABOVE = 3;
+/** Débord d'un repère décalé autour de son bloc, en blocs : ce qu'il faut repeindre quand il apparaît ou disparaît. */
+const REACH_BESIDE = 4;
+const REACH_ABOVE = 5;
+const REACH_BELOW = 3;
 /** Graines des tirages. */
 const SEEDS = { place: 301, variant: 302, x: 303, y: 304, size: 305, mirror: 306 };
 
@@ -100,6 +118,35 @@ function shuffleInnerFirst(blocks: DecorBlocks, zone: { biome: BiomeLetter; bloc
   zone.blocks.sort((first, second) => ranks.get(first) - ranks.get(second));
 }
 
+/** Pied et échelle du repère d'un bloc, tirés de sa position. */
+function landmarkFooting(blockX: number, blockY: number, rule: LandmarkRule) {
+  const shift = (seed: number) => (randomAt(blockX, blockY, seed) - 0.5) * FOOT_SHIFT;
+  return {
+    x: blockX * BLOCK_UNITS + FOOT_X + shift(SEEDS.x),
+    y: blockY * BLOCK_UNITS + FOOT_Y + shift(SEEDS.y),
+    scale: rule.scale * (1 + (randomAt(blockX, blockY, SEEDS.size) - 0.5) * 2 * SIZE_VARIATION),
+  };
+}
+
+/** Le plus petit décalage qui écarte le repère des routes sans le sortir de son biome, ou null. */
+function findLandmarkShift(blocks: DecorBlocks, landmark: Omit<Landmark, 'shift'>): [number, number] | null {
+  const { biome, blockX, blockY, variant, rule } = landmark,
+    { x, y, scale } = landmarkFooting(blockX, blockY, rule),
+    [halfWidth, height] = BIOME_MODEL_SIZES[biome][variant];
+  return findShiftOffRoad((shiftX, shiftY) => {
+    const footX = x + shiftX,
+      footY = y + shiftY,
+      block: Block = [Math.floor(footX / BLOCK_UNITS), Math.floor(footY / BLOCK_UNITS)],
+      box = {
+        left: footX - halfWidth * scale,
+        right: footX + halfWidth * scale,
+        top: footY - height * scale,
+        bottom: footY,
+      };
+    return fitsAt(blocks, biome, block, rule) && !blocks.roadPointsIn(box).length;
+  });
+}
+
 /** Pose les repères d'une règle dans une zone, dont les blocs sont déjà rangés au hasard. */
 function placeRule(
   blocks: DecorBlocks,
@@ -118,8 +165,10 @@ function placeRule(
           Math.hypot(other.blockX - blockX, other.blockY - blockY) >= Math.max(rule.clearance, other.rule.clearance),
       );
     if (!isFree || !fitsAt(blocks, zone.biome, block, rule)) continue;
-    const variant = rule.variants[Math.floor(randomAt(blockX, blockY, SEEDS.variant) * rule.variants.length)];
-    placed.push({ biome: zone.biome, blockX, blockY, variant, rule });
+    const variant = rule.variants[Math.floor(randomAt(blockX, blockY, SEEDS.variant) * rule.variants.length)],
+      shift = findLandmarkShift(blocks, { biome: zone.biome, blockX, blockY, variant, rule });
+    if (!shift) continue;
+    placed.push({ biome: zone.biome, blockX, blockY, variant, rule, shift });
     remaining--;
   }
 }
@@ -127,7 +176,11 @@ function placeRule(
 /** Blocs des repères qui ont changé entre deux choix. */
 function changedLandmarks(before: Map<string, Landmark>, after: Map<string, Landmark>) {
   const isSame = (first: Landmark, second?: Landmark) =>
-    !!second && first.biome === second.biome && first.variant === second.variant && first.rule === second.rule;
+    !!second &&
+    first.biome === second.biome &&
+    first.variant === second.variant &&
+    first.rule === second.rule &&
+    first.shift.join() === second.shift.join();
   return [
     ...[...before].filter(([key, landmark]) => !isSame(landmark, after.get(key))),
     ...[...after].filter(([key, landmark]) => !isSame(landmark, before.get(key))),
@@ -156,7 +209,7 @@ export function updateBiomeLandmarks(
     left: blockX - REACH_BESIDE,
     top: blockY - REACH_ABOVE,
     right: blockX + REACH_BESIDE,
-    bottom: blockY + 1,
+    bottom: blockY + REACH_BELOW,
   }));
 }
 
@@ -191,12 +244,13 @@ export function drawBiomeLandmark(c: CanvasRenderingContext2D, biome: BiomeLette
   if (swatchDrawing) return drawSwatchLandmark(c, biome, blockX, blockY);
   const landmark = landmarksByBlock.get(blockKey(blockX, blockY));
   if (!landmark || landmark.biome !== biome) return;
-  const shift = (seed: number) => (randomAt(blockX, blockY, seed) - 0.5) * FOOT_SHIFT;
+  const { x, y, scale } = landmarkFooting(blockX, blockY, landmark.rule),
+    [shiftX, shiftY] = landmark.shift;
   drawBiomeModel(c, biome, {
     variant: landmark.variant,
-    x: blockX * BLOCK_UNITS + FOOT_X + shift(SEEDS.x),
-    y: blockY * BLOCK_UNITS + FOOT_Y + shift(SEEDS.y),
-    scale: landmark.rule.scale * (1 + (randomAt(blockX, blockY, SEEDS.size) - 0.5) * 2 * SIZE_VARIATION),
+    x: x + shiftX,
+    y: y + shiftY,
+    scale,
     mirrored: randomAt(blockX, blockY, SEEDS.mirror) < 0.5,
   });
 }

@@ -1,6 +1,6 @@
 /**
  * field-parcels
- * Les champs cultivés, sur la carte du monde comme sur un plan de ville : un maillage de parcelles irrégulières
+ * Les champs cultivés d'un plan de ville (ceux du monde : world-fields/) : un maillage de parcelles irrégulières
  * qui partagent leurs bords, chacune avec ses sillons (ou son herbe de pâture), sa haie et parfois un arbre.
  * Les couleurs suivent le style de la carte : cultures dorées et vertes en couleur, tons de parchemin et
  * traits d'encre sur les cartes à l'encre.

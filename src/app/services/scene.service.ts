@@ -53,6 +53,9 @@ import { isRealmWireMode, WIRE_SNAP_PIXELS } from '../components/map-canvas/gest
 import { drawBorderWires, drawWire } from '../drawing/realm-wire.drawing.js';
 import { currentBorderGraph } from './realm-borders/border-graph.service.js';
 import { currentWire, wirePreview } from './realm-borders/realm-wire.service.js';
+import type { MapPath } from '../models/map.model.js';
+import { ROAD_MARKS } from '../drawing/road-marks.js';
+import { groundOutsideBridges } from '../drawing/world-bridges/road-under-bridges.js';
 import { drawItemIcon } from '../drawing/mirror.drawing.js';
 
 /** Couleur de la partie d'un tracé choisie pour le réglage de sinuosité. */
@@ -137,6 +140,15 @@ export function vignette(c, Wu, Hu) {
   c.strokeRect(0, 0, Wu, Hu);
 }
 
+/** Dessine un tracé ; une route ou un sentier seulement sur le sol `ground`, pour ne pas passer aussi sous les ponts. */
+function drawPathOnGround(c: CanvasRenderingContext2D, path: MapPath, kind: string, pass: number, ground: Path2D | null) {
+  if (!ground || !(path.t in ROAD_MARKS)) return drawPath(c, path, kind, pass);
+  c.save();
+  c.clip(ground, 'evenodd');
+  drawPath(c, path, kind, pass);
+  c.restore();
+}
+
 export function drawScene(c, exp, vis) {
   useStyle(appState.currentMap.style);
   const Wu = appState.currentMap.w * appState.cellSize,
@@ -158,12 +170,13 @@ export function drawScene(c, exp, vis) {
   c.rect(0, 0, Wu, Hu);
   c.clip();
   const ps = appState.currentMap.paths.filter(visPath).sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
+  const groundUnderRoads = toolOptions.hiddenLayers.lieux ? null : groundOutsideBridges(appState.currentMap, Wu, Hu);
   // par couche : tous les dessous (berges, bas-côtés), puis tous les dessus, puis l'eau
   // profonde des rivières, bande par bande, pour des raccords propres
   for (let i = 0; i < ps.length; ) {
     let j = i;
     while (j < ps.length && (PATH_LAYER[ps[j].t] || 0) === (PATH_LAYER[ps[i].t] || 0)) j++;
-    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPath(c, ps[k], kind, pass);
+    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPathOnGround(c, ps[k], kind, pass, groundUnderRoads);
     i = j;
   }
   // les escaliers descendent la falaise par-dessus les chemins qui y mènent

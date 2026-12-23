@@ -6,9 +6,12 @@
 import { activeMapStyle } from '../../core/render-style.js';
 import { type BridgeKind, worldBridgeKindOf, worldBridgeLengthOf } from '../../models/bridge.model.js';
 import type { MapItem } from '../../models/map.model.js';
+import { roadOnBridge } from '../../services/bridge-road.service.js';
 import { drawBuildingImage } from '../city-houses/building-images.js';
+import { ROAD_MARKS } from '../road-marks.js';
 import { ShipPen } from '../ships/ship-pen.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
+import type { DeckRoad } from './bridge-road.js';
 import { BridgeScene } from './bridge-scene.js';
 import { buildDrawbridge, buildFortified, buildGreatArches, buildHumpback, buildRuin } from './stone-bridge-designs.js';
 import { buildBones, buildCovered, buildLogs, buildPontoons, buildRope, buildTrestle } from './wood-bridge-designs.js';
@@ -43,25 +46,54 @@ const HEIGHT_MARGIN = 38;
 /** Précision de l'angle et de la longueur : deux ponts presque pareils partagent la même image. */
 const ANGLE_STEP = 0.01;
 
+/** Sur un tablier brun, les pointillés bruns d'un sentier se perdraient : un fond clair les détache. */
+const FOOTPATH_VERGE = { color: 'rgba(250,243,225,.6)', width: 2.1 };
+
+/** Précision du début des pointillés, en unités de dessin. */
+const DASH_STEP = 0.5;
+
+/** Les traits de la route qui passe sur le pont, en unités de dessin ; null s'il n'y en a pas. */
+function deckRoadOf(bridge: Partial<MapItem>): DeckRoad | null {
+  const road = roadOnBridge(bridge);
+  if (!road) return null;
+  const { verge = FOOTPATH_VERGE, color, width, dash, gap } = ROAD_MARKS[road.type],
+    scale = road.scale / DRAWING_SCALE;
+  return {
+    verge: { color: verge.color, width: verge.width * scale },
+    color,
+    width: width * scale,
+    dash: dash * scale,
+    gap: gap * scale,
+    dashStart: Math.round(road.dashStart / DRAWING_SCALE / DASH_STEP) * DASH_STEP,
+  };
+}
+
 /** Dessine un pont du monde au centre du repère, déjà tourné dans l'axe de la route. */
 export function drawWorldBridge(context: CanvasRenderingContext2D, bridge: Partial<MapItem>) {
   const kind = worldBridgeKindOf(bridge),
     angle = Math.round((bridge.r || 0) / ANGLE_STEP) * ANGLE_STEP,
     halfLength = Math.round(worldBridgeLengthOf(bridge) / 2 / DRAWING_SCALE),
+    road = deckRoadOf(bridge),
     { build, seed } = DESIGNS[kind],
     imageBox = {
       halfWidth: Math.ceil(Math.abs(Math.cos(angle)) * halfLength + SIDE_MARGIN),
       halfHeight: Math.ceil(Math.abs(Math.sin(angle)) * halfLength + HEIGHT_MARGIN),
     };
   context.save();
+  // en mode miroir, ce sont les deux bouts du pont qu'on échange : il reste dans l'axe de la route
   // l'image est droite à l'écran : le pont y est déjà tourné, vu en 3/4 comme les autres lieux
+  if (bridge.mirrored) context.scale(-1, 1);
   context.rotate(-(bridge.r || 0));
   context.scale(DRAWING_SCALE, DRAWING_SCALE);
-  drawBuildingImage(context, `pont-monde/${kind}/${angle.toFixed(2)}/${halfLength}`, imageBox, (imageContext) => {
+  const roadKey = road ? [road.color, road.width, road.dashStart].join(':') : 'sans-route',
+    imageKey = ['pont-monde', kind, angle.toFixed(2), halfLength, roadKey, !!bridge.mirrored].join('/');
+  drawBuildingImage(context, imageKey, imageBox, (imageContext) => {
     const scene = new BridgeScene(
       new ShipPen(imageContext, shipStyleFor(activeMapStyle.current), seed),
       angle,
       halfLength,
+      road,
+      !!bridge.mirrored,
     );
     build(scene);
     scene.draw();

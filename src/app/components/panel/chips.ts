@@ -26,6 +26,7 @@ import type { QuayKind } from '../../models/quay.model.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
 import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
 import { drawWithSwatchLandmarks } from '../../drawing/biomes/biome-landmarks.js';
+import { drawWorldFields } from '../../drawing/world-fields/field-drawing.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { drawPaving } from '../../drawing/pavings/pavings.js';
 import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS } from '../../models/terrain.model.js';
@@ -52,7 +53,8 @@ export function chipTerrain(kind, code) {
     x.fillStyle = worldTerrainColor(code, WORLD_TERRAINS[code].c);
     x.fillRect(0, 0, 64, 44);
     drawWithSwatchLandmarks(() => {
-      for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
+      if (code === 'c') drawWorldFields(x, { firstX: -1, firstY: -1, lastX: 4, lastY: 3 }, () => true);
+      else for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
     });
   } else {
     x.translate(-640, -640);
