@@ -7,7 +7,8 @@
  */
 import { TAU } from '../core/constants.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, circPath, ellipsePath, polyPath, rectPath, wbanner, fillShapeInMapStyle, wline, iconRandom, wtower, wwall } from './watercolor.js';
+import { choosePortShips, drawPortShip, type PortShip } from './ships/port-ships.js';
+import { W_DARK, W_GOLD, W_RED, W_ROCK, W_ROCKS, W_SLATE, W_STONE, W_WOOD, ellipsePath, polyPath, rectPath, wbanner, fillShapeInMapStyle, wline, wtower, wwall } from './watercolor.js';
 
 export type CityRole = 'port' | 'fort' | 'sainte' | 'mine';
 
@@ -25,234 +26,6 @@ export const PORT_MODES: [string, string][] = [
   ['oui', 'Toujours'],
   ['non', 'Jamais'],
 ];
-
-/* ---- navires ---------------------------------------------------------- */
-
-const HULL = '#7a5234',
-  HULL_D = '#5a3a24',
-  SAIL = '#f3e9d2',
-  ROPE = '#4a3a30';
-
-/** Coque vue de profil, proue vers +x : longueur L, franc-bord h, tirant d. */
-function hull(c, L, h, d, sternUp, bowUp, col) {
-  const a = -L / 2,
-    b = L / 2;
-  fillShapeInMapStyle(
-    c,
-    () => {
-      c.moveTo(a, -h - sternUp);
-      c.quadraticCurveTo(0, -h + 0.8, b + 1.6, -h - bowUp);
-      c.quadraticCurveTo(b * 0.9, d * 0.9, b * 0.55, d);
-      c.lineTo(a * 0.7, d);
-      c.quadraticCurveTo(a * 0.98, d * 0.6, a - 0.6, -h - sternUp);
-      c.closePath();
-    },
-    col,
-  );
-}
-
-/** Voile carrée gonflée par le vent, entre deux vergues. */
-function squareSail(c, x, top, w, h, col, stripe?) {
-  fillShapeInMapStyle(
-    c,
-    () => {
-      c.moveTo(x - w / 2, top);
-      c.lineTo(x + w / 2, top);
-      c.quadraticCurveTo(x + w / 2 + w * 0.18, top + h * 0.55, x + w / 2 - w * 0.06, top + h);
-      c.lineTo(x - w / 2 + w * 0.06, top + h);
-      c.quadraticCurveTo(x - w / 2 + w * 0.22, top + h * 0.55, x - w / 2, top);
-      c.closePath();
-    },
-    col,
-  );
-  if (stripe) {
-    c.save();
-    c.beginPath();
-    c.rect(x - w * 0.12, top, w * 0.24, h);
-    c.clip();
-    fillShapeInMapStyle(
-      c,
-      () => {
-        c.moveTo(x - w / 2, top);
-        c.lineTo(x + w / 2, top);
-        c.quadraticCurveTo(x + w / 2 + w * 0.18, top + h * 0.55, x + w / 2 - w * 0.06, top + h);
-        c.lineTo(x - w / 2 + w * 0.06, top + h);
-        c.closePath();
-      },
-      stripe,
-      false,
-    );
-    c.restore();
-  }
-  wline(c, ROPE, 0.7, 1, [
-    [x - w / 2 - 0.6, top, x + w / 2 + 0.6, top],
-    [x - w / 2 + 0.4, top + h, x + w / 2 - 0.4, top + h],
-  ]);
-}
-
-function mast(c, x, base, top) {
-  wline(c, HULL_D, 1, 1, [[x, base, x, top]]);
-}
-
-function pennant(c, x, y, col, long = false) {
-  fillShapeInMapStyle(c, polyPath(c, long ? [x, y, x - 7, y + 1, x, y + 2.2] : [x, y, x - 4.5, y + 1.1, x, y + 2.2]), col, false);
-}
-
-/** Barque de pêcheur : coque, rames, un pêcheur. */
-function barque(c) {
-  hull(c, 10, 1.2, 1.6, 0.6, 1.2, HULL);
-  wline(c, '#d9b48a', 0.5, 0.9, [[-4, -0.4, 4.4, -0.6]]);
-  wline(c, ROPE, 0.6, 1, [
-    [-1.5, -1, -4.5, 3],
-    [1.5, -1, 4, 3.2],
-  ]);
-  fillShapeInMapStyle(c, circPath(c, 0, -3, 0.9), '#d9a07a', false);
-  fillShapeInMapStyle(c, polyPath(c, [-1, -2.2, 1, -2.2, 1.1, -0.9, -1.1, -0.9]), '#6d8299', false);
-}
-
-/** Cogue : un mât, une voile carrée rayée, petits châteaux. */
-function cogue(c, stripe) {
-  mast(c, 0, -1.5, -17);
-  squareSail(c, 0, -15.5, 10, 10, SAIL, stripe);
-  hull(c, 15, 2.2, 2.4, 2.2, 2, HULL);
-  // châteaux avant et arrière
-  fillShapeInMapStyle(c, rectPath(c, -7, -5.4, 4.2, 2.4), lightenOrDarken(HULL, 0.12));
-  fillShapeInMapStyle(c, rectPath(c, 3.6, -5, 3.4, 2), lightenOrDarken(HULL, 0.12));
-  wline(c, HULL_D, 0.5, 0.8, [[-6.5, -0.8, 7, -1.1]]);
-  pennant(c, 0, -17, stripe, true);
-  wline(c, ROPE, 0.35, 0.7, [
-    [0, -17, -7, -5.4],
-    [0, -17, 7.5, -4.6],
-  ]);
-}
-
-/** Caravelle : trois mâts, deux voiles carrées (la grande frappée d'une croix), artimon latin, château arrière à deux étages. */
-function caravelle(c, flag) {
-  // gréement
-  wline(c, ROPE, 0.35, 0.65, [
-    [0, -24, -9, -6.5],
-    [0, -24, 6, -19],
-    [6, -19, 14.5, -5],
-    [-7.5, -18, -11, -8],
-  ]);
-  mast(c, -7.5, -6, -18);
-  mast(c, 0, -2, -24);
-  mast(c, 6, -2, -19);
-  // artimon : voile latine sur une antenne oblique
-  fillShapeInMapStyle(c, polyPath(c, [-13, -7.5, -4, -21, -3.2, -7.5]), SAIL);
-  wline(c, ROPE, 0.6, 1, [[-14, -6.6, -3.5, -22]]);
-  // grand-voile et hunier
-  squareSail(c, 0, -22.5, 4.6, 3.6, SAIL);
-  squareSail(c, 0, -17.5, 10, 11, SAIL);
-  wline(c, flag, 1.3, 0.95, [
-    [0, -15, 0, -9],
-    [-2.6, -12.2, 2.6, -12.2],
-  ]);
-  // misaine
-  squareSail(c, 6, -16, 7, 8.5, SAIL);
-  // beaupré
-  wline(c, HULL_D, 0.9, 1, [[10.5, -4, 15.5, -7.5]]);
-  // coque
-  hull(c, 21, 2.8, 2.8, 3.6, 2.6, HULL);
-  // château arrière à deux étages et gaillard d'avant
-  fillShapeInMapStyle(c, polyPath(c, [-11, -3, -11.8, -8.6, -5, -8.4, -5, -3]), lightenOrDarken(HULL, 0.1));
-  fillShapeInMapStyle(c, polyPath(c, [-11.8, -8.6, -12.4, -11.6, -8, -11.4, -8, -8.5]), lightenOrDarken(HULL, 0.18));
-  fillShapeInMapStyle(c, polyPath(c, [7, -4.2, 7, -6.6, 11.6, -6.9, 11.2, -4.4]), lightenOrDarken(HULL, 0.1));
-  wline(c, W_GOLD, 0.5, 0.9, [
-    [-12.4, -11.6, -8, -11.4],
-    [-11.8, -8.6, -5, -8.4],
-  ]);
-  c.fillStyle = '#f2d58a';
-  for (const x of [-10.4, -8.4, -6.4]) c.fillRect(x, -6.6, 0.9, 1.3);
-  c.fillRect(-11, -10.5, 0.9, 1.1);
-  // préceinte et boucliers peints le long du bastingage
-  wline(c, W_GOLD, 0.7, 1, [[-10.5, -1.4, 10.5, -2]]);
-  for (const [x, col] of [[-2.5, flag], [0.5, '#f1e6cf'], [3.5, flag]]) fillShapeInMapStyle(c, circPath(c, x, -3.6, 0.9), col, false);
-  // fanions
-  pennant(c, 0, -24, flag, true);
-  pennant(c, 6, -19, flag);
-  pennant(c, -7.5, -18, flag);
-  fillShapeInMapStyle(c, circPath(c, -12.6, -12.6, 0.7), '#f6d36a', false);
-}
-
-/** Galion : trois mâts à voiles carrées étagées, sabords, château arrière à fenêtres. */
-function galion(c, flag) {
-  const masts = [
-    [-6, -30, 10, 1],
-    [2, -34, 12, 1.15],
-    [9.5, -26, 8.5, 0.9],
-  ];
-  // gréement d'abord, derrière les voiles
-  wline(c, ROPE, 0.35, 0.65, [
-    [-6, -30, -13, -9],
-    [2, -34, -6, -30],
-    [2, -34, 9.5, -26],
-    [9.5, -26, 17.5, -8],
-    [2, -34, 12, -6],
-  ]);
-  for (const [x, top] of masts) mast(c, x, -3, top);
-  for (const [x, top, w, f] of masts) {
-    squareSail(c, x, top + 3, w * 0.75, 7 * f, SAIL);
-    squareSail(c, x, top + 11 * f, w, 10 * f, SAIL, x === 2 ? W_RED : undefined);
-    pennant(c, x, top, flag, x === 2);
-  }
-  // foc et beaupré
-  wline(c, HULL_D, 1, 1, [[13, -5, 19, -9]]);
-  fillShapeInMapStyle(c, polyPath(c, [18.5, -8.6, 10, -25, 12, -8]), SAIL);
-  // coque
-  hull(c, 29, 3.4, 3.2, 5.2, 3, HULL_D);
-  // château arrière et gaillard d'avant
-  fillShapeInMapStyle(c, polyPath(c, [-14.5, -3.2, -15.5, -11.5, -8, -11, -7.5, -3.2]), HULL);
-  fillShapeInMapStyle(c, rectPath(c, 9, -7.2, 5, 3), HULL);
-  c.fillStyle = '#f2d58a';
-  for (const x of [-14, -12.2, -10.4]) c.fillRect(x, -9.6, 1.1, 1.5);
-  // préceinte dorée et sabords
-  wline(c, W_GOLD, 0.8, 1, [[-14, -2.6, 14.5, -3.6]]);
-  wline(c, W_GOLD, 0.5, 0.9, [[-15.3, -11.6, -7.8, -11.1]]);
-  c.fillStyle = '#1e1610';
-  for (let x = -10; x < 11; x += 3.3) c.fillRect(x, -1.5, 1.3, 1.2);
-  // lanterne de poupe
-  fillShapeInMapStyle(c, circPath(c, -15.5, -13, 0.9), '#f6d36a', false);
-}
-
-/** Taille de navire selon la ville : 0 barque, 1 cogue, 2 caravelle, 3 galion. */
-const SHIP_SEA = [0, 0, 1, 1, 2, 3];
-const SHIP_LEN = [9, 14, 19, 28];
-/** Hauteur des mâts au-dessus de la ligne de flottaison. */
-const MAST_H = [4, 18, 25, 35];
-
-/**
- * Navire de taille `tier` posé sur l'eau, ligne de flottaison en (x, y),
- * proue vers `dir` (1 droite, -1 gauche), à l'échelle k.
- */
-function wship(c, x, y, tier, dir, k, flag) {
-  c.save();
-  c.translate(x, y);
-  // reflet et sillage
-  c.globalAlpha = 0.35;
-  c.fillStyle = '#5f93ad';
-  c.beginPath();
-  c.ellipse(0, 1.5 * k, (SHIP_LEN[tier] / 2 + 3) * k, 2.2 * k, 0, 0, TAU);
-  c.fill();
-  c.globalAlpha = 0.8;
-  c.strokeStyle = '#f2f8fa';
-  c.lineWidth = 0.6;
-  c.beginPath();
-  const L = (SHIP_LEN[tier] / 2) * k;
-  c.moveTo(dir * L * 0.9, 0.8 * k);
-  c.quadraticCurveTo(-dir * L * 0.2, 2.6 * k, -dir * (L + 3 * k), 1.6 * k);
-  c.stroke();
-  c.globalAlpha = 1;
-  c.scale(dir * k, k);
-  if (tier === 0) barque(c);
-  else if (tier === 1) cogue(c, flag);
-  else if (tier === 2) caravelle(c, flag);
-  else galion(c, flag);
-  c.restore();
-}
-
-/** Couleurs des fanions et des croix de voile, tirées au hasard pour chaque icône. */
-const SHIP_FLAG_COLORS = [W_RED, '#3d6c9c', W_GOLD];
 
 /** Lavis d'eau avec deux vaguelettes. */
 function water(c, x, y, rx, ry) {
@@ -303,14 +76,11 @@ export interface PortWater {
 }
 type WetTest = PortWater['isOpenWater'] | null;
 
-/** Flotte d'un port : échelle, tailles et longueurs des deux navires, couleur des fanions. */
+/** Flotte d'un port : échelle de la ville, grand et petit navires. */
 interface PortFleet {
   k: number;
-  bigTier: number;
-  smallTier: number;
-  bigLength: number;
-  smallLength: number;
-  flag: string;
+  big: PortShip;
+  small: PortShip;
 }
 
 /**
@@ -374,7 +144,7 @@ function basin(c, x, y, rx, ry) {
 /**
  * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
- * En mer, les navires grandissent avec la ville jusqu'au galion ; sur un lac ou une rivière,
+ * En mer, les navires grandissent avec la ville jusqu'au galion ou à la caraque ; sur un lac ou une rivière,
  * la caravelle au plus. Une jetée en bois relie toujours la ville à son grand navire, amarré à son bout ;
  * si l'eau est loin, un chemin de terre mène à la jetée. Sur une rivière, le chemin mène à un ponton au bassin.
  * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord, rivière au-dessus du pied des maisons),
@@ -397,27 +167,23 @@ export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWat
   }
   // un navire qui ne trouve pas d'eau (port forcé loin de la côte) a son bassin
   for (const [ship, length] of [
-    [small, fleet.smallLength],
-    [big, fleet.bigLength],
+    [small, fleet.small.length],
+    [big, fleet.big.length],
   ] as const)
     if (ship && !ship.ok) basin(c, ship.x, ship.y + 1, length / 2 + 3, 4 * fleet.k);
-  if (small) wship(c, small.x, small.y, fleet.smallTier, small.x < big.x ? -1 : 1, fleet.k, fleet.flag);
-  wship(c, big.x, big.y, fleet.bigTier, h.side === -1 ? -1 : 1, fleet.k, fleet.flag);
+  if (small) drawPortShip(c, fleet.small, small.x, small.y, small.x < big.x ? -1 : 1);
+  drawPortShip(c, fleet.big, big.x, big.y, h.side === -1 ? -1 : 1);
 }
 
-/** Navires du port selon la taille de la ville, et la couleur de leurs fanions. */
+/** Navires du port selon la taille de la ville. */
 function chooseFleet(rank: number, sea: boolean): PortFleet {
-  const k = 0.85 + rank * 0.05,
-    bigTier = Math.min(SHIP_SEA[rank], sea ? 3 : 2),
-    smallTier = Math.max(0, bigTier - 2),
-    flag = SHIP_FLAG_COLORS[(iconRandom() * SHIP_FLAG_COLORS.length) | 0];
-  return { k, bigTier, smallTier, bigLength: SHIP_LEN[bigTier] * k, smallLength: SHIP_LEN[smallTier] * k, flag };
+  const k = 0.85 + rank * 0.05;
+  return { k, ...choosePortShips(rank, sea, k) };
 }
 
 /** Rivière : un seul navire, dans un bassin creusé au bord du lit, entre deux pieux, relié à la ville. */
 function drawRiverMooring(c, R: number, [x, y]: [number, number], fleet: PortFleet) {
-  const tier = Math.min(fleet.bigTier, 2),
-    length = SHIP_LEN[tier] * fleet.k,
+  const { length } = fleet.big,
     radiusX = length / 2 + 3.5,
     radiusY = 4.2 * fleet.k;
   basin(c, x, y + 1, radiusX, radiusY);
@@ -428,7 +194,7 @@ function drawRiverMooring(c, R: number, [x, y]: [number, number], fleet: PortFle
     [x - postX, y - 1, x - postX, y + 2.5],
     [x + postX, y - 1, x + postX, y + 2.5],
   ]);
-  wship(c, x, y + 1, tier, x < 0 ? 1 : -1, fleet.k, fleet.flag);
+  drawPortShip(c, fleet.big, x, y + 1, x < 0 ? 1 : -1);
 }
 
 /** Chemin de la ville au bassin, et ponton qui avance sur l'eau ; null si le bassin touche la ville. */
@@ -475,7 +241,7 @@ function findPier(R: number, side: -1 | 0 | 1, k: number, water: PortWater | nul
 function findPierToNorthShip(R: number, big: MooredShip, fleet: PortFleet, water: PortWater | null): Pier | null {
   if (!water || !big.ok) return null;
   const { k } = fleet,
-    x = big.x + fleet.bigLength / 2 - SHIP_OVERLAP_ON_PIER * k,
+    x = big.x + fleet.big.length / 2 - SHIP_OVERLAP_ON_PIER * k,
     y = -R * 0.1,
     pier = pierToShore(x, y, 0, -1, k, water);
   if (pier) pier.length = Math.max(pier.pathLength + PIER_MIN_LENGTH * k, y - big.y + SHIP_HULL_HEIGHT_AT_PIER * k);
@@ -511,15 +277,17 @@ function driftToWater(
  * Comme `driftToWater`, mais, eau devant, le navire part plus bas pour que ses mâts
  * ne montent pas sur le nom de la ville, posé sous l'icône (sauf s'il n'y a pas d'eau plus bas).
  */
-function driftClearOfName(side, x: number, y: number, tier: number, length: number, k: number, wet: WetTest, avoid?) {
-  const clearance = side === 0 ? MAST_H[tier] * k + 10 : 0,
+function driftClearOfName(side, x: number, y: number, ship: PortShip, k: number, wet: WetTest, avoid?) {
+  const { length, mastHeight } = ship,
+    clearance = side === 0 ? mastHeight + 10 : 0,
     far = driftToWater(side, x, y + clearance, length, k, wet, avoid);
   return far.ok || !clearance ? far : driftToWater(side, x, y, length, k, wet, avoid);
 }
 
 /** Grand navire : amarré au bout de la jetée s'il y en a une, sinon au ras de la ville, puis vers l'eau. */
 function placeBigShip(R: number, side, fleet: PortFleet, wet: WetTest, pier: Pier | null) {
-  const { k, bigLength: length } = fleet;
+  const { k } = fleet,
+    { length } = fleet.big;
   let x: number, y: number;
   if (side === 2) [x, y] = [R * 0.3, -R * 0.5];
   else if (side === 0)
@@ -528,12 +296,13 @@ function placeBigShip(R: number, side, fleet: PortFleet, wet: WetTest, pier: Pie
     const reach = pier ? pier.length - SHIP_OVERLAP_ON_PIER * k : R * 0.9;
     [x, y] = [(pier ? pier.x : 0) + side * (reach + length / 2), R * 0.75];
   }
-  return driftClearOfName(side, x, y, fleet.bigTier, length, k, wet);
+  return driftClearOfName(side, x, y, fleet.big, k, wet);
 }
 
 /** Petit navire (bourgs et plus) : à côté de la ville, à l'écart du grand. */
 function placeSmallShip(R: number, side, fleet: PortFleet, wet: WetTest, big: MooredShip) {
-  const { k, smallLength: length } = fleet,
+  const { k } = fleet,
+    { length } = fleet.small,
     [x, y] =
       side === 2
         ? [-R * 0.5, -R * 0.65]
@@ -541,8 +310,8 @@ function placeSmallShip(R: number, side, fleet: PortFleet, wet: WetTest, big: Mo
           ? [-(R * 0.55 + length * 0.45), R * 1.05]
           : [side * (R * 0.9 + length / 2), R * 0.3],
     apart = (px: number, py: number) =>
-      Math.abs(px - big.x) < (fleet.bigLength + length) / 2 + 5 && Math.abs(py - big.y) < 15 * k;
-  return driftClearOfName(side, x, y, fleet.smallTier, length, k, wet, apart);
+      Math.abs(px - big.x) < (fleet.big.length + length) / 2 + 5 && Math.abs(py - big.y) < 15 * k;
+  return driftClearOfName(side, x, y, fleet.small, k, wet, apart);
 }
 
 /** Si le grand navire a dû glisser plus loin vers le large, la jetée l'y rejoint. */
@@ -550,7 +319,7 @@ function extendPierToShip(pier: Pier, big: MooredShip, fleet: PortFleet) {
   if (!big.ok) return;
   const reach = pier.uy
     ? big.y - pier.y
-    : Math.abs(big.x - pier.x) - fleet.bigLength / 2 + SHIP_OVERLAP_ON_PIER * fleet.k;
+    : Math.abs(big.x - pier.x) - fleet.big.length / 2 + SHIP_OVERLAP_ON_PIER * fleet.k;
   pier.length = Math.max(pier.length, reach);
 }
 
