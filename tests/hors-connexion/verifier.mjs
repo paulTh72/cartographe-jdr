@@ -1,6 +1,6 @@
 /**
  * Test hors connexion : prépare le site publié, l'ouvre dans Chromium et vérifie qu'il marche sans internet,
- * sans jamais cacher une nouvelle version.
+ * sans jamais cacher une nouvelle version, et qu'il peut s'installer comme une application.
  *
  * Usage : npm run test:hors-connexion
  *
@@ -78,6 +78,17 @@ const fontsAvailable = (page) =>
     return mapFont.ok && loaded.every((faces) => faces.length > 0);
   });
 
+/** Demande à Chromium ce qui empêcherait d'installer le site. */
+async function checkInstallable(context, page) {
+  await siteStored(page);
+  const browserSession = await context.newCDPSession(page);
+  const { installabilityErrors } = await browserSession.send('Page.getInstallabilityErrors');
+  // le navigateur du test est en navigation privée, où rien ne s'installe : seule cette raison est normale
+  const problems = installabilityErrors.map(({ errorId }) => errorId).filter((errorId) => errorId !== 'in-incognito');
+  assert.deepEqual(problems, []);
+  console.log('✓ le site peut s’installer comme une application');
+}
+
 async function checkOffline(context, page) {
   await siteStored(page);
   await context.setOffline(true);
@@ -121,6 +132,7 @@ try {
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}${SITE_PATH}`);
   await appReady(page);
+  await checkInstallable(context, page);
   await checkOffline(context, page);
   await checkNewVersion(page);
   await checkBadConnection(page);

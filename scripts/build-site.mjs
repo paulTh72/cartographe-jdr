@@ -20,7 +20,7 @@ const SITE_FOLDER = path.join(PROJECT_FOLDER, '_site');
 const ENTRY_FILE = path.join(PROJECT_FOLDER, 'dist/main.js');
 
 /** Fichiers et dossiers publiés tels quels, au même endroit que dans le dépôt. */
-const COPIED_PATHS = ['index.html', 'src/styles.css', 'src/assets'];
+const COPIED_PATHS = ['index.html', 'manifest.webmanifest', 'src/styles.css', 'src/assets'];
 
 /** Vide _site/ pour ne rien publier d'une préparation précédente. */
 function resetSiteFolder() {

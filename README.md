@@ -59,12 +59,14 @@ Pour passer une carte d'une version à l'autre (artefact Claude → votre site),
 
 ```
 index.html               page hôte : <app-root> + dist/main.js
+manifest.webmanifest     nom, icône et couleurs de l'application installée
 scripts/build-site.mjs   prépare le site publié dans _site/ (code regroupé en un seul fichier)
 scripts/offline/         garde le site publié dans le navigateur, pour l'ouvrir sans internet
 src/
   main.ts                point d'entrée : bootstrap des composants puis démarrage
   styles.css             styles globaux
   assets/fonts/          polices de l'interface et des noms de chaque style (licence SIL OFL)
+  assets/app-icon/       icône de l'application : le dessin (app-icon.svg) et les images qui en sont tirées
   types/globals.d.ts     API de l'hôte (window.claude), facultative
   app/
     app.component.ts     composant racine, assemble la mise en page
@@ -201,7 +203,7 @@ Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se
 npm run test:hors-connexion
 ```
 
-Ce test prépare le site publié et vérifie qu'il s'ouvre sans internet, et qu'une nouvelle version se voit dès qu'on recharge la page. À lancer quand on touche à `scripts/` ou à `index.html` ; il prend environ 45 secondes.
+Ce test prépare le site publié et vérifie qu'il s'ouvre sans internet, qu'il peut s'installer, et qu'une nouvelle version se voit dès qu'on recharge la page. À lancer quand on touche à `scripts/` ou à `index.html` ; il prend environ 45 secondes.
 
 ### Conventions de nommage
 
