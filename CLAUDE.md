@@ -121,6 +121,8 @@ corrige dans la PR avant de demander « push ».
 5. **Commentaires** : sont-ils clairs, utiles, en français (section 4) ? Expliquent-ils pourquoi le code existe,
    plutôt que ce qu'il fait ?
 6. **Documentation** : si le comportement change, le README et les fiches de `docs/` sont-ils à jour ?
+   Une nouvelle fonction se décrit dans [docs/fonctionnalites.md](docs/fonctionnalites.md), pas dans le README,
+   qui ne garde qu'une courte liste par grands thèmes.
 7. **Charte** : les sections 1 à 5 sont-elles respectées (taille des fonctions et des fichiers, pas de `any`,
    hasard via le tirage de la génération, constantes nommées, `typecheck` et `test:rendu` au vert) ?
 
