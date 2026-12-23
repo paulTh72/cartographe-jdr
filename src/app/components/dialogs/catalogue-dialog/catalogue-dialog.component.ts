@@ -9,6 +9,7 @@ import { CATALOGUE, ENTRY_KIND_TITLES, type CatalogueFamily, type EntryKind } fr
 import { rememberRecent } from '../../../services/catalogue/catalogue-shelf.service.js';
 import {
   chosenEntry,
+  countEntries,
   familyEntries,
   findEntry,
   openMapKind,
@@ -24,20 +25,27 @@ import { chooseEntry } from './choose-entry.js';
 /** Largeur sous laquelle on est sur téléphone : le clavier y cacherait les vignettes dès l'ouverture. */
 const phoneScreen = window.matchMedia('(max-width:760px)');
 
-/** Rang de la famille ouverte dans le catalogue de la carte. */
-let openFamilyIndex = 0;
+/** Sorte d'entrée ouverte, et rang de la famille ouverte ; sans famille, toutes celles de la sorte sont montrées. */
+let openKind: EntryKind = 'asset';
+let openFamilyIndex: number | null = null;
 
 const catalogueFamilies = (): CatalogueFamily[] => CATALOGUE[openMapKind()];
 const writtenQuery = (): string => ($('#catalogueSearch') as HTMLInputElement).value.trim();
 
-/** La liste des familles, avec un titre par sorte d'entrée. */
+/** Bouton qui montre d'un coup toutes les familles d'une sorte, par exemple tous les terrains. */
+function kindButtonHtml(kind: EntryKind, isSearching: boolean): string {
+  const isOpen = !isSearching && openFamilyIndex === null && kind === openKind;
+  return `<button class="cat-kind${isOpen ? ' on' : ''}" data-kind="${kind}">${ENTRY_KIND_TITLES[kind]}<small>${countEntries(kind)}</small></button>`;
+}
+
+/** La liste des familles, sous le bouton de leur sorte d'entrée. */
 function familyListHtml(isSearching: boolean): string {
   const families = catalogueFamilies();
   return families
     .map(({ title, kind, keys }, i) => {
-      const kindTitle = kind === families[i - 1]?.kind ? '' : `<p>${ENTRY_KIND_TITLES[kind]}</p>`,
+      const kindButton = kind === families[i - 1]?.kind ? '' : kindButtonHtml(kind, isSearching),
         isOpen = !isSearching && i === openFamilyIndex;
-      return `${kindTitle}<button data-family="${i}" class="${isOpen ? 'on' : ''}">${escapeHtml(title)}<small>${keys.length}</small></button>`;
+      return `${kindButton}<button data-family="${i}" class="${isOpen ? 'on' : ''}">${escapeHtml(title)}<small>${keys.length}</small></button>`;
     })
     .join('');
 }
@@ -59,38 +67,47 @@ function searchResultsHtml(query: string): string {
     .join('');
 }
 
-/** Remplit la fenêtre : le résultat de la recherche, ou la famille ouverte. */
+/** La famille ouverte, ou toutes celles de la sorte ouverte. */
+function openFamiliesHtml(): string {
+  return catalogueFamilies()
+    .filter((family, i) => (openFamilyIndex === null ? family.kind === openKind : i === openFamilyIndex))
+    .map((family) => cardsHtml(family.title, familyEntries(family)))
+    .join('');
+}
+
+/** Remplit la fenêtre : le résultat de la recherche, ou ce qui est ouvert. */
 function renderCatalogue() {
-  const query = writtenQuery(),
-    openFamily = catalogueFamilies()[openFamilyIndex];
+  const query = writtenQuery();
   $('#catalogueFamilies').innerHTML = familyListHtml(!!query);
-  $('#catalogueCards').innerHTML = query
-    ? searchResultsHtml(query)
-    : cardsHtml(openFamily.title, familyEntries(openFamily));
+  $('#catalogueCards').innerHTML = query ? searchResultsHtml(query) : openFamiliesHtml();
   $('#catalogueCards').scrollTop = 0;
 }
 
-/** Ouvre le catalogue à la famille de ce qui est choisi. */
+/** Ouvre le catalogue sur tout ce qui sert à l'outil actif. */
 export function openCatalogue() {
-  const chosenFamily = chosenEntry(appState.activeTool)?.family;
-  openFamilyIndex = Math.max(0, catalogueFamilies().indexOf(chosenFamily));
+  openKind = chosenEntry(appState.activeTool)?.family.kind ?? 'asset';
+  openFamilyIndex = null;
   $('#catalogueSearch').value = '';
   $('#dCatalogue').hidden = false;
   renderCatalogue();
-  $('#catalogueFamilies .on').scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('#catalogueFamilies .on').scrollIntoView({ block: 'nearest', inline: 'start' });
   // la fenêtre reçoit le clavier dans tous les cas, pour qu'Échap la ferme
   $(phoneScreen.matches ? '#dCatalogue .dlg' : '#catalogueSearch').focus();
 }
 
 const closeCatalogue = () => ($('#dCatalogue').hidden = true);
 
-/** Montre la famille touchée, et vide la recherche. */
+/** Montre la famille ou la sorte touchée, et vide la recherche. */
 function onFamilyClick(event: MouseEvent) {
-  const button = (event.target as HTMLElement).closest<HTMLElement>('[data-family]');
+  const button = (event.target as HTMLElement).closest<HTMLElement>('[data-family],[data-kind]');
   if (!button) return;
-  openFamilyIndex = +button.dataset.family;
+  const { kind, family } = button.dataset;
+  openFamilyIndex = kind ? null : +family;
+  if (kind) openKind = kind as EntryKind;
   $('#catalogueSearch').value = '';
   renderCatalogue();
+  // le bouton touché vient d'être redessiné : sans cela, la fenêtre perdrait le clavier, et Échap ne la fermerait plus
+  $('#dCatalogue .dlg').focus();
 }
 
 /** Prend la vignette touchée et ferme la fenêtre. */
