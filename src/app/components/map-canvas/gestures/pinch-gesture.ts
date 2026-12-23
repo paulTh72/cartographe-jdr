@@ -16,7 +16,7 @@ import { finishShapePointGesture } from './shape-gesture.js';
 const ACCIDENTAL_STROKE_MS = 300;
 
 /** Gestes qui changent la carte dès que le doigt se pose, avec une étape d'annulation déjà enregistrée. */
-const BRUSH_GESTURES: PointerGestureType[] = ['paint', 'shapebrush', 'erase', 'deco', 'realm', 'pathsmooth'];
+const BRUSH_GESTURES: PointerGestureType[] = ['paint', 'shapebrush', 'erase', 'deco', 'realm', 'fog', 'pathsmooth'];
 
 /** Deuxième doigt posé : règle le geste du premier doigt, puis commence le zoom. */
 export function startPinch() {

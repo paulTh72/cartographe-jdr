@@ -6,6 +6,7 @@ import type { CityPopulation } from '../services/generators/city/city-population
 import type { NameKind } from './name-colors.model.js';
 import { LETTERINGS } from './lettering.model.js';
 import { STYLES } from './style.model.js';
+import { fogToPlain, type MapFog, readFog } from './fog.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { CULTURES } from './culture.model.js';
@@ -209,6 +210,8 @@ export interface MapData {
   districtRoofs?: Record<string, HouseRoof>;
   /** Bord des terres inconnues (voir unknown-lands.model) ; absent : le parchemin nu. */
   unknownLandsEdge?: UnknownLandsEdge;
+  /** Brouillard qui cache la carte aux joueurs (voir fog.model) ; absent : tout se voit. */
+  fog?: MapFog;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -268,6 +271,7 @@ export const toPlain = (m) => ({
   icons: m.icons || '',
   relief: m.relief || '',
   ...(m.unknownLandsEdge ? { unknownLandsEdge: m.unknownLandsEdge } : {}),
+  ...(m.fog ? { fog: fogToPlain(m.fog) } : {}),
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
   ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
@@ -362,7 +366,10 @@ export function fromPlain(d) {
     terrainUnderFields = readTerrainUnder(d.terrainUnderFields),
     terrainUnderWater = readTerrainUnder(d.terrainUnderWater),
     terrainUnderSquares = readTerrainUnder(d.terrainUnderSquares);
+  const cs = d.kind === 'world' && +d.cs === 8 ? 8 : 16,
+    fog = readFog(d.fog, { w: W, h: H, cs });
   return {
+    ...(fog ? { fog } : {}),
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
     ...(terrainUnderWater ? { terrainUnderWater } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
@@ -387,7 +394,7 @@ export function fromPlain(d) {
     kind: d.kind,
     w: W,
     h: H,
-    cs: d.kind === 'world' && +d.cs === 8 ? 8 : 16,
+    cs,
     cells,
     dist,
     objs,

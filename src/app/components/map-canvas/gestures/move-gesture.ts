@@ -24,6 +24,7 @@ import { activePointers, pointerScreenPos } from './pointers.js';
 import type { ScreenPoint } from './pointers.js';
 import { updatePinch } from './pinch-gesture.js';
 import { dragRealmWirePoint } from './realm-wire-gesture.js';
+import { extendFogStroke, isFogBrushMode } from './fog-gesture.js';
 import { dragShapePoint } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -44,6 +45,7 @@ export function movePointerGesture(e: PointerEvent) {
     // (et, en mode « Modifier la forme », le point survolé s'allume)
     if (
       BRUSH_PREVIEW_TOOLS.includes(appState.activeTool) ||
+      isFogBrushMode() ||
       (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       currentShapeEdit()
     )
@@ -100,7 +102,10 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
       brushLine(gesture.last, w, toolOptions.brushSize, appState.currentMap.cells, shapeBrushEffect());
       gesture.last = w;
       return;
+    case 'fog':
+      return extendFogStroke(gesture, w);
     case 'annot':
+    case 'fogzone':
     case 'flasso':
     case 'lasso':
       return extendFreehandLine(gesture, w, 2, 5);

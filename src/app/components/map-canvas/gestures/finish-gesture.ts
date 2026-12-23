@@ -34,6 +34,8 @@ import { snapBrushStroke } from '../../../services/realm-borders/brush-snap.serv
 import { keepReshapedRealms } from '../../../services/realm.service.js';
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { finishRealmWireGesture, isRealmWireMode, tapRealmWire } from './realm-wire-gesture.js';
+import { finishFogGesture, tapFog } from './fog-gesture.js';
+import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
 import { finishShapePointGesture } from './shape-gesture.js';
 
 /** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
@@ -62,6 +64,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
   else if (gesture.type === 'wirepoint' || gesture.type === 'borderpoint') finishRealmWireGesture(gesture, cancel);
+  else if (gesture.type === 'fogzone') finishFogGesture(gesture, cancel);
   else finishBrushStroke(gesture);
   appState.pointerGesture = null;
   // un simple déplacement de la vue n'a rien changé à la carte
@@ -73,6 +76,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
 export function finishBrushStroke(gesture: PointerGesture) {
   if (gesture.type === 'paint' || gesture.type === 'shapebrush') finishPaintStroke(gesture);
   else if (gesture.type === 'realm') finishRealmStroke(gesture);
+  else if (gesture.type === 'fog') finishFogGesture(gesture, false);
   else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
     finishEraseOrDecoration(gesture);
 }
@@ -101,6 +105,15 @@ function finishTap(gesture: PointerGesture): boolean {
     requestMapRedraw();
     return true;
   }
+  if (gesture.fogTap) {
+    tapFog(gesture.w);
+    return false;
+  }
+  // en présentation, ce que cache le brouillard ne s'ouvre pas : ce serait le révéler
+  if (gesture.pres && isUnderFog(gesture.w)) {
+    hideFiche();
+    return false;
+  }
   const regionLabel = !gesture.tap && zoneLabelHit(gesture.w);
   if (regionLabel) {
     const regionMap = appState.savedMaps.find((m) => m.id === regionLabel.link);
@@ -113,7 +126,7 @@ function finishTap(gesture: PointerGesture): boolean {
   }
   if (gesture.pres) {
     const item = itemAt(gesture.w);
-    if (item && item.t !== 'text') showFiche(item);
+    if (item && item.t !== 'text' && !isUnderFog(item)) showFiche(item);
     else hideFiche();
   } else if (gesture.tap && isRealmWireMode()) tapRealmWire(gesture.w);
   else if (gesture.tap) handleMapTap(gesture.w);

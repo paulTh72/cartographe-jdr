@@ -39,6 +39,9 @@ export function onPanelInput(e) {
     case 'size':
       toolOptions.brushSize = n;
       break;
+    case 'fog-radius':
+      toolOptions.fogRadius = n;
+      break;
     case 'pw':
       toolOptions.pathWidth = n / 100;
       break;

@@ -10,6 +10,11 @@ import { $ } from '../../core/utils/dom.util.js';
 import { fitView, resize, zoomAt } from '../../services/view.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { listenToPointerGestures } from './gestures/listen-to-gestures.js';
+import {
+  initPresentationFogButton,
+  PRESENTATION_FOG_BUTTON_STYLES,
+  PRESENTATION_FOG_BUTTON_TEMPLATE,
+} from './presentation-fog-button.js';
 import { listenToKeyboardShortcuts } from './keyboard-shortcuts.js';
 
 /** Chaque bouton + ou − multiplie (ou divise) le zoom par ce facteur. */
@@ -27,6 +32,7 @@ export const MapCanvasComponent: ComponentDef = {
     <button class="ib" id="zOut" title="Dézoomer"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button class="ib" id="zFit" title="Voir toute la carte"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
+  ${PRESENTATION_FOG_BUTTON_TEMPLATE}
   <button id="exitPres" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Quitter la présentation</button>
   <div id="toast" role="status"></div>
   <div class="toolpop" id="toolPop" hidden></div>
@@ -58,6 +64,7 @@ export const MapCanvasComponent: ComponentDef = {
 .fh h3{font:700 18px Cinzel,serif;margin:0;line-height:1.15}.fh small{color:#6b5d50;font-size:13px}.fiche .ib{color:#2b231e}.fiche .ib:hover{background:rgba(0,0,0,.08)}
 #fNote{font:17px/1.45 "IM Fell English",serif;white-space:pre-wrap;margin:10px 0 12px}#fNote.empty{color:#7d6f62;font-style:italic;font-size:15px}
 .fiche .btn{background:#e6dbc2;border-color:rgba(0,0,0,.12);color:#2b231e}.fiche .btn.pri{background:#2b5a4c;color:#f3ead6;border:0}
+${PRESENTATION_FOG_BUTTON_STYLES}
 body.present{grid-template:"stage" minmax(0,1fr)/minmax(0,1fr)!important}
 body.present #top,body.present #tools,body.present #panel,body.present .zoom{display:none}
 `,
@@ -78,6 +85,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
       zoomAt(1 / ZOOM_BUTTON_FACTOR, appState.canvas.clientWidth / 2, appState.canvas.clientHeight / 2);
     $('#zFit').onclick = () => appState.currentMap && fitView();
     listenToKeyboardShortcuts();
+    initPresentationFogButton();
     $('#exitPres').onclick = () => setPresent(false);
   },
 };
