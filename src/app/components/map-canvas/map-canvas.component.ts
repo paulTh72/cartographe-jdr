@@ -36,14 +36,12 @@ export const MapCanvasComponent: ComponentDef = {
 `,
   styles: `
 #stage{grid-area:stage;position:relative;overflow:hidden;background:#0b1b1d radial-gradient(circle,rgba(160,200,190,.07) 1px,transparent 1.5px) 0 0/22px 22px}
-#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cv.cross{cursor:crosshair}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #fHand.on{background:var(--acc);color:#10221c}
 .zoom .ib{background:rgba(12,29,32,.88);border:1px solid var(--line);width:44px;height:44px}
 #exitPres{position:absolute;top:12px;right:12px;background:rgba(12,29,32,.85);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px;display:flex;align-items:center;gap:8px}
-@media(min-width:761px){.selbar{display:none!important}}
-@media(max-width:760px){.selbar{left:10px;transform:none;bottom:10px;max-width:calc(100% - 76px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn{padding:0 10px}}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0a1719;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1}
 .toolpop{position:absolute;right:8px;bottom:8px;z-index:4;background:#0c1d20;border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -51,6 +49,8 @@ export const MapCanvasComponent: ComponentDef = {
 .rrow{display:grid;grid-template-columns:40px minmax(0,1fr) 112px 40px;gap:6px;align-items:center;margin-bottom:6px;padding:3px;border-radius:10px}.rrow.on{background:var(--chip2)}.rpick{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.4);margin:auto}.rrow.on .rpick{outline:2px solid var(--acc);outline-offset:2px}select.txt{padding:6px 8px;min-height:40px}
 .selbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(12,29,32,.94);border:1px solid var(--line);border-radius:14px;padding:6px;z-index:2;max-width:calc(100% - 80px)}
 .selbar .btn b{font-weight:inherit}.selbar .btn.ic{padding:0 10px}.selbar span{padding:0 6px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}.selbar .btn{min-height:42px;padding:0 12px}
+@media(min-width:761px){.selbar{display:none!important}}
+@media(max-width:760px){.selbar{left:8px;transform:none;bottom:10px;gap:4px;max-width:calc(100% - 72px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn,.selbar .btn.ic{width:42px;justify-content:center;min-height:44px;padding:0}}
 .pgrp{display:flex;align-items:center;gap:8px}.pgrp span{flex:1}.pclr{background:none;border:1px solid var(--line);border-radius:8px;color:var(--red);font:500 13px 'Alegreya Sans',sans-serif;min-height:34px;padding:0 10px}
 .plr{display:flex;gap:4px;align-items:center;margin-bottom:6px}.plr .pl{margin:0;flex:1}.plr .ib{flex:none;color:var(--mut)}.plr .ib.warn{width:auto;padding:0 10px;color:var(--red);font-weight:700;font-size:14px}
 .fiche{position:absolute;left:12px;bottom:12px;width:min(380px,calc(100% - 76px));max-height:62%;overflow:auto;background:#f3ead6;color:#2b231e;border-radius:14px;padding:12px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:3}

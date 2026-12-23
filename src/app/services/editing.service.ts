@@ -446,12 +446,16 @@ export function itemAt(w) {
   return null;
 }
 
+/** Un tracé se prend à moins de cette distance à l'écran (pixels) : plus large au doigt, moins précis que la souris. */
+const PATH_TOUCH_PIXELS = window.matchMedia('(pointer:coarse)').matches ? 14 : 9;
+
+/** Tracé visible sous le point `w` de la carte, ou null. */
 export function pathAt(w) {
   const T = appState.currentMap.kind === 'world' ? WORLD_PATH_TYPES : CITY_PATH_TYPES;
   for (let i = appState.currentMap.paths.length - 1; i >= 0; i--) {
     const p = appState.currentMap.paths[i];
     if (!visPath(p)) continue;
-    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), 9 / appState.viewport.s)) return p;
+    if (distToPolyline(w.x, w.y, p.pts) < Math.max((T[p.t] ? T[p.t].hw : 4) * (p.w || 1), PATH_TOUCH_PIXELS / appState.viewport.s)) return p;
   }
   return null;
 }

@@ -161,6 +161,8 @@ export const ToolbarComponent: ComponentDef = {
 #tools [data-tool=erase]{margin-top:8px;position:relative}
 #tools [data-tool=erase]::before{content:'';position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}
 @media(max-width:760px){#tools .tgrp{display:none}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
+/* téléphone couché : tous les outils ne tiennent pas en hauteur, la barre défile */
+@media(min-width:761px) and (max-height:700px){#tools{overflow-y:auto;scrollbar-width:none}.tb{flex:none;padding:5px 2px}}
 `,
   init(): void {
     mobileQ.addEventListener ? mobileQ.addEventListener('change', layoutTools) : mobileQ.addListener(layoutTools);
@@ -178,6 +180,10 @@ export const ToolbarComponent: ComponentDef = {
         .join('');
       pop.hidden = false;
     };
+    // toucher ailleurs referme le menu « Plus »
+    document.addEventListener('pointerdown', (e) => {
+      if (!(e.target as Element).closest('#toolPop, #tbMore')) $('#toolPop').hidden = true;
+    });
     $('#toolPop').addEventListener('click', (e) => {
       const b = e.target.closest('[data-t]');
       if (b) setTool(b.dataset.t);
