@@ -14,6 +14,24 @@
 <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
+<!-- Écrit ici, et pas dans un composant : il doit se voir avant l'arrivée du code. main.ts l'enlève une fois la carte dessinée. -->
+<div id="loadingScreen" class="loading-screen" role="status">
+<div class="loading-compass"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="44"/><circle r="38"/><path class="loading-half-winds" d="M0 0L-4 -10L-22 -22L-10 -4ZM0 0L10 -4L22 -22L4 -10ZM0 0L4 10L22 22L10 4ZM0 0L-10 4L-22 22L-4 10Z"/><path class="loading-winds" d="M0 -36L7 -7L36 0L7 7L0 36L-7 7L-36 0L-7 -7Z"/><path class="loading-winds-shade" d="M0 -36L7 -7L0 0ZM36 0L7 7L0 0ZM0 36L-7 7L0 0ZM-36 0L-7 -7L0 0Z"/></svg></div>
+<b>Cartographe</b>
+<p id="loadingText">Chargement de la carte…</p>
+<button id="loadingRetry" onclick="location.reload()" hidden>Réessayer</button>
+</div>
+<script>
+// si le code n'arrive pas ou s'arrête au démarrage, l'écran le dit au lieu de tourner sans fin
+addEventListener('error', function (event) {
+  var loadingScreen = document.getElementById('loadingScreen');
+  // une image ou une feuille de style manquante n'empêche pas l'application de démarrer
+  if (!loadingScreen || (event.target !== window && event.target.tagName !== 'SCRIPT')) return;
+  loadingScreen.classList.add('failed');
+  document.getElementById('loadingText').textContent = "La carte n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.";
+  document.getElementById('loadingRetry').hidden = false;
+}, true);
+</script>
 <app-root></app-root>
 <script type="module" src="./dist/main.js"></script>
 </body>
