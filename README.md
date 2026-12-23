@@ -57,7 +57,7 @@ Pour passer une carte d'une version à l'autre (artefact Claude → votre site),
 ## Organisation (façon Angular)
 
 ```
-index.html               page hôte : <app-root> + dist/main.js
+index.html               page hôte : écran de chargement, <app-root> + dist/main.js
 scripts/build-site.mjs   prépare le site publié dans _site/ (code regroupé en un seul fichier)
 src/
   main.ts                point d'entrée : bootstrap des composants puis démarrage
