@@ -2,16 +2,18 @@
  * decor-roads
  * Où passent les routes et les sentiers de la carte du monde, pour que le décor (arbres, montagnes, repères des
  * biomes) leur laisse la place : le décor est peint sous les routes, qui passeraient sinon sur les arbres.
+ * Les champs aussi s'ouvrent sur leur passage : une route longe toujours deux parcelles.
  * Retient aussi les routes du dernier rendu, pour savoir si le décor est à refaire après une modification.
  */
 import { appState } from '../core/state.js';
 import type { RoadPointsIn } from '../drawing/biomes/biome-landmarks.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
+import { BLOCK_UNITS, FieldRoad } from '../drawing/world-fields/field-roads.js';
 
 /** Les tracés de terre que le décor évite. */
 const ROAD_TYPES = ['route', 'chemin'];
-/** Côté d'un bloc de décor, en unités de dessin. */
-const BLOCK_UNITS = 16;
+/** Largeur laissée libre entre les champs pour un tracé d'épaisseur 1, en pixels de la carte : la route et son herbe. */
+const FIELD_GAP_WIDTHS: Record<string, number> = { route: 6.2, chemin: 4.2 };
 /** Écart entre deux points relevés le long d'une route, en unités de dessin : plus petit qu'un tronc de baobab. */
 const POINT_SPACING = 2;
 /** Vide gardé entre le milieu d'une route et un dessin, en unités de dessin : la demi-largeur d'une route. */
@@ -62,8 +64,18 @@ export function readRoadPoints(blockSize: number): RoadPointsIn {
   };
 }
 
-/** Le tracé de toutes les routes, en un texte : il change dès qu'une route est ajoutée, déplacée ou effacée. */
-const roadsAsText = () => JSON.stringify(currentRoads().map(({ pts: points }) => points));
+/** Les routes de la carte ouverte telles que les champs les voient ; un bloc de décor fait `blockSize` pixels. */
+export function readFieldRoads(blockSize: number): FieldRoad[] {
+  const unitsPerPixel = BLOCK_UNITS / blockSize;
+  return currentRoads().map(({ t: type, pts: line, w: thickness }) => ({
+    points: smoothPts(line).map(([x, y]: number[]) => ({ x: x * unitsPerPixel, y: y * unitsPerPixel })),
+    gapWidth: FIELD_GAP_WIDTHS[type] * (thickness || 1) * unitsPerPixel,
+  }));
+}
+
+/** Toutes les routes, en un texte : il change dès qu'une route est ajoutée, déplacée, élargie ou effacée. */
+const roadsAsText = () =>
+  JSON.stringify(currentRoads().map(({ t: type, pts: points, w: thickness }) => [type, points, thickness]));
 
 /** À appeler quand tout le terrain vient d'être repeint : son décor évite les routes actuelles. */
 export function rememberPaintedRoads() {

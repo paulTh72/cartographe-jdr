@@ -112,17 +112,6 @@ export function decorBlockSize() {
   return appState.cellSize >= 16 ? 1 : Math.max(1, Math.round((16 * (appState.currentMap.dscale || 1)) / appState.cellSize));
 }
 
-/** Le bloc de décor (bx, by) du monde est-il cultivé ? */
-function worldFieldBlock(bx, by) {
-  const f = decorBlockSize(),
-    W = appState.currentMap.w,
-    H = appState.currentMap.h;
-  if (bx < 0 || by < 0 || bx * f >= W || by * f >= H) return false;
-  const x = Math.min(W - 1, bx * f + f - 1),
-    y = Math.min(H - 1, by * f + f - 1);
-  return appState.currentMap.cells[y * W + x] === 'c';
-}
-
 /** Une case de ville est-elle un champ ? */
 /** Vignette « Champs » : des parcelles sur toute une zone de cases, comme un champ peint sur un plan de ville. */
 export function drawFieldParcels(c: CanvasRenderingContext2D, firstColumn: number, firstRow: number, columns: number, rows: number) {
@@ -140,6 +129,7 @@ function cityFieldCell(i, j) {
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
+/** Décor d'un bloc de terrain du monde ; les champs de la carte, eux, se dessinent d'un seul tenant (world-decor). */
 export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
@@ -156,9 +146,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
   if (isModeledBiome(ch)) return drawBiomeLandmark(c, ch, x, y);
   if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
   switch (ch) {
-    case 'c':
-      drawFieldParcel(c, x, y, worldFieldBlock);
-      break;
     case 'w':
       c.globalAlpha = 0.45;
       c.fillStyle = '#6f9fae';

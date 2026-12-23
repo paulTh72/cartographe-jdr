@@ -1,7 +1,8 @@
 /**
  * road-decor-refresh.service
  * Après une modification de la carte du monde, repeint le terrain si une route a changé : les arbres et les
- * montagnes s'écartent de la nouvelle route, et reviennent là où elle ne passe plus.
+ * montagnes s'écartent de la nouvelle route, et reviennent là où elle ne passe plus. Les champs
+ * s'ouvrent et se referment de même.
  */
 import { appState } from '../core/state.js';
 import { haveRoadsChanged } from './decor-roads.js';
