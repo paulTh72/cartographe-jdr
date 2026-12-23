@@ -36,7 +36,6 @@ export function openMap(m) {
   updateUndoButtons();
   setupTerrainCanvas();
   keepCompassClearOfLegend();
-  fitView();
   if (m.kind === 'world' && m.cells.every(isWater)) {
     toolOptions.worldBuildStep = 'forme';
     applyStep();
@@ -49,7 +48,8 @@ export function openMap(m) {
   $('#mapKind').textContent = m.kind === 'world' ? 'Monde' : 'Ville';
   $('#mapName').textContent = m.name;
   renderOptionsPanel();
-  requestMapRedraw();
+  // une fois la barre et le panneau remplis : ils prennent de la place à la carte sur téléphone
+  fitView();
   if (LETTERINGS[m.lettering]) loadLetteringFonts([LETTERINGS[m.lettering]]).then(requestMapRedraw);
   rememberOpenedMap();
 }

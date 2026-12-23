@@ -7,13 +7,15 @@
 :root{color-scheme:dark;--bg:#11262a;--bar:#0c1d20;--chip:#19363b;--chip2:#21444a;--ink:#ebf2ee;--mut:#a3bab3;--acc:#6cc6a5;--red:#ec7462;--line:rgba(235,242,238,.13)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 "Alegreya Sans",system-ui,sans-serif;display:grid;height:100dvh;overflow:hidden;grid-template:"top top top" 54px "tools stage panel" minmax(0,1fr) / 80px minmax(0,1fr) 304px}
 @media(max-width:760px){body{grid-template:"top" auto "stage" minmax(0,1fr) "panel" auto "tools" auto / minmax(0,1fr)}}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [hidden]{display:none!important}
+/* au doigt : des réglages assez hauts pour être touchés sans viser */
+@media(pointer:coarse){body .ib{width:44px;height:44px}body .seg button{min-height:44px}body .steps button{min-height:40px}body input[type=range]{height:40px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Règle de voyage */

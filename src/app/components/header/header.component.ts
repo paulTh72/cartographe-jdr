@@ -84,7 +84,8 @@ ${DISPLAY_MENU_STYLES}
 @media(max-width:1280px){.hb span{display:none}.hb{padding:0 9px}}
 @media(max-width:960px){.brand{display:none}}
 @media(max-width:1180px){.steps button:not(.on) span{display:none}.steps button:not(.on){padding:0 7px}}
-@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:120px;max-width:none;padding-right:6px;margin-right:2px}.ib,.hb{flex:0 0 36px;width:36px;height:42px;padding:0;justify-content:center}.hb .car{display:none}.steps{order:1;flex:0 0 100%;justify-content:center;background:none;border:0;padding:0 0 6px}}
+@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib,#top .hb{flex:0 0 36px;width:36px;height:44px;padding:0;justify-content:center}.hb .car{display:none}.steps{order:1;flex:0 0 100%;justify-content:center;background:none;border:0;padding:0 0 6px}}
+@media(max-width:420px){.kind{display:none}.mapbtn{padding-left:10px}}
 `,
   init(): void {
     $('#undo').onclick = undo;

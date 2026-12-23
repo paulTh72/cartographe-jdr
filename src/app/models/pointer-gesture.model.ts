@@ -69,6 +69,10 @@ export interface PointerGesture {
   w?: MapPoint;
   /** pan : un toucher sans glisser sert à l'outil (poser un lieu, une note, mesurer…). */
   tap?: boolean;
+  /** pan, seau : ce que remplit un toucher sans glisser. */
+  fillOnTap?: () => void;
+  /** Quand l'outil a commencé ce geste (ms), pour reconnaître un zoom à deux doigts. */
+  startedAt?: number;
   /** pan : un toucher sans glisser lève le brouillard autour d'un lieu ou d'une route. */
   fogTap?: boolean;
   /** pan, outil Placer : icône sous le doigt, prise par un appui long. */
