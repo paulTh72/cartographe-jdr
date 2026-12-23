@@ -1,11 +1,12 @@
 /**
  * catalogue-shelf.service
- * L'étagère du panneau : les favoris et les dernières entrées prises dans le catalogue.
+ * L'étagère du panneau : les favoris et les dernières entrées prises dans le catalogue, complétés par des suggestions.
+ * Elle ne montre que ce qui sert à l'outil actif, à l'étape en cours.
  * Elle est propre à l'utilisateur, pas à la carte : elle est gardée dans le navigateur, à part des cartes.
  */
 import { STORAGE_KEY } from '../../core/constants.js';
-import { STARTING_FAVORITES, type MapKind } from '../../models/catalogue.model.js';
-import { findEntry, openMapKind, type CatalogueEntry } from './catalogue.service.js';
+import { CATALOGUE, STARTING_FAVORITES, type MapKind } from '../../models/catalogue.model.js';
+import { familyEntries, findEntry, isForActiveTool, openMapKind, type CatalogueEntry } from './catalogue.service.js';
 
 /** Identifiants gardés pour une sorte de carte. */
 interface Shelf {
@@ -15,8 +16,11 @@ interface Shelf {
 
 const SHELF_STORAGE_KEY = STORAGE_KEY + '.catalogue';
 
-/** Nombre d'entrées récentes gardées : deux rangées du panneau. */
-const MAX_RECENTS = 6;
+/** Nombre d'entrées récentes gardées pour chaque sorte d'entrée : deux rangées du panneau. */
+const MAX_RECENTS_PER_KIND = 6;
+
+/** Les suggestions complètent l'étagère jusqu'à ce nombre de vignettes : deux rangées du panneau. */
+const MIN_SHELF_SIZE = 6;
 
 const startingShelf = (mapKind: MapKind): Shelf => ({ favorites: [...STARTING_FAVORITES[mapKind]], recents: [] });
 
@@ -49,13 +53,26 @@ function saveShelves() {
   }
 }
 
-const knownEntries = (ids: string[]): CatalogueEntry[] => ids.map(findEntry).filter((entry) => entry !== undefined);
+/** Les entrées de ces identifiants qui servent à l'outil actif. */
+const usableEntries = (ids: string[]): CatalogueEntry[] =>
+  ids.map(findEntry).filter((entry) => entry !== undefined && isForActiveTool(entry));
 
-export const favoriteEntries = (): CatalogueEntry[] => knownEntries(shelves[openMapKind()].favorites);
+export const favoriteEntries = (): CatalogueEntry[] => usableEntries(shelves[openMapKind()].favorites);
 
 /** Les entrées récentes, sans celles qui sont déjà dans les favoris. */
 export const recentEntries = (): CatalogueEntry[] =>
-  knownEntries(shelves[openMapKind()].recents.filter((id) => !isFavorite(id)));
+  usableEntries(shelves[openMapKind()].recents.filter((id) => !isFavorite(id)));
+
+/** De quoi compléter une étagère peu remplie : la première entrée de chaque famille, puis la deuxième… */
+export function suggestedEntries(): CatalogueEntry[] {
+  const shownIds = [...recentEntries(), ...favoriteEntries()].map((entry) => entry.id);
+  return CATALOGUE[openMapKind()]
+    .flatMap((family) => familyEntries(family).map((entry, rank) => ({ entry, rank })))
+    .filter(({ entry }) => isForActiveTool(entry) && !shownIds.includes(entry.id))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, Math.max(0, MIN_SHELF_SIZE - shownIds.length))
+    .map(({ entry }) => entry);
+}
 
 export const isFavorite = (id: string): boolean => shelves[openMapKind()].favorites.includes(id);
 
@@ -69,6 +86,9 @@ export function toggleFavorite(id: string) {
 /** Met l'entrée en tête des récentes. */
 export function rememberRecent(id: string) {
   const shelf = shelves[openMapKind()];
-  shelf.recents = [id, ...shelf.recents.filter((recent) => recent !== id)].slice(0, MAX_RECENTS);
+  const kindOf = (entryId: string) => entryId.split(':')[0],
+    others = shelf.recents.filter((recent) => recent !== id),
+    sameKind = others.filter((recent) => kindOf(recent) === kindOf(id)).slice(0, MAX_RECENTS_PER_KIND - 1);
+  shelf.recents = [id, ...sameKind, ...others.filter((recent) => kindOf(recent) !== kindOf(id))];
   saveShelves();
 }
