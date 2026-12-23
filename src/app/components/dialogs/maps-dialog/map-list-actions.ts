@@ -9,6 +9,7 @@ import { fromPlain, toPlain } from '../../../models/map.model.js';
 import type { MapData } from '../../../models/map.model.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
+import { deleteLocal, markMapChanged } from '../../../services/map-storage/map-saver.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderMapList } from './maps-dialog.component.js';
@@ -55,8 +56,7 @@ function startRenaming(map: MapData, row: HTMLElement) {
     const name = input.value.trim();
     if (name && name !== map.name) {
       map.name = name;
-      map.updated = Date.now();
-      map.sample = false;
+      markMapChanged(map);
       saveLocal();
       saveRemote(map);
       if (map === appState.currentMap) $('#mapName').textContent = name;
@@ -110,6 +110,7 @@ function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
   // il reste toujours au moins une carte à afficher
   if (!appState.savedMaps.length) appState.savedMaps.push(genWorld(192, 128, 8));
   if (map === appState.currentMap) openMap(appState.savedMaps[0]);
+  deleteLocal(map.id);
   saveLocal();
   renderMapList();
   toast('Carte supprimée');

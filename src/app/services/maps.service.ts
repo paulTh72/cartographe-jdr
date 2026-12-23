@@ -8,18 +8,19 @@ import { LETTERINGS } from '../models/lettering.model.js';
 import { hideFiche } from '../components/fiche/fiche.component.js';
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
-import { STORAGE_KEY } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { toolOptions } from '../models/editor.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { chooseCityStep, isBlankCity } from './city-step.service.js';
+import { rememberOpenedMap } from './map-storage/map-saver.js';
 import { undoHistoryByMap, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { setupTerrainCanvas } from './terrain-render.service.js';
 import { fitView } from './view.service.js';
 import { keepCompassClearOfLegend } from './legend.service.js';
 
+/** Affiche une carte à la place de celle qui est ouverte. */
 export function openMap(m) {
   if (!m) return;
   if (appState.currentMap) undoHistoryByMap[appState.currentMap.id] = [appState.undoStack, appState.redoStack];
@@ -50,7 +51,5 @@ export function openMap(m) {
   renderOptionsPanel();
   requestMapRedraw();
   if (LETTERINGS[m.lettering]) loadLetteringFonts([LETTERINGS[m.lettering]]).then(requestMapRedraw);
-  try {
-    localStorage.setItem(STORAGE_KEY + '.last', m.id);
-  } catch (_) {}
+  rememberOpenedMap();
 }

@@ -9,7 +9,8 @@
     "watch": "tsc -p . --watch",
     "start": "npx --yes http-server . -p 8080 -c-1",
     "typecheck": "tsc -p . --noEmit",
-    "test:rendu": "node tests/non-regression/verifier.mjs"
+    "test:rendu": "node tests/non-regression/verifier.mjs",
+    "test:sauvegarde": "node tests/sauvegarde/verifier.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0",

@@ -13,7 +13,7 @@ const ICI = path.dirname(new URL(import.meta.url).pathname);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 
 /** Petit serveur de fichiers : /tests/... vient de ce dossier, le reste du dossier compilé. */
-function servir(racine) {
+export function servir(racine) {
   const serveur = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
     const fichier = url.startsWith('/tests/non-regression/')

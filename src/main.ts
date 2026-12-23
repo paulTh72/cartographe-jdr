@@ -9,9 +9,11 @@ import { loadLetteringFonts } from './app/core/map-fonts.js';
 import { LETTERINGS } from './app/models/lettering.model.js';
 import { STYLES } from './app/models/style.model.js';
 import { appState } from './app/core/state.js';
-import { fromPlain } from './app/models/map.model.js';
 import { genCity } from './app/services/generators/city-generator.service.js';
 import { genWorld } from './app/services/generators/world-generator.service.js';
+import { guardClosing } from './app/services/map-storage/closing-guard.js';
+import { loadStoredMaps, saveRecoveredMaps } from './app/services/map-storage/startup-maps.js';
+import { followOtherTabs } from './app/services/map-storage/tab-sync.js';
 import { openMap } from './app/services/maps.service.js';
 import { requestMapRedraw } from './app/services/scene.service.js';
 import { initRemote, updateSyncNote } from './app/services/storage.service.js';
@@ -34,15 +36,15 @@ import { OutputDialogComponent } from './app/components/dialogs/output-dialog/ou
 import { VersionsDialogComponent } from './app/components/dialogs/versions-dialog/versions-dialog.component.js';
 import { PrintDialogComponent } from './app/components/dialogs/print-dialog/print-dialog.component.js';
 import { StyleDialogComponent } from './app/components/dialogs/style-dialog/style-dialog.component.js';
+import { SaveAlertComponent } from './app/components/save-alert/save-alert.component.js';
 import { bootstrap } from './app/core/component.js';
 import { AppComponent } from './app/app.component.js';
 
-bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent]);
+// avant l'écran : rien ne peut être dessiné, ni enregistré, tant que les vraies cartes ne sont pas là
+await loadStoredMaps();
 
-try {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) appState.savedMaps = JSON.parse(raw).map(fromPlain).filter(Boolean);
-} catch (_) {}
+bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
+
 if (!appState.savedMaps.length) {
   const w = genWorld(192, 128, 8);
   w.name = 'Exemple : ' + w.name;
@@ -67,4 +69,7 @@ if (document.fonts && document.fonts.ready)
     requestMapRedraw();
   });
 updateSyncNote();
+guardClosing();
+followOtherTabs();
+saveRecoveredMaps();
 initRemote();
