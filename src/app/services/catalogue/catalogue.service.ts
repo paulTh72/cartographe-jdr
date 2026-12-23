@@ -83,13 +83,19 @@ const cityStepsOf = ({ key, family }: CatalogueEntry): string[] =>
     return tools.includes(ENTRY_KIND_TOOLS.decoration);
   });
 
+/** Étape en cours de la carte ouverte. */
+export const currentStep = (): string =>
+  openMapKind() === 'world' ? toolOptions.worldBuildStep : toolOptions.cityBuildStep;
+
 /** L'étape où employer cette entrée : l'étape en cours si elle la propose, sinon la première qui la propose. */
 export function stepFor(entry: CatalogueEntry): string {
-  const isWorld = openMapKind() === 'world',
-    steps = isWorld ? worldStepsOf(entry) : cityStepsOf(entry),
-    currentStep = isWorld ? toolOptions.worldBuildStep : toolOptions.cityBuildStep;
-  return steps.includes(currentStep) ? currentStep : steps[0];
+  const steps = openMapKind() === 'world' ? worldStepsOf(entry) : cityStepsOf(entry);
+  return steps.includes(currentStep()) ? currentStep() : steps[0];
 }
+
+/** Les entrées de l'outil actif, à l'étape en cours : les seules que montre le panneau. */
+export const isForActiveTool = (entry: CatalogueEntry): boolean =>
+  ENTRY_KIND_TOOLS[entry.family.kind] === appState.activeTool && stepFor(entry) === currentStep();
 
 /** Texte sans accents, majuscules ni apostrophes, pour comparer ce qui est cherché aux noms. */
 const simplifyText = (text: string): string =>

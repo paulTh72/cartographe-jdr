@@ -7,7 +7,12 @@ import { ENTRY_KIND_TOOLS } from '../../../models/catalogue.model.js';
 import { CITY_STEPS } from '../../../models/city-step.model.js';
 import type { DecorationType } from '../../../models/deco.model.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
-import { openMapKind, stepFor, type CatalogueEntry } from '../../../services/catalogue/catalogue.service.js';
+import {
+  currentStep,
+  openMapKind,
+  stepFor,
+  type CatalogueEntry,
+} from '../../../services/catalogue/catalogue.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { setEditStep, setTool } from '../../toolbar/toolbar.component.js';
 
@@ -30,15 +35,15 @@ function setToolChoice({ key, family }: CatalogueEntry) {
 /** Prend cette entrée, en changeant d'étape et d'outil s'il le faut. */
 export function chooseEntry(entry: CatalogueEntry) {
   const isWorld = openMapKind() === 'world',
-    currentStep = isWorld ? toolOptions.worldBuildStep : toolOptions.cityBuildStep,
     step = stepFor(entry),
+    changesStep = step !== currentStep(),
     tool = ENTRY_KIND_TOOLS[entry.family.kind];
-  if (step !== currentStep) {
+  if (changesStep) {
     setEditStep(step);
     toast(`${entry.name} : étape ${isWorld ? WORLD_STEP_NAMES[step] : CITY_STEPS[step].name}`);
   }
   // après l'étape, qui remet les choix qu'elle ne propose pas
   setToolChoice(entry);
   if (tool === 'trace') toolOptions.pathSmoothMode = false;
-  if (tool !== appState.activeTool || step !== currentStep) setTool(tool);
+  if (tool !== appState.activeTool || changesStep) setTool(tool);
 }
