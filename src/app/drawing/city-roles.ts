@@ -116,8 +116,21 @@ const PIER_LENGTH_IN_WATER = 4;
 const PIER_MIN_LENGTH = 5;
 /** Distance la plus grande où l'on cherche le rivage depuis le bord de la ville. */
 const SHORE_SEARCH_MAX = 90;
+/** Ce que garde sur la terre une jetée qui a reculé : le trait de côte dessiné est lissé, et s'écarte un peu des cases. */
+const PIER_START_ON_LAND = 6;
+/** Eau cherchée aussi à cette distance de chaque côté de la jetée : une pointe de terre plus mince ne compte pas. */
+const SHORE_CHECK_WIDTH = 4;
+/** De combien une jetée peut reculer vers la ville pour toucher la rive, en part du rayon : plus loin, elle couvrirait les maisons. */
+const PIER_STEP_BACK = { front: 0.35, side: 0.1 };
 /** Largeur des planches de la jetée. */
 const PIER_WIDTH = 2.5;
+/** Où l'on vérifie que la coque est dans l'eau, en part de sa longueur, et hauteur du pont : plus bas, elle mordrait sur un îlot. */
+const HULL_CHECKS = [-0.45, -0.22, 0, 0.22, 0.45];
+const HULL_HEIGHT = 0.25;
+/** Hauteur de voile du petit navire où il faut encore de l'eau derrière, en part du mât : sinon il paraît posé sur un îlot. */
+const MAST_CHECK = 0.7;
+/** Le petit navire reste à moins de tant de longueurs du grand ; plus loin, il serait perdu en mer, et on s'en passe. */
+const SMALL_SHIP_REACH = 2;
 /** Pas du balayage qui cherche l'eau, le long de la jetée ou devant un navire. */
 const WATER_SEARCH_STEP = 1.5;
 /** Distance la plus grande où un navire va chercher l'eau. */
@@ -200,7 +213,8 @@ function planOpenWaterPort(R: number, rank: number, h: PortSpot, water: PortWate
     small = rank >= 2 ? placeSmallShip(R, h.side, fleet, wet, big) : null;
   if (h.side === 2) pier = findPierToNorthShip(R, big, fleet, water);
   else if (pier) extendPierToShip(pier, big, fleet);
-  return { fleet, big, small: small?.ok ? small : null, pier };
+  const isSmallNear = !!small?.ok && Math.hypot(small.x - big.x, small.y - big.y) < fleet.big.length * SMALL_SHIP_REACH;
+  return { fleet, big, small: isSmallNear ? small : null, pier };
 }
 
 /** Dessine la jetée, puis les navires d'un port de mer ou de lac. */
@@ -247,6 +261,20 @@ function waterDirection(side: -1 | 0 | 1 | 2): [number, number] {
   return side === 2 ? [0, -1] : side === 0 ? [0, 1] : [side, 0];
 }
 
+/**
+ * Recul du départ d'une jetée quand il y a déjà de l'eau entre la ville et lui : sans ce recul, elle flotterait,
+ * détachée de la rive. On part des maisons, à `longest` en arrière, et on avance jusqu'à la première eau.
+ */
+function stepBackToLand(x: number, y: number, [ux, uy]: [number, number], longest: number, water: PortWater): number {
+  const isShoreAt = (back: number) =>
+    [-SHORE_CHECK_WIDTH, 0, SHORE_CHECK_WIDTH].some((aside) =>
+      water.isWater(x - ux * back + uy * aside, y - uy * back + ux * aside),
+    );
+  for (let back = longest; back >= 0; back -= WATER_SEARCH_STEP)
+    if (isShoreAt(back)) return Math.min(longest, back + PIER_START_ON_LAND);
+  return 0;
+}
+
 /** Jetée de (x, y) vers (ux, uy) jusqu'au rivage, un peu au-delà, précédée d'un chemin si l'eau est loin. */
 function pierToShore(x: number, y: number, ux: number, uy: number, k: number, water: PortWater): Pier | null {
   for (let d = 0; d <= SHORE_SEARCH_MAX; d += WATER_SEARCH_STEP)
@@ -263,8 +291,9 @@ function findPier(R: number, side: -1 | 0 | 1, k: number, water: PortWater | nul
   const [ux, uy] = waterDirection(side),
     halfWidth = (PIER_WIDTH * k) / 2,
     x = side === 0 ? -R * 0.05 + halfWidth : side * R * 0.9,
-    y = side === 0 ? R * 1.12 : R * 0.48 + halfWidth;
-  return pierToShore(x, y, ux, uy, k, water);
+    y = side === 0 ? R * 1.12 : R * 0.48 + halfWidth,
+    back = stepBackToLand(x, y, [ux, uy], R * (side === 0 ? PIER_STEP_BACK.front : PIER_STEP_BACK.side), water);
+  return pierToShore(x - ux * back, y - uy * back, ux, uy, k, water);
 }
 
 /** Eau au nord : ponton qui monte de derrière la ville jusqu'au bout de la coque du grand navire. */
@@ -278,9 +307,10 @@ function findPierToNorthShip(R: number, big: MooredShip, fleet: PortFleet, water
   return pier;
 }
 
-/** Une coque flotte si toute sa ligne de flottaison est dans l'eau, et un peu au-dessous. */
+/** Une coque flotte si toute sa ligne de flottaison est dans l'eau, un peu au-dessous, et derrière elle jusqu'à son pont. */
 function shipFloats(wet: WetTest, x: number, y: number, length: number, k: number) {
-  return !!wet && [-0.45, -0.22, 0, 0.22, 0.45].every((t) => wet(x + t * length, y + 0.6)) && wet(x, y + 2.6 * k);
+  const isWetAcross = (height: number) => HULL_CHECKS.every((share) => wet(x + share * length, height));
+  return !!wet && isWetAcross(y + 0.6) && wet(x, y + 2.6 * k) && isWetAcross(y - HULL_HEIGHT * length);
 }
 
 /** Fait glisser un navire vers le large jusqu'à ce qu'il flotte (et évite `avoid`), sinon le laisse sur place. */
@@ -340,8 +370,9 @@ function placeSmallShip(R: number, side, fleet: PortFleet, wet: WetTest, big: Mo
           ? [-(R * 0.55 + length * 0.45), R * 1.05]
           : [side * (R * 0.9 + length / 2), R * 0.3],
     apart = (px: number, py: number) =>
-      Math.abs(px - big.x) < (fleet.big.length + length) / 2 + 5 && Math.abs(py - big.y) < 15 * k;
-  return driftClearOfName(side, x, y, fleet.small, k, wet, apart);
+      Math.abs(px - big.x) < (fleet.big.length + length) / 2 + 5 && Math.abs(py - big.y) < 15 * k,
+    hasMastOverLand = (px: number, py: number) => !!wet && !wet(px, py - fleet.small.mastHeight * MAST_CHECK);
+  return driftClearOfName(side, x, y, fleet.small, k, wet, (px, py) => apart(px, py) || hasMastOverLand(px, py));
 }
 
 /** Si le grand navire a dû glisser plus loin vers le large, la jetée l'y rejoint. */
