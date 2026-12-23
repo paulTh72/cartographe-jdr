@@ -7,6 +7,7 @@
 import { appState } from '../core/state.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { toolOptions } from '../models/editor.model.js';
+import type { MapItem } from '../models/map.model.js';
 import { exportFileName, renderMapCanvas, saveFile } from './export.service.js';
 import { toast } from '../shared/toast.service.js';
 
@@ -21,7 +22,9 @@ interface PrintOptions {
   /** Nombre de pages dans la largeur du poster. */
   cols: number;
   index: boolean;
-  notes: boolean;
+  /** Notes à écrire dans l'index, sous chaque lieu. */
+  playerNotes: boolean;
+  secretNotes: boolean;
   /** Imprimer la carte avec sa légende. */
   legend: boolean;
 }
@@ -165,10 +168,17 @@ function realmAt(o) {
   return r ? r.name : '';
 }
 
-function indexPages(P, notes: boolean) {
+/** Ce que l'index écrit sous un lieu : ses notes demandées, la secrète marquée « MJ » pour ne pas la lire à voix haute. */
+export function indexNoteOf(place: MapItem, { playerNotes, secretNotes }: PrintOptions): string {
+  const playerNote = playerNotes ? (place.playerNote || '').trim() : '',
+    secretNote = secretNotes ? (place.note || '').trim() : '';
+  return [playerNote, secretNote && `MJ : ${secretNote}`].filter(Boolean).join('\n');
+}
+
+function indexPages(P, printOptions: PrintOptions) {
   const items = appState.currentMap.objs
     .filter((o) => o.t !== 'text' && (o.label || '').trim() && assetDefinition(o.t))
-    .map((o) => ({ name: o.label.trim(), type: assetDefinition(o.t).n, realm: realmAt(o), page: pageOf(P, o.x, o.y), note: notes ? (o.note || '').trim() : '' }))
+    .map((o) => ({ name: o.label.trim(), type: assetDefinition(o.t).n, realm: realmAt(o), page: pageOf(P, o.x, o.y), note: indexNoteOf(o, printOptions) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   if (!items.length) return [];
   const pages: HTMLCanvasElement[] = [];
@@ -313,7 +323,7 @@ export async function exportPrint(o: PrintOptions) {
     toolOptions.hiddenLayers.notes = hid;
   }
   const pages = posterPages(P, map);
-  if (o.index) pages.push(...indexPages(P, o.notes));
+  if (o.index) pages.push(...indexPages(P, o));
   const pdf = await buildPdf(pages);
   saveFile(exportFileName('pdf'), pdf, () => {
     const a = document.createElement('a');

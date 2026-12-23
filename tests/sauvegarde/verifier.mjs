@@ -126,8 +126,8 @@ function foggyMap({ letter, roadEnd, secretName }) {
       { c: 'B', name: secretName, col: '#3333aa', cul: 'generique' },
     ],
     objs: [
-      { id: 'v', t: 'village', x: 30, y: 60, label: 'Clairval', note: secretName, link: 'plan' },
-      { id: 'c', t: 'chateau', x: 160, y: 60, label: secretName },
+      { id: 'v', t: 'village', x: 30, y: 60, label: 'Clairval', note: secretName, playerNote: 'Un village calme', link: 'plan' },
+      { id: 'c', t: 'chateau', x: 160, y: 60, label: secretName, playerNote: secretName },
       { id: 'n', t: 'text', x: 96, y: 100, text: secretName, size: 12 },
     ],
     paths: [{ id: 'r', t: 'route', pts: [[10, 60], [60, 60], [90, 62], [140, 60], roadEnd], auto: true }],
@@ -163,6 +163,7 @@ const SCENARIOS = {
     assert.doesNotMatch(files[0].text, /secret|chateau/i);
     const playersMap = JSON.parse(files[0].text);
     assert.deepEqual(playersMap.objs.map(({ label }) => label), ['Clairval']);
+    assert.equal(playersMap.objs[0].playerNote, 'Un village calme');
     assert.ok(Math.max(...playersMap.paths[0].pts.map(([x]) => x)) < HIDDEN_COLUMN * 8);
 
     // le groupe est passé sous le brouillard : seul le chemin d'après part avec lui

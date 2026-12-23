@@ -289,11 +289,24 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
     (item.t in LAND_MONSTER_ASSETS ? monsterStyleHtml(item, LAND_MONSTER_STYLE_CHOICES) : '') +
     (item.t in MONSTER_ASSETS || item.t in LAND_MONSTER_ASSETS ? monsterColorHtml(item) : '') +
-    blockHtml(
-      'Notes',
-      `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>`,
-    ) +
+    notesHtml(item) +
     (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
+  );
+}
+
+/** Les deux notes d'un lieu : celle que les joueurs lisent, et celle que le MJ garde pour lui. */
+function notesHtml(item: MapItem): string {
+  return (
+    blockHtml(
+      'Note pour les joueurs',
+      `<textarea class="txt note" data-act="o-player-note" placeholder="Ce que le groupe voit ou apprend en arrivant…" maxlength="4000">${escapeHtml(item.playerNote || '')}</textarea>` +
+        `<p class="help">Les joueurs la lisent en touchant le lieu, en mode Présenter ou dans leur fichier.</p>`,
+    ) +
+    blockHtml(
+      'Note secrète du MJ',
+      `<textarea class="txt note" data-act="o-note" placeholder="Secrets, PNJ, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>` +
+        `<p class="help">Jamais montrée aux joueurs.</p>`,
+    )
   );
 }
 

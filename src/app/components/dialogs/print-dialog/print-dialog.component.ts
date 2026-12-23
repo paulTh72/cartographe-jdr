@@ -9,7 +9,7 @@ import { currentMapLayout } from '../../../models/layout.model.js';
 import { exportPrint, posterPlan } from '../../../services/print.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
-const cfg = { cols: 2, index: true, notes: true, legend: false };
+const cfg = { cols: 2, index: true, playerNotes: true, secretNotes: false, legend: false };
 
 function summary() {
   const P = posterPlan(cfg.cols),
@@ -25,7 +25,8 @@ export function openPrint() {
   cfg.legend = !!currentMapLayout().legend;
   ($('#prLegend') as HTMLInputElement).checked = cfg.legend;
   ($('#prIndex') as HTMLInputElement).checked = cfg.index;
-  ($('#prNotes') as HTMLInputElement).checked = cfg.notes;
+  ($('#prPlayerNotes') as HTMLInputElement).checked = cfg.playerNotes;
+  ($('#prSecretNotes') as HTMLInputElement).checked = cfg.secretNotes;
   summary();
   $('#dPrint').hidden = false;
 }
@@ -42,7 +43,8 @@ export const PrintDialogComponent: ComponentDef = {
     <div class="seg" id="prCols"><button data-v="1">1 page</button><button data-v="2">2 pages</button><button data-v="3">3 pages</button><button data-v="4">4 pages</button></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="prLegend">Imprimer la carte avec la légende</label>
     <label class="chk"><input type="checkbox" id="prIndex">Ajouter l’index des lieux</label>
-    <label class="chk"><input type="checkbox" id="prNotes">Inclure les notes des lieux dans l’index</label>
+    <label class="chk"><input type="checkbox" id="prPlayerNotes">Inclure dans l’index les notes pour les joueurs</label>
+    <label class="chk"><input type="checkbox" id="prSecretNotes">Inclure aussi mes notes secrètes (exemplaire du MJ)</label>
     <p class="help" id="prSum" style="margin-top:8px"></p>
     <div class="btns" style="margin-top:10px"><button class="btn pri" id="prGo">Créer le PDF</button></div>
   </div>
@@ -60,7 +62,8 @@ export const PrintDialogComponent: ComponentDef = {
       cfg.index = e.target.checked;
       summary();
     };
-    $('#prNotes').onchange = (e: any) => (cfg.notes = e.target.checked);
+    $('#prPlayerNotes').onchange = (event: Event) => (cfg.playerNotes = (event.target as HTMLInputElement).checked);
+    $('#prSecretNotes').onchange = (event: Event) => (cfg.secretNotes = (event.target as HTMLInputElement).checked);
     $('#prLegend').onchange = (event: Event) => (cfg.legend = (event.target as HTMLInputElement).checked);
     $('#prGo').onclick = async () => {
       const b = $('#prGo');

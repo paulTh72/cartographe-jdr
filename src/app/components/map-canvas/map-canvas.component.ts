@@ -64,7 +64,7 @@ export const MapCanvasComponent: ComponentDef = {
 .fiche{position:absolute;left:12px;bottom:12px;width:min(380px,calc(100% - 76px));max-height:62%;overflow:auto;background:#f3ead6;color:#2b231e;border-radius:14px;padding:12px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:3}
 .fh{display:flex;align-items:center;gap:10px}.fh img{width:52px;height:42px;border-radius:8px;flex:none}.fh div{flex:1}
 .fh h3{font:700 18px Cinzel,serif;margin:0;line-height:1.15}.fh small{color:#6b5d50;font-size:13px}.fiche .ib{color:#2b231e}.fiche .ib:hover{background:rgba(0,0,0,.08)}
-#fNote{font:17px/1.45 "IM Fell English",serif;white-space:pre-wrap;margin:10px 0 12px}#fNote.empty{color:#7d6f62;font-style:italic;font-size:15px}
+#fNote{font:17px/1.45 "IM Fell English",serif;white-space:pre-wrap;margin:10px 0 12px}
 .fiche .btn{background:#e6dbc2;border-color:rgba(0,0,0,.12);color:#2b231e}.fiche .btn.pri{background:#2b5a4c;color:#f3ead6;border:0}
 ${PRESENTATION_FOG_BUTTON_STYLES}
 body.present{grid-template:"stage" minmax(0,1fr)/minmax(0,1fr)!important}

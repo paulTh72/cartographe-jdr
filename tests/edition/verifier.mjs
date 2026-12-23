@@ -4,7 +4,7 @@
  * Usage : npm run test:edition            (tous les scénarios)
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
- * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, import
+ * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
  * d'une carte avec ses versions.
  */
 import assert from 'node:assert/strict';
@@ -152,6 +152,32 @@ const SCENARIOS = {
       return pixel[3] === 255;
     });
     assert.ok(isMapDrawn, 'la carte est à l’écran quand le chargement disparaît');
+    return page;
+  },
+
+  'la fiche montrée aux joueurs ne contient jamais la note secrète': async () => {
+    const place = { id: 'v', t: 'village', x: 60, y: 60, label: 'Clairval', note: 'Le maire est un vampire' };
+    const page = await openWith(plainWorld({ objs: [place, { ...place, id: 'w', x: 200, playerNote: 'Un village calme' }] }));
+    const ficheTexts = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js');
+      const { showFiche } = await import('/dist/app/components/fiche/fiche.component.js');
+      return appState.currentMap.objs.map((item) => {
+        showFiche(item);
+        return document.querySelector('#fNote').innerText;
+      });
+    });
+    assert.deepEqual(ficheTexts, ['', 'Un village calme']);
+    return page;
+  },
+
+  "l'index imprimé ne contient la note secrète que si on la demande": async () => {
+    const page = await openWith(plainWorld());
+    const indexNotes = await page.evaluate(async () => {
+      const { indexNoteOf } = await import('/dist/app/services/print.service.js');
+      const place = { note: 'Vampire', playerNote: 'Calme' };
+      return [false, true].map((secretNotes) => indexNoteOf(place, { playerNotes: true, secretNotes }));
+    });
+    assert.deepEqual(indexNotes, ['Calme', 'Calme\nMJ : Vampire']);
     return page;
   },
 

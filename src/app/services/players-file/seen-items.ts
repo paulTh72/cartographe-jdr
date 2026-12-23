@@ -13,10 +13,11 @@ import { isItemVisible } from '../editing/item-picking.service.js';
 import type { FogSight } from './fog-sight.js';
 
 /**
- * Les champs qui servent à dessiner un élément. Un champ qui n'est pas ici ne part pas dans le fichier : les notes du
- * MJ, les liens vers ses plans, et tout champ ajouté plus tard sans qu'on ait pensé aux joueurs.
+ * Les champs qui servent à dessiner un élément, et la note écrite pour les joueurs. Un champ qui n'est pas ici ne part
+ * pas dans le fichier : les notes secrètes du MJ, les liens vers ses plans, et tout champ ajouté plus tard sans qu'on
+ * ait pensé aux joueurs.
  */
-const DRAWN_FIELDS = [
+const PLAYER_FIELDS = [
   'id',
   't',
   'x',
@@ -47,12 +48,13 @@ const DRAWN_FIELDS = [
   'settlementDesign',
   'emblem',
   'banner',
+  'playerNote',
 ];
 
-/** Copie d'un élément avec seulement ce qui sert à le dessiner. */
+/** Copie d'un élément avec seulement ce que les joueurs peuvent voir. */
 function copyForPlayers(item: MapItem): MapItem {
-  const drawnValues = DRAWN_FIELDS.filter((field) => item[field] !== undefined).map((field) => [field, item[field]]),
-    copy: MapItem = Object.fromEntries(drawnValues);
+  const playerValues = PLAYER_FIELDS.filter((field) => item[field] !== undefined).map((field) => [field, item[field]]),
+    copy: MapItem = Object.fromEntries(playerValues);
   // la couleur d'un nom dépend du générateur qui l'a écrit
   if (item.t === 'text' && item.auto) copy.auto = item.auto;
   if (copy.label && !isNameShown(item)) copy.label = '';

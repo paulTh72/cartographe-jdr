@@ -85,6 +85,8 @@ export const readItems = (items: unknown): MapItem[] =>
       id: String(item.id || newUniqueId()),
       label: textOr(item.label, ''),
       note: textOr(item.note, ''),
+      // absente du fichier quand elle est vide, comme sur les cartes d'avant
+      playerNote: textOr(item.playerNote, '') || undefined,
       link: textOr(item.link, ''),
       text: textOr(item.text, ''),
     }));
