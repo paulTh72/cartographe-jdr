@@ -213,6 +213,9 @@ export interface MapData {
   [key: string]: any;
 }
 
+/** Identifiant d'une nouvelle carte. */
+export const newMapId = (): string => 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 6);
+
 export function newMap(kind, W, H, name, cs?): MapData {
   const now = Date.now();
   return {

@@ -10,7 +10,7 @@ import { showOutputDialog } from '../output-dialog/output-dialog.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { toPlain } from '../../../models/map.model.js';
-import { exportPNG, exportFileName, saveFile } from '../../../services/export.service.js';
+import { exportAllMaps, exportPNG, exportFileName, saveFile } from '../../../services/export.service.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 
 /** La case « Images avec la légende » est-elle cochée ? */
@@ -24,7 +24,8 @@ export const ExportDialogComponent: ComponentDef = {
     <div class="dh"><h2>Fichier</h2><button class="ib" data-close title="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="menu">
       <button class="btn pri" id="exJson2"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Sauvegarder la carte (.json)</button>
-      <button class="btn" id="impBtn2"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Charger une carte (.json)</button>
+      <button class="btn" id="exAllMaps"><svg class="i" viewBox="0 0 24 24"><path d="M8 4h9l3 3v9H8zM4 8v12h12M11 4v4h5V4"/></svg>Exporter toutes mes cartes (.json)</button>
+      <button class="btn" id="impBtn2"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Charger un fichier (.json)</button>
       <button class="btn" id="verBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 101.7-5.1M3 4v4h4"/></svg>Versions de la carte (avant / après…)</button>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="exLegend">Images avec la légende</label>
       <button class="btn" id="exPng"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4"/></svg>Image PNG (écran, partage)</button>
@@ -51,6 +52,10 @@ export const ExportDialogComponent: ComponentDef = {
         });
       $('#dMore').hidden = true;
       saveFile(exportFileName('json'), j, () => showOutputDialog(null, j));
+    };
+    $('#exAllMaps').onclick = () => {
+      $('#dMore').hidden = true;
+      exportAllMaps();
     };
     $('#moreBtn').onclick = () => {
       ($('#exLegend') as HTMLInputElement).checked = !!currentMapLayout().legend;

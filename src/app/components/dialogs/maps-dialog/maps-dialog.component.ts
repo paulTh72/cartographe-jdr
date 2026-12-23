@@ -5,10 +5,9 @@
 import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
-import { newUniqueId } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { DEFAULT_MOUNTAIN_AMOUNT, MOUNTAIN_AMOUNT_CHOICES } from '../../../models/mountain-amount.model.js';
-import { newMap, fromPlain } from '../../../models/map.model.js';
+import { newMap } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { generateRealms } from '../../../services/generators/realm-generator.service.js';
 import { withTemporaryMap } from '../../../services/rivers.service.js';
@@ -18,11 +17,13 @@ import { CITY_TERRAIN_CHOICES } from '../../../models/city-relief.model.js';
 import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layouts.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { WORLD_LANDFORM_CHOICES } from '../../../services/generators/world/world-landforms.js';
+import { readMapFile } from '../../../services/map-import.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { onMapListClick } from './map-list-actions.js';
 
+/** Refait la liste de « Mes cartes », la plus récente en haut. */
 export function renderMapList() {
   if (!appState.currentMap) return;
   const L = [...appState.savedMaps].sort((a, b) => b.updated - a.updated);
@@ -195,35 +196,13 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       e.target.value = '';
       if (!f) return;
       try {
-        const raw = JSON.parse(await f.text()),
-          d = fromPlain(raw);
-        if (!d) throw 0;
-        const kids = (Array.isArray(raw.linked) ? raw.linked : []).map(fromPlain).filter(Boolean),
-          idm = {},
-          nid = () => 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 6);
-        idm[d.id] = nid();
-        for (const k of kids) idm[k.id] = nid();
-        d.id = idm[d.id];
-        d.parent = appState.savedMaps.some((x) => x.id === d.parent) ? d.parent : '';
-        for (const k of kids) {
-          k.id = idm[k.id];
-          k.parent = d.id;
-          k.sample = false;
-          k.updated = Date.now();
-        }
-        for (const o of d.objs) o.link = o.link && idm[o.link] ? idm[o.link] : '';
-        d.sample = false;
-        d.updated = Date.now();
-        appState.savedMaps.push(d, ...kids);
-        for (const m of [d, ...kids]) saveRemote(m);
+        const maps = readMapFile(await f.text());
+        appState.savedMaps.push(...maps);
+        maps.forEach(saveRemote);
         saveLocal();
-        openMap(d);
+        openMap(maps[0]);
         $('#dMaps').hidden = true;
-        toast(
-          'Carte chargée : ' +
-            d.name +
-            (kids.length ? ' (+ ' + kids.length + ' plan' + (kids.length > 1 ? 's' : '') + ' de ville)' : ''),
-        );
+        toast(maps.length > 1 ? `${maps.length} cartes chargées` : 'Carte chargée : ' + maps[0].name);
       } catch (_) {
         toast("Ce fichier n'est pas une carte valide");
       }

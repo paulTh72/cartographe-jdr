@@ -19,6 +19,7 @@ export const AppComponent: ComponentDef = {
     <app-output-dialog></app-output-dialog>
     <app-versions-dialog></app-versions-dialog>
     <app-print-dialog></app-print-dialog>
+    <app-save-alert></app-save-alert>
   `,
   styles: null,
 };

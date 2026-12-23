@@ -8,6 +8,7 @@ import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { stylePixels } from '../drawing/layout.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
+import { toPlain } from '../models/map.model.js';
 import { drawScene } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
@@ -40,6 +41,26 @@ export async function saveFile(name, data, fallback) {
     }
     fallback();
   }
+}
+
+/** Laisse au navigateur le temps de lire le fichier avant de libérer sa mémoire (ms). */
+const DOWNLOAD_RELEASE_MS = 60_000;
+
+/** Télécharge un texte comme un fichier ordinaire du navigateur. */
+function downloadText(fileName: string, text: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), DOWNLOAD_RELEASE_MS);
+  toast('Fichier prêt : ' + fileName);
+}
+
+/** Met toutes les cartes dans un seul fichier .json, que « Charger un fichier » sait relire. */
+export function exportAllMaps() {
+  const fileName = `cartographe-toutes-les-cartes-${new Date().toLocaleDateString('sv-SE')}.json`;
+  const fileText = JSON.stringify({ app: 'cartographe', version: 2, maps: appState.savedMaps.map(toPlain) });
+  saveFile(fileName, fileText, () => downloadText(fileName, fileText));
 }
 
 /**

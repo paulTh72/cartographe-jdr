@@ -97,8 +97,8 @@ l'app à chaque `git push` sur `main`. À activer une seule fois dans le dépôt
 <https://paulth72.github.io/cartographe-jdr/> (sur un fork : `https://<votre-compte>.github.io/cartographe-jdr/`),
 utilisable depuis un téléphone.
 
-Les cartes sont enregistrées dans le navigateur (localStorage) : elles ne sont pas dans le dépôt.
-Pour passer une carte d'une version à l'autre (artefact Claude → votre site), utilisez *Fichier → Sauvegarder la carte (.json)* puis *Charger une carte (.json)*.
+Les cartes sont enregistrées dans le navigateur (voir [Données](#données)) : elles ne sont pas dans le dépôt.
+Pour passer une carte d'une version à l'autre (artefact Claude → votre site), utilisez *Fichier → Sauvegarder la carte (.json)* puis *Charger un fichier (.json)*. *Exporter toutes mes cartes (.json)* les met toutes dans un seul fichier, qui se recharge de la même façon.
 
 ## Organisation (façon Angular)
 
@@ -217,7 +217,8 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | la légende de la carte (contenu, cadre selon le style) | `drawing/legend/`, `services/legend.service.ts` (réglages, rose des vents), `components/dialogs/legend-dialog/` |
 | le climat et les biomes des mondes générés | `services/generators/climate.ts`          |
 | annuler / rétablir                      | `services/history.service.ts`                |
-| sauvegarde, JSON                        | `services/storage.service.ts`, `services/export.service.ts` |
+| sauvegarde dans le navigateur           | `services/storage.service.ts` (quand enregistrer), `services/map-storage/` (base, reprise au démarrage, onglets, fermeture), `components/save-alert/` (alerte) |
+| export et import .json                  | `services/export.service.ts`, `services/map-import.service.ts` |
 
 ## Vérifier qu'on n'a rien cassé
 
@@ -228,6 +229,12 @@ npm run test:rendu
 Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
 
 Il se lance à la main avant de proposer une pull request : il n'y a pas de vérification automatique sur GitHub (seul le déploiement du site, `.github/workflows/pages.yml`, est automatique). La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
+
+```bash
+npm run test:sauvegarde
+```
+
+Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se perd : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets, navigateur plein, export et import. À lancer quand on touche à la sauvegarde ; il prend environ 30 secondes.
 
 ### Conventions de nommage
 
@@ -263,6 +270,13 @@ Chaque style a sa fiche (intention, palette, éléments, fichiers à modifier) d
 
 ## Données
 
-Les cartes sont enregistrées dans le `localStorage` du navigateur (clé `cartographe.maps.v1`). Utilisez **Sauvegarder → Exporter en JSON** pour garder une copie ou passer d'un navigateur à l'autre.
+Chaque carte est enregistrée à part dans la base IndexedDB `cartographe` du navigateur, 0,9 seconde après la dernière modification, et seulement si elle a changé.
+
+- **Échec** : si le navigateur refuse d'enregistrer (plus de place, par exemple), une alerte reste affichée, avec un bouton pour tout exporter.
+- **Plusieurs onglets** : un onglet reçoit les cartes enregistrées par les autres. Si la même carte est modifiée des deux côtés en même temps, les deux versions sont gardées, l'une avec « (autre onglet) » dans son nom.
+- **Fermeture rapide** : ce qui n'est pas encore enregistré est mis dans le `localStorage` (clés `cartographe.maps.v1.unsaved.…`), puis repris au démarrage suivant.
+- **Ancienne sauvegarde** : avant, toutes les cartes étaient dans un seul texte du `localStorage` (clé `cartographe.maps.v1`). Elles sont reprises au premier démarrage, et ce texte n'est jamais effacé.
+
+Effacer les données du navigateur efface les cartes : utilisez *Fichier → Exporter toutes mes cartes (.json)* pour en garder une copie ou changer d'ordinateur.
 
 Lancée comme artefact Claude, l'app synchronise aussi vos cartes avec le stockage de l'hôte (`window.claude`). En local cette API est absente et l'app s'en passe.
