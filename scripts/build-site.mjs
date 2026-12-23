@@ -4,7 +4,8 @@
  * Étapes :
  *  1. vider _site/ ;
  *  2. regrouper tous les modules de dist/ en un seul fichier compact, _site/dist/main.js ;
- *  3. copier la page, les styles et les polices.
+ *  3. copier la page, les styles et les polices ;
+ *  4. rendre le site utilisable sans internet (offline/build-offline.mjs).
  *
  * Usage : npm run build:site
  */
@@ -12,13 +13,14 @@ import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { buildOffline } from './offline/build-offline.mjs';
 
 const PROJECT_FOLDER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE_FOLDER = path.join(PROJECT_FOLDER, '_site');
 const ENTRY_FILE = path.join(PROJECT_FOLDER, 'dist/main.js');
 
 /** Fichiers et dossiers publiés tels quels, au même endroit que dans le dépôt. */
-const COPIED_PATHS = ['index.html', 'src/styles.css', 'src/assets'];
+const COPIED_PATHS = ['index.html', 'manifest.webmanifest', 'src/styles.css', 'src/assets'];
 
 /** Vide _site/ pour ne rien publier d'une préparation précédente. */
 function resetSiteFolder() {
@@ -58,3 +60,4 @@ if (!existsSync(ENTRY_FILE)) throw new Error('dist/main.js est absent : lancez d
 resetSiteFolder();
 await bundleModules();
 copyStaticFiles();
+buildOffline(SITE_FOLDER);
