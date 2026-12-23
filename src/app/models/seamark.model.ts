@@ -26,3 +26,18 @@ export const SEAMARK_MODEL_NAMES: Record<SeamarkType, string[]> = {
     "Rocher de l'éléphant",
   ],
 };
+
+/** Vrai si un élément de ce type est une balise, une bouée ou une arche. */
+export const isSeamark = (type: string): type is SeamarkType => type in SEAMARK_MODEL_NAMES;
+
+/** Rang du modèle que choisit la valeur enregistrée `v` (entre 0 et 1). */
+export function seamarkModelOf(type: SeamarkType, variantValue: number | undefined): number {
+  const count = SEAMARK_MODEL_NAMES[type].length;
+  return Math.min(count - 1, Math.floor((variantValue || 0) * count));
+}
+
+/** La valeur `v` à enregistrer pour obtenir ce modèle ; après le dernier, on revient au premier. */
+export function valueOfSeamarkModel(type: SeamarkType, model: number): number {
+  const count = SEAMARK_MODEL_NAMES[type].length;
+  return ((model % count) + 0.5) / count;
+}
