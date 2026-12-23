@@ -211,6 +211,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les balises, les bouées et les arches rocheuses de la carte du monde (`drawing/seamarks/`) : six modèles de chacune, tous
   dans les cinq styles. Ce qui flotte penche avec la houle ; la mer se voit par l'ouverture des arches, dont l'épaisseur est
   à l'ombre à droite. Écume en bourrelets ronds et inégaux au pied, jamais en dents de scie.
+- la banquise de la carte du monde (`drawing/pack-ice/`) : cinq modèles, tous dans les cinq styles, reconnaissables à la
+  forme des plaques : grandes plaques cassées, crêpes à bourrelet, dalles craquelées, crêtes de blocs dressés, falaise
+  cannelée. On voit l'épaisseur de la glace en bas de chaque plaque, et l'eau plus sombre autour la détache de la mer.
 - les glaces et le grand large de la carte du monde (`drawing/open-sea/`) : icebergs, glaces flottantes, phoques, poissons, varech,
   volcans sous-marins et brume, quatre modèles de chacun, tous dans les cinq styles. La glace a une encre et une ombre bleues dans
   les styles en couleurs, et sa partie immergée se devine sous l'eau. Bêtes et poissons assez gros pour se lire à la taille

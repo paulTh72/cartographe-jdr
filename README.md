@@ -188,6 +188,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
 | modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
+| modifier la banquise (grandes plaques, crêpes, glace craquelée, crêtes et blocs, falaise) | `drawing/pack-ice/` : `ice-levels.ts` (taille des plaques, chenaux, épaisseur), `ice-ridges.ts` (où sont les blocs), `ice-blocks.ts` (leur dessin), `ice-details.ts` (congères, fissures, crevasses), `ice-tones.ts` (couleurs) ; `services/generators/world/world-pack-ice.ts` (où elle naît) |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les balises, les bouées et les arches rocheuses | `drawing/seamarks/` : `buoys.ts`, `arches.ts` (les modèles), `arch-rock.ts` (la roche percée), `surf.ts` (l'écume et les mouettes) ; `models/seamark.model.ts` (noms) |
@@ -236,17 +237,20 @@ Il se lance à la main avant de proposer une pull request : il n'y a pas de vér
 | Monde | | | |
 |---|---|---|---|
 | `o` océan | `e` eaux côtières | `x` haute mer | `z` abysses |
-| `l` lac | `r` récifs | `g` banquise | `i` glaces dérivantes |
+| `l` lac | `r` récifs | `g` banquise en grandes plaques | `i` glaces dérivantes |
 | `b` plage | `p` prairie | `c` champs | `s` savane |
 | `u` toundra | `f` forêt | `t` taïga | `j` jungle |
 | `h` collines | `m` montagnes | `a` pics enneigés | `v` volcan |
 | `k` canyon | `d` désert | `n` neige | `w` roselière |
 | `C` chênaie | `P` pinède | `B` boulaie | `E` peupleraie |
-| `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | |
+| `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | `K` crêpes de glace |
+| `Q` glace craquelée | `X` crêtes et blocs de glace | `F` falaise de glace | |
 
 Les quatre forêts d'une seule essence se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
 
 Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur les pose au bas des grands fleuves, et choisit leur sorte : mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, tourbière au frais loin des rivières, roselière ailleurs. Leurs chenaux s'ouvrent dans la rivière qui les traverse.
+
+Les cinq banquises (`g`, `K`, `Q`, `X`, `F`) sont de l'eau gelée : on peut y marcher, et la toundra blanchit à côté. Le générateur en pose sur les mers du nord d'un monde sur deux, et change de sorte d'une banquise à l'autre.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 

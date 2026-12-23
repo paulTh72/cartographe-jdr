@@ -5,21 +5,15 @@
  * Rien n'est tiré au hasard : une même carte donne toujours les mêmes rives.
  */
 import { CYPRESS_SWAMP, MANGROVE, type MarshLetter, PEAT_BOG, REED_MARSH } from '../../models/terrain.model.js';
+import { type CellArea, measureDepth } from '../cell-areas.js';
 import type { Point } from '../sea-waves/wave-brush.js';
 import { type FieldGrid, levelContours } from './level-contours.js';
 import { smoothNoise, smoothStep, WATER_LEVELS } from './marsh-water.js';
 import { rememberNoise } from './noise-tiles.js';
 
 /** Un marais à dessiner : ses cases, et leur taille en unités de décor. */
-export interface MarshArea {
+export interface MarshArea extends CellArea {
   letter: MarshLetter;
-  /** Première colonne et première ligne de cases, puis leur nombre. */
-  firstColumn: number;
-  firstRow: number;
-  columns: number;
-  rows: number;
-  cellUnits: number;
-  contains: (cellX: number, cellY: number) => boolean;
 }
 
 /** La forme calculée d'un marais. Les longueurs sont en unités de décor. */
@@ -38,8 +32,6 @@ export interface MarshShape {
 
 /** Écart entre deux mesures du niveau d'eau : plus petit, rives plus fines mais calcul plus long. */
 const FIELD_STEP = 0.8;
-/** Au-delà de cette distance, le bord du marais ne compte plus. */
-const MAX_DEPTH = 24;
 /** Le bord mesuré ondule d'autant, pour ne pas suivre les cases en escalier. */
 const EDGE_WOBBLE = 4;
 /** L'eau disparaît entre ces deux distances au bord, et de cette hauteur. */
@@ -110,40 +102,4 @@ function measureWater(letter: MarshLetter, grid: FieldGrid, depthAt: MarshShape[
       levels[row * grid.columns + column] = Math.min(levelAt(pointColumn, pointRow) - drying, (depth - DRY_EDGE) * 0.6);
     }
   return levels;
-}
-
-/** Prépare la distance au bord du marais : mesurée au milieu des cases, puis fondue de l'une à l'autre. */
-function measureDepth(area: MarshArea): MarshShape['depthAt'] {
-  const { firstColumn, firstRow, columns, rows, cellUnits } = area,
-    // une case de plus tout autour, pour que la distance passe sous zéro dehors
-    width = columns + 2,
-    cellDepths = new Float32Array(width * (rows + 2));
-  for (let row = -1; row <= rows; row++)
-    for (let column = -1; column <= columns; column++)
-      cellDepths[(row + 1) * width + column + 1] = cellDepth(area, firstColumn + column, firstRow + row);
-  return (x, y) => {
-    const gridX = Math.max(0, Math.min(columns + 0.999, x / cellUnits - firstColumn + 0.5)),
-      gridY = Math.max(0, Math.min(rows + 0.999, y / cellUnits - firstRow + 0.5)),
-      column = Math.floor(gridX),
-      row = Math.floor(gridY),
-      shareX = gridX - column,
-      shareY = gridY - row,
-      corner = row * width + column,
-      above = cellDepths[corner] * (1 - shareX) + cellDepths[corner + 1] * shareX,
-      below = cellDepths[corner + width] * (1 - shareX) + cellDepths[corner + width + 1] * shareX;
-    return above * (1 - shareY) + below * shareY;
-  };
-}
-
-/** Distance du milieu d'une case à la première case hors du marais ; dehors, une demi-case en négatif. */
-function cellDepth({ cellUnits, contains }: MarshArea, cellX: number, cellY: number): number {
-  if (!contains(cellX, cellY)) return -cellUnits / 2;
-  const reach = Math.ceil(MAX_DEPTH / cellUnits);
-  let nearest = MAX_DEPTH / cellUnits;
-  for (let dy = -reach; dy <= reach; dy++)
-    for (let dx = -reach; dx <= reach; dx++) {
-      const distance = Math.hypot(dx, dy) - 0.5;
-      if (distance < nearest && !contains(cellX + dx, cellY + dy)) nearest = distance;
-    }
-  return nearest * cellUnits;
 }
