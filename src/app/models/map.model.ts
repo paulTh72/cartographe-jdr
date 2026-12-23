@@ -74,7 +74,7 @@ export interface MapItem {
   monsterColor?: string;
   /** Longueur d'un pont (1 = normale). */
   span?: number;
-  /** Sorte d'un pont du monde (pierre, bois, corde…), voir bridge.model. Absente sur les ponts d'avant. */
+  /** Modèle d'un pont du monde (dos d'âne, troncs, bateaux…), voir bridge.model. */
   bridgeKind?: string;
   /** Élément posé automatiquement : true, ou le générateur qui l'a posé ('realm', 'range', 'rivername'…). */
   auto?: boolean | string;

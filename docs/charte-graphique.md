@@ -191,6 +191,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les traversées en bateau de la carte du monde (`drawing/sea-crossings/`) : quatre modèles, tous dans les cinq styles. Chaque
   tiret, point ou vaguelette a son creux, son rehaut et un voile pâle qui le détache de la mer ; aux deux bouts, un anneau,
   une ancre ou un ponton de planches.
+- les ponts de la carte du monde (`drawing/world-bridges/`) : onze modèles, tous dans les cinq styles, vus en 3/4 quel que soit
+  l'angle de la route. La silhouette suffit à les distinguer, même petits : dos d'âne, tours, toit, cordes, barques, côtes
+  de dragon. Un pont plus long gagne des arches, des pieux ou des barques : on ne l'étire pas.
 - les grottes, les mines et les campements de la carte du monde (`drawing/wild-places/`) : cinq modèles de chacun, tous dans les
   cinq styles, reconnaissables à leur silhouette. Roche à arêtes, un pan clair à gauche et un pan à l'ombre à droite, contour
   cassé et pied qui ondule ; bouches sombres aux bords irréguliers. Toile des tentes en pans, avec haubans et piquets ;
@@ -219,6 +222,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   de lames dentelées, et les conifères DnD encre trop noirs (branches frangées, pompons d'aiguilles, traits en rayons).
 - pour les ruelles : le gravier tenu par une bordure de briques.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
+- pour les ponts de la carte du monde : le pont habité, réservé aux plans de ville.
 - pour les statues des plans de ville : le dragon aux ailes ouvertes.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).

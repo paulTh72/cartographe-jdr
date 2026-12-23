@@ -9,6 +9,7 @@ import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
 import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
 import { nextSettlementDesign, settlementDesignsOf } from '../drawing/settlements/settlement-designs.js';
+import { BRIDGE_KIND_NAMES, BRIDGE_KINDS, worldBridgeKindOf } from '../models/bridge.model.js';
 import {
   BORDER_POST_MODEL_NAMES,
   BORDER_POST_TYPE,
@@ -52,7 +53,7 @@ const showsWildPlaceModel = (type: string): type is WildPlaceType =>
 const SAMPLED_ASPECT_COUNT = 12;
 
 /** Les champs enregistrés qui décident de l'aspect d'un élément. */
-export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign'>;
+export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign' | 'bridgeKind'>;
 
 /** Un aspect proposé ; sans nom quand le modèle n'en a pas. */
 export interface AspectChoice {
@@ -68,8 +69,9 @@ function hasSettlementDesigns(item: MapItem): boolean {
   return appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && item.t in SETTLEMENT_ASSETS;
 }
 
-/** Vrai pour un pont de plan de ville ; ceux de la carte du monde ont leurs propres sortes. */
+/** Vrai pour un pont de plan de ville ; ceux de la carte du monde ont leurs propres modèles. */
 const isCityBridge = (item: MapItem): boolean => appState.currentMap.kind === 'city' && item.t === BRIDGE_TYPE;
+const isWorldBridge = (item: MapItem): boolean => appState.currentMap.kind === 'world' && item.t === BRIDGE_TYPE;
 
 /** Vrai pour un poste-frontière dessiné ; sur une carte à blasons, c'est un écu tiré avec `v`. */
 const isDrawnBorderPost = (item: MapItem): boolean =>
@@ -85,6 +87,8 @@ export function changeItemAspect(item: MapItem) {
   else if (item.t === PORT_TYPE) item.v = valueOfPortModel(portModelOf(item.v) + 1);
   else if (isDrawnBorderPost(item)) item.v = valueOfBorderPostModel(borderPostModelOf(item.v) + 1);
   else if (isCityBridge(item)) item.v = valueOfCityBridgeModel(cityBridgeModelOf(item.v) + 1);
+  else if (isWorldBridge(item))
+    item.bridgeKind = BRIDGE_KINDS[(BRIDGE_KINDS.indexOf(worldBridgeKindOf(item)) + 1) % BRIDGE_KINDS.length];
   else if (isTradeHouse(item.t)) item.v = valueOfTradeHouseModel(item.t, tradeHouseModelOf(item.t, item.v) + 1);
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
@@ -93,8 +97,8 @@ export function changeItemAspect(item: MapItem) {
 }
 
 /** L'aspect actuel d'un élément. */
-export function aspectOf({ v, settlementDesign, compassDesign }: MapItem): ItemAspect {
-  return { v, settlementDesign, compassDesign };
+export function aspectOf({ v, settlementDesign, compassDesign, bridgeKind }: MapItem): ItemAspect {
+  return { v, settlementDesign, compassDesign, bridgeKind };
 }
 
 /** Donne cet aspect à l'élément `item`. */
@@ -126,6 +130,11 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
   if (type === PORT_TYPE) return namedChoices(PORT_MODEL_NAMES, valueOfPortModel);
   if (isDrawnBorderPost(item)) return namedChoices(BORDER_POST_MODEL_NAMES, valueOfBorderPostModel);
   if (isCityBridge(item)) return namedChoices(CITY_BRIDGE_MODEL_NAMES, valueOfCityBridgeModel);
+  if (isWorldBridge(item))
+    return BRIDGE_KINDS.map((bridgeKind) => ({
+      name: BRIDGE_KIND_NAMES[bridgeKind],
+      aspect: { v: item.v, bridgeKind },
+    }));
   if (isTradeHouse(type))
     return namedChoices(TRADE_HOUSE_MODEL_NAMES[type], (model) => valueOfTradeHouseModel(type, model));
   if (isStreetFurniture(type))
