@@ -3,7 +3,7 @@
  * Les matières des ponts du monde : pierres posées une par une, planches, tuiles, puis l'ombre et le contour des faces.
  */
 import { type Point } from '../sea-waves/wave-brush.js';
-import type { BridgeLayer, BridgePoint, BridgeScene } from './bridge-scene.js';
+import type { BridgePoint, BridgeScene } from './bridge-scene.js';
 
 /** Ce dont une face est faite. */
 export type Texture = 'stone' | 'planks' | 'tiles' | 'plain';
@@ -181,9 +181,4 @@ export function paintSolid(scene: BridgeScene, faces: SolidFace[]) {
     if (shade !== null)
       paintFace(scene, scene.project(face.corners), surfaceOfFace(scene, face.corners), { ...face, shade });
   }
-}
-
-/** Ajoute un volume à la scène. */
-export function addSolid(scene: BridgeScene, layer: BridgeLayer, u: number, v: number, faces: SolidFace[]) {
-  scene.add(layer, u, v, () => paintSolid(scene, faces));
 }
