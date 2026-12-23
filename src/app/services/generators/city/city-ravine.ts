@@ -1,6 +1,6 @@
 /**
  * city-ravine
- * Génération d'une ville bordée d'un ravin (#125, choisi par Paul sur la planche) : le ravin longe le rempart
+ * Génération d'une ville bordée d'un ravin (#125, choisi sur la planche) : le ravin longe le rempart
  * sur un côté seulement, à l'opposé de l'eau, part du bord de la carte et se referme en pointe.
  * Le long du ravin, il n'y a pas de muraille : il protège la ville à sa place.
  * Étapes : tracer le ravin (après le rempart), ouvrir le rempart le long du ravin (après les portes et les tours),

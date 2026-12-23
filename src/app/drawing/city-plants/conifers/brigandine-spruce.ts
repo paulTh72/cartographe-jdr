@@ -1,6 +1,6 @@
 /**
  * brigandine-spruce
- * L'épicéa de Brigandine, choisi avec Paul : branches souples aux aiguilles claires, sur trois étages.
+ * L'épicéa de Brigandine, choisi sur planche : branches souples aux aiguilles claires, sur trois étages.
  */
 import { leafTone } from '../../forest/trees/tree-pen.js';
 import type { Point } from '../../sea-waves/wave-brush.js';

@@ -1,6 +1,6 @@
 /**
  * street-drawing
- * Dessine une rue ou une ruelle dans son modèle (choisis par Paul sur la planche de #170).
+ * Dessine une rue ou une ruelle dans son modèle (choisis sur la planche de #170).
  * Ordre : la rue est composée une fois (bas-côtés et bordures, puis chaussée), ses gestes sont rangés par carreaux,
  * et les carreaux visibles sont peints. Elle est recomposée quand le tracé, le modèle ou le style de la carte changent.
  */

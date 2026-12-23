@@ -1,6 +1,6 @@
 /**
  * rampart
- * Dessin du rempart de pierre des plans de ville (choisi par Paul sur la planche de #119) :
+ * Dessin du rempart de pierre des plans de ville (choisi sur la planche de #119) :
  * ombre portée vers la campagne, corps de pierre, chemin de ronde clair, assises de pierres,
  * créneaux côté campagne, contour à la plume effilé et rehaut du côté éclairé.
  * Le tracé enregistré (`'rempart'`) ne change pas : les cartes d'avant prennent ce dessin.

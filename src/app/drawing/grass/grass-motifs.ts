@@ -1,6 +1,6 @@
 /**
  * grass-motifs
- * Les quatre herbes validées par Paul : touffe fournie, graminées à épis, herbe fleurie, joncs et massettes.
+ * Les quatre herbes validées sur planche : touffe fournie, graminées à épis, herbe fleurie, joncs et massettes.
  * Chacune existe en quatre variantes figées : une variante redessine toujours les mêmes brins.
  * Un motif fait environ 8 unités de large, pied en (x, y).
  */

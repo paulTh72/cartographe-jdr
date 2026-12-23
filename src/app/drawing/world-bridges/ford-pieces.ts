@@ -30,7 +30,7 @@ export const FORD_COLORS = { sand: '#d8c596', wetSand: '#b39a68', moss: '#7d9455
 const STONE_CORNERS = 9;
 const PEBBLE_CORNERS = 6;
 const CORNER_VARIATION = 0.24;
-/** Demi-longueur du gué de la planche validée par Paul, qui compte le nombre ordinaire de galets. */
+/** Demi-longueur du gué de la planche validée, qui compte le nombre ordinaire de galets. */
 const USUAL_HALF_LENGTH = 22;
 /** Part de rive à chaque bout : le sable du haut-fond reste dans l'eau. */
 const BANK_LENGTH = 5;

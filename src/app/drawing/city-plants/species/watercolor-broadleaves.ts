@@ -1,6 +1,6 @@
 /**
  * watercolor-broadleaves
- * Les trois feuillus de l'aquarelle, choisis avec Paul : touffes rondes, feuilles peintes une par une, et lavis fondu.
+ * Les trois feuillus de l'aquarelle, choisis sur planche : touffes rondes, feuilles peintes une par une, lavis fondu.
  * Tous ont une trouée au milieu, par où l'on voit les branches.
  */
 import { TAU } from '../../../core/constants.js';

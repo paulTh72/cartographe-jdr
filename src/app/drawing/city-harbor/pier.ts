@@ -1,6 +1,6 @@
 /**
  * pier
- * Dessin des pontons du port (choisi par Paul sur la planche de #120) : tablier de planches sur des pieux,
+ * Dessin des pontons du port (choisi sur la planche de #120) : tablier de planches sur des pieux,
  * poutres de rive, bittes d'amarrage, ombre et remous sur l'eau, rehaut du côté éclairé.
  * Un ponton en T ou en L est fait de deux tracés `'ponton'` ; la valeur enregistrée ne change pas.
  */

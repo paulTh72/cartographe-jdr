@@ -1,6 +1,6 @@
 /**
  * tundra-motifs
- * Les quatre motifs de la toundra validés par Paul : laîche couchée par le vent, linaigrette, pierres à lichens
+ * Les quatre motifs de la toundra validés sur planche : laîche couchée par le vent, linaigrette, pierres à lichens
  * et saule nain couché. Chacun existe en quatre variantes figées.
  */
 import { createVariantRandom, VariantRandom } from '../grass/grass-brush.js';

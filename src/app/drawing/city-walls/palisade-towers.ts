@@ -1,6 +1,6 @@
 /**
  * palisade-towers
- * Tour de guet et porte de la palissade des bourgs (choisies par Paul sur la planche de #119),
+ * Tour de guet et porte de la palissade des bourgs (choisies sur la planche de #119),
  * dessinées autour de leur centre, la palissade suivant l'axe x.
  */
 import { type WallPalette, wallPalette } from './wall-palette.js';

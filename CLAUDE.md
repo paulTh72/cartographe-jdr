@@ -1,6 +1,6 @@
 # Charte de code — Cartographe JDR
 
-Règles choisies avec Paul le 9 décembre 2026, pour garder le code lisible et ne plus avoir à le refactoriser.
+Règles choisies le 9 décembre 2026, pour garder le code lisible et ne plus avoir à le refactoriser.
 Elles s'appliquent à tout code nouveau et à toute fonction qu'on modifie. Le code existant qui ne les respecte
 pas encore n'est pas réécrit d'un coup : on le remet aux règles quand on y touche, dans une PR à part si c'est
 plus qu'une retouche.
@@ -65,24 +65,25 @@ Organisation des dossiers et commandes : voir le [README](README.md).
   vérification automatique sur GitHub : seul le déploiement du site est automatique) :
   - `npm run typecheck` passe sans erreur ;
   - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.
-- **Tout nouveau visuel est validé par Paul avant d'être placé.** Pour un nouvel asset (motif, icône, décor,
-  pinceau, style de trait…), on commence par une **planche de présentation** : chaque proposition dessinée en
-  grand, puis à sa taille réelle sur le fond de plusieurs styles de carte (au moins aquarelle et pirate).
-  Paul choisit, ou demande des retouches, sur cette planche. Le code qui place l'asset dans les cartes
+- **Tout nouveau visuel est validé par le responsable du projet avant d'être placé.** Pour un nouvel asset
+  (motif, icône, décor, pinceau, style de trait…), on commence par une **planche de présentation** : chaque
+  proposition dessinée en grand, puis à sa taille réelle sur le fond de plusieurs styles de carte (au moins
+  aquarelle et pirate).
+  Le responsable choisit, ou demande des retouches, sur cette planche. Le code qui place l'asset dans les cartes
   (générateur, densité, emplacements) ne s'écrit qu'**après** son accord sur les visuels.
   Chaque dessin suit la [charte graphique](docs/charte-graphique.md) : assez de traits, des couches (fond,
   ombre, contour effilé, détails, rehauts), des variantes fixes, les couleurs du style.
-- **Par défaut, un nouvel élément n'est pas placé sur une carte.** Quand Paul demande un nouvel élément
+- **Par défaut, un nouvel élément n'est pas placé sur une carte.** Quand un nouvel élément est demandé
   (des phares, par exemple), Claude dessine seulement les modèles sur la planche : pas de carte générée avec
   l'élément dessus, pas de code de placement, pas d'image de carte entière. Générer et capturer des cartes coûte
-  beaucoup de tokens. Claude ne place l'élément sur une carte que si Paul le demande explicitement.
+  beaucoup de tokens. Claude ne place l'élément sur une carte que si on le lui demande explicitement.
 - **Si le rendu change exprès** (nouvelle fonction, correction visuelle), la PR le dit et montre des images
-  du **résultat seulement** : pas d'image « avant », ni de comparaison côte à côte. Paul connaît l'ancien rendu,
+  du **résultat seulement** : pas d'image « avant », ni de comparaison côte à côte. L'ancien rendu est déjà connu,
   et chaque image en plus coûte cher à produire et à relire.
 - **Une PR = un sujet, et petite.** Une PR qui ajoute une fonction ne refait pas le ménage ailleurs :
   le ménage a sa propre PR.
 - **Titre et description en français**, en mots simples : ce qui change pour l'utilisateur, puis comment.
-- Paul fusionne lui-même, en disant « push ».
+- Le responsable du projet fusionne lui-même, en disant « push ».
 - Mise en forme : Prettier, avec les réglages du projet (`.prettierrc.json` : guillemets simples, 120 colonnes).
 
 ## 6. Économiser les tokens
@@ -94,7 +95,7 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 - Pour un seul nom dont on connaît déjà le fichier, un `grep` direct suffit : pas besoin de l'agent.
 - Comprendre, concevoir et écrire le code restent faits par le modèle principal.
 - **Une petite retouche n'a pas besoin du plus gros modèle.** Pour changer un texte, une couleur ou une constante,
-  Claude propose à Paul, au début, de passer sur Sonnet ou de baisser le niveau de réflexion.
+  Claude propose, au début, de passer sur Sonnet ou de baisser le niveau de réflexion.
 - **Des sorties de commande courtes.** On ne garde que le résumé et les erreurs : par exemple
   `npm run test:rendu 2>&1 | tail -30` et `npm run typecheck 2>&1 | head -40`. On relance avec la sortie complète
   seulement si ce résumé ne suffit pas à comprendre.
@@ -105,7 +106,7 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 
 ## 7. Revue avant « push »
 
-Avant de demander à Paul de fusionner, l'auteur de la PR (humain ou Claude) relit tout le diff, ligne par ligne,
+Avant de demander la fusion, l'auteur de la PR (humain ou Claude) relit tout le diff, ligne par ligne,
 avec cette liste, inspirée de la check-list de Google (_What to look for in a code review_). Ce qui ne va pas se
 corrige dans la PR avant de demander « push ».
 
@@ -121,8 +122,10 @@ corrige dans la PR avant de demander « push ».
 5. **Commentaires** : sont-ils clairs, utiles, en français (section 4) ? Expliquent-ils pourquoi le code existe,
    plutôt que ce qu'il fait ?
 6. **Documentation** : si le comportement change, le README et les fiches de `docs/` sont-ils à jour ?
+   Une nouvelle fonction se décrit dans [docs/fonctionnalites.md](docs/fonctionnalites.md), pas dans le README,
+   qui ne garde qu'une courte liste par grands thèmes.
 7. **Charte** : les sections 1 à 5 sont-elles respectées (taille des fonctions et des fichiers, pas de `any`,
    hasard via le tirage de la génération, constantes nommées, `typecheck` et `test:rendu` au vert) ?
 
 La description de la PR se termine par un court **bilan de revue** : une ligne par point ci-dessus
-(« OK », ou ce qui a été corrigé, ou ce qui reste à décider par Paul).
+(« OK », ou ce qui a été corrigé, ou ce qui reste à décider).

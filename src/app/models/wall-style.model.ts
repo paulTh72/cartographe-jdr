@@ -1,6 +1,6 @@
 /**
  * wall-style.model
- * Les neuf styles de muraille des plans de ville, choisis par Paul sur la planche de #171.
+ * Les neuf styles de muraille des plans de ville, choisis sur la planche de #171.
  * La clé est enregistrée dans les cartes (champ `wallStyle` d'un tracé 'rempart' ou 'palissade') : ne pas la renommer.
  * Une muraille sans style, ou d'un style inconnu, garde le dessin d'origine : les cartes d'avant ne changent pas.
  */
