@@ -18,7 +18,7 @@ import {
 import { smoothPathsAlong } from '../../../services/path-smoothing-brush.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { realmLine } from '../../../services/realm.service.js';
-import { requestMapRedraw } from '../../../services/scene.service.js';
+import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { clampZoom, toWorld } from '../../../services/view.service.js';
 import { activePointers, pointerScreenPos } from './pointers.js';
 import type { ScreenPoint } from './pointers.js';
@@ -46,7 +46,7 @@ export function movePointerGesture(e: PointerEvent) {
       (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       currentShapeEdit()
     )
-      requestMapRedraw();
+      requestViewRedraw();
     return;
   }
   activePointers.set(e.pointerId, screen);
@@ -121,7 +121,7 @@ function updatePinch(gesture: PointerGesture) {
   appState.viewport.s = scale;
   appState.viewport.x = middleX - worldX * scale;
   appState.viewport.y = middleY - worldY * scale;
-  requestMapRedraw();
+  requestViewRedraw();
 }
 
 /** Déplace la vue, une fois que le glissé dépasse `dragPixels` (avant, c'est peut-être encore un toucher). */
@@ -130,7 +130,7 @@ function updatePan(gesture: PointerGesture, screen: ScreenPoint, dragPixels: num
   if (gesture.moved) {
     appState.viewport.x = gesture.v.x + screen.x - gesture.sx;
     appState.viewport.y = gesture.v.y + screen.y - gesture.sy;
-    requestMapRedraw();
+    requestViewRedraw();
   }
 }
 

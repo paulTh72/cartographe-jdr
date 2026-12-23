@@ -24,7 +24,7 @@ import { openMap } from '../../../services/maps.service.js';
 import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../../services/placement.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { createRegion, zoneLabelHit } from '../../../services/region.service.js';
-import { requestMapRedraw } from '../../../services/scene.service.js';
+import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { activePointers } from './pointers.js';
@@ -69,7 +69,9 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
     finishEraseOrDecoration(gesture);
   appState.pointerGesture = null;
-  requestMapRedraw();
+  // un simple déplacement de la vue n'a rien changé à la carte
+  if (gesture.type === 'pan' && gesture.moved) requestViewRedraw();
+  else requestMapRedraw();
 }
 
 /**

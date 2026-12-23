@@ -3,7 +3,7 @@
  * Vue : zoom, recentrage, conversions écran ↔ carte.
  */
 import { appState } from '../core/state.js';
-import { requestMapRedraw } from './scene.service.js';
+import { requestMapRedraw, requestViewRedraw } from './scene.service.js';
 
 export function resize() {
   const r = appState.canvasContainer.getBoundingClientRect();
@@ -35,7 +35,7 @@ export function zoomAt(f, sx, sy) {
   appState.viewport.s = s;
   appState.viewport.x = sx - wx * s;
   appState.viewport.y = sy - wy * s;
-  requestMapRedraw();
+  requestViewRedraw();
 }
 
 export const toWorld = (x, y) => ({ x: (x - appState.viewport.x) / appState.viewport.s, y: (y - appState.viewport.y) / appState.viewport.s });

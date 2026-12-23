@@ -13,6 +13,7 @@ import { tracePolyline } from '../paths.drawing.js';
 import { RiverShape, cachedRiverShape } from './river-shape.js';
 import { WATER_BAND_COUNT, riverWaterBands } from './river-water.js';
 import { fillRiverOutline, fillRiverWater } from './river-edges.js';
+import { keptMouthWater } from './mouth-water-cache.js';
 import { fadedWaterStyle } from './river-mouth-fade.js';
 import { MapPath } from '../../models/map.model.js';
 
@@ -24,8 +25,12 @@ const riverInk = () => activeMapStyle.current.coast.line;
 
 /** Plus loin que tous les bords d'une carte, en pixels de carte. */
 const FAR_AWAY = 1e5;
+/** Place que prennent le contour et l'ondulation des berges autour de l'eau, en unités de carte (large). */
+const OUTLINE_REACH = 10;
 /** Points du tracé lissé, avant le passage du rivage, à partir desquels l'eau est découpée par la côte. */
 const MOUTH_WATER_POINTS = 12;
+/** Au-delà de ce nombre de pixels, l'eau d'une embouchure est peinte sans image à part, pour ménager la mémoire. */
+const MAX_MOUTH_LAYER_PIXELS = 4e6;
 
 /**
  * Trace le tracé lissé de `from` à `to`, segment par segment, en largeur widths[i] + extra (bouts ronds),
@@ -98,6 +103,7 @@ export function drawRiverShape(context, shape: RiverShape, pass?: number) {
     for (let step = 0; step < RIVER_PASS_COUNT; step++) drawRiverShape(context, shape, step);
     return;
   }
+  if (isOffCanvas(context, waterBox(shape.points, shape.widths, 0, shape.end, OUTLINE_REACH))) return;
   if (pass === 0) return strokeRiverOutline(context, shape);
   const bands = riverWaterBands(context),
     bandIndex = pass - 1,
@@ -118,9 +124,9 @@ function strokeBankWater(context, shape: RiverShape, styleOfSegment: SegmentStyl
   const sourceEnd = shape.source > 0 ? Math.min(shape.end, shape.source + MOUTH_WATER_POINTS) : 0,
     mouthStart = shape.mouth > 0 ? Math.max(sourceEnd, shape.mouth - MOUTH_WATER_POINTS) : shape.end,
     paintWater = (target, from: number, to: number) => fillRiverWater(target, shape, from, to, styleOfSegment);
-  if (sourceEnd > 0) mouthWater(context, shape.points, shape.widths, 0, sourceEnd, paintWater);
+  if (sourceEnd > 0) mouthWater(context, shape, 0, sourceEnd, paintWater);
   paintWater(context, sourceEnd, mouthStart);
-  if (shape.mouth > 0) mouthWater(context, shape.points, shape.widths, mouthStart, shape.end, paintWater);
+  if (shape.mouth > 0) mouthWater(context, shape, mouthStart, shape.end, paintWater);
 }
 
 /** Contour tremblé de la rivière, découpé par le trait de côte là où elle entre dans l'eau ou en sort : il s'y raccroche pile. */
@@ -138,9 +144,6 @@ function strokeRiverOutline(context, shape: RiverShape) {
   if (open) context.restore();
 }
 
-/** Peint l'eau de `from` à `to` sur le canevas donné. */
-type WaterPainter = (target: CanvasRenderingContext2D, from: number, to: number) => void;
-
 /** Rectangle (unités de carte) qui contient l'eau de `from` à `to` et l'épaisseur `margin` autour. */
 function waterBox(points: number[][], widths: number[], from: number, to: number, margin: number) {
   const box = { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 };
@@ -153,6 +156,25 @@ function waterBox(points: number[][], widths: number[], from: number, to: number
   }
   return box;
 }
+
+/** Rectangle de la carte, en unités de carte. */
+type MapBox = ReturnType<typeof waterBox>;
+
+/** Le rectangle `box` de la carte tombe entièrement hors du canevas : rien à y dessiner. */
+function isOffCanvas(context: CanvasRenderingContext2D, box: MapBox): boolean {
+  const { a, b, c, d, e, f } = context.getTransform();
+  // canevas tourné : on dessine tout, sans chercher
+  if (b || c) return false;
+  return (
+    a * box.right + e < 0 ||
+    a * box.left + e > context.canvas.width ||
+    d * box.bottom + f < 0 ||
+    d * box.top + f > context.canvas.height
+  );
+}
+
+/** Peint l'eau de `from` à `to` sur le canevas donné. */
+type WaterPainter = (target: CanvasRenderingContext2D, from: number, to: number) => void;
 
 /** Repli (transformée inattendue) : l'eau peinte sur la terre seulement. */
 function paintWaterOnLand(context, from: number, to: number, paintWater: WaterPainter) {
@@ -175,36 +197,44 @@ function paintLandMask(mask: CanvasRenderingContext2D, coastBand: number) {
   mask.stroke();
 }
 
-/** Eau de l'embouchure, de `from` à `to`, peinte par `paintWater`, gardée seulement sur la terre et sur le trait de côte. */
-function mouthWater(context, points: number[][], widths: number[], from: number, to: number, paintWater: WaterPainter) {
-  const transform = context.getTransform(),
-    scaleX = Math.hypot(transform.a, transform.b),
-    scaleY = Math.hypot(transform.c, transform.d),
-    coast = activeMapStyle.current.coast,
-    coastBand = Math.max(coast.line[1] + 2.5, coast.halo[1] + 1),
-    box = waterBox(points, widths, from, to, coastBand),
-    width = Math.ceil((box.right - box.left) * scaleX) + 2,
-    height = Math.ceil((box.bottom - box.top) * scaleY) + 2;
-  if (width <= 2 || height <= 2 || width * height > 4e6 || transform.b || transform.c)
-    return paintWaterOnLand(context, from, to, paintWater);
+/** Image de l'eau peinte par `paintWater` dans le rectangle `box`, gardée seulement sur la terre et le trait de côte. */
+function paintMouthLayer(box: MapBox, scaleX: number, scaleY: number, coastBand: number, paintWater: (target) => void) {
   const makeLayer = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.ceil((box.right - box.left) * scaleX) + 2;
+    canvas.height = Math.ceil((box.bottom - box.top) * scaleY) + 2;
     const layer = canvas.getContext('2d')!;
     layer.setTransform(scaleX, 0, 0, scaleY, -box.left * scaleX, -box.top * scaleY);
     return { canvas, layer };
   };
   const water = makeLayer(),
     mask = makeLayer();
-  paintWater(water.layer, from, to);
+  paintWater(water.layer);
   paintLandMask(mask.layer, coastBand);
   water.layer.setTransform(1, 0, 0, 1, 0, 0);
   water.layer.globalCompositeOperation = 'destination-in';
   water.layer.drawImage(mask.canvas, 0, 0);
+  return water.canvas;
+}
+
+/** Eau de l'embouchure, de `from` à `to`, peinte par `paintWater`, gardée seulement sur la terre et sur le trait de côte. */
+function mouthWater(context, shape: RiverShape, from: number, to: number, paintWater: WaterPainter) {
+  const transform = context.getTransform(),
+    scaleX = Math.hypot(transform.a, transform.b),
+    scaleY = Math.hypot(transform.c, transform.d),
+    coast = activeMapStyle.current.coast,
+    coastBand = Math.max(coast.line[1] + 2.5, coast.halo[1] + 1),
+    box = waterBox(shape.points, shape.widths, from, to, coastBand),
+    width = (box.right - box.left) * scaleX,
+    height = (box.bottom - box.top) * scaleY;
+  if (width <= 0 || height <= 0 || width * height > MAX_MOUTH_LAYER_PIXELS || transform.b || transform.c)
+    return paintWaterOnLand(context, from, to, paintWater);
+  const image = keptMouthWater(shape, from, [scaleX, scaleY, to, coastBand].join('|'), () =>
+    paintMouthLayer(box, scaleX, scaleY, coastBand, (target) => paintWater(target, from, to)),
+  );
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.drawImage(water.canvas, transform.a * box.left + transform.e, transform.d * box.top + transform.f);
+  context.drawImage(image, transform.a * box.left + transform.e, transform.d * box.top + transform.f);
   context.restore();
 }
 
