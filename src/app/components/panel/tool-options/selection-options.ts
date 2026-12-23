@@ -215,13 +215,29 @@ function itemActionsHtml(item: MapItem, world: boolean): string {
   );
 }
 
-/** Un élément sélectionné : en-tête, actions, puis ses réglages (texte ou icône). */
+/** Curseurs de rotation et de taille, placés sous les actions : ce sont les réglages les plus utilisés. */
+function rotationAndSizeHtml(item: MapItem, world: boolean): string {
+  const degrees = Math.round(((item.r || 0) * 180) / Math.PI),
+    sizeHtml =
+      item.t === 'text'
+        ? rangeHtml('o-size', 'Taille', 8, 90, 1, item.size, '')
+        : rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((item.s || 1) * 100), '%');
+  return blockHtml(
+    '',
+    rangeHtml('o-rot', 'Rotation', -180, 180, 5, degrees, '°') +
+      sizeHtml +
+      (item.t === BRIDGE_TYPE ? bridgeLengthHtml(item, world) : ''),
+  );
+}
+
+/** Un élément sélectionné : en-tête, actions, rotation et taille, puis ses autres réglages (texte ou icône). */
 function itemSelectionHtml(item: MapItem, world: boolean): string {
   const name = item.t === 'text' ? item.text : item.label || assetDefinition(item.t).n,
     kindName = item.t === 'text' ? 'Texte' : assetDefinition(item.t).n;
   return (
     selectionHeaderHtml(name, kindName) +
     itemActionsHtml(item, world) +
+    rotationAndSizeHtml(item, world) +
     aspectGalleryHtml(item) +
     (item.t === 'text' ? textSelectionHtml(item) : iconSelectionHtml(item, world))
   );
@@ -242,9 +258,7 @@ function textSelectionHtml(text: MapItem): string {
         text.font,
       ),
     ) +
-    rangeHtml('o-size', 'Taille', 8, 90, 1, text.size, '') +
     rangeHtml('o-curve', 'Courbure', -100, 100, 5, text.curve || 0, '') +
-    rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((text.r || 0) * 180) / Math.PI), '°') +
     blockHtml('Couleur', colorsHtml('o-col', text.col))
   );
 }
@@ -278,9 +292,6 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
       'Notes',
       `<textarea class="txt note" data-act="o-note" placeholder="Histoire, habitants, PNJ, secrets, accroches de scénario…" maxlength="4000">${escapeHtml(item.note || '')}</textarea>`,
     ) +
-    rangeHtml('o-rot', 'Rotation', -180, 180, 5, Math.round(((item.r || 0) * 180) / Math.PI), '°') +
-    rangeHtml('o-sc', 'Taille', 30, 300, 5, Math.round((item.s || 1) * 100), '%') +
-    (item.t === BRIDGE_TYPE ? bridgeLengthHtml(item, world) : '') +
     (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
   );
 }
