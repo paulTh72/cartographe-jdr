@@ -34,7 +34,8 @@ import { drawWorldFields } from '../../drawing/world-fields/field-drawing.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { drawPaving } from '../../drawing/pavings/pavings.js';
 import { drawMarshSwatch } from '../../drawing/marshes/marsh-swatch.js';
-import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh } from '../../models/terrain.model.js';
+import { drawPackIceSwatch } from '../../drawing/pack-ice/pack-ice-swatch.js';
+import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh, isPackIce } from '../../models/terrain.model.js';
 
 export const swatchPreviewCache: Record<string, any> = {};
 
@@ -55,9 +56,12 @@ export function chipTerrain(kind, code) {
   const x = c.getContext('2d');
   x.scale(2, 2);
   if (kind === 'world') {
-    x.fillStyle = worldTerrainColor(code, WORLD_TERRAINS[code].c);
+    // la banquise flotte sur la mer
+    const groundCode = isPackIce(code) ? 'o' : code;
+    x.fillStyle = worldTerrainColor(groundCode, WORLD_TERRAINS[groundCode].c);
     x.fillRect(0, 0, 64, 44);
     if (isMarsh(code)) drawMarshSwatch(x, code, 4, 3);
+    else if (isPackIce(code)) drawPackIceSwatch(x, code, 4, 3);
     else
       drawWithSwatchLandmarks(() => {
         if (code === 'c') drawWorldFields(x, { firstX: -1, firstY: -1, lastX: 4, lastY: 3 }, () => true);

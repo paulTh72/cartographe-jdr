@@ -11,7 +11,11 @@ export const WORLD_TERRAINS = {
   z: { n: 'Abysses, fosse', c: '#365e7a' },
   l: { n: 'Lac', c: '#7fb3c6' },
   r: { n: 'Récifs', c: '#6aa7b2' },
-  g: { n: 'Banquise', c: '#d6e6ee' },
+  g: { n: 'Banquise en grandes plaques', c: '#d6e6ee' },
+  K: { n: 'Crêpes de glace', c: '#bcd5e0' },
+  Q: { n: 'Glace craquelée', c: '#dbe9f0' },
+  X: { n: 'Crêtes et blocs de glace', c: '#e0ebf1' },
+  F: { n: 'Falaise de glace', c: '#e4eef3' },
   i: { n: 'Glaces dérivantes', c: '#a3c4d2' },
   b: { n: 'Plage', c: '#e4d3a0' },
   p: { n: 'Prairie', c: '#b3cc84' },
@@ -58,9 +62,24 @@ export type MarshLetter = (typeof MARSHES)[number];
 /** Le terrain est-il l'un des quatre marais ? */
 export const isMarsh = (terrain: string): terrain is MarshLetter => (MARSHES as readonly string[]).includes(terrain);
 
+/** Lettres des cinq banquises. Enregistrées dans les cartes : ne jamais les changer. */
+export const ICE_FLOES = 'g';
+export const PANCAKE_ICE = 'K';
+export const CRACKED_ICE = 'Q';
+export const RIDGED_ICE = 'X';
+export const ICE_CLIFF = 'F';
+export const PACK_ICES = [ICE_FLOES, PANCAKE_ICE, CRACKED_ICE, RIDGED_ICE, ICE_CLIFF] as const;
+/** Lettre d'une banquise. */
+export type PackIceLetter = (typeof PACK_ICES)[number];
+
+/** Le terrain est-il l'une des cinq banquises ? */
+export const isPackIce = (terrain: string): terrain is PackIceLetter =>
+  (PACK_ICES as readonly string[]).includes(terrain);
+
 /**
  * Complète une table rangée par terrain : les forêts d'une seule essence prennent la valeur de la forêt mélangée 'f',
- * et les marais celle de la roselière 'w'. Ils ralentissent, arrosent et peuplent comme elles.
+ * les marais celle de la roselière 'w', et les banquises celle des grandes plaques 'g'. Ils ralentissent, arrosent et
+ * peuplent comme elles.
  */
 export function withTerrainVariants<Value>(table: Record<string, Value>): Record<string, Value> {
   const addVariants = (original: string, variants: readonly string[]) => {
@@ -68,11 +87,13 @@ export function withTerrainVariants<Value>(table: Record<string, Value>): Record
   };
   addVariants('f', SINGLE_SPECIES_FORESTS);
   addVariants(REED_MARSH, MARSHES);
+  addVariants(ICE_FLOES, PACK_ICES);
   return table;
 }
 
 export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
-  ['Eaux', ['e', 'o', 'x', 'z', 'l', 'r', 'g', 'i']],
+  ['Eaux', ['e', 'o', 'x', 'z', 'l', 'r']],
+  ['Glaces de mer', [...PACK_ICES, 'i']],
   ['Plaines et cultures', ['p', 'c', 's', 'u', 'b']],
   ['Forêts', ['f', OAK_GROVE, PINE_GROVE, BIRCH_GROVE, POPLAR_GROVE, 't', 'j']],
   ['Relief', ['h', 'm', 'a', 'v', 'k']],
@@ -132,7 +153,7 @@ export const DISTRICTS = {
 };
 
 /** Terrains d'eau du monde : mer à toutes profondeurs, lacs, récifs, glaces. */
-const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'g', 'i']);
+const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'i', ...PACK_ICES]);
 
 export const isWater = (ch) => WATER.has(ch);
 

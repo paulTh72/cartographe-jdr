@@ -7,7 +7,7 @@ import { appState } from '../core/state.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
-import { isWater, withTerrainVariants } from '../models/terrain.model.js';
+import { isPackIce, isWater, withTerrainVariants } from '../models/terrain.model.js';
 
 /** Coût de marche hors route, par terrain du monde (1 = sur une route). */
 const COST: Record<string, number> = withTerrainVariants({
@@ -139,7 +139,7 @@ export function travelStats(pts: number[][]): TravelStats | null {
       const cx = Math.max(0, Math.min(W - 1, Math.floor(x / CS))),
         cy = Math.max(0, Math.min(H - 1, Math.floor(y / CS))),
         ch = appState.currentMap.cells[cy * W + cx];
-      if (isWater(ch) && ch !== 'g') {
+      if (isWater(ch) && !isPackIce(ch)) {
         seaKm += piece;
         continue;
       }

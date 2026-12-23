@@ -215,6 +215,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   dans les cinq styles. Corps souples dont la lumière tourne avec la rondeur, écailles semées par endroits, ventouses qui
   rapetissent jusqu'au bout enroulé ; bois délavé, brèches et voiles en lambeaux ; entonnoir en anneaux de plus en plus
   sombres. Un liseré d'écume et une ombre fondue les posent sur l'eau.
+- la banquise de la carte du monde (`drawing/pack-ice/`) : cinq modèles, tous dans les cinq styles, reconnaissables à la
+  forme des plaques : grandes plaques cassées, crêpes à bourrelet, dalles craquelées, crêtes de blocs dressés, falaise
+  cannelée. On voit l'épaisseur de la glace en bas de chaque plaque, et l'eau plus sombre autour la détache de la mer.
 - les glaces et le grand large de la carte du monde (`drawing/open-sea/`) : icebergs, glaces flottantes, phoques, poissons, varech,
   volcans sous-marins et brume, quatre modèles de chacun, tous dans les cinq styles. La glace a une encre et une ombre bleues dans
   les styles en couleurs, et sa partie immergée se devine sous l'eau. Bêtes et poissons assez gros pour se lire à la taille

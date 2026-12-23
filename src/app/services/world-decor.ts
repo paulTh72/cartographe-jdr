@@ -2,8 +2,8 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * peindre l'eau des marais, puis dessiner les champs, à plat sur le sol et de part et d'autre des routes, et enfin les
- * autres blocs et les plantes des marais, du fond vers l'avant. Rien de haut n'est dessiné sous une route
+ * peindre la banquise sur la mer et l'eau des marais, puis dessiner les champs, à plat sur le sol et de part et d'autre
+ * des routes, et enfin les autres blocs et les plantes des marais, du fond vers l'avant. Rien de haut n'est dessiné sous une route
  * (decor-roads) : les arbres des forêts et les repères se décalent, les plantes des marais disparaissent.
  */
 import { appState } from '../core/state.js';
@@ -11,10 +11,12 @@ import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landm
 import { drawForestFloor, drawForestTrees, isWoodedTerrain } from '../drawing/forest/forest-decor.js';
 import { placeTreesOffRoads } from '../drawing/forest/roadside-trees.js';
 import { drawMarshPlantsInRow, type MarshMap, paintMarshGrounds, updateMarshes } from '../drawing/marshes/marshes.js';
+import { type IceMap, paintPackIce, updatePackIce } from '../drawing/pack-ice/pack-ice.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { drawWorldFields } from '../drawing/world-fields/field-drawing.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { coastLines, tracePath } from './contour.service.js';
 import { readFieldRoads, readRoadPoints } from './decor-roads.js';
 
 /** Taille d'un bloc de décor, en unités de dessin. */
@@ -157,7 +159,23 @@ function readMarshMap(blocks: DecorBlocks): MarshMap {
   };
 }
 
-/** Agrandit la zone à repeindre aux repères des biomes, aux marais et aux montagnes qui ont changé. */
+/** Ce que la banquise a besoin de savoir de la carte courante. */
+function readIceMap(): IceMap {
+  const { cells, w: width, h: height } = appState.currentMap;
+  return { cells, width, height, cellsPerBlock: decorBlockSize() };
+}
+
+/** Limite le dessin à la mer : la banquise touche la côte sans déborder sur la terre. */
+function clipToSea(c: CanvasRenderingContext2D) {
+  const { w: width, h: height } = appState.currentMap,
+    size = appState.cellSize;
+  c.beginPath();
+  c.rect(-size, -size, (width + 2) * size, (height + 2) * size);
+  tracePath(c, coastLines());
+  c.clip('evenodd');
+}
+
+/** Agrandit la zone à repeindre aux repères des biomes, aux marais, aux banquises et aux montagnes qui ont changé. */
 export function includeChangedLandmarks(decorBlocks: DecorBlocks, box: CellBox): CellBox {
   const cellsPerBlock = decorBlockSize(),
     larger = { ...box };
@@ -167,7 +185,10 @@ export function includeChangedLandmarks(decorBlocks: DecorBlocks, box: CellBox):
     larger.x1 = Math.max(larger.x1, (right + 1) * cellsPerBlock - 1);
     larger.y1 = Math.max(larger.y1, (bottom + 1) * cellsPerBlock - 1);
   }
-  for (const { left, top, right, bottom } of updateMarshes(readMarshMap(decorBlocks))) {
+  for (const { left, top, right, bottom } of [
+    ...updateMarshes(readMarshMap(decorBlocks)),
+    ...updatePackIce(readIceMap()),
+  ]) {
     larger.x0 = Math.min(larger.x0, left);
     larger.y0 = Math.min(larger.y0, top);
     larger.x1 = Math.max(larger.x1, right);
@@ -184,14 +205,18 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     lastX = Math.min(blocks.columns - 1, Math.floor(box.x1 / cellsPerBlock) + BLOCKS_REDRAWN_BESIDE),
     firstY = Math.max(0, Math.floor(box.y0 / cellsPerBlock) - BLOCKS_REDRAWN_ABOVE),
     lastY = Math.min(blocks.rows - 1, Math.floor(box.y1 / cellsPerBlock) + BLOCKS_REDRAWN_BELOW);
-  c.save();
-  if (decorScale !== 1) {
-    const unitScale = (cellsPerBlock * appState.cellSize) / BLOCK_UNITS;
-    c.scale(unitScale, unitScale);
-  }
   const left = firstX * BLOCK_UNITS,
-    right = (lastX + 1) * BLOCK_UNITS;
-  paintMarshGrounds(c, { left, top: firstY * BLOCK_UNITS, right, bottom: (lastY + 1) * BLOCK_UNITS });
+    right = (lastX + 1) * BLOCK_UNITS,
+    unitBox = { left, top: firstY * BLOCK_UNITS, right, bottom: (lastY + 1) * BLOCK_UNITS },
+    unitScale = decorScale === 1 ? 1 : (cellsPerBlock * appState.cellSize) / BLOCK_UNITS;
+  c.save();
+  clipToSea(c);
+  c.scale(unitScale, unitScale);
+  paintPackIce(c, unitBox);
+  c.restore();
+  c.save();
+  if (unitScale !== 1) c.scale(unitScale, unitScale);
+  paintMarshGrounds(c, unitBox);
   // les champs d'abord : une parcelle déborde de son bloc, et recouvrirait le pied d'une montagne déjà dessinée
   drawWorldFields(
     c,

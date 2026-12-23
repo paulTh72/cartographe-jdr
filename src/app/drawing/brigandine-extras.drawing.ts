@@ -6,7 +6,7 @@
 import { appState } from '../core/state.js';
 import type { Lettering } from '../models/lettering.model.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { isWater } from '../models/terrain.model.js';
+import { isPackIce, isWater } from '../models/terrain.model.js';
 import { coastKey } from '../services/contour.service.js';
 
 const INK = '#161616';
@@ -192,7 +192,7 @@ function compass(c, x, y, R) {
 
 let shipCache: { key: string; pts: number[][] } | null = null;
 
-/** Positions des navires : en pleine mer, loin des côtes et éloignés les uns des autres. */
+/** Positions des navires : en pleine mer, loin des côtes, des banquises et éloignés les uns des autres. */
 function shipSpots() {
   const key = coastKey();
   if (shipCache && shipCache.key === key) return shipCache.pts;
@@ -203,7 +203,7 @@ function shipSpots() {
     d = new Int16Array(W * H).fill(-1),
     q: number[] = [];
   for (let i = 0; i < W * H; i++)
-    if (!isWater(C[i])) {
+    if (!isWater(C[i]) || isPackIce(C[i])) {
       d[i] = 0;
       q.push(i);
     }

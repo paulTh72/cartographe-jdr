@@ -12,7 +12,7 @@
 - **Campagne générée** autour des lieux habités : des champs cultivés en proportion de la taille de chaque lieu, traversés par les routes et les chemins entre deux parcelles (même tracés à la main), des moulins (à eau au bord d'une rivière, à vent sinon) et des fermes dans ces champs. Environ un lieu sur dix ne cultive rien et dépend de son voisin, qui a plus de champs. Sur une carte dessinée à la main, *Placer villages et villes* (étape *Lieux et routes*) sème la même campagne autour des lieux qu'il pose, avec l'option *Semer des champs autour*. Et depuis la fiche d'un seul lieu habité (cadre « Faire automatiquement »), deux boutons sèment ses champs et le relient par la route aux villes et aux bourgs voisins.
 - **Lieux habités** : chaque style de carte a ses propres architectures (trois, ou quatre pour *DnD · peint*), dessinées pour le hameau, le village, la petite ville, la ville, la grande ville, la capitale, le château et la tour. Chaque lieu en reçoit une au hasard, et le bouton *Aspect* les montre toutes en vignettes : on touche celle qu'on veut.
 - **Blasons et bannières** : chaque style de carte a quatre écus et quatre bannières, aux couleurs du royaume. Dans les réglages d'un lieu, on choisit son emblème (le signe du lieu, 21 animaux ou 12 figures) et sa bannière. Une bannière flotte d'elle-même sur les capitales, les grandes villes et les châteaux d'un royaume. Les écus remplacent les icônes quand on choisit *Blasons* dans la fenêtre *Apparence*.
-- **Bateaux des villes et villages** : en mer ou sur un lac, des navires selon la taille de la ville, au bout d'une jetée ; sur une rivière, une barque dans le lit, tout près des maisons, à l'écart des moulins à eau et des ponts. Sans eau tout près des maisons, pas de bateau ni de long chemin jusqu'à la côte (sauf si *Port et bateaux* est réglé sur *Toujours*). Pour une ville au bord de l'eau sans port ni bateau : la choisir, puis *Port et bateaux* sur *Jamais*.
+- **Bateaux des villes et villages** : en mer ou sur un lac, des navires selon la taille de la ville, et une courte jetée sur la rive ; sur une rivière, une barque dans le lit, tout près des maisons, à l'écart des moulins à eau et des ponts. Sans eau tout près des maisons, pas de bateau ni de long chemin jusqu'à la côte (sauf si *Port et bateaux* est réglé sur *Toujours*). Pour une ville au bord de l'eau sans port ni bateau : la choisir, puis *Port et bateaux* sur *Jamais*.
 - **Ports** à poser à la main (*Lieux et routes*, *Mer et littoral*) : comptoir marchand, port de pêche, chantier naval ou capitainerie, dans les cinq styles de carte ; le bouton *Aspect* montre les quatre. Le port se tourne tout seul vers l'eau et son navire mouille dessus, au bout de la jetée ou un peu au large ; sur une rivière, c'est une barque, et loin de l'eau il n'y a pas de navire. En version emblème, le port est un écu à l'ancre.
 - **Phares** : un seul bouton *Phare*. Posé sur l'eau, il devient un phare de mer (sur un récif, tour de granit battue par les vagues, ou sur pilotis) ; posé sur la terre, un phare terrestre (avec la maison du gardien, tour à feu antique, ou à colombages). Il change tout seul quand on le déplace, et le bouton *Aspect* montre les autres.
 - **Grottes, mines et campements** : cinq grottes (falaise, rocher du crâne, porte de donjon, tanière, cascade), cinq mines (galerie boisée, chevalement, porte naine, carrière, roue à eau) et cinq campements (armée, caravane, chasseurs, nomades, brigands), dessinés à la main de chaque style de carte. Chaque lieu en reçoit un au hasard, et le bouton *Aspect* les montre tous, dessinés et nommés.
@@ -189,6 +189,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
 | modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
 | modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
+| modifier la banquise (grandes plaques, crêpes, glace craquelée, crêtes et blocs, falaise) | `drawing/pack-ice/` : `ice-levels.ts` (taille des plaques, chenaux, épaisseur), `ice-ridges.ts` (où sont les blocs), `ice-blocks.ts` (leur dessin), `ice-details.ts` (congères, fissures, crevasses), `ice-tones.ts` (couleurs) ; `services/generators/world/world-pack-ice.ts` (où elle naît) |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les balises, les bouées et les arches rocheuses | `drawing/seamarks/` : `buoys.ts`, `arches.ts` (les modèles), `arch-rock.ts` (la roche percée), `surf.ts` (l'écume et les mouettes) ; `models/seamark.model.ts` (noms) |
@@ -238,17 +239,20 @@ Il se lance à la main avant de proposer une pull request : il n'y a pas de vér
 | Monde | | | |
 |---|---|---|---|
 | `o` océan | `e` eaux côtières | `x` haute mer | `z` abysses |
-| `l` lac | `r` récifs | `g` banquise | `i` glaces dérivantes |
+| `l` lac | `r` récifs | `g` banquise en grandes plaques | `i` glaces dérivantes |
 | `b` plage | `p` prairie | `c` champs | `s` savane |
 | `u` toundra | `f` forêt | `t` taïga | `j` jungle |
 | `h` collines | `m` montagnes | `a` pics enneigés | `v` volcan |
 | `k` canyon | `d` désert | `n` neige | `w` roselière |
 | `C` chênaie | `P` pinède | `B` boulaie | `E` peupleraie |
-| `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | |
+| `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | `K` crêpes de glace |
+| `Q` glace craquelée | `X` crêtes et blocs de glace | `F` falaise de glace | |
 
 Les quatre forêts d'une seule essence se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
 
 Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur les pose au bas des grands fleuves, et choisit leur sorte : mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, tourbière au frais loin des rivières, roselière ailleurs. Leurs chenaux s'ouvrent dans la rivière qui les traverse.
+
+Les cinq banquises (`g`, `K`, `Q`, `X`, `F`) sont de l'eau gelée : on peut y marcher, et la toundra blanchit à côté. Le générateur en pose sur les mers du nord d'un monde sur deux, et change de sorte d'une banquise à l'autre.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 

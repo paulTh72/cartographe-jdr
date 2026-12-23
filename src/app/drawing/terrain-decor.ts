@@ -17,7 +17,7 @@ import { drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
 import { circPath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
-import { CITY_TERRAINS, isMarsh } from '../models/terrain.model.js';
+import { CITY_TERRAINS, isMarsh, isPackIce } from '../models/terrain.model.js';
 import { MOUNTAIN_TERRAINS } from './mountains/mountain-depth.js';
 import { drawMountainAt } from './mountains/mountain-placement.js';
 import { drawCoralPatch } from './reefs/coral-patches.js';
@@ -143,8 +143,8 @@ export function drawWorldCellDecor(c, ch, x, y) {
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
-  // Les marais sont dessinés par zones, avec leur eau (voir world-decor).
-  if (isMarsh(ch)) return;
+  // Les marais et les banquises sont dessinés par zones (voir world-decor).
+  if (isMarsh(ch) || isPackIce(ch)) return;
   // Collines, volcans, canyons, savane et déserts : un sol coloré et de rares repères, dans tous les styles.
   // Montagnes : chaque sommet a sa place, choisie pour toute la chaîne.
   if (MOUNTAIN_TERRAINS.includes(ch)) return drawMountainAt(c, ch, x, y);
@@ -167,9 +167,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
       break;
     case 'r':
       drawCoralPatch(c, x, y);
-      break;
-    case 'g':
-      floes(c, x, y, X, Y, 1 + ((r * 2) | 0), 2.5, 2.5);
       break;
     case 'i':
       // glaces dérivantes : quelques petits blocs épars sur l'eau libre

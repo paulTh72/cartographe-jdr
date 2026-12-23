@@ -14,7 +14,7 @@ export interface FieldGrid {
   step: number;
 }
 
-/** Passes de lissage : plus grand, les contours sont plus ronds et perdent leurs petits détails. */
+/** Passes de lissage, quand on n'en demande pas d'autres. */
 const SMOOTHING_PASSES = 5;
 /** Un point de contour ne s'approche pas plus d'un point de la grille, en part de l'écart : évite les points confondus. */
 const EDGE_MARGIN = 0.02;
@@ -35,8 +35,17 @@ const SEGMENTS_BY_CORNERS: [Side, Side][][] = [
   [['left', 'right']], [['top', 'right']], [['left', 'top']], [],
 ];
 
-/** Contours où le champ vaut `level`. Ceux dont la longueur est sous `minLength` sont oubliés. */
-export function levelContours(values: Float32Array, grid: FieldGrid, level: number, minLength: number): Point[][] {
+/**
+ * Contours où le champ vaut `level`. Ceux dont la longueur est sous `minLength` sont oubliés ;
+ * `smoothingPasses` : plus grand, les contours sont plus ronds et perdent leurs petits détails.
+ */
+export function levelContours(
+  values: Float32Array,
+  grid: FieldGrid,
+  level: number,
+  minLength: number,
+  smoothingPasses = SMOOTHING_PASSES,
+): Point[][] {
   const heightAt = (column: number, row: number) =>
       column <= 0 || row <= 0 || column >= grid.columns - 1 || row >= grid.rows - 1
         ? OUTSIDE
@@ -53,7 +62,12 @@ export function levelContours(values: Float32Array, grid: FieldGrid, level: numb
       edge = following;
     }
     if (edges.length * grid.step * 0.8 < minLength) continue;
-    contours.push(smoothLoop(edges.map((crossedEdge) => crossingPoint(crossedEdge, grid, heightAt))));
+    contours.push(
+      smoothLoop(
+        edges.map((crossedEdge) => crossingPoint(crossedEdge, grid, heightAt)),
+        smoothingPasses,
+      ),
+    );
   }
   return contours;
 }
@@ -98,9 +112,9 @@ function crossingPoint(edge: number, grid: FieldGrid, heightAt: (column: number,
 }
 
 /** Lisse un contour fermé : chaque point va vers le milieu de ses voisins. */
-function smoothLoop(loop: Point[]): Point[] {
+function smoothLoop(loop: Point[], passes: number): Point[] {
   let points = loop;
-  for (let pass = 0; pass < SMOOTHING_PASSES; pass++)
+  for (let pass = 0; pass < passes; pass++)
     points = points.map(([x, y], i): Point => {
       const before = points[(i + points.length - 1) % points.length],
         after = points[(i + 1) % points.length];
