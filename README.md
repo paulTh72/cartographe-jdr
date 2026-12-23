@@ -238,6 +238,7 @@ Chaque carte est enregistrée à part dans la base IndexedDB `cartographe` du na
 - **Échec** : si le navigateur refuse d'enregistrer (plus de place, par exemple), une alerte reste affichée, avec un bouton pour tout exporter.
 - **Plusieurs onglets** : un onglet reçoit les cartes enregistrées par les autres. Si la même carte est modifiée des deux côtés en même temps, les deux versions sont gardées, l'une avec « (autre onglet) » dans son nom.
 - **Fermeture rapide** : ce qui n'est pas encore enregistré est mis dans le `localStorage` (clés `cartographe.maps.v1.unsaved.…`), puis repris au démarrage suivant.
+- **Cartes d'exemple** : à la première visite, seul un monde est créé. La ville d'exemple est une ligne de « Mes cartes », générée quand on l'ouvre pour que le site s'affiche plus vite (`services/sample-maps.service.ts`, clé `cartographe.maps.v1.sampleCity`).
 - **Ancienne sauvegarde** : avant, toutes les cartes étaient dans un seul texte du `localStorage` (clé `cartographe.maps.v1`). Elles sont reprises au premier démarrage, et ce texte n'est jamais effacé.
 
 Effacer les données du navigateur efface les cartes : utilisez *Fichier → Exporter toutes mes cartes (.json)* pour en garder une copie ou changer d'ordinateur.

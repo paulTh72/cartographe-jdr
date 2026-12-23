@@ -5,7 +5,7 @@
  *         npm run test:sauvegarde -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'un navigateur neuf : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets,
- * navigateur plein, base illisible, export et import de toutes les cartes, fichier des joueurs.
+ * navigateur plein, base illisible, export et import de toutes les cartes, ville d'exemple, fichier des joueurs.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -175,6 +175,46 @@ const SCENARIOS = {
     await contexts[0].close();
     return contexts[1];
   },
+
+  "ville d'exemple : créée seulement à l'ouverture, puis gardée": async () => {
+    const context = await newContext();
+    const page = await openApp(context);
+    assert.equal((await shownNames(page)).length, 1, 'seul le monde est créé au démarrage');
+    await edit(page, 'Mon monde');
+    await savePause(page);
+    await page.reload();
+    await appReady(page);
+    await page.click('#mapBtn');
+    await page.click('[data-sample-city] [data-act="open"]');
+    assert.equal(await page.textContent('#mapKind'), 'Ville');
+    await savePause(page);
+    const names = await storedNames(page);
+    assert.equal(names.length, 2);
+    assert.ok(names.some((name) => name.startsWith('Exemple : ')) && names.includes('Mon monde'));
+    await page.reload();
+    await appReady(page);
+    assert.deepEqual(await shownNames(page), names);
+    await page.click('#mapBtn');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0, 'la ville ne se propose plus');
+    return context;
+  },
+
+  "ville d'exemple enlevée de la liste : elle ne revient pas": async () => {
+    const context = await newContext();
+    const page = await openApp(context);
+    await page.click('#mapBtn');
+    await page.click('[data-sample-city] [data-act="del"]');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0);
+    await edit(page, 'Mon monde');
+    await savePause(page);
+    await page.reload();
+    await appReady(page);
+    await page.click('#mapBtn');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0);
+    assert.deepEqual(await shownNames(page), ['Mon monde']);
+    return context;
+  },
+
   'reprise des anciennes cartes, sans rien perdre ni doubler': async () => {
     const legacyMaps = [...twoMaps(), { id: 'x', kind: 'inconnu', name: 'Illisible' }];
     const context = await newContext(legacyMaps);
