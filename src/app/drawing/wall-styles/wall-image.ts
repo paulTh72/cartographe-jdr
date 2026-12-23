@@ -6,6 +6,7 @@
 import { countrysideTonesForCurrentStyle } from '../countryside/countryside-tones.js';
 import { PlazaPen } from '../plazas/plaza-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Place d'une image, en unités de dessin. */
 export interface ImageFrame {
@@ -36,7 +37,7 @@ export function paintWallImage(
   seed: number,
   paint: (pen: PlazaPen) => void,
 ): WallImage {
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = Math.ceil(frame.width * resolution);
   canvas.height = Math.ceil(frame.height * resolution);
   const context = canvas.getContext('2d');

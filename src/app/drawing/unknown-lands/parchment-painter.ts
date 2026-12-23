@@ -15,6 +15,7 @@ import {
 } from './parchment-edges.js';
 import { parchmentTile } from './parchment-tile.js';
 import { surveyLinesTile } from './survey-lines.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Ce qu'il faut savoir pour peindre un morceau : où, à quelle échelle, avec quel bord et quels tons. */
 export interface ParchmentJob {
@@ -28,7 +29,7 @@ export interface ParchmentJob {
 }
 
 function createImage(width: number, height: number): CanvasRenderingContext2D {
-  const image = document.createElement('canvas');
+  const image = createMemoryCanvas();
   image.width = width;
   image.height = height;
   return image.getContext('2d')!;

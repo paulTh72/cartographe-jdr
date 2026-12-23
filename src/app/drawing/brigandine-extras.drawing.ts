@@ -8,6 +8,7 @@ import type { Lettering } from '../models/lettering.model.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { isPackIce, isWater } from '../models/terrain.model.js';
 import { coastKey } from '../services/contour.service.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 const INK = '#161616';
 
@@ -354,7 +355,7 @@ let grain: HTMLCanvasElement | null = null;
 /** Grain de papier et lavis irrégulier, en multiplication sur toute la carte. */
 export function paperGrain(c, Wu: number, Hu: number) {
   if (!grain) {
-    grain = document.createElement('canvas');
+    grain = createMemoryCanvas();
     grain.width = grain.height = 192;
     const g = grain.getContext('2d');
     g.fillStyle = '#ffffff';

@@ -6,6 +6,7 @@
 import { TAU } from '../../core/constants.js';
 import { activeMapStyle } from '../../core/render-style.js';
 import type { Point } from './house-pen.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Finesses possibles des images, en pixels par unité de plan : au-delà, le zoom est un peu flou. */
 const IMAGE_RESOLUTIONS = [2, 4, 8, 14];
@@ -88,7 +89,7 @@ function paintImage(
   paint: PaintBuilding,
 ): HTMLCanvasElement {
   const lightAngle = (lightDirection / LIGHT_DIRECTIONS) * TAU,
-    canvas = document.createElement('canvas'),
+    canvas = createMemoryCanvas(),
     context = canvas.getContext('2d');
   canvas.width = Math.ceil(halfWidth * 2 * resolution);
   canvas.height = Math.ceil(halfHeight * 2 * resolution);

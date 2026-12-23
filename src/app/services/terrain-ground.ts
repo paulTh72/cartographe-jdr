@@ -16,6 +16,7 @@ import { seaUnderPackIce } from './pack-ice-ground.js';
 import { growBox } from './terrain-changes.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import type { CellBox } from './world-decor.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 /** Terrains qui prennent le dégradé des prairies (la toundra a ses plaques de neige, voir tundra-ground). */
 export const MEADOW = 'pc';
@@ -46,7 +47,7 @@ interface GroundColoring {
   groundPainters: Map<string, GroundPainter>;
 }
 
-const groundCanvas = document.createElement('canvas'),
+const groundCanvas = createMemoryCanvas(),
   groundContext = groundCanvas.getContext('2d')!;
 
 /** Couleur RVB d'un terrain du monde dans le style courant. */

@@ -11,8 +11,8 @@ const FIT_MARGIN_PIXELS = 12;
 /** La vue posée par le dernier « Voir toute la carte », pour savoir si l'utilisateur a bougé depuis. */
 let fittedView = { x: 0, y: 0, s: 0 };
 
-/** Largeur affichée de la carte au dernier redimensionnement. */
-let previousWidth = 0;
+/** Place de la carte à l'écran au dernier redimensionnement (pixels de page). */
+let shownSize = { width: 0, height: 0 };
 
 /**
  * Le canevas prend la taille de sa place à l'écran. Si la largeur change (téléphone tourné), la carte entière est
@@ -20,15 +20,25 @@ let previousWidth = 0;
  * la vue en place, pour que la carte ne glisse pas sous le doigt.
  */
 export function resize() {
-  const r = appState.canvasContainer.getBoundingClientRect(),
-    previousHeight = appState.canvas.height / appState.pixelRatio;
+  const { width, height } = appState.canvasContainer.getBoundingClientRect(),
+    previous = shownSize;
   appState.pixelRatio = Math.min(window.devicePixelRatio || 1, 2.5);
-  appState.canvas.width = Math.round(r.width * appState.pixelRatio);
-  appState.canvas.height = Math.round(r.height * appState.pixelRatio);
-  if (appState.currentMap && previousWidth && r.width && r.width !== previousWidth)
-    keepViewAfterRotation(r.width - previousWidth, r.height - previousHeight);
-  previousWidth = r.width;
+  shownSize = { width, height };
+  if (appState.currentMap && previous.width && width && width !== previous.width)
+    keepViewAfterRotation(width - previous.width, height - previous.height);
   requestMapRedraw();
+}
+
+/**
+ * Donne sa taille au canevas, juste avant de le dessiner : cela l'efface, et le faire dès `resize` laisserait la carte
+ * vide pendant tout le dessin suivant (panneau qui change, clavier du téléphone qui se ferme).
+ */
+export function fitCanvasToScreen() {
+  const { canvas, pixelRatio } = appState,
+    width = Math.round(shownSize.width * pixelRatio),
+    height = Math.round(shownSize.height * pixelRatio);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }
 
 /** Recadre la carte entière si on la voyait en entier ; sinon garde au centre le point qui y était. */

@@ -4,7 +4,8 @@
  * Usage : npm run test:edition            (tous les scénarios)
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
- * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, import d'une carte avec ses versions.
+ * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, import
+ * d'une carte avec ses versions.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -124,6 +125,32 @@ const SCENARIOS = {
     assert.equal(decorations.length, 1);
     // un quart du cadre vers la droite : un quart de la région aussi
     assert.ok(Math.abs(decorations[0][1] / (width * 8) - 0.25) < 0.01);
+    return page;
+  },
+
+  "l'écran de chargement couvre la page jusqu'à ce que la carte générée soit dessinée": async () => {
+    const page = await openWith(plainWorld());
+    await page.waitForFunction(() => !document.getElementById('loadingScreen'));
+    await page.click('#mapBtn');
+    await page.click('#nSize [data-v="0"]');
+    await page.click('#nGen [data-v="1"]');
+    // ce que montre la page juste après le clic, avant que la génération la bloque
+    const atClick = await page.evaluate(() => {
+      document.querySelector('#nCreate').click();
+      return [document.getElementById('loadingText')?.textContent, document.querySelector('#mapName').textContent];
+    });
+    assert.deepEqual(atClick, ['Génération de la carte…', 'Monde']);
+    await page.waitForFunction(() => !document.getElementById('loadingScreen'));
+    assert.notEqual(await page.textContent('#mapName'), 'Monde');
+    const isMapDrawn = await page.evaluate(() => {
+      const { width, height } = document.querySelector('#cv'),
+        pixel = document
+          .querySelector('#cv')
+          .getContext('2d')
+          .getImageData(width / 2, height / 2, 1, 1).data;
+      return pixel[3] === 255;
+    });
+    assert.ok(isMapDrawn, 'la carte est à l’écran quand le chargement disparaît');
     return page;
   },
 

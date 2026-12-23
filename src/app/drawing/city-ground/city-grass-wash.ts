@@ -9,6 +9,7 @@ import { appState } from '../../core/state.js';
 import { cityTerrainColor, toRGB } from '../../core/render-style.js';
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { CITY_TERRAINS, PAVING_LETTERS } from '../../models/terrain.model.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Lettres enregistrées de l'herbe, des jardins et des champs (voir CITY_TERRAINS). */
 const GRASS = 'g';
@@ -47,7 +48,7 @@ function washTones(): { dark: number[]; light: number[] } {
 
 /** Le lavis de toute la carte : un pixel par case, transparent hors de l'herbe. */
 function buildGrassWash(cells: string[], width: number, height: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d')!;

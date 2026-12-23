@@ -5,6 +5,7 @@
  */
 import { fixedSequence } from './sea-monsters/styles/style-brush.js';
 import { TreePen } from './forest/trees/tree-pen.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 /** Finesses possibles des images, en pixels par unité de dessin : au-delà, le zoom est un peu flou. */
 const IMAGE_RESOLUTIONS = [0.25, 0.5, 1, 2, 4];
@@ -67,7 +68,7 @@ export class DesignImages {
 
   private paint({ draw, seed }: ImagedDesign, resolution: number): HTMLCanvasElement {
     const { left, right, above, below } = this.frame,
-      image = document.createElement('canvas'),
+      image = createMemoryCanvas(),
       context = image.getContext('2d');
     image.width = Math.ceil((left + right) * resolution);
     image.height = Math.ceil((above + below) * resolution);

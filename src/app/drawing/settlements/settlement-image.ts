@@ -7,6 +7,7 @@ import { activeMapStyle } from '../../core/render-style.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
 import { settlementDesignsOf, type SettlementType } from './settlement-designs.js';
 import { SettlementPen } from './tools/settlement-pen.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Cadre d'un dessin, en unités de dessin, autour du point (0, 0) posé au pied du lieu. */
 export interface SettlementFrame {
@@ -69,7 +70,7 @@ function drawSettlementImage(
   resolution: number,
 ): HTMLCanvasElement {
   const style = activeMapStyle.current,
-    canvas = document.createElement('canvas'),
+    canvas = createMemoryCanvas(),
     context = canvas.getContext('2d');
   canvas.width = Math.ceil(halfWidth * 2 * resolution);
   canvas.height = Math.ceil((above + below) * resolution);

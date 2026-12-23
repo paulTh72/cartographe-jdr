@@ -21,6 +21,7 @@ import { vignette } from '../scene/map-scene.js';
 import { growBox, wholeMap } from '../terrain-changes.js';
 import type { CellBox } from '../world-decor.js';
 import { type UnknownDepth, measureUnknownDepth } from './unknown-depth.js';
+import { createTerrainCanvas } from '../../core/utils/canvas.util.js';
 
 /** Au-delà des cases repeintes, le bord peut encore changer : largeur du bord, plus celle d'un nuage. */
 const REPAINT_MARGIN = 56;
@@ -72,7 +73,7 @@ function limitOf(depth: UnknownDepth): Path2D | null {
 function matchMapPaper(painting: HTMLCanvasElement, box: MapBox) {
   const c = painting.getContext('2d')!,
     { currentMap, cellSize, terrainScale } = appState,
-    outline = document.createElement('canvas');
+    outline = createTerrainCanvas();
   outline.width = painting.width;
   outline.height = painting.height;
   outline.getContext('2d')!.drawImage(painting, 0, 0);
@@ -106,7 +107,7 @@ export function repaintUnknownLands(x0: number, y0: number, x1: number, y1: numb
   const known = layers.get(terrainCanvas),
     look = currentLook(),
     canKeep = known?.look === look && known.image.width === width && known.image.height === height,
-    image = canKeep ? known.image : document.createElement('canvas'),
+    image = canKeep ? known.image : createTerrainCanvas(),
     depth = measureUnknownDepth(currentMap),
     box = canKeep
       ? boxToRepaint(x0, y0, x1, y1, width, height)

@@ -6,6 +6,7 @@
 import { TAU } from '../../../core/constants.js';
 import { blendColors, fadeColor } from '../../plazas/plaza-colors.js';
 import { type Point, taperedStroke } from '../../sea-waves/wave-brush.js';
+import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
 
 /** Points calculés entre deux points d'une courbe : plus grand, plus lisse et plus lent. */
 const CURVE_STEPS = 8;
@@ -94,7 +95,7 @@ export class TreePen {
   /** Dessine dans un calque à part, posé ensuite d'un seul coup avec son opacité. */
   drawLayer(opacity: number, draw: () => void) {
     const below = this.context,
-      layer = document.createElement('canvas');
+      layer = createMemoryCanvas();
     layer.width = below.canvas.width;
     layer.height = below.canvas.height;
     this.context = layer.getContext('2d');

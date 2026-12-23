@@ -8,6 +8,7 @@ import { SettlementPen } from '../settlements/tools/settlement-pen.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
 import { portLookOf } from './port-looks.js';
 import { PORT_MODELS } from './port-models.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Cadre d'un dessin, en unités de dessin, autour du point (0, 0) du port. */
 const FRAME = { left: -74, top: -84, width: 126, height: 104 };
@@ -39,7 +40,7 @@ function portImage(modelIndex: number, isWet: boolean, neededResolution: number)
     imageKey = [modelIndex, isWet, styleId, resolution].join('/'),
     known = portImages.get(imageKey);
   if (known) return known;
-  const canvas = document.createElement('canvas'),
+  const canvas = createMemoryCanvas(),
     context = canvas.getContext('2d');
   canvas.width = FRAME.width * resolution;
   canvas.height = FRAME.height * resolution;

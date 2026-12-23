@@ -8,6 +8,7 @@ import { drawIrregularFlagstones, drawRiverPebbles } from './fitted-stones.js';
 import { drawFanCobbles, drawHerringboneBricks, drawLozengeCheckerboard } from './patterned-stones.js';
 import { type PavingArea, PavingPen } from './paving-pen.js';
 import { drawRosette } from './rosette.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 const DRAW_BY_PAVING: Record<string, (pen: PavingPen, area: PavingArea, center: Point) => void> = {
   [PAVINGS.irregularFlagstones]: drawIrregularFlagstones,
@@ -27,7 +28,7 @@ export function drawPaving(context: CanvasRenderingContext2D, paving: string, ar
   const { a: scaleX, d: scaleY } = context.getTransform(),
     width = area.right - area.left,
     height = area.bottom - area.top,
-    image = document.createElement('canvas');
+    image = createMemoryCanvas();
   image.width = Math.ceil(width * scaleX);
   image.height = Math.ceil(height * scaleY);
   const imageContext = image.getContext('2d');

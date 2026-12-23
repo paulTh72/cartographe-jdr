@@ -40,6 +40,7 @@ import { finishFogGesture, tapFog } from './fog-gesture.js';
 import { finishPartyDrag, tapParty } from './party-gesture.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
 import { finishShapePointGesture } from './shape-gesture.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 
 /** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
 const TINY_BOX_PIXELS = 6;
@@ -243,13 +244,15 @@ function finishShapeLasso(gesture: PointerGesture, cancel: boolean) {
 function finishRegionBox(gesture: PointerGesture, cancel: boolean) {
   toolOptions.regionDrawMode = false;
   renderOptionsPanel();
-  if (!cancel)
+  if (cancel) return;
+  runBehindLoadingScreen('Création de la région…', () =>
     createRegion(
       Math.min(gesture.w0.x, gesture.w1.x),
       Math.min(gesture.w0.y, gesture.w1.y),
       Math.max(gesture.w0.x, gesture.w1.x),
       Math.max(gesture.w0.y, gesture.w1.y),
-    );
+    ),
+  );
 }
 
 /** Cadre de sélection multiple : sélectionne les éléments visibles à l'intérieur (ou l'élément touché). */

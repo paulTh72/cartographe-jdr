@@ -10,6 +10,7 @@ import { shieldDesignsOf } from './shields/shield-designs.js';
 import { drawPlaceSign } from './signs/place-signs.js';
 import { HeraldryBrush } from './tools/heraldry-brush.js';
 import { realmDye } from './tools/heraldry-colors.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Ce qu'il faut dessiner. */
 export interface HeraldrySubject {
@@ -73,7 +74,7 @@ function drawShield(brush: HeraldryBrush, subject: HeraldrySubject, emblem: Embl
 
 /** Crée une toile au cadre des dessins, avec son repère posé au point (0, 0). */
 function createFrameCanvas(resolution: number): CanvasRenderingContext2D {
-  const canvas = document.createElement('canvas'),
+  const canvas = createMemoryCanvas(),
     context = canvas.getContext('2d'),
     { halfWidth, above, below } = HERALDRY_FRAME;
   canvas.width = Math.ceil(halfWidth * 2 * resolution);
@@ -122,7 +123,7 @@ export function heraldryImage(subject: HeraldrySubject, neededResolution: number
 
 /** La couleur d'un royaume telle que le style courant la peint sur un écu. */
 export function fieldColorOf(color: string): string {
-  const context = document.createElement('canvas').getContext('2d');
+  const context = createMemoryCanvas().getContext('2d');
   return new HeraldryBrush(context, activeMapStyle.current, FIRST_SEEDS.shield).pen.color(realmDye(color));
 }
 

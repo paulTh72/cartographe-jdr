@@ -20,6 +20,7 @@ import { QuayStrip } from './quay-strip.js';
 import { COBBLE_QUAY, RUINED_QUAY } from './rubble-quays.js';
 import { ASHLAR_QUAY, BASALT_QUAY, BRICK_QUAY, LIMESTONE_QUAY } from './stone-quays.js';
 import { CRIB_QUAY, LOG_QUAY, REDWOOD_QUAY } from './timber-quays.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 const QUAY_DESIGNS: Record<QuayKind, QuayDesign> = {
   ashlar: ASHLAR_QUAY,
@@ -109,7 +110,7 @@ function resolutionFor(path: MapPath, zoom: number): number {
 /** Peint une couche du quai dans une image. */
 function paintLayer(path: MapPath, design: QuayDesign, layer: QuayLayer, resolution: number): QuayImage {
   const frame = frameOf(path),
-    canvas = document.createElement('canvas');
+    canvas = createMemoryCanvas();
   canvas.width = Math.ceil(frame.width * resolution);
   canvas.height = Math.ceil(frame.height * resolution);
   const context = canvas.getContext('2d');

@@ -6,6 +6,7 @@
 import { activeMapStyle } from '../../core/render-style.js';
 import { ShipPen } from './ship-pen.js';
 import { shipStyleFor } from './ship-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Un modèle de navire : sa clé, la suite de nombres fixe de ses détails, et son dessin. */
 export interface ShipModel {
@@ -29,7 +30,7 @@ export function shipImage(model: ShipModel, neededResolution: number): HTMLCanva
     imageKey = [model.key, style.id, resolution].join('/'),
     known = shipImages.get(imageKey);
   if (known) return known;
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = SHIP_FRAME.width * resolution;
   canvas.height = SHIP_FRAME.height * resolution;
   const context = canvas.getContext('2d');

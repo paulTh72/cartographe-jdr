@@ -8,6 +8,7 @@ import type { SettlementPen } from '../settlements/tools/settlement-pen.js';
 import { type Point, type PointList, readPoints } from '../ships/ship-surfaces.js';
 import { shrunk } from './reef-shapes.js';
 import type { ReefTones } from './reef-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Couches du haut-fond, de la plus large à la plus étroite : taille, opacité et flou du bord. */
 const SHOAL_LAYERS = [
@@ -149,7 +150,7 @@ export function drawGlints(pen: SettlementPen, glints: number[][]) {
  */
 export function drawUnderwater(pen: SettlementPen, tones: ReefTones, veil: number, draw: () => void) {
   const target = pen.context,
-    layer = document.createElement('canvas');
+    layer = createMemoryCanvas();
   layer.width = target.canvas.width;
   layer.height = target.canvas.height;
   const context = layer.getContext('2d');

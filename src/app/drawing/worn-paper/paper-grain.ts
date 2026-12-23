@@ -5,6 +5,7 @@
  */
 import { fractalNoise, randomAt } from '../../core/utils/math.util.js';
 import { paperRgba, type PaperColor } from './worn-paper-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Côté du motif de fibres, en unités de carte : assez grand pour qu'on ne voie pas la répétition. */
 const FIBER_TILE_SIZE = 320;
@@ -61,7 +62,7 @@ function buildFiberTile(color: PaperColor, neutral: string, fiberCount: number, 
   const key = color.join() + neutral + seed;
   const cached = fiberTiles.get(key);
   if (cached) return cached;
-  const tile = document.createElement('canvas');
+  const tile = createMemoryCanvas();
   tile.width = tile.height = FIBER_TILE_SIZE;
   const context = tile.getContext('2d')!;
   context.fillStyle = neutral;
@@ -118,7 +119,7 @@ function buildMottleLayer(
   const key = [width, height, color.join(), darkSide, seed].join(':');
   const cached = mottleLayers.get(key);
   if (cached) return cached;
-  const layer = document.createElement('canvas');
+  const layer = createMemoryCanvas();
   layer.width = Math.ceil(width / MOTTLE_CELL_SIZE) + 1;
   layer.height = Math.ceil(height / MOTTLE_CELL_SIZE) + 1;
   const context = layer.getContext('2d')!,

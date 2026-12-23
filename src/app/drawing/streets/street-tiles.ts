@@ -5,6 +5,7 @@
  */
 import type { PlazaPen } from '../plazas/plaza-pen.js';
 import type { StreetBounds, StreetGesture } from './street-recorder.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Côté d'un carreau, en unités de plan. */
 const TILE_SIZE = 64;
@@ -101,7 +102,7 @@ function tileImage(
 }
 
 function paintTile(tile: StreetTile, resolution: number, createPen: (context: CanvasRenderingContext2D) => PlazaPen) {
-  const image = document.createElement('canvas');
+  const image = createMemoryCanvas();
   image.width = image.height = TILE_SIZE * resolution + 2 * TILE_OVERLAP;
   const context = image.getContext('2d');
   context.setTransform(

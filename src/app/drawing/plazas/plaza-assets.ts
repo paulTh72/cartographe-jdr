@@ -23,6 +23,7 @@ import { drawClothRolls, drawFishes, drawFruitTrays, drawLoaves, drawPots, drawW
 import { drawStandingStones } from './standing-stones.js';
 import { drawSundial } from './sundial.js';
 import { drawCoveredWell, drawReflectingPool } from './water-basins.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Finesses possibles des images gardées, en pixels par unité de plan : au-delà, le zoom est un peu flou. */
 const IMAGE_RESOLUTIONS = [2, 4, 8, 14];
@@ -56,7 +57,7 @@ function plazaImage({ name, halfWidth, halfHeight, seed, draw }: PlazaModel, nee
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     known = plazaImages.get(key);
   if (known && known.resolution >= resolution) return known.canvas;
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = (halfWidth + SHADOW_MARGIN) * 2 * resolution;
   canvas.height = (halfHeight + SHADOW_MARGIN) * 2 * resolution;
   const context = canvas.getContext('2d');

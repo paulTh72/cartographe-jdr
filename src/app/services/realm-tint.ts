@@ -12,6 +12,7 @@ import type { MapData } from '../models/map.model.js';
 import { isKnownLand } from '../models/terrain.model.js';
 import { growBox } from './terrain-changes.js';
 import type { CellBox } from './world-decor.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 /** Opacité d'une couleur pleine, dans les pixels d'une image. */
 const OPAQUE = 255;
@@ -26,7 +27,7 @@ export interface RealmOpacity {
   edge: number;
 }
 
-const realmTintCanvas = document.createElement('canvas'),
+const realmTintCanvas = createMemoryCanvas(),
   realmTintContext = realmTintCanvas.getContext('2d') as CanvasRenderingContext2D;
 
 /** Opacité du fond et du bord des royaumes : celle choisie pour la carte, sinon celle du style. */

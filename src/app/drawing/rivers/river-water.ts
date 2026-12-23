@@ -9,6 +9,7 @@
  */
 import { activeMapStyle, toRGB } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Couleur de l'eau des berges : celle de l'eau au bord de la mer dans le style courant. */
 export const riverBankColor = () => activeMapStyle.current.riverWater;
@@ -146,7 +147,7 @@ function tileableNoise(x: number, y: number, period: number, seed: number): numb
 /** Motif opaque : la couleur de la bande, éclaircie ou foncée selon le grain. */
 function grainPattern(context: CanvasRenderingContext2D, color: number[], grain: Float32Array, grainScale = 1) {
   const side = GRAIN_TILE_SIZE * GRAIN_PIXELS_PER_UNIT,
-    tile = document.createElement('canvas');
+    tile = createMemoryCanvas();
   tile.width = tile.height = side;
   const tileContext = tile.getContext('2d')!,
     image = tileContext.createImageData(side, side);

@@ -5,6 +5,7 @@
  */
 import { appState } from '../core/state.js';
 import type { CellBox } from './world-decor.js';
+import { createTerrainCanvas } from '../core/utils/canvas.util.js';
 
 /** Sous cette échelle, une version réduite est plus nette que le terrain entier. */
 const LARGEST_REDUCED_SCALE = 0.55;
@@ -15,7 +16,7 @@ const EDGE_PIXELS = 4;
 /** Pixels copiés en plus autour de la partie refaite, pour que son bord soit réduit comme le reste. */
 const COPY_MARGIN_PIXELS = 8;
 
-const partCanvas = document.createElement('canvas'),
+const partCanvas = createTerrainCanvas(),
   partContext = partCanvas.getContext('2d')!;
 
 /** Oublie les versions réduites : le terrain entier a été repeint. */
@@ -37,7 +38,7 @@ export function terrainMipmapFor(scale: number): HTMLCanvasElement {
 
 /** Une copie de `source`, deux fois plus petite. */
 function createReducedCopy(source: HTMLCanvasElement): HTMLCanvasElement {
-  const reduced = document.createElement('canvas');
+  const reduced = createTerrainCanvas();
   reduced.width = Math.max(1, source.width >> 1);
   reduced.height = Math.max(1, source.height >> 1);
   const context = reduced.getContext('2d')!;

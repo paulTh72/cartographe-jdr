@@ -14,6 +14,7 @@
 import { tracePolyline } from '../paths.drawing.js';
 import { PAVING_LETTERS } from '../../models/terrain.model.js';
 import type { MapData, MapPath } from '../../models/map.model.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Points de la grille fine dans le côté d'une case. */
 export const DISTRICT_GRID_STEPS_PER_CELL = 4;
@@ -108,10 +109,10 @@ function mostVoted(votes: ArrayLike<number>, favorite: number): number {
 
 /** Les points couverts par une rue, une ruelle, un rempart, une rivière ou un quai (1 : couvert). */
 function findStreetPoints(paths: MapPath[], grid: DistrictGrid, cellSize: number): Uint8Array {
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = grid.width;
   canvas.height = grid.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const context = canvas.getContext('2d')!;
   context.scale(DISTRICT_GRID_STEPS_PER_CELL / cellSize, DISTRICT_GRID_STEPS_PER_CELL / cellSize);
   context.lineCap = 'round';
   context.lineJoin = 'round';
@@ -212,10 +213,10 @@ function findClosedWalls(paths: MapPath[], cellSize: number): MapPath[] {
 
 /** Les points à l'intérieur d'une enceinte fermée (1 : dedans), d'après le tracé dessiné du mur. */
 function findPointsInsideWalls(walls: MapPath[], grid: DistrictGrid, cellSize: number): Uint8Array {
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = grid.width;
   canvas.height = grid.height;
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const context = canvas.getContext('2d')!;
   context.scale(DISTRICT_GRID_STEPS_PER_CELL / cellSize, DISTRICT_GRID_STEPS_PER_CELL / cellSize);
   context.fillStyle = '#000';
   for (const wall of walls) {

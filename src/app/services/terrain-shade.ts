@@ -10,6 +10,7 @@ import { TERRAIN_HEIGHT, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing/land-shape.service.js';
 import { growBox } from './terrain-changes.js';
 import type { CellBox } from './world-decor.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 /** Hauteur gagnée par case en s'éloignant de l'eau, et distance où elle s'arrête (cases de 16). */
 const HEIGHT_PER_CELL_FROM_WATER = 0.35;
@@ -25,7 +26,7 @@ const LIGHT_STRENGTH = 1.6;
 const LIT_SLOPE = { color: [255, 248, 228], opacityPerSlope: 55, maxOpacity: 150 };
 const SHADED_SLOPE = { color: [45, 32, 22], opacityPerSlope: 70, maxOpacity: 170 };
 
-const shadeCanvas = document.createElement('canvas'),
+const shadeCanvas = createMemoryCanvas(),
   shadeContext = shadeCanvas.getContext('2d')!;
 
 /** Hauteurs des cases de `box`, avant lissage. */

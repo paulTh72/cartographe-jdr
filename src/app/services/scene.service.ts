@@ -22,13 +22,14 @@ import { drawBoxPreview } from './scene/gesture-preview.js';
 import { drawVisibleScene } from './scene/map-scene.js';
 import { drawSelectionOutline } from './scene/selection-outline.js';
 import { drawBrushCursor, drawEraserCursor } from './scene/tool-cursor.js';
-import { toWorld } from './view.service.js';
+import { fitCanvasToScreen, toWorld } from './view.service.js';
 import type { CellBox } from './world-decor.js';
 
 /** Dessine une image à l'écran : la carte, puis ce que l'outil en cours montre par-dessus. */
 export function renderFrame() {
   appState.redrawPending = false;
   updateInterface();
+  fitCanvasToScreen();
   const { canvas, canvasCtx: c, pixelRatio, viewport } = appState;
   c.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   c.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);

@@ -8,6 +8,7 @@ import { valueNoise } from '../../core/utils/math.util.js';
 import { type Point, taperedStroke } from '../sea-waves/wave-brush.js';
 import { type PaperColor, type WornPaperTones, paperRgba } from '../worn-paper/worn-paper-tones.js';
 import type { DepthAt } from './parchment-edges.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Côté du carré, en unités de carte. */
 export const SURVEY_TILE_SIZE = 420;
@@ -105,7 +106,7 @@ export function surveyLinesTile(tones: WornPaperTones, scale: number): HTMLCanva
     key = ink.join() + '|' + scale,
     known = tiles.get(key);
   if (known) return known;
-  const tile = document.createElement('canvas');
+  const tile = createMemoryCanvas();
   tile.width = tile.height = Math.round(SURVEY_TILE_SIZE * scale);
   const c = tile.getContext('2d')!;
   c.scale(tile.width / SURVEY_TILE_SIZE, tile.width / SURVEY_TILE_SIZE);

@@ -10,6 +10,7 @@ import { FOG_GRID_STEP, type FogLook, type MapFog, fogGridSize } from '../../mod
 import type { MapData } from '../../models/map.model.js';
 import type { PaperColor } from '../../drawing/worn-paper/worn-paper-tones.js';
 import { type GridArea, softenFog } from './fog-field.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Taille la plus grande d'une image de masque, en pixels : au-delà, elle est moins fine que la carte. */
 const LARGEST_MASK_PIXELS = 2_000_000;
@@ -79,7 +80,7 @@ function createMask(map: MapData, fog: MapFog, styleId: string): KeptMask {
     height = map.h * map.cs,
     scale = Math.min(FINEST_MASK_SCALE, Math.sqrt(LARGEST_MASK_PIXELS / (width * height))),
     image = () => {
-      const canvas = document.createElement('canvas');
+      const canvas = createMemoryCanvas();
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       return canvas;

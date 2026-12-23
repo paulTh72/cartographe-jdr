@@ -24,6 +24,7 @@ import type { BeastName } from './land-monster-tones.js';
 import { drawMinotaur } from './minotaur.js';
 import { drawSandWorm } from './sand-worm.js';
 import { drawTroll } from './troll.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Taille sur la carte : unités de carte pour une unité de dessin. */
 const DRAWING_SCALE = 1.1;
@@ -67,7 +68,7 @@ function beastImage(
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     known = beastImages.get(key);
   if (known && known.resolution >= resolution) return known.canvas;
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = FRAME.width * resolution;
   canvas.height = FRAME.height * resolution;
   const context = canvas.getContext('2d');

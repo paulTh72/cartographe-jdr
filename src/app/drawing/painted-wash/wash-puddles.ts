@@ -5,6 +5,7 @@
  */
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { type Relief, readRelief } from './relief.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Taille d'un point du lavis, en unités de carte : plus petit, c'est plus fin mais plus lent. */
 const PUDDLE_PIXEL = 2;
@@ -54,7 +55,7 @@ export function paintWashPuddles(c: CanvasRenderingContext2D, relief: Relief, bo
     width = Math.ceil(box[2] / PUDDLE_PIXEL) - left,
     height = Math.ceil(box[3] / PUDDLE_PIXEL) - top;
   if (width <= 0 || height <= 0) return;
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d'),

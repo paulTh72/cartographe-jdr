@@ -20,6 +20,7 @@ import { nameWithDe, randomName } from './names.service.js';
 import { saveLocal, markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
+import { runBehindLoadingScreen } from '../shared/loading-screen.service.js';
 
 export function createRegion(x0, y0, x1, y1) {
   const src = appState.currentMap,
@@ -277,7 +278,7 @@ function riverDirection(o: MapItem): number | undefined {
 }
 
 /** Génère le plan d'un lieu habité de la carte du monde, à sa taille (hameau… capitale) et avec son eau, puis l'ouvre. */
-export function cityMapOf(o) {
+function cityMapOf(o) {
   const settlement: SettlementType = o.t in SETTLEMENT_PROFILES ? o.t : 'ville',
     { mapWidth, mapHeight } = SETTLEMENT_PROFILES[settlement];
   if (!o.label) o.label = randomName(2);
@@ -300,3 +301,7 @@ export function cityMapOf(o) {
   openMap(c);
   toast('Plan de ' + c.name + ' créé. La flèche ← ramène au monde.');
 }
+
+/** Crée le plan d'un lieu derrière l'écran de chargement. */
+export const createCityMapOf = (place: MapItem) =>
+  runBehindLoadingScreen('Génération de la ville…', () => cityMapOf(place));

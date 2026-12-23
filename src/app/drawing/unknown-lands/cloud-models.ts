@@ -7,6 +7,7 @@ import { TAU } from '../../core/constants.js';
 import { VariantRandom, createVariantRandom } from '../grass/grass-brush.js';
 import { type Point, taperedStroke } from '../sea-waves/wave-brush.js';
 import { type PaperColor, type WornPaperTones, paperRgba } from '../worn-paper/worn-paper-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Une bosse : son centre et son rayon. Une volute : son centre, son rayon et son sens (1 ou -1). */
 type Bump = [number, number, number];
@@ -226,7 +227,7 @@ export function cloudImage(variant: number, mirrored: boolean, paper: WornPaperT
   const key = [variant, mirrored, paper.back.join(), paper.ink.join(), scale].join('|'),
     known = cloudImages.get(key);
   if (known) return known;
-  const image = document.createElement('canvas'),
+  const image = createMemoryCanvas(),
     light = mirrored ? -1 : 1;
   image.width = image.height = Math.ceil(2 * CLOUD_REACH * scale);
   const c = image.getContext('2d')!;

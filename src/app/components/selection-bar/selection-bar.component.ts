@@ -20,7 +20,7 @@ import { pushUndo } from '../../services/history.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { markMapModified } from '../../services/storage.service.js';
 import { SETTLE } from '../../models/asset.model.js';
-import { cityMapOf } from '../../services/region.service.js';
+import { createCityMapOf } from '../../services/region.service.js';
 import { openMap } from '../../services/maps.service.js';
 import { changeItemAspect } from '../../services/item-aspect.service.js';
 import { canBeMirrored } from '../../drawing/mirror.drawing.js';
@@ -107,7 +107,7 @@ export const SelectionBarComponent: ComponentDef = {
       const o = appState.selectedItem.item,
         c = o.link && appState.savedMaps.find((x) => x.id === o.link);
       if (c) openMap(c);
-      else cityMapOf(o);
+      else createCityMapOf(o);
     };
     $('#sbRotL').onclick = () => {
       turnSelectedItem(-1);

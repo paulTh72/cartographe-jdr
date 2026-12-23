@@ -7,6 +7,7 @@ import { TAU } from '../../core/constants.js';
 import { VariantRandom, createVariantRandom, randomBetween } from '../grass/grass-brush.js';
 import { type Point, taperedStroke } from '../sea-waves/wave-brush.js';
 import { type WornPaperTones, paperRgba } from '../worn-paper/worn-paper-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Côté du carré, en unités de carte : assez grand pour qu'on ne voie pas la répétition. */
 export const PARCHMENT_TILE_SIZE = 640;
@@ -141,7 +142,7 @@ export function parchmentTile(tones: WornPaperTones, scale: number): HTMLCanvasE
   const key = [tones.back.join(), tones.stain.join(), scale].join('|'),
     known = tiles.get(key);
   if (known) return known;
-  const tile = document.createElement('canvas');
+  const tile = createMemoryCanvas();
   tile.width = tile.height = Math.round(PARCHMENT_TILE_SIZE * scale);
   const c = tile.getContext('2d')!,
     random = createVariantRandom(SEED);

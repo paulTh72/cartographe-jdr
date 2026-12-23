@@ -6,6 +6,7 @@
 import type { BeastPen } from '../engraving/beast-pen.js';
 import type { BeastPoint } from '../engraving/beast-points.js';
 import type { BeastRendering } from './beast-rendering.js';
+import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
 
 /** Flou de la silhouette, en unités de dessin. */
 const SILHOUETTE_BLUR = 0.75;
@@ -53,7 +54,7 @@ function blurSilhouette(pen: BeastPen) {
   const { context, tones } = pen,
     { canvas } = context,
     scale = context.getTransform().a,
-    silhouette = document.createElement('canvas');
+    silhouette = createMemoryCanvas();
   silhouette.width = canvas.width;
   silhouette.height = canvas.height;
   const silhouetteContext = silhouette.getContext('2d');
