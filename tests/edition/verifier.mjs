@@ -1,0 +1,181 @@
+/**
+ * Test de l'édition : lance l'application dans Chromium et vérifie que des actions courantes font ce qu'elles disent.
+ *
+ * Usage : npm run test:edition            (tous les scénarios)
+ *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
+ *
+ * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, import d'une carte avec ses versions.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { servir } from '../non-regression/capture.mjs';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const COLUMNS = 64;
+const ROWS = 48;
+
+execFileSync('node', [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', ROOT], { stdio: 'inherit' });
+const server = await servir(ROOT);
+const address = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch();
+
+/** Une carte du monde tout en plaine, au format enregistré. */
+const plainWorld = (extra = {}) => ({
+  id: 'm',
+  name: 'Monde',
+  kind: 'world',
+  w: COLUMNS,
+  h: ROWS,
+  cs: 8,
+  cells: 'p'.repeat(COLUMNS * ROWS),
+  objs: [],
+  paths: [],
+  ...extra,
+});
+
+/** Ouvre l'application dans un navigateur neuf, et y importe `mapFile` comme le ferait « Charger un fichier ». */
+async function openWith(mapFile) {
+  const page = await browser.newPage();
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
+  await page.goto(address + '/index.html');
+  await page.waitForFunction(() => (document.querySelector('#mapName')?.textContent ?? '…') !== '…');
+  await page.setInputFiles('#impFile', {
+    name: 'carte.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(mapFile)),
+  });
+  await page.waitForFunction((name) => document.querySelector('#mapName').textContent === name, mapFile.name);
+  return page;
+}
+
+/** Ce que vaut un champ de la carte ouverte. */
+const openMapField = (page, field) =>
+  page.evaluate(async (field) => (await import('/dist/app/core/state.js')).appState.currentMap[field], field);
+
+const noteTexts = async (page) => (await openMapField(page, 'notes')).map((note) => note.text);
+
+const SCENARIOS = {
+  'annuler ramène les annotations effacées, et enlève celle ajoutée': async () => {
+    const note = { id: 'n', t: 'note', x: 60, y: 60, text: 'Embuscade', col: '#aa3333' };
+    const page = await openWith(plainWorld({ notes: [note] }));
+    await page.evaluate(async () => {
+      const { setTool } = await import('/dist/app/components/toolbar/toolbar.component.js');
+      setTool('annot');
+    });
+    await page.click('[data-act=annclear]');
+    assert.deepEqual(await noteTexts(page), []);
+    await page.click('#undo');
+    assert.deepEqual(await noteTexts(page), ['Embuscade']);
+    await page.click('#redo');
+    assert.deepEqual(await noteTexts(page), []);
+    await page.evaluate(async () => {
+      const { pushUndo } = await import('/dist/app/services/history.service.js');
+      const { appState } = await import('/dist/app/core/state.js');
+      pushUndo();
+      appState.currentMap.notes.push({ id: 'o', t: 'note', x: 90, y: 90, text: 'Ajoutée', col: '#aa3333' });
+    });
+    await page.click('#undo');
+    assert.deepEqual(await noteTexts(page), []);
+    return page;
+  },
+
+  "annuler remet tout ce qu'une version a changé": async () => {
+    const earlier = {
+      name: 'Avant',
+      shade: false,
+      culture: 'nordique',
+      zones: [{ id: 'z', link: 'r', rect: [0, 0, 80, 80], name: 'Coin' }],
+      notes: [{ id: 'n', t: 'note', x: 60, y: 60, text: 'Vieille note', col: '#aa3333' }],
+    };
+    const versions = [{ id: 'v', name: 'Avant', at: 1, data: JSON.stringify(earlier) }];
+    const page = await openWith(plainWorld({ versions }));
+    const changedFields = async () => {
+      const fields = {};
+      for (const field of Object.keys(earlier)) fields[field] = await openMapField(page, field);
+      return fields;
+    };
+    const before = await changedFields();
+    await page.evaluate(async () => (await import('/dist/app/services/versions.service.js')).applyVersion('v'));
+    assert.deepEqual(await changedFields(), earlier);
+    await page.click('#undo');
+    assert.deepEqual(await changedFields(), before);
+    assert.equal(await page.textContent('#mapName'), 'Monde');
+    return page;
+  },
+
+  'une carte de région garde le décor peint du cadre': async () => {
+    const page = await openWith(
+      plainWorld({
+        deco: [
+          ['rocher', 200, 180, 1, 0.5],
+          ['rocher', 20, 20, 1, 0.5],
+        ],
+      }),
+    );
+    await page.evaluate(async () => {
+      const { createRegion } = await import('/dist/app/services/region.service.js');
+      createRegion(160, 160, 320, 288);
+    });
+    assert.notEqual(await openMapField(page, 'parent'), '');
+    const decorations = await openMapField(page, 'deco'),
+      width = await openMapField(page, 'w');
+    assert.equal(decorations.length, 1);
+    // un quart du cadre vers la droite : un quart de la région aussi
+    assert.ok(Math.abs(decorations[0][1] / (width * 8) - 0.25) < 0.01);
+    return page;
+  },
+
+  "l'identifiant d'une version importée reste du texte": async () => {
+    const id = '"><b id="intrus">';
+    const page = await openWith(plainWorld({ versions: [{ id, name: 'Avant', at: 1, data: '{}' }] }));
+    await page.evaluate(async () =>
+      (await import('/dist/app/components/dialogs/versions-dialog/versions-dialog.component.js')).openVersions(),
+    );
+    assert.equal(await page.locator('#intrus').count(), 0);
+    assert.equal(await page.locator('#verList .ver').getAttribute('data-id'), id);
+    return page;
+  },
+
+  'une version importée garde ses liens': async () => {
+    const town = { id: 'o', t: 'village', x: 50, y: 50, s: 1, r: 0, link: 'v' },
+      zone = { id: 'z', link: 'r', rect: [0, 0, 80, 80], name: 'Coin' };
+    const versions = [
+      { id: 'bonne', name: 'Avant', at: 1, data: JSON.stringify({ name: 'Avant', objs: [town], zones: [zone] }) },
+      { id: 'abimee', name: 'Abîmée', at: 2, data: '{illisible' },
+    ];
+    const linked = [
+      plainWorld({ id: 'v', name: 'Plan', kind: 'city', cells: 'g'.repeat(COLUMNS * ROWS) }),
+      plainWorld({ id: 'r', name: 'Région' }),
+    ];
+    const page = await openWith({ ...plainWorld({ objs: [town], zones: [zone], versions }), linked });
+    const linkedNames = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js');
+      (await import('/dist/app/services/versions.service.js')).applyVersion('bonne');
+      const { objs, zones } = appState.currentMap;
+      return [objs[0].link, zones[0].link].map((id) => appState.savedMaps.find((map) => map.id === id)?.name);
+    });
+    assert.deepEqual(linkedNames, ['Plan', 'Région']);
+    assert.equal((await openMapField(page, 'versions'))[1].data, '{illisible');
+    return page;
+  },
+};
+
+const wantedText = process.argv[2] ?? '';
+
+try {
+  for (const [name, runScenario] of Object.entries(SCENARIOS).filter(([name]) => name.includes(wantedText))) {
+    try {
+      const page = await runScenario();
+      await page.close();
+      console.log('  réussi  ' + name);
+    } catch (error) {
+      process.exitCode = 1;
+      console.log('  ÉCHEC   ' + name + '\n' + error.stack.split('\n').slice(0, 14).join('\n'));
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}

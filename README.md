@@ -197,6 +197,12 @@ npm run test:sauvegarde
 
 Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se perd : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets, navigateur plein, export et import. À lancer quand on touche à la sauvegarde ; il prend environ 30 secondes.
 
+```bash
+npm run test:edition
+```
+
+Ce test vérifie des actions courantes dans un navigateur : annuler et rétablir, créer une carte de région, importer une carte avec ses versions. À compléter quand on corrige un bug d'édition.
+
 ### Conventions de nommage
 
 - `MAJUSCULES` : catalogues et constantes (`WORLD_TERRAINS`, `CITY_ASSETS`, `PATH_LAYER`…).

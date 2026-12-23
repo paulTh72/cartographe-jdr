@@ -16,7 +16,7 @@ const CHANGE_REACH = 96;
 const SHORE_CHANGE_REACH = 192;
 
 /** Ce qui se dessine par-dessus le terrain, ou ne se voit pas dessus : le changer ne demande pas de le repeindre. */
-const FIELDS_WITHOUT_TERRAIN = ['name', 'icons', 'lettering'];
+const FIELDS_WITHOUT_TERRAIN = ['name', 'icons', 'lettering', 'notes', 'zones', 'culture'];
 /** Ce qui se compare morceau par morceau ; tout autre changement (style, relief…) touche la carte entière. */
 const LOCAL_FIELDS = ['cells', 'realm', 'dist', 'deco', 'objs', 'paths'];
 
