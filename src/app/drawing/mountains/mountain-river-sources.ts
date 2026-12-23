@@ -1,7 +1,7 @@
 /**
  * mountain-river-sources
  * Trouve où poser les montagnes d'où naît une rivière : au-dessus du premier point de la rivière, si c'est de la
- * montagne et si aucune rivière ne passe ensuite devant le massif.
+ * montagne et si aucune rivière ni aucune route ne passe ensuite devant le massif.
  */
 import { appState } from '../../core/state.js';
 import { activeMapStyle } from '../../core/render-style.js';
@@ -10,6 +10,7 @@ import type { MapPath } from '../../models/map.model.js';
 import type { DecorBlocks } from '../biomes/biome-landmarks.js';
 import { decorBlockSize } from '../terrain-decor.js';
 import { MOUNTAIN_TERRAINS, SNOWY_PEAKS, mountainHeightAt, mountainScale } from './mountain-depth.js';
+import { isMountainOnRoad } from './mountain-roads.js';
 import type { PlacedMountain } from './mountain-grid.js';
 import { MOUNTAIN_MODELS } from './models/mountain-models.js';
 import type { MountainModel } from './models/mountain-model.js';
@@ -126,6 +127,7 @@ function sourceMountain(
       reach = { x, y, scale };
     if (height < MIN_HEIGHTS[size] || hidesPlace(blocks, candidate, reach)) continue;
     if (riverPoints.some((point) => isInFront(point, candidate, reach))) continue;
+    if (isMountainOnRoad(blocks.roadPointsIn, { modelIndex: candidate.index, ...reach })) continue;
     const riverShare = Math.max(MIN_RIVER_SHARE, Math.min(1, streamHalfWidth / scale / candidate.outletHalfWidth));
     return {
       blockX,

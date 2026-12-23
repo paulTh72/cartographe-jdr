@@ -21,6 +21,7 @@ import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
 import { biomeGroundPainter } from './biome-ground.js';
 import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
+import { rememberPaintedRoads } from './decor-roads.js';
 import { includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
@@ -259,6 +260,7 @@ export function renderRegion(x0, y0, x1, y1) {
   x1 = Math.min(W - 1, x1);
   y1 = Math.min(H - 1, y1);
   if (x1 < x0 || y1 < y0) return;
+  if (x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1) rememberPaintedRoads();
   appState.terrainCtx.save();
   appState.terrainCtx.setTransform(appState.terrainScale, 0, 0, appState.terrainScale, 0, 0);
   appState.terrainCtx.beginPath();
