@@ -315,7 +315,6 @@ export function drawBuriedColossus(pen: SettlementPen, look: AncientPlaceLook) {
   // rien ne dépasse sous la terre : barbe et tentacules s'arrêtent au sol
   pen.clipTo(readPoints(ABOVE_GROUND), () => drawFallenHead(pen, look));
   drawReachingHand(pen, color);
-  drawIvy(pen, '-15.6,-34 -17.4,-26 -16,-18', 1.6);
   drawMound(pen, '-34,18 -27,3 -16,-3 -4,-1 8,-3 24,-2 40,1 50,18', look.ground, { tufts: 9 });
   dropBlocks(pen, color, '-20,8 22,10 -4,12');
   drawScree(pen, 0, 6, 26, 6, color);
@@ -334,6 +333,7 @@ function drawFallenHead(pen: SettlementPen, look: AncientPlaceLook) {
   look.drawIdolHead(pen, look.fallenHead.scale, look.wornStone, look.accent);
   for (const crack of ['7,-22 4.4,-15 7.4,-10 5,-6 6.4,-1', '7.4,-10 10.6,-7.6 10,-4', '4.4,-15 1.6,-13'])
     pen.line(crack, 1, 0.95, 2);
+  drawIvy(pen, pointsAround([0, 0], '-5,-5 -5.8,-2 -5,2', look.fallenHead.scale), 1.6);
   pen.context.restore();
 }
 
