@@ -61,8 +61,9 @@ Organisation des dossiers et commandes : voir le [README](README.md).
 
 ## 5. Vérifications et PR
 
-- **Avant chaque PR**, l'auteur lance lui-même ces vérifications sur son ordinateur (il n'y a pas de
-  vérification automatique sur GitHub : seul le déploiement du site est automatique) :
+- **GitHub lance `test:cartes` et `test:sauvegarde`** sur chaque PR, puis avant chaque mise en ligne : un échec
+  bloque la publication. On ne fusionne pas une PR dont ces tests échouent.
+- **Avant chaque PR**, l'auteur lance lui-même ces vérifications, que GitHub ne fait pas :
   - `npm run typecheck` passe sans erreur ;
   - `npm run test:rendu` passe : les cartes générées avec les mêmes graines sont identiques au pixel près.
 - **Tout nouveau visuel est validé par le responsable du projet avant d'être placé.** Pour un nouvel asset

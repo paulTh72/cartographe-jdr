@@ -180,13 +180,21 @@ npm run test:rendu
 
 Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
 
-Il se lance à la main avant de proposer une pull request : il n'y a pas de vérification automatique sur GitHub (seul le déploiement du site, `.github/workflows/pages.yml`, est automatique). La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
+Il se lance à la main avant de proposer une pull request. GitHub ne le lance pas, car il signale aussi les dessins changés exprès. La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
 
 ```bash
 npm run test:sauvegarde
 ```
 
 Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se perd : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets, navigateur plein, export et import. À lancer quand on touche à la sauvegarde ; il prend environ 30 secondes.
+
+```bash
+npm run test:cartes
+```
+
+Ce test génère et dessine les cartes de `tests/non-regression/cas.js` avec la version actuelle seule, et vérifie qu'aucune ne provoque d'erreur. Il ne compare pas les pixels.
+
+**Sur GitHub**, `test:sauvegarde` et `test:cartes` se lancent tout seuls sur chaque pull request, puis avant chaque mise en ligne (`.github/workflows/verifier.yml`, appelé par `pages.yml`). Si l'un d'eux échoue, le site n'est pas publié et la version précédente reste en ligne.
 
 ### Conventions de nommage
 

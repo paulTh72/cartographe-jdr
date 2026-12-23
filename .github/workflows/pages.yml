@@ -1,4 +1,5 @@
-# Compile le projet et le publie sur GitHub Pages à chaque push sur main.
+# Compile le projet et le publie sur GitHub Pages à chaque push sur main, si les tests passent.
+# Si un test échoue, rien n'est publié : la version précédente du site reste en ligne.
 # À activer une fois : Settings → Pages → Source : « GitHub Actions ».
 name: Publier sur GitHub Pages
 
@@ -17,6 +18,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Lancé en même temps que la compilation, pour ne pas allonger la publication plus que nécessaire.
+  verifier:
+    uses: ./.github/workflows/verifier.yml
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -42,7 +47,7 @@ jobs:
           path: _site
 
   deploy:
-    needs: build
+    needs: [build, verifier]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
