@@ -57,6 +57,11 @@ du relief, sans tirage au hasard en plus.
 | Continents | `continents` | Fichier `world-continents.ts` : deux ou trois emplacements de tailles différentes, retournés d'une carte à l'autre. Chaque continent est fait d'un cœur et de plusieurs avancées, tordus par un bruit : cela donne des péninsules et des golfes. L'océan se creuse entre deux continents. |
 | Région | `region` | Des terres jusqu'aux bords, sauf du côté de la mer, dont la direction et la distance changent d'une carte à l'autre. Il y a toujours une mer : les rivières s'y jettent. |
 
+**La quantité de montagnes** (`models/mountain-amount.model.ts`, de 1 à 10, 4 au départ) se choisit dans la fenêtre
+« Nouvelle carte » : rares, quelques-unes, beaucoup ou partout. Elle décale les seuils d'altitude du relief dans
+`generators/climate.ts`, sans tirage au hasard en plus. Le curseur « Montagnes » de l'étape Relief prend la même valeur,
+et sert ensuite à « Remplir le relief ».
+
 Les distances sont réglées pour des cases de 16 pixels. Le champ `scale` du contexte (2 pour des cases
 de 8 pixels) les adapte à la taille des cases du monde.
 

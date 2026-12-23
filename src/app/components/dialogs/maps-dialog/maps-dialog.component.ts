@@ -6,6 +6,8 @@ import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
+import { toolOptions } from '../../../models/editor.model.js';
+import { DEFAULT_MOUNTAIN_AMOUNT, MOUNTAIN_AMOUNT_CHOICES } from '../../../models/mountain-amount.model.js';
 import { newMap, fromPlain } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { generateRealms } from '../../../services/generators/realm-generator.service.js';
@@ -71,6 +73,7 @@ export const MapsDialogComponent: ComponentDef = {
       <div class="seg wrap" id="nTerrain" hidden>${CITY_TERRAIN_CHOICES.map(([value, label]) => `<button data-v="${value}"${value === 'hasard' ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nGen"><button data-v="0" class="on">Vierge, je dessine</button><button data-v="1">Générée au hasard</button></div>
       <div class="seg" id="nLandform" hidden>${WORLD_LANDFORM_CHOICES.map(([value, label, hint], index) => `<button data-v="${value}" title="${hint}"${index === 0 ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
+      <div class="seg wrap" id="nMountains" hidden>${MOUNTAIN_AMOUNT_CHOICES.map(([amount, label, hint]) => `<button data-v="${amount}" title="${hint}"${amount === DEFAULT_MOUNTAIN_AMOUNT ? ' class="on"' : ''}>${label}</button>`).join('')}</div>
       <div class="seg" id="nRealms" hidden>${WORLD_REALM_CHOICES.map((count) => `<button data-v="${count}"${count === 1 ? ' class="on"' : ''}>${realmChoiceLabel(count)}</button>`).join('')}</div>
       <input class="txt" id="nName" placeholder="Nom de la carte (facultatif)" maxlength="80">
       <button class="btn pri" id="nCreate" style="justify-content:center">Créer la carte</button>
@@ -98,6 +101,7 @@ export const MapsDialogComponent: ComponentDef = {
 .menu{display:grid;gap:8px}
 .menu .btn{justify-content:flex-start;min-height:50px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%;font-size:14px}
+#nMountains button{flex-basis:45%}
 @media (max-width:480px){#nRealms{flex-wrap:wrap}#nRealms button{flex:1 1 30%}}
 textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
 .pgrp{font:600 14px Cinzel,serif;color:var(--mut);margin:14px 0 6px}
@@ -119,9 +123,12 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     appState.newCityTerrain = segPick('#nTerrain');
     appState.newWorldRealmCount = segPick('#nRealms');
     appState.newWorldLandform = segPick('#nLandform');
+    appState.newWorldMountainAmount = segPick('#nMountains');
     const shapeVis = () => {
-      $('#nLandform').hidden = $('#nRealms').hidden =
-        appState.newMapKind() !== 'world' || appState.newMapGenerate() !== '1';
+      $('#nLandform').hidden =
+        $('#nMountains').hidden =
+        $('#nRealms').hidden =
+          appState.newMapKind() !== 'world' || appState.newMapGenerate() !== '1';
       $('#nShape').hidden =
         $('#nWater').hidden =
         $('#nPopulation').hidden =
@@ -158,6 +165,8 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
             ];
       const [W, H] = D[sz];
       const realmCount = +appState.newWorldRealmCount();
+      // le curseur « Montagnes » de l'étape Relief suit, pour que « Remplir le relief » garde la même quantité
+      if (gen && kind === 'world') toolOptions.mountainAmount = +appState.newWorldMountainAmount();
       const m = gen
         ? kind === 'world'
           ? genWorld(W, H, 8, appState.newWorldLandform(), realmCount > 0)
