@@ -128,7 +128,10 @@ function cityFieldCell(i, j) {
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
-/** Décor d'un bloc de terrain du monde ; les champs de la carte, eux, se dessinent d'un seul tenant (world-decor). */
+/**
+ * Décor d'un bloc de terrain du monde ; les champs de la carte, eux, se dessinent d'un seul tenant (world-decor).
+ * La mer et les lacs restent unis : seules les grandes vagues posées comme des icônes (sea-waves) les animent.
+ */
 export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
@@ -149,18 +152,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
   switch (ch) {
     case 'p':
       drawMeadowGrass(c, x, y, decorBlockSize());
-      break;
-    case 'o':
-    case 'l':
-      if (r < 0.05) {
-        c.strokeStyle = 'rgba(235,245,250,.55)';
-        c.lineWidth = 0.8;
-        c.beginPath();
-        c.moveTo(X + 2, Y + 8);
-        c.quadraticCurveTo(X + 5, Y + 5, X + 8, Y + 8);
-        c.quadraticCurveTo(X + 11, Y + 11, X + 14, Y + 8);
-        c.stroke();
-      }
       break;
     case 'b':
       c.fillStyle = 'rgba(170,140,85,.55)';
@@ -185,19 +176,6 @@ export function drawWorldCellDecor(c, ch, x, y) {
         c.ellipse(ax, ay, 2.8, 1.8, 0, 0, TAU);
         c.stroke();
         c.globalAlpha = 1;
-      }
-      break;
-    case 'x':
-    case 'z':
-      // grand large : houle longue et rare, plus sombre sur les abysses
-      if (r < (ch === 'z' ? 0.035 : 0.05)) {
-        c.strokeStyle = ch === 'z' ? 'rgba(20,45,65,.35)' : 'rgba(225,238,246,.45)';
-        c.lineWidth = 0.8;
-        c.beginPath();
-        c.moveTo(X, Y + 8);
-        c.quadraticCurveTo(X + 4, Y + 5, X + 8, Y + 8);
-        c.quadraticCurveTo(X + 12, Y + 11, X + 16, Y + 8);
-        c.stroke();
       }
       break;
     case 'g':
@@ -271,16 +249,6 @@ export function drawCityCell(c, ch, x, y) {
       break;
     case 'q':
       drawFlagstones(c, x, y, CS);
-      break;
-    case 'e':
-      if (r < 0.18) {
-        c.strokeStyle = 'rgba(230,245,250,.5)';
-        c.beginPath();
-        c.moveTo(X + 3, Y + 8);
-        c.quadraticCurveTo(X + 6, Y + 5, X + 9, Y + 8);
-        c.quadraticCurveTo(X + 12, Y + 11, X + 14, Y + 8);
-        c.stroke();
-      }
       break;
     case 'g':
       if (r < 0.28) tuft(c, X + 3 + q * 9, Y + 5 + r * 30, '#7f9d5c');
