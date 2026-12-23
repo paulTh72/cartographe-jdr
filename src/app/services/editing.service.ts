@@ -334,7 +334,7 @@ export function eraseAt(w, mode?: string) {
   const keep = appState.currentMap.objs.filter((o) => {
     // en gommant des tracés, les ponts posés automatiquement sur ces tracés partent avec
     if (!objs) {
-      if (o.auto === true && (o.t === 'pont' || o.t === 'gue') && Math.hypot(w.x - o.x, w.y - o.y) < rad + 6) {
+      if (o.auto === true && o.t === 'pont' && Math.hypot(w.x - o.x, w.y - o.y) < rad + 6) {
         ch = true;
         return false;
       }

@@ -16,10 +16,11 @@ import { isModeledBiome } from './biomes/biome-models.js';
 import { drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
-import { circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
+import { circPath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
 import { CITY_TERRAINS, isMarsh, isPackIce } from '../models/terrain.model.js';
 import { MOUNTAIN_TERRAINS } from './mountains/mountain-depth.js';
 import { drawMountainAt } from './mountains/mountain-placement.js';
+import { drawCoralPatch } from './reefs/coral-patches.js';
 import { drawSnowDrift } from './snow-field/snow-drifts.js';
 
 /** Lettre de la toundra dans les cartes enregistrées. */
@@ -165,18 +166,7 @@ export function drawWorldCellDecor(c, ch, x, y) {
       else wline(c, '#b9c8d2', 0.7, 0.8, [[X + 4 + q * 6, Y + 8, X + 9 + q * 6, Y + 8]]);
       break;
     case 'r':
-      for (let k = 0; k < 3; k++) {
-        const ax = X + 2 + randomAt(x, y, 50 + k) * 12,
-          ay = Y + 2 + randomAt(x, y, 60 + k) * 12;
-        fillShapeInMapStyle(c, ellipsePath(c, ax, ay, 1.8, 1.1), k % 2 ? '#d79a86' : '#c8bfa6', false);
-        c.globalAlpha = 0.6;
-        c.strokeStyle = '#f4fbfd';
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.ellipse(ax, ay, 2.8, 1.8, 0, 0, TAU);
-        c.stroke();
-        c.globalAlpha = 1;
-      }
+      drawCoralPatch(c, x, y);
       break;
     case 'i':
       // glaces dérivantes : quelques petits blocs épars sur l'eau libre

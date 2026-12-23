@@ -25,6 +25,8 @@ const BLOCK_UNITS = 16;
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 /** Terrain des champs cultivés. */
 const FIELDS = 'c';
+/** Terrain des récifs : ses coraux ne montent pas sur la côte. */
+const REEFS = 'r';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
 /** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien,
@@ -98,6 +100,15 @@ function decorBlockTerrain(blockX: number, blockY: number, cellsPerBlock: number
   if (terrain === null) return null;
   const mostlyWater = waterCount * 2 >= cellCount;
   return isWater(terrain) === mostlyWater ? terrain : null;
+}
+
+/** Vrai si une case du bloc est à terre. */
+function hasLand(blockX: number, blockY: number, cellsPerBlock: number): boolean {
+  const { w: width, h: height, cells } = appState.currentMap;
+  for (let y = blockY * cellsPerBlock; y < Math.min(height, (blockY + 1) * cellsPerBlock); y++)
+    for (let x = blockX * cellsPerBlock; x < Math.min(width, (blockX + 1) * cellsPerBlock); x++)
+      if (!isWater(cells[y * width + x])) return true;
+  return false;
 }
 
 /** Les blocs de décor de la carte du monde courante. */
@@ -218,6 +229,7 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
       if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
+      if (terrain === REEFS && hasLand(blockX, blockY, cellsPerBlock)) continue;
       if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
       else if (terrain !== FIELDS) drawWorldCellDecor(c, terrain, blockX, blockY);
       // aussi hors des bois : une route a pu pousser un arbre jusqu'ici

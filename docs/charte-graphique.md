@@ -198,7 +198,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les ponts de la carte du monde (`drawing/world-bridges/`) : onze modèles, tous dans les cinq styles, vus en 3/4 quel que soit
   l'angle de la route. La silhouette suffit à les distinguer, même petits : dos d'âne, tours, toit, cordes, barques, côtes
   de dragon. Un pont plus long gagne des arches, des pieux ou des barques : on ne l'étire pas.
-  La route et ses pointillés passent sur le tablier, dans la suite de ceux du sol.
+  La route et ses pointillés passent sur le tablier, dans la suite de ceux du sol. Quatre gués s'y ajoutent : pierres brutes,
+  dalles taillées, haut-fond de galets, et haut-fond entre deux rangs de piquets.
 - les grottes, les mines et les campements de la carte du monde (`drawing/wild-places/`) : cinq modèles de chacun, tous dans les
   cinq styles, reconnaissables à leur silhouette. Roche à arêtes, un pan clair à gauche et un pan à l'ombre à droite, contour
   cassé et pied qui ondule ; bouches sombres aux bords irréguliers. Toile des tentes en pans, avec haubans et piquets ;
@@ -213,6 +214,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - la banquise de la carte du monde (`drawing/pack-ice/`) : cinq modèles, tous dans les cinq styles, reconnaissables à la
   forme des plaques : grandes plaques cassées, crêpes à bourrelet, dalles craquelées, crêtes de blocs dressés, falaise
   cannelée. On voit l'épaisseur de la glace en bas de chaque plaque, et l'eau plus sombre autour la détache de la mer.
+- les récifs et les écueils de la carte du monde (`drawing/reefs/`) : huit modèles, tous dans les cinq styles, chacun avec sa
+  silhouette. Les coraux sont **sous l'eau**, vus d'en haut : traits plus fins, voile d'eau qui pâlit l'encre, contours qui
+  ondulent un peu et reflets par-dessus. Seuls la roche, le sable et les épaves sortent de la mer, avec un pied mouillé.
 
 **Refusés** (à ne pas refaire) :
 
@@ -234,6 +238,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour les ruelles : le gravier tenu par une bordure de briques.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les ponts de la carte du monde : le pont habité, réservé aux plans de ville.
+- pour les récifs : des coraux posés au-dessus de l'eau, sur un socle entouré d'écume.
 - pour les statues des plans de ville : le dragon aux ailes ouvertes.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).

@@ -14,7 +14,7 @@ import { SNAP_TO_PATHS } from './placement.service.js';
 const RIVER_BANK_MARGIN = 1.5;
 
 /**
- * Points de la carte qui tiennent des tracés en place : bouts des autres tracés que `excluded`, ponts, gués,
+ * Points de la carte qui tiennent des tracés en place : bouts des autres tracés que `excluded`, ponts,
  * barrages, postes-frontière. `ignoreAutomaticBridges` laisse de côté les ponts posés automatiquement,
  * quand ils vont être reposés sur les tracés remodelés.
  */
