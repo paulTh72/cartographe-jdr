@@ -57,6 +57,9 @@ const TREE_HALF_WIDTH = 1.1;
 
 /** Zones de la carte courante, rangées par signature (leur terrain et leurs cases). */
 let zones = new Map<string, MarshZone>();
+
+/** Les marais de la carte, en texte : il change dès que la forme de l'un d'eux change. */
+export const marshesText = () => [...zones.keys()].join('|');
 /** Plantes de la carte courante, rangées par ligne de blocs puis du fond vers l'avant. */
 let plantsByRow = new Map<number, MarshPlant[]>();
 /** Marais de chaque case au dernier passage (chaîne vide ailleurs), pour savoir ce qui a changé. */

@@ -9,6 +9,8 @@ import { appState } from '../core/state.js';
 import type { RoadPointsIn } from '../drawing/biomes/biome-landmarks.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { BLOCK_UNITS, FieldRoad } from '../drawing/world-fields/field-roads.js';
+import { changedAround, wholeMap } from './terrain-changes.js';
+import type { CellBox } from './world-decor.js';
 
 /** Les tracés de terre que le décor évite. */
 const ROAD_TYPES = ['route', 'chemin'];
@@ -77,12 +79,19 @@ export function readFieldRoads(blockSize: number): FieldRoad[] {
 const roadsAsText = () =>
   JSON.stringify(currentRoads().map(({ t: type, pts: points, w: thickness }) => [type, points, thickness]));
 
-/** À appeler quand tout le terrain vient d'être repeint : son décor évite les routes actuelles. */
+/** À appeler quand le terrain vient d'être repeint partout où il le fallait : son décor évite les routes actuelles. */
 export function rememberPaintedRoads() {
   paintedRoads.set(appState.terrainCanvas, roadsAsText());
 }
 
-/** Les routes ont-elles changé depuis que tout le terrain a été repeint ? */
-export function haveRoadsChanged(): boolean {
-  return paintedRoads.get(appState.terrainCanvas) !== roadsAsText();
+/** Une route telle que la note `roadsAsText` : son type, ses points, son épaisseur. */
+type RoadNote = [string, number[][], number?];
+
+/** Cases où le décor est à refaire parce qu'une route a changé depuis qu'il a été peint ; null si aucune n'a changé. */
+export function terrainAroundChangedRoads(): CellBox | null {
+  const painted = paintedRoads.get(appState.terrainCanvas),
+    current = roadsAsText();
+  if (painted === current) return null;
+  if (painted === undefined) return wholeMap();
+  return changedAround<RoadNote>(JSON.parse(painted), JSON.parse(current), ([, points]) => points);
 }

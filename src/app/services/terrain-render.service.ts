@@ -22,8 +22,9 @@ import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
 import { seaUnderPackIce } from './pack-ice-ground.js';
 import { biomeGroundPainter, marshGroundPainter } from './biome-ground.js';
 import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
-import { rememberPaintedRoads } from './decor-roads.js';
-import { includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
+import { rememberPaintedRoads, terrainAroundChangedRoads } from './decor-roads.js';
+import { unionOfBoxes } from './terrain-changes.js';
+import { type CellBox, includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
@@ -238,6 +239,19 @@ export function terrainMipmapFor(scale: number): HTMLCanvasElement {
     s2 *= 2;
   }
   return src;
+}
+
+/**
+ * Repeint le terrain sur les cases de `changed`, et autour des routes qui ont changé depuis la dernière fois.
+ * Renvoie faux, sans rien peindre, s'il n'y a rien à refaire.
+ */
+export function repaintTerrain(changed: CellBox | null): boolean {
+  const isWorld = appState.currentMap.kind === 'world',
+    box = isWorld ? unionOfBoxes(changed, terrainAroundChangedRoads()) : changed;
+  if (!box) return false;
+  renderRegion(box.x0, box.y0, box.x1, box.y1);
+  if (isWorld) rememberPaintedRoads();
+  return true;
 }
 
 export function renderRegion(x0, y0, x1, y1) {

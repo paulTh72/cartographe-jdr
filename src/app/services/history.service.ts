@@ -8,7 +8,8 @@ import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, serializeForHistory } from '../models/map.model.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
-import { renderRegion } from './terrain-render.service.js';
+import { changedTerrain } from './terrain-changes.js';
+import { repaintTerrain } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 import { reopenShapeEditAfterRestore } from './path-shape/path-shape-mode.service.js';
 
@@ -26,11 +27,30 @@ export function pushUndo() {
   updateUndoButtons();
 }
 
+/**
+ * La liste `restored`, où chaque élément qui n'a pas changé est remplacé par celui de `current` : les dessins gardés
+ * pour lui (forme d'une rivière, pavés d'une rue…) resservent au lieu d'être refaits. `currentAsRestored` est la liste
+ * `current` passée par la même lecture que `restored`, pour les comparer.
+ */
+function keepUnchanged<T>(current: T[], currentAsRestored: T[], restored: T[]): T[] {
+  if (current.length !== currentAsRestored.length) return restored;
+  const currentByText = new Map(current.map((element, i) => [JSON.stringify(currentAsRestored[i]), element]));
+  return restored.map((element) => {
+    const text = JSON.stringify(element),
+      unchanged = currentByText.get(text);
+    // chacun ne sert qu'une fois : deux éléments pareils restent deux éléments
+    currentByText.delete(text);
+    return unchanged ?? element;
+  });
+}
+
 export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
   if (!d) return;
   const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
-  Object.assign(appState.currentMap, {
+  // la carte ouverte relue de la même façon : sinon un réglage absent et un réglage vide paraîtraient différents
+  const current = fromPlain(JSON.parse(serializeForHistory(appState.currentMap)));
+  const restored = {
     cells: d.cells,
     terrainUnderFields: d.terrainUnderFields,
     terrainUnderWater: d.terrainUnderWater,
@@ -53,11 +73,15 @@ export function restoreFromHistory(str) {
     icons: d.icons,
     relief: d.relief,
     lay: d.lay,
-  });
+  };
+  const changed = changedTerrain(current, restored);
+  restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, d.objs);
+  restored.paths = keepUnchanged(appState.currentMap.paths, current.paths, d.paths);
+  Object.assign(appState.currentMap, restored);
   appState.selectedItem = null;
   // en mode « Modifier la forme », on reste sur le même tracé
   if (shapeEdit) reopenShapeEditAfterRestore(shapeEdit);
-  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  repaintTerrain(changed);
   markMapModified();
   renderOptionsPanel();
   requestMapRedraw();
