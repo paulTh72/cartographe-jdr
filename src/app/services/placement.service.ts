@@ -25,8 +25,7 @@ import { selectPlacedItem } from '../components/toolbar/toolbar.component.js';
 import type { MapItem } from '../models/map.model.js';
 import type { MapPoint } from '../models/pointer-gesture.model.js';
 import { harborOf } from './harbor.service.js';
-import { createRiverBridge, fitBridgeOverRiver, fitBridgeOverStrait } from './bridge-fitting.service.js';
-import { BRIDGE_UNIT_LENGTH } from '../models/bridge.model.js';
+import { createRiverBridge, fitBridgeOnLand, fitBridgeOverRiver, fitBridgeOverStrait } from './bridge-fitting.service.js';
 
 /** Écart d'angle au hasard (en radians) entre deux bâtiments d'une ville : plus grand, les maisons ont l'air de travers. */
 const RANDOM_ANGLE_SPREAD = 0.3;
@@ -74,6 +73,9 @@ function crossings(aT, bT) {
   }
   return out;
 }
+
+/** Une route qui recroise la même rivière à moins de cette distance n'a qu'un seul pont. */
+const SAME_CROSSING_DISTANCE = 38.4;
 
 /** Cases d'eau qu'un pont peut enjamber (mer, eaux côtières, lac, récifs). */
 const BRIDGEABLE = 'oelr';
@@ -192,11 +194,7 @@ export function snapItemToPath(o, quiet?) {
     if (o.t === 'pont') fitBridgeOverRiver(o);
     return true;
   }
-  // posé loin de l'eau : le pont reprend son dessin et sa taille ordinaires
-  if (o.bridgeKind) {
-    delete o.bridgeKind;
-    o.s = 1;
-  }
+  if (o.t === 'pont') fitBridgeOnLand(o);
   if (!quiet)
     toast(
       o.t === 'poste'
@@ -222,7 +220,7 @@ export function generateInfrastructure(kind, quiet?) {
       if (near('pont', X.x, X.y)) continue;
       // la même route qui recoupe la même rivière tout près (elle serpente le long de l'eau) :
       // un seul pont
-      if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < BRIDGE_UNIT_LENGTH * 1.6)) continue;
+      if (made.some((b) => b.pair === X.pair && Math.hypot(b.x - X.x, b.y - X.y) < SAME_CROSSING_DISTANCE)) continue;
       if (onTown(X.x, X.y)) continue;
       made.push({ x: X.x, y: X.y, pair: X.pair });
       appState.currentMap.objs.push(createRiverBridge(X.x, X.y, X.aA));

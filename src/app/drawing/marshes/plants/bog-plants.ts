@@ -203,13 +203,7 @@ function drawAirRoot(c: CanvasRenderingContext2D, random: VariantRandom, { bark,
   inkLine(c, rootTo(0.9), 0.32, bark.light, 4);
 }
 
-function drawSeedling(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  height: number,
-  { bark, sprout }: MarshPlantTones,
-) {
+function drawSeedling(c: CanvasRenderingContext2D, x: number, y: number, height: number, tones: MarshPlantTones) {
   for (const side of [-1.1, -0.4, 0.5, 1.2])
     inkLine(
       c,
@@ -219,7 +213,7 @@ function drawSeedling(
         [x + side, y + 0.1],
       ],
       0.36,
-      bark.ink,
+      tones.bark.ink,
       5,
     );
   inkLine(
@@ -230,9 +224,19 @@ function drawSeedling(
       [x, y - height],
     ],
     0.44,
-    bark.ink,
+    tones.bark.ink,
     5,
   );
+  drawSeedlingLeaves(c, x, y, height, tones);
+}
+
+function drawSeedlingLeaves(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  height: number,
+  { sprout }: MarshPlantTones,
+) {
   for (const [up, leafLength, angle] of SEEDLING_LEAVES) {
     const leafY = y - height * up,
       endX = x + Math.cos(angle) * leafLength,

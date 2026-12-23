@@ -1,31 +1,31 @@
 /**
  * bridge-fitting.service
- * Met un pont de la carte du monde à la taille de l'eau qu'il franchit, et choisit sa sorte.
+ * Met un pont de la carte du monde à la taille de l'eau qu'il franchit, et lui donne un modèle.
  *
  * Étapes : mesurer l'eau sous le pont (largeur dessinée de la rivière, vue en biais selon l'angle de la route),
- * regarder l'endroit (route ou sentier, montagne, forêt ou froid, grande ville proche), choisir la sorte de pont
- * avec le nombre tiré à sa pose (`v`, aucun nouveau tirage), puis régler sa taille et sa longueur.
+ * regarder l'endroit (route ou sentier, montagne, forêt ou froid, grande ville proche), choisir le modèle
+ * (bridge-choice.service), puis régler la longueur du pont.
  */
 import { appState } from '../core/state.js';
 import { newUniqueId, round1 } from '../core/utils/math.util.js';
 import { RIVER_OUTLINE_WIDTH } from '../drawing/rivers/river-shape.js';
 import { TOWN_RANK } from '../models/asset.model.js';
-import { BRIDGE_UNIT_LENGTH, BridgeKind } from '../models/bridge.model.js';
+import { WORLD_BRIDGE_LENGTH } from '../models/bridge.model.js';
 import type { MapItem, MapPath } from '../models/map.model.js';
 import { WATER_PATHS } from '../models/path.model.js';
 import { SINGLE_SPECIES_FORESTS } from '../models/terrain.model.js';
-
-/** Taille des ponts mis à l'échelle : leur tablier a alors la largeur d'une route. */
-const WORLD_BRIDGE_SCALE = 0.5;
+import { type BridgeSite, chooseBridgeKind } from './bridge-choice.service.js';
 
 /** Appui du pont sur chaque rive, au-delà de l'eau. */
-const BANK_OVERLAP = 2.5;
+const BANK_OVERLAP = 3.5;
+
+/** Appui d'un pont sur les côtes de la mer ou d'un lac, en cases, pour les deux rives ensemble. */
+const COAST_OVERLAP_CELLS = 0.9;
 
 /** Une route qui coupe la rivière très en biais ne fait pas un pont plus de deux fois plus long que l'eau est large. */
 const MINIMUM_CROSSING_SINE = 0.5;
 
-/** Au-delà de cette longueur d'eau, c'est une grande rivière : pont à plusieurs arches. En dessous de l'autre, un ruisseau. */
-const WIDE_WATER_LENGTH = 9;
+/** Largeur d'un ruisseau : celle qu'on suppose quand le pont n'est pas sur une rivière. */
 const STREAM_LENGTH = 5.5;
 
 /** Un sentier passe à moins de cette distance du pont : le pont est sur le sentier. */
@@ -46,18 +46,6 @@ const BIG_TOWN_DISTANCE = 70;
 const MOUNTAIN_TERRAINS = 'mahk';
 const WOODS_OR_COLD_TERRAINS = 'ftjnug' + SINGLE_SPECIES_FORESTS.join('');
 
-/** Ce qu'on sait de l'endroit d'un pont pour choisir sa sorte. */
-interface BridgeSite {
-  /** Longueur d'eau à franchir le long de la route. */
-  waterLength: number;
-  /** Route qui traverse la mer ou un lac (et non une rivière). */
-  isStrait: boolean;
-  onFootpath: boolean;
-  inMountains: boolean;
-  inWoodsOrCold: boolean;
-  nearBigTown: boolean;
-}
-
 /** Nouveau pont posé automatiquement là où une route croise une rivière, déjà à la taille de l'eau. */
 export function createRiverBridge(x: number, y: number, roadAngle: number): MapItem {
   const bridge: MapItem = {
@@ -76,39 +64,28 @@ export function createRiverBridge(x: number, y: number, roadAngle: number): MapI
   return bridge;
 }
 
-/** Met le pont à la taille de la rivière (ou du canal) qu'il franchit, et choisit sa sorte. Le pont est déjà centré et tourné. */
+/** Met le pont à la taille de la rivière (ou du canal) qu'il franchit, et lui donne un modèle s'il n'en a pas. Le pont est déjà centré et tourné. */
 export function fitBridgeOverRiver(bridge: MapItem) {
   const waterLength = measureRiverCrossing(bridge);
   fitBridge(bridge, describeBridgeSite(bridge, waterLength, false), waterLength + BANK_OVERLAP * 2);
 }
 
-/** Met le pont à la taille d'un passage de mer ou de lac de `bankToBank` de long, et choisit sa sorte. */
+/** Met le pont à la taille d'un passage de mer ou de lac de `bankToBank` de long, et lui donne un modèle s'il n'en a pas. */
 export function fitBridgeOverStrait(bridge: MapItem, bankToBank: number) {
   // les côtes dessinées débordent un peu des cases : le pont va jusqu'à elles
-  const deckLength = bankToBank + appState.cellSize * 0.9;
+  const deckLength = bankToBank + appState.cellSize * COAST_OVERLAP_CELLS;
   fitBridge(bridge, describeBridgeSite(bridge, bankToBank, true), deckLength);
 }
 
-/** Choisit la sorte du pont, puis règle sa taille (largeur de route) et sa longueur. */
+/** Choisit le modèle du pont s'il n'en a pas encore, puis règle sa longueur. Un pont déplacé garde son modèle. */
 function fitBridge(bridge: MapItem, site: BridgeSite, deckLength: number) {
-  bridge.bridgeKind = chooseBridgeKind(site, bridge.v || 0);
-  bridge.s = WORLD_BRIDGE_SCALE;
-  bridge.span = Math.round((deckLength / (BRIDGE_UNIT_LENGTH * WORLD_BRIDGE_SCALE)) * 100) / 100;
+  bridge.bridgeKind ??= chooseBridgeKind(site, bridge);
+  bridge.span = Math.max(1, Math.round((deckLength / (WORLD_BRIDGE_LENGTH * (bridge.s || 1))) * 100) / 100);
 }
 
-/** La sorte de pont qui va à cet endroit ; `chance` (entre 0 et 1) départage les sortes possibles. */
-function chooseBridgeKind(site: BridgeSite, chance: number): BridgeKind {
-  if (site.onFootpath) {
-    if (site.inMountains) return 'rope';
-    return site.waterLength < STREAM_LENGTH && chance < 0.45 ? 'ford' : 'footbridge';
-  }
-  if (site.isStrait || site.waterLength > WIDE_WATER_LENGTH) {
-    if (site.nearBigTown && chance < 0.6) return 'fortified';
-    return chance < 0.25 ? 'wood-trestle' : 'stone-arches';
-  }
-  if (site.nearBigTown) return chance < 0.5 ? 'fortified' : 'stone-arch';
-  if (site.inWoodsOrCold && chance < 0.5) return 'covered';
-  return chance < 0.45 ? 'wood-trestle' : 'stone-arch';
+/** Donne un modèle, à sa longueur ordinaire, à un pont posé loin de l'eau. */
+export function fitBridgeOnLand(bridge: MapItem) {
+  fitBridge(bridge, describeBridgeSite(bridge, STREAM_LENGTH, false), WORLD_BRIDGE_LENGTH);
 }
 
 /** Regarde autour du pont : sentier ou route, pays, grande ville proche. */

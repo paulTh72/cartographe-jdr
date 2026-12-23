@@ -18,7 +18,7 @@ import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { WILD_PLACE_ASSETS } from './wild-places/wild-place-assets.js';
-import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
+import { drawWorldBridge } from './world-bridges/world-bridge-image.js';
 import { W_GOLD, W_RED, W_WOOD, circPath, ellipsePath, polyPath, rectPath, seedIconRandom, fillShapeInMapStyle, wline, iconRandom, wwater } from './watercolor.js';
 
 export const WORLD_ASSETS = {

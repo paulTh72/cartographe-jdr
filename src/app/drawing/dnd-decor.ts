@@ -2,7 +2,7 @@
  * dnd-decor
  * Décor du terrain du style « DnD · peint », façon cartes de campagne peintes :
  * chaînes de montagnes brun-rouge serrées, forêts en houppiers ronds et touffus,
- * palmiers et marais en couleurs chaudes.
+ * palmiers en couleurs chaudes.
  */
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { decorBlockSize } from './terrain-decor.js';

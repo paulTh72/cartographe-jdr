@@ -3,6 +3,7 @@
  * Génération du monde, la campagne qui nourrit les villes : chaque lieu habité cultive autour de lui des champs
  * en proportion de sa population, puis des fermes sont semées dans ces champs.
  *  1. listFieldCorridors   cases au bord d'une rivière ou d'une route, où l'on cultive d'abord
+ *     listMountainFoot    cases au pied des montagnes, qu'on traverse sans les cultiver
  *     chooseDependentTowns environ une ville sur dix ne cultive rien : la plus proche cultive pour elle
  *  2. claimFieldsAround    pour chaque lieu, du plus peuplé au moins peuplé, les champs gagnés de proche en proche
  *  3. placeMill            un moulin pour les lieux qui cultivent assez, à eau ou à vent (world-mills)
@@ -31,6 +32,12 @@ const RIVERSIDE_DISCOUNT = 0.7;
 const ROADSIDE_DISCOUNT = 0.85;
 /** Largeur des bords de rivière et de route, en cases de référence. */
 const CORRIDOR_WIDTH = 1.5;
+/** Montagnes, pics enneigés et volcans : les champs s'arrêtent à leur pied. */
+const MOUNTAINS = 'mav';
+/** Cases de référence laissées sans champ autour d'une montagne. Il en faut plus derrière elle : son dessin monte
+ * au-dessus de sa case et cacherait le champ. */
+const MOUNTAIN_FOOT_WIDTH = 0.5;
+const MOUNTAIN_FOOT_WIDTH_BEHIND = 1;
 /** Taille des parcelles du bruit qui découpe les champs, et force de ce bruit. */
 const FIELD_NOISE_SCALE = 5;
 const FIELD_NOISE_STRENGTH = 0.9;
@@ -65,6 +72,8 @@ interface FarmlandGen {
   corridors: Uint8Array;
   /** Cases du marais des embouchures, qu'on ne draine pas. */
   estuaryMarshes: Set<number>;
+  /** Pour chaque case : 1 au pied d'une montagne, 0 sinon. */
+  mountainFoot: Uint8Array;
   /** Lieux qui ne cultivent rien : aucun champ autour d'eux. */
   dependentTowns: Set<MapItem>;
   /** Champs de chaque lieu habité. */
@@ -83,6 +92,7 @@ export function sowFarmland(c: FarmlandMap, settlements: MapItem[] = c.worldMap.
     world: c,
     corridors: listFieldCorridors(c),
     estuaryMarshes: listEstuaryMarshes(c),
+    mountainFoot: listMountainFoot(c),
     dependentTowns: chooseDependentTowns(c, towns),
     fieldsByTown: new Map(),
   };
@@ -139,6 +149,23 @@ function listFieldCorridors(c: FarmlandMap): Uint8Array {
   return corridors;
 }
 
+/** Marque les cases trop près d'une montagne pour être cultivées. */
+function listMountainFoot(c: FarmlandMap): Uint8Array {
+  const { width, height, cells, scale } = c,
+    mountainFoot = new Uint8Array(width * height),
+    around = Math.ceil(MOUNTAIN_FOOT_WIDTH * scale),
+    behind = Math.ceil(MOUNTAIN_FOOT_WIDTH_BEHIND * scale);
+  cells.forEach((terrain, index) => {
+    if (!MOUNTAINS.includes(terrain)) return;
+    const mountainX = index % width,
+      mountainY = Math.floor(index / width);
+    for (let y = Math.max(0, mountainY - behind); y <= Math.min(height - 1, mountainY + around); y++)
+      for (let x = Math.max(0, mountainX - around); x <= Math.min(width - 1, mountainX + around); x++)
+        mountainFoot[y * width + x] = 1;
+  });
+  return mountainFoot;
+}
+
 /** Les cases du marais posé par les rivières à leur embouchure. */
 function listEstuaryMarshes(c: FarmlandMap): Set<number> {
   const marshes = new Set<number>();
@@ -193,7 +220,7 @@ function isNearDependentTown(farmland: FarmlandGen, x: number, y: number): boole
 /**
  * Les champs d'un lieu : on avance de proche en proche depuis le lieu, toujours par la case la moins chère à
  * atteindre, et on cultive les cases atteintes jusqu'à en avoir assez pour son rang. Les champs restent donc
- * d'un seul tenant autour du lieu, et s'arrêtent aux montagnes, à l'eau et trop loin.
+ * d'un seul tenant autour du lieu, et s'arrêtent au pied des montagnes, à l'eau et trop loin.
  */
 function claimFieldsAround(farmland: FarmlandGen, town: MapItem, wanted: number): GridCell[] {
   const { width, height, cellSize, cells, scale } = farmland.world,
@@ -210,7 +237,8 @@ function claimFieldsAround(farmland: FarmlandGen, town: MapItem, wanted: number)
     if (cost > reached.get(index) || cost > maxCost) continue;
     const x = index % width,
       y = (index - x) / width;
-    if (index !== start && cells[index] !== FIELDS) fields.push([x, y]);
+    // le pied d'une montagne se traverse sans être cultivé : un lieu de montagne garde les champs de sa vallée
+    if (index !== start && cells[index] !== FIELDS && !farmland.mountainFoot[index]) fields.push([x, y]);
     for (const [dx, dy] of NEIGHBORS_8) {
       const nextX = x + dx,
         nextY = y + dy;

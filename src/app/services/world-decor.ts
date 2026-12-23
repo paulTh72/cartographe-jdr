@@ -2,7 +2,8 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * peindre l'eau des marais, puis dessiner les blocs du fond vers l'avant.
+ * peindre l'eau des marais, puis dessiner les champs, à plat sur le sol, et enfin les autres blocs et les plantes
+ * des marais, du fond vers l'avant.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
@@ -15,6 +16,8 @@ import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 const BLOCK_UNITS = 16;
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
+/** Terrain des champs cultivés. */
+const FIELDS = 'c';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
 /** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien. */
@@ -166,19 +169,22 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     const unitScale = (cellsPerBlock * appState.cellSize) / BLOCK_UNITS;
     c.scale(unitScale, unitScale);
   }
-  paintMarshGrounds(c, {
-    left: firstX * BLOCK_UNITS,
-    top: firstY * BLOCK_UNITS,
-    right: (lastX + 1) * BLOCK_UNITS,
-    bottom: (lastY + 1) * BLOCK_UNITS,
-  });
-  for (let blockY = firstY; blockY <= lastY; blockY++) {
+  const left = firstX * BLOCK_UNITS,
+    right = (lastX + 1) * BLOCK_UNITS;
+  paintMarshGrounds(c, { left, top: firstY * BLOCK_UNITS, right, bottom: (lastY + 1) * BLOCK_UNITS });
+  const paintRow = (blockY: number, isInLayer: (terrain: string) => boolean) => {
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
-      if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
+      if (terrain === null || !isInLayer(terrain)) continue;
+      if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
       drawWorldCellDecor(c, terrain, blockX, blockY);
     }
-    drawMarshPlantsInRow(c, blockY, firstX * BLOCK_UNITS, (lastX + 1) * BLOCK_UNITS);
+  };
+  // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied
+  for (let blockY = firstY; blockY <= lastY; blockY++) paintRow(blockY, (terrain) => terrain === FIELDS);
+  for (let blockY = firstY; blockY <= lastY; blockY++) {
+    paintRow(blockY, (terrain) => terrain !== FIELDS);
+    drawMarshPlantsInRow(c, blockY, left, right);
   }
   c.restore();
 }
