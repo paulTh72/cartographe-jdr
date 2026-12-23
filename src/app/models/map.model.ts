@@ -6,6 +6,7 @@ import type { CityPopulation } from '../services/generators/city/city-population
 import type { NameKind } from './name-colors.model.js';
 import { LETTERINGS } from './lettering.model.js';
 import { STYLES } from './style.model.js';
+import { type MapParty, readParty } from './party.model.js';
 import { fogToPlain, type MapFog, readFog } from './fog.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
@@ -212,6 +213,8 @@ export interface MapData {
   unknownLandsEdge?: UnknownLandsEdge;
   /** Brouillard qui cache la carte aux joueurs (voir fog.model) ; absent : tout se voit. */
   fog?: MapFog;
+  /** Le groupe de joueurs et son chemin (voir party.model) ; absent : il n'est pas sur la carte. */
+  party?: MapParty;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -272,6 +275,7 @@ export const toPlain = (m) => ({
   relief: m.relief || '',
   ...(m.unknownLandsEdge ? { unknownLandsEdge: m.unknownLandsEdge } : {}),
   ...(m.fog ? { fog: fogToPlain(m.fog) } : {}),
+  ...(m.party ? { party: m.party } : {}),
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
   ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
@@ -367,9 +371,11 @@ export function fromPlain(d) {
     terrainUnderWater = readTerrainUnder(d.terrainUnderWater),
     terrainUnderSquares = readTerrainUnder(d.terrainUnderSquares);
   const cs = d.kind === 'world' && +d.cs === 8 ? 8 : 16,
-    fog = readFog(d.fog, { w: W, h: H, cs });
+    fog = readFog(d.fog, { w: W, h: H, cs }),
+    party = readParty(d.party);
   return {
     ...(fog ? { fog } : {}),
+    ...(party ? { party } : {}),
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
     ...(terrainUnderWater ? { terrainUnderWater } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),

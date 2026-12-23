@@ -35,6 +35,7 @@ import { keepReshapedRealms } from '../../../services/realm.service.js';
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { finishRealmWireGesture, isRealmWireMode, tapRealmWire } from './realm-wire-gesture.js';
 import { finishFogGesture, tapFog } from './fog-gesture.js';
+import { finishPartyDrag, tapParty } from './party-gesture.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
 import { finishShapePointGesture } from './shape-gesture.js';
 
@@ -65,6 +66,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
   else if (gesture.type === 'wirepoint' || gesture.type === 'borderpoint') finishRealmWireGesture(gesture, cancel);
   else if (gesture.type === 'fogzone') finishFogGesture(gesture, cancel);
+  else if (gesture.type === 'party') finishPartyDrag(gesture, cancel);
   else finishBrushStroke(gesture);
   appState.pointerGesture = null;
   // un simple déplacement de la vue n'a rien changé à la carte
@@ -107,6 +109,10 @@ function finishTap(gesture: PointerGesture): boolean {
   }
   if (gesture.fogTap) {
     tapFog(gesture.w);
+    return false;
+  }
+  if (gesture.partyTap) {
+    tapParty(gesture.w);
     return false;
   }
   // en présentation, ce que cache le brouillard ne s'ouvre pas : ce serait le révéler

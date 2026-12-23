@@ -66,7 +66,7 @@ export const CITY_STEPS: Record<CityStep, CityStepDefinition> = {
   buildings: {
     name: 'Bâtiments',
     description: 'les monuments, les maisons, le port, les champs et les arbres',
-    tools: ['main', 'place', 'trace', 'paint', 'deco', 'text', 'measure', 'annot', 'fog', 'erase'],
+    tools: ['main', 'place', 'trace', 'paint', 'deco', 'text', 'measure', 'annot', 'fog', 'party', 'erase'],
     mainTool: 'place',
     soils: ['f', 'k', 'g', 'd'],
     pathTypes: ['quai', 'ponton'],

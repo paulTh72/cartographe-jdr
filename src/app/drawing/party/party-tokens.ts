@@ -12,6 +12,7 @@ import { ellipseArc } from '../settlements/tools/shapes.js';
 import { type Point, pointsAround } from '../ships/ship-surfaces.js';
 import { drawWagon } from '../wild-places/tents.js';
 import type { WildPlaceLook } from '../wild-places/wild-place-looks.js';
+import type { PartyToken } from '../../models/party.model.js';
 import type { PartyLook } from './party-looks.js';
 import { drawMage, drawPartyShield, drawScout, drawSword, drawWarrior } from './pieces/adventurers.js';
 import { drawHead } from './pieces/headgear.js';
@@ -191,11 +192,11 @@ function drawPawnCrown(pen: SettlementPen) {
   pen.line('-6.4,-40.8 0,-39.4 6.4,-40.8', 0.6, 0.8);
 }
 
-/** Les modèles et leur nom, dans l'ordre de la planche. */
-export const PARTY_TOKENS: { name: string; draw: PartyTokenDrawing }[] = [
-  { name: 'La compagnie', draw: drawCompany },
-  { name: 'Le cavalier', draw: drawRider },
-  { name: 'Le chariot', draw: drawCaravan },
-  { name: 'L’étendard', draw: drawStandard },
-  { name: 'La pièce de jeu', draw: drawTurnedPawn },
-];
+/** Le dessin de chaque pion, et le départ de sa suite de nombres fixes : il garde les détails validés sur la planche. */
+export const PARTY_TOKEN_DESIGNS: Record<PartyToken, { draw: PartyTokenDrawing; seed: number }> = {
+  compagnie: { draw: drawCompany, seed: 11 },
+  cavalier: { draw: drawRider, seed: 12 },
+  chariot: { draw: drawCaravan, seed: 13 },
+  etendard: { draw: drawStandard, seed: 14 },
+  piece: { draw: drawTurnedPawn, seed: 15 },
+};
