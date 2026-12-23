@@ -25,6 +25,7 @@ import {
 } from '../models/city-bridge.model.js';
 import type { MapItem } from '../models/map.model.js';
 import { PORT_MODEL_NAMES, PORT_TYPE, portModelOf, valueOfPortModel } from '../models/port.model.js';
+import { isReef, REEF_MODEL_NAMES, reefModelOf, valueOfReefModel } from '../models/reef.model.js';
 import { isSeamark, SEAMARK_MODEL_NAMES, seamarkModelOf, valueOfSeamarkModel } from '../models/seamark.model.js';
 import {
   isStreetFurniture,
@@ -95,6 +96,7 @@ export function changeItemAspect(item: MapItem) {
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
   else if (showsWildPlaceModel(item.t)) item.v = valueOfWildPlaceModel(item.t, wildPlaceModelOf(item.t, item.v) + 1);
   else if (isSeamark(item.t)) item.v = valueOfSeamarkModel(item.t, seamarkModelOf(item.t, item.v) + 1);
+  else if (isReef(item.t)) item.v = valueOfReefModel(item.t, reefModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
 }
 
@@ -144,5 +146,6 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
   if (showsWildPlaceModel(type))
     return namedChoices(WILD_PLACE_MODEL_NAMES[type], (model) => valueOfWildPlaceModel(type, model));
   if (isSeamark(type)) return namedChoices(SEAMARK_MODEL_NAMES[type], (model) => valueOfSeamarkModel(type, model));
+  if (isReef(type)) return namedChoices(REEF_MODEL_NAMES[type], (model) => valueOfReefModel(type, model));
   return Array.from({ length: SAMPLED_ASPECT_COUNT }, (_, i) => ({ aspect: { v: (i + 0.5) / SAMPLED_ASPECT_COUNT } }));
 }
