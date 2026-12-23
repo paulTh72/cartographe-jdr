@@ -313,6 +313,7 @@ export const SEA_ASSETS = {
       foam(c, 0, 5.5, 8, 3);
     },
   },
+  // Retirée des outils : reste dessinée sur les cartes déjà enregistrées.
   baleine: {
     n: 'Baleine',
     r: 12,

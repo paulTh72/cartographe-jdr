@@ -20,7 +20,7 @@ export const WORLD_ASSET_CATEGORIES: [string, string[]][] = [
   ['Grandes vagues', WAVE_KEYS],
   ['Monstres marins gravés', MONSTER_KEYS],
   ['Monstres terrestres', LAND_MONSTER_KEYS],
-  ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'baleine', 'poissons', 'varech', 'fumerolle', 'brume']],
+  ['Glaces et grand large', ['iceberg', 'glacons', 'phoques', 'poissons', 'varech', 'fumerolle', 'brume']],
   ['Décor', ['rose']],
   ['Usure du papier', PAPER_MARK_KEYS],
 ];
