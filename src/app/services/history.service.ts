@@ -5,7 +5,8 @@
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
-import { fromPlain, serializeForHistory } from '../models/map.model.js';
+import { fromPlain } from '../models/map-reading.js';
+import { serializeForHistory } from '../models/map-writing.js';
 import type { MapData } from '../models/map.model.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';

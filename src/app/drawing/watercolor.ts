@@ -187,44 +187,6 @@ export function wgnd(c, x, y, rx, ry) {
   }
 }
 
-export function whouse(c, x, y, w, h, rh, roof) {
-  const d = w * 0.45,
-    k = 0.5,
-    v = iconRandom();
-  fillShapeInMapStyle(
-    c,
-    polyPath(c, [x + w / 2, y, x + w / 2 + d, y - d * k, x + w / 2 + d, y - d * k - h, x + w / 2, y - h]),
-    W_SIDE,
-  );
-  fillShapeInMapStyle(c, rectPath(c, x - w / 2, y - h, w, h), W_WALL);
-  if (v > 0.55)
-    wline(c, '#7a5a40', 0.55, 0.75, [
-      [x - w / 2, y - h * 0.5, x + w / 2, y - h * 0.5],
-      [x - w / 2, y - h, x - w / 2 + w * 0.3, y - h * 0.5],
-      [x + w / 2, y - h, x + w / 2 - w * 0.3, y - h * 0.5],
-    ]);
-  fillShapeInMapStyle(
-    c,
-    polyPath(c, [x, y - h - rh, x + d, y - h - rh - d * k, x + w / 2 + d, y - h - d * k, x + w / 2, y - h]),
-    lightenOrDarken(roof, -0.1),
-  );
-  const tl = [];
-  for (let t = 0.25; t < 1; t += 0.25)
-    tl.push([x + (w / 2) * t, y - h - rh + rh * t, x + (w / 2) * t + d, y - h - rh + rh * t - d * k]);
-  wline(c, lightenOrDarken(roof, -0.4), 0.4, 0.5, tl);
-  fillShapeInMapStyle(c, polyPath(c, [x - w / 2 - 0.7, y - h, x, y - h - rh, x + w / 2 + 0.7, y - h]), roof);
-  if (v < 0.6) {
-    const cx = x + w * 0.28 + d * 0.45,
-      cy = y - h - rh * 0.45 - d * 0.22;
-    fillShapeInMapStyle(c, rectPath(c, cx - 1, cy - 3.6, 2.1, 3.8), '#9b8a78');
-  }
-  fillShapeInMapStyle(c, rectPath(c, x - w * 0.1, y - h * 0.52, w * 0.2, h * 0.52), '#6a4a34', false);
-  c.fillStyle = 'rgba(60,75,90,.8)';
-  c.fillRect(x - w * 0.36, y - h * 0.78, w * 0.15, w * 0.15);
-  if (w > 7) c.fillRect(x + w * 0.22, y - h * 0.78, w * 0.15, w * 0.15);
-  c.fillRect(x + w / 2 + d * 0.35, y - h * 0.72 - d * 0.2, 1.2, 1.5);
-}
-
 export function wtower(c, x, y, w, h, roof) {
   const r = w / 2;
   fillShapeInMapStyle(c, rectPath(c, x - r, y - h, w, h), W_STONE);

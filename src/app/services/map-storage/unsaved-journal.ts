@@ -7,7 +7,7 @@
  */
 import { STORAGE_KEY } from '../../core/constants.js';
 import { newUniqueId } from '../../core/utils/math.util.js';
-import { toPlain } from '../../models/map.model.js';
+import { toPlain } from '../../models/map-writing.js';
 import type { MapData } from '../../models/map.model.js';
 
 /** Une carte du journal, et la date de la version enregistrée sur laquelle elle s'appuie. */

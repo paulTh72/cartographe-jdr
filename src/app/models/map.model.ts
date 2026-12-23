@@ -1,25 +1,18 @@
 /**
  * map.model
- * Modèle de carte : création, sérialisation et validation.
+ * Modèle de carte : ce que contient une carte, et la création d'une carte vierge.
+ * Son enregistrement est dans `map-writing.ts`, sa relecture dans `map-reading.ts`.
  */
-import type { CityPopulation } from '../services/generators/city/city-population.js';
-import type { NameKind } from './name-colors.model.js';
-import { LETTERINGS } from './lettering.model.js';
-import { STYLES } from './style.model.js';
-import { type MapParty, readParty } from './party.model.js';
-import { fogToPlain, type MapFog, readFog } from './fog.model.js';
 import { newUniqueId } from '../core/utils/math.util.js';
-import { assetDefinition } from '../drawing/assets.js';
-import { CULTURES } from './culture.model.js';
-import { DECORATIONS, type PlacedDecoration } from './deco.model.js';
-import { ANNOTATION_COLORS } from './editor.model.js';
-import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from './path.model.js';
-import { type UnknownLandsEdge, isUnknownLandsEdge } from './unknown-lands.model.js';
-import { RCODES, REALM_COLORS } from './realm.model.js';
-import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS } from './terrain.model.js';
-import { type BlockRoofColor, isBlockRoofColor } from './city-block.model.js';
-import { type HouseRoof, isHouseRoof, readDistrictRoofs } from './house-roof.model.js';
-import { type CityRelief, readCityRelief } from './city-relief.model.js';
+import type { CityPopulation } from '../services/generators/city/city-population.js';
+import type { BlockRoofColor } from './city-block.model.js';
+import type { CityRelief } from './city-relief.model.js';
+import type { PlacedDecoration } from './deco.model.js';
+import type { MapFog } from './fog.model.js';
+import type { HouseRoof } from './house-roof.model.js';
+import type { NameKind } from './name-colors.model.js';
+import type { MapParty } from './party.model.js';
+import type { UnknownLandsEdge } from './unknown-lands.model.js';
 
 /**
  * Un élément posé sur la carte : lieu, bâtiment, pont, texte…
@@ -227,208 +220,21 @@ export interface MapData {
 /** Identifiant d'une nouvelle carte. */
 export const newMapId = (): string => 'map-' + Date.now().toString(36) + newUniqueId().slice(0, 6);
 
-export function newMap(kind, W, H, name, cs?): MapData {
+/** Crée une carte vierge : un monde en pleine mer, ou un plan de ville en herbe. */
+export function newMap(kind: MapData['kind'], width: number, height: number, name: string, cellSize?: number): MapData {
   const now = Date.now();
   return {
     id: 'map-' + now.toString(36) + newUniqueId().slice(0, 5),
     name,
     kind,
-    w: W,
-    h: H,
-    cs: kind === 'world' ? cs || 16 : 16,
-    cells: Array(W * H).fill(kind === 'world' ? 'o' : 'g'),
-    dist: kind === 'city' ? Array(W * H).fill('0') : null,
+    w: width,
+    h: height,
+    cs: kind === 'world' ? cellSize || 16 : 16,
+    cells: Array(width * height).fill(kind === 'world' ? 'o' : 'g'),
+    dist: kind === 'city' ? Array(width * height).fill('0') : null,
     objs: [],
     paths: [],
     created: now,
     updated: now,
   };
 }
-
-export const toPlain = (m) => ({
-  id: m.id,
-  parent: m.parent || '',
-  name: m.name,
-  kind: m.kind,
-  w: m.w,
-  h: m.h,
-  cs: m.cs || 16,
-  cells: m.cells.join(''),
-  dist: m.dist ? m.dist.join('') : '',
-  objs: m.objs,
-  paths: m.paths,
-  deco: m.deco || [],
-  zones: m.zones || [],
-  dscale: m.dscale || 1,
-  realm: m.realm ? m.realm.join('') : '',
-  realms: m.realms || [],
-  terrainUnderFields: m.terrainUnderFields ? m.terrainUnderFields.join('') : '',
-  ...(m.terrainUnderWater ? { terrainUnderWater: m.terrainUnderWater.join('') } : {}),
-  ...(m.terrainUnderSquares ? { terrainUnderSquares: m.terrainUnderSquares.join('') } : {}),
-  ...(m.automaticDistricts ? { automaticDistricts: m.automaticDistricts.join('') } : {}),
-  ...(m.cityCenter ? { cityCenter: m.cityCenter } : {}),
-  notes: m.notes || [],
-  culture: m.culture || '',
-  shade: m.shade !== false,
-  lay: m.lay || null,
-  style: m.style || '',
-  ...(m.lettering ? { lettering: m.lettering } : {}),
-  icons: m.icons || '',
-  relief: m.relief || '',
-  ...(m.unknownLandsEdge ? { unknownLandsEdge: m.unknownLandsEdge } : {}),
-  ...(m.fog ? { fog: fogToPlain(m.fog) } : {}),
-  ...(m.forPlayers ? { forPlayers: true } : {}),
-  ...(m.party ? { party: m.party } : {}),
-  ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
-  ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
-  ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
-  ...(m.districtRoofs ? { districtRoofs: m.districtRoofs } : {}),
-  versions: m.versions || [],
-  created: m.created || 0,
-  updated: m.updated || 0,
-  sample: !!m.sample,
-});
-
-export function fromPlain(d) {
-  if (!d || (d.kind !== 'world' && d.kind !== 'city')) return null;
-  const W = d.w | 0,
-    H = d.h | 0;
-  if (W < 8 || H < 8 || W > 400 || H > 400 || typeof d.cells !== 'string' || d.cells.length !== W * H)
-    return null;
-  const T = d.kind === 'world' ? WORLD_TERRAINS : CITY_TERRAINS;
-  const cells = [...d.cells].map((ch) => (T[ch] ? ch : d.kind === 'world' ? 'o' : 'g'));
-  const dist =
-    d.kind === 'city'
-      ? typeof d.dist === 'string' && d.dist.length === W * H
-        ? [...d.dist].map((ch) => (DISTRICTS[ch] ? ch : '0'))
-        : Array(W * H).fill('0')
-      : null;
-  const objs = (Array.isArray(d.objs) ? d.objs : [])
-    .filter((o) => o && typeof o.x === 'number' && typeof o.y === 'number' && (o.t === 'text' || assetDefinition(o.t)))
-    .map((o) => ({
-      ...o,
-      id: String(o.id || newUniqueId()),
-      label: typeof o.label === 'string' ? o.label : '',
-      note: typeof o.note === 'string' ? o.note : '',
-      link: typeof o.link === 'string' ? o.link : '',
-      text: typeof o.text === 'string' ? o.text : '',
-    }));
-  const paths = (Array.isArray(d.paths) ? d.paths : []).filter(
-    (p) =>
-      p &&
-      Array.isArray(p.pts) &&
-      p.pts.length > 1 &&
-      (WORLD_PATH_TYPES[p.t] || CITY_PATH_TYPES[p.t]) &&
-      p.pts.every((q) => Array.isArray(q) && typeof q[0] === 'number' && typeof q[1] === 'number'),
-  );
-  const deco = (Array.isArray(d.deco) ? d.deco : [])
-    .filter((q) => Array.isArray(q) && DECORATIONS[q[0]] && typeof q[1] === 'number' && typeof q[2] === 'number')
-    // une vieille carte peut ne pas avoir la taille ou le modèle
-    .map(([type, x, y, size, look]): PlacedDecoration => [type, x, y, Number(size) || 1, Number(look) || 0])
-    .slice(0, 8000);
-  const zones = (Array.isArray(d.zones) ? d.zones : [])
-    .filter(
-      (z) =>
-        z &&
-        typeof z.link === 'string' &&
-        Array.isArray(z.rect) &&
-        z.rect.length === 4 &&
-        z.rect.every((v) => typeof v === 'number'),
-    )
-    .map((z) => ({
-      id: String(z.id || newUniqueId()),
-      link: z.link,
-      rect: z.rect,
-      name: String(z.name || 'Région').slice(0, 80),
-    }));
-  const realm =
-      typeof d.realm === 'string' && d.realm.length === W * H
-        ? [...d.realm].map((ch) => (ch === '0' || RCODES.includes(ch) ? ch : '0'))
-        : null,
-    realms = (Array.isArray(d.realms) ? d.realms : [])
-      .filter((r) => r && RCODES.includes(r.c))
-      .map((r) => ({
-        c: r.c,
-        name: String(r.name || 'Royaume').slice(0, 50),
-        col: /^#[0-9a-f]{6}$/i.test(r.col) ? r.col : REALM_COLORS[0],
-        cul: CULTURES[r.cul] ? r.cul : 'generique',
-        ...(r.auto === true ? { auto: true } : {}),
-      })),
-    notes = (Array.isArray(d.notes) ? d.notes : [])
-      .filter((n) => n && ['arrow', 'zone', 'circle', 'note'].includes(n.t))
-      .map((n) => ({
-        ...n,
-        col: /^#[0-9a-f]{6}$/i.test(n.col) ? n.col : ANNOTATION_COLORS[0],
-        text: typeof n.text === 'string' ? n.text.slice(0, 140) : '',
-      }))
-      .filter((n) =>
-        n.t === 'circle' || n.t === 'note'
-          ? typeof n.x === 'number' && typeof n.y === 'number'
-          : Array.isArray(n.pts) && n.pts.every((q) => Array.isArray(q) && typeof q[0] === 'number'),
-      );
-  const readTerrainUnder = (letters: unknown) =>
-      typeof letters === 'string' && letters.length === W * H
-        ? [...letters].map((letter) => (T[letter] ? letter : '0'))
-        : undefined,
-    terrainUnderFields = readTerrainUnder(d.terrainUnderFields),
-    terrainUnderWater = readTerrainUnder(d.terrainUnderWater),
-    terrainUnderSquares = readTerrainUnder(d.terrainUnderSquares);
-  const cs = d.kind === 'world' && +d.cs === 8 ? 8 : 16,
-    fog = readFog(d.fog, { w: W, h: H, cs }),
-    party = readParty(d.party);
-  return {
-    ...(fog ? { fog } : {}),
-    ...(d.forPlayers === true ? { forPlayers: true } : {}),
-    ...(party ? { party } : {}),
-    ...(terrainUnderFields ? { terrainUnderFields } : {}),
-    ...(terrainUnderWater ? { terrainUnderWater } : {}),
-    ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
-    ...(typeof d.automaticDistricts === 'string' && d.automaticDistricts.length === W * H
-      ? { automaticDistricts: [...d.automaticDistricts].map((code) => (DISTRICTS[code] ? code : '0')) }
-      : {}),
-    ...(Array.isArray(d.cityCenter) && d.cityCenter.length === 2 && d.cityCenter.every(Number.isFinite)
-      ? { cityCenter: d.cityCenter }
-      : {}),
-    realm,
-    realms,
-    notes,
-    culture: CULTURES[d.culture] ? d.culture : '',
-    dscale: Math.max(1, Math.min(3, +d.dscale || 1)),
-    zones,
-    deco,
-    shade: d.shade !== false,
-    lay: d.lay && typeof d.lay === 'object' ? d.lay : null,
-    parent: typeof d.parent === 'string' ? d.parent : '',
-    id: String(d.id || 'map-' + newUniqueId()),
-    name: String(d.name || 'Sans titre').slice(0, 80),
-    kind: d.kind,
-    w: W,
-    h: H,
-    cs,
-    cells,
-    dist,
-    objs,
-    paths,
-    created: +d.created || Date.now(),
-    updated: +d.updated || Date.now(),
-    sample: !!d.sample,
-    style: STYLES[d.style] ? d.style : '',
-    ...(LETTERINGS[d.lettering] ? { lettering: d.lettering } : {}),
-    icons: d.icons === 'blason' ? 'blason' : '',
-    relief: d.relief === 'plat' ? 'plat' : '',
-    ...(d.kind === 'world' && isUnknownLandsEdge(d.unknownLandsEdge) ? { unknownLandsEdge: d.unknownLandsEdge } : {}),
-    ...(d.kind === 'city' && readCityRelief(d.cityRelief) ? { cityRelief: readCityRelief(d.cityRelief) } : {}),
-    ...(d.kind === 'city' && isBlockRoofColor(d.blockRoofColor) ? { blockRoofColor: d.blockRoofColor } : {}),
-    ...(d.kind === 'city' && isHouseRoof(d.houseRoof) ? { houseRoof: d.houseRoof } : {}),
-    ...(d.kind === 'city' && readDistrictRoofs(d.districtRoofs)
-      ? { districtRoofs: readDistrictRoofs(d.districtRoofs) }
-      : {}),
-    versions: (Array.isArray(d.versions) ? d.versions : [])
-      .filter((v) => v && typeof v.data === 'string')
-      .slice(0, 12)
-      .map((v) => ({ id: String(v.id || newUniqueId()), name: String(v.name || 'Version').slice(0, 60), at: +v.at || 0, data: v.data })),
-  };
-}
-
-/** Sérialisation pour l'historique Annuler / Rétablir (sans les versions, trop lourdes). */
-export const serializeForHistory = (m) => JSON.stringify({ ...toPlain(m), versions: [] });

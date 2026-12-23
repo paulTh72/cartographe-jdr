@@ -10,7 +10,7 @@
 import { showLoadFailure } from '../../components/save-alert/save-alert.component.js';
 import { STORAGE_KEY } from '../../core/constants.js';
 import { appState } from '../../core/state.js';
-import { fromPlain } from '../../models/map.model.js';
+import { fromPlain } from '../../models/map-reading.js';
 import { toast } from '../../shared/toast.service.js';
 import { readDatabase, writeImportedLegacyDates } from './map-database.js';
 import type { StoredMap } from './map-database.js';

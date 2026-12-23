@@ -3,7 +3,8 @@
  * Lit un fichier .json : une carte avec ses plans de ville, ou toutes les cartes exportées d'un coup.
  */
 import { appState } from '../core/state.js';
-import { fromPlain, newMapId } from '../models/map.model.js';
+import { fromPlain } from '../models/map-reading.js';
+import { newMapId } from '../models/map.model.js';
 import type { MapData } from '../models/map.model.js';
 
 /** Contenu d'un fichier : `maps` pour un export de toutes les cartes, sinon une carte et ses plans dans `linked`. */

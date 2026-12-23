@@ -4,15 +4,9 @@
  */
 import { appState } from '../../core/state.js';
 import { assetDefinition, iconScale } from '../../drawing/assets.js';
-import {
-  drawFortBack,
-  drawFortFront,
-  drawMineBack,
-  drawMineFront,
-  drawPort,
-  drawSainteBack,
-  type PortWater,
-} from '../../drawing/city-roles.js';
+import { drawFortBack, drawFortFront, drawMineBack, drawMineFront, drawSainteBack } from '../../drawing/city-roles/role-decor.js';
+import { drawPort } from '../../drawing/city-roles/town-port.js';
+import { type PortWater } from '../../drawing/city-roles/town-port-plan.js';
 import { drawCoatOfArms, drawPlaceBanner } from '../../drawing/heraldry/coat-of-arms.js';
 import { hasCoatOfArms } from '../../drawing/heraldry/signs/place-signs.js';
 import { drawItemIcon } from '../../drawing/mirror.drawing.js';
