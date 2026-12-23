@@ -8,12 +8,15 @@
 import { activeMapStyle, pathColor } from '../../core/render-style.js';
 import type { MapPath } from '../../models/map.model.js';
 import { type Point, taperedStroke } from '../sea-waves/wave-brush.js';
+import { isOnCanvas } from '../streets/street-tiles.js';
 import { drawEdgeTufts, scatterPebbles } from './footpath-details.js';
 import { createFootpathRandom, type FootpathPen, pointBeside, sampleFootpath } from './footpath-line.js';
 
 /** Demi-largeur de la terre, et de l'herbe usée autour, pour une épaisseur 1. */
 const DIRT_HALF_WIDTH = 2.25;
 const WORN_GRASS_HALF_WIDTH = 3.7;
+/** Débord d'une sente autour de ses points, herbes du bord comprises, pour une épaisseur 1. */
+const LARGEST_REACH = 16;
 /** De combien les bords s'écartent d'une ligne régulière. */
 const DIRT_UNEVENNESS = 0.75;
 const WORN_GRASS_UNEVENNESS = 1.3;
@@ -45,6 +48,7 @@ interface RibbonEdges {
 /** Dessine une sente ; `pass` 0 pour ses dessous, 1 pour ses dessus, rien pour les deux. */
 export function drawDirtFootpath(c: CanvasRenderingContext2D, path: MapPath, pass?: number) {
   if (pass !== undefined && pass > 1) return;
+  if (!isFootpathVisible(c, path)) return;
   // un tracé à peine commencé, dont les points sont confondus, n'a encore rien à dessiner
   if (startPen(c, path).samples.length < 2) return;
   c.save();
@@ -52,6 +56,20 @@ export function drawDirtFootpath(c: CanvasRenderingContext2D, path: MapPath, pas
   if (pass !== 1) drawUnderside(startPen(c, path));
   if (pass !== 0) drawSurface(startPen(c, path));
   c.restore();
+}
+
+/** Une partie de la sente peut-elle tomber dans le canevas ? */
+function isFootpathVisible(c: CanvasRenderingContext2D, { pts: points, w: width }: MapPath): boolean {
+  const reach = LARGEST_REACH * Math.max(1, width || 1),
+    columns = points.map(([x]) => x),
+    rows = points.map(([, y]) => y),
+    bounds = {
+      left: Math.min(...columns) - reach,
+      top: Math.min(...rows) - reach,
+      right: Math.max(...columns) + reach,
+      bottom: Math.max(...rows) + reach,
+    };
+  return isOnCanvas(bounds, c.getTransform(), c.canvas);
 }
 
 /** Le même tirage au début de chaque passe : les deux dessinent les mêmes bords. */

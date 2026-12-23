@@ -10,6 +10,8 @@ import { hexToRgb } from '../core/utils/color.util.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import type { MapData } from '../models/map.model.js';
 import { isKnownLand } from '../models/terrain.model.js';
+import { growBox } from './terrain-changes.js';
+import type { CellBox } from './world-decor.js';
 
 /** Opacité d'une couleur pleine, dans les pixels d'une image. */
 const OPAQUE = 255;
@@ -37,29 +39,32 @@ export function currentRealmOpacity(): RealmOpacity {
   };
 }
 
-/** Peint le lavis des royaumes de la carte. Renvoie son image, ou null s'il n'y a rien à montrer. */
-export function paintRealmTint(): HTMLCanvasElement | null {
+/** Peint le lavis des royaumes, juste sur les cases de `box` seulement. Renvoie son image, ou null si elle est vide. */
+export function paintRealmTint(box: CellBox): HTMLCanvasElement | null {
   const worldMap: MapData = appState.currentMap,
     { realm: realmCodes, w: width, h: height } = worldMap;
   if (!realmCodes) return null;
-  realmTintCanvas.width = width;
-  realmTintCanvas.height = height;
-  const image = realmTintContext.createImageData(width, height),
+  if (realmTintCanvas.width !== width) realmTintCanvas.width = width;
+  if (realmTintCanvas.height !== height) realmTintCanvas.height = height;
+  const { x0, y0, x1, y1 } = growBox(box, 0),
+    image = realmTintContext.createImageData(x1 - x0 + 1, y1 - y0 + 1),
     colors = new Map((worldMap.realms || []).map((realm) => [realm.c, hexToRgb(realm.col)])),
     opacity = currentRealmOpacity(),
     insideAlpha = Math.round((opacity.inside / MAX_REALM_OPACITY) * OPAQUE),
     edgeAlpha = Math.round((opacity.edge / MAX_REALM_OPACITY) * OPAQUE);
   let hasTint = false;
-  realmCodes.forEach((code, cell) => {
-    const color = colors.get(code);
-    if (!color || !isKnownLand(worldMap.cells[cell])) return;
-    hasTint = true;
-    image.data.set(
-      [...color, touchesOtherRealm(worldMap, realmCodes, cell) ? edgeAlpha : insideAlpha],
-      cell * CHANNELS_PER_PIXEL,
-    );
-  });
-  realmTintContext.putImageData(image, 0, 0);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const cell = y * width + x,
+        color = colors.get(realmCodes[cell]);
+      if (!color || !isKnownLand(worldMap.cells[cell])) continue;
+      hasTint = true;
+      image.data.set(
+        [...color, touchesOtherRealm(worldMap, realmCodes, cell) ? edgeAlpha : insideAlpha],
+        ((y - y0) * image.width + x - x0) * CHANNELS_PER_PIXEL,
+      );
+    }
+  realmTintContext.putImageData(image, x0, y0);
   return hasTint ? realmTintCanvas : null;
 }
 

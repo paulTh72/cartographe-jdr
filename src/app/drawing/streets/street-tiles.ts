@@ -61,12 +61,16 @@ export function drawTiles(
     overlap = TILE_OVERLAP / resolution,
     size = TILE_SIZE + 2 * overlap;
   for (const tile of tiles)
-    if (isVisible(tile, transform, c.canvas))
+    if (isOnCanvas(tile, transform, c.canvas))
       c.drawImage(tileImage(tile, resolution, createPen), tile.left - overlap, tile.top - overlap, size, size);
 }
 
-/** Le carreau tombe-t-il dans le canevas ? */
-function isVisible({ left, top, right, bottom }: StreetBounds, transform: DOMMatrix, canvas: HTMLCanvasElement) {
+/** Le rectangle, placé par `transform`, tombe-t-il dans le canevas ? */
+export function isOnCanvas(
+  { left, top, right, bottom }: StreetBounds,
+  transform: DOMMatrix,
+  canvas: HTMLCanvasElement,
+) {
   const corners = [
       [left, top],
       [right, top],

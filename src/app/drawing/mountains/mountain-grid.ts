@@ -41,6 +41,9 @@ const NEIGHBOR_DISTANCE = 3;
 /** Débord d'une montagne autour de son bloc, en blocs : ce qu'il faut repeindre quand elle change. */
 const REACH = { beside: 3, above: 3, below: 2 };
 
+/** Ce que contient un bloc vide : toujours le même tableau, car on en lit des milliers. */
+const NO_MOUNTAIN: readonly PlacedMountain[] = [];
+
 /** Les montagnes d'une carte de `columns` × `rows` blocs. */
 export class MountainGrid {
   private readonly blocks: PlacedMountain[][] = [];
@@ -51,16 +54,17 @@ export class MountainGrid {
   ) {}
 
   /** Montagnes du bloc. */
-  at(blockX: number, blockY: number): PlacedMountain[] {
-    if (blockX < 0 || blockY < 0 || blockX >= this.columns || blockY >= this.rows) return [];
-    return this.blocks[blockY * this.columns + blockX] || [];
+  at(blockX: number, blockY: number): readonly PlacedMountain[] {
+    if (blockX < 0 || blockY < 0 || blockX >= this.columns || blockY >= this.rows) return NO_MOUNTAIN;
+    return this.blocks[blockY * this.columns + blockX] || NO_MOUNTAIN;
   }
 
   /** Montagnes à moins de `distance` blocs. */
   near(blockX: number, blockY: number, distance: number): PlacedMountain[] {
     const found: PlacedMountain[] = [];
     for (let y = blockY - distance; y <= blockY + distance; y++)
-      for (let x = blockX - distance; x <= blockX + distance; x++) found.push(...this.at(x, y));
+      for (let x = blockX - distance; x <= blockX + distance; x++)
+        for (const mountain of this.at(x, y)) found.push(mountain);
     return found;
   }
 
@@ -97,7 +101,7 @@ export class MountainGrid {
 }
 
 /** Mêmes montagnes, aux mêmes places ? */
-function isSamePlacement(before: PlacedMountain[], after: PlacedMountain[]) {
+function isSamePlacement(before: readonly PlacedMountain[], after: readonly PlacedMountain[]) {
   return (
     before.length === after.length &&
     before.every((mountain, i) => {

@@ -92,9 +92,8 @@ interface AppState {
   terrainCanvas: HTMLCanvasElement;
   terrainCtx: CanvasRenderingContext2D | null;
   terrainScale: number;
-  /** Versions réduites du terrain peint, pour dézoomer vite, et le signal qu'il faut les refaire. */
+  /** Versions réduites du terrain peint, pour dézoomer vite (voir terrain-mipmaps). */
   terrainMipmaps: HTMLCanvasElement[];
-  terrainMipmapsDirty: boolean;
   /** Motif de hachures du fond (style gravure). */
   hatchPattern: CanvasPattern | null;
   /** Profondeur des cases de montagne dans leur chaîne (voir updateMountainDepth). */
@@ -171,7 +170,6 @@ export const appState: AppState = {
   terrainCtx: null,
   terrainScale: 2,
   terrainMipmaps: [],
-  terrainMipmapsDirty: true,
   nameCulture: 'generique',
   hatchPattern: null,
   mapClipboard: null,

@@ -18,6 +18,8 @@ import type { MapItem, MapPath } from '../../models/map.model.js';
 import { UNKNOWN_LAND } from '../../models/terrain.model.js';
 import { DEFAULT_UNKNOWN_LANDS_EDGE } from '../../models/unknown-lands.model.js';
 import { vignette } from '../scene.service.js';
+import { growBox, wholeMap } from '../terrain-changes.js';
+import type { CellBox } from '../world-decor.js';
 import { type UnknownDepth, measureUnknownDepth } from './unknown-depth.js';
 
 /** Au-delà des cases repeintes, le bord peut encore changer : largeur du bord, plus celle d'un nuage. */
@@ -82,13 +84,24 @@ function matchMapPaper(painting: HTMLCanvasElement, box: MapBox) {
   c.drawImage(outline, 0, 0);
 }
 
-/** Repeint le parchemin sur les cases de x0, y0 à x1, y1 ; en entier s'il n'a pas encore été peint tel qu'il doit l'être. */
-export function repaintUnknownLands(x0: number, y0: number, x1: number, y1: number) {
+/** Les cases où la carte change quand celles de `box` sont repeintes : le bord du parchemin bouge un peu plus loin. */
+function changedWithParchment(box: CellBox): CellBox {
+  // le pointillé se recale sur toute la longueur de la limite
+  if (chosenEdge() === 'traces') return wholeMap();
+  return growBox(box, Math.ceil(REPAINT_MARGIN / appState.cellSize));
+}
+
+/**
+ * Repeint le parchemin sur les cases de x0, y0 à x1, y1 ; en entier s'il n'a pas encore été peint tel qu'il doit l'être.
+ * Renvoie les cases où la carte a changé.
+ */
+export function repaintUnknownLands(x0: number, y0: number, x1: number, y1: number): CellBox {
   const { terrainCanvas, terrainScale, currentMap } = appState,
     { width, height } = terrainCanvas;
   if (!hasUnknownLands()) {
-    layers.delete(terrainCanvas);
-    return;
+    // le dernier morceau d'inconnu vient peut-être de disparaître
+    const hadParchment = layers.delete(terrainCanvas);
+    return hadParchment ? changedWithParchment({ x0, y0, x1, y1 }) : { x0, y0, x1, y1 };
   }
   const known = layers.get(terrainCanvas),
     look = currentLook(),
@@ -116,6 +129,7 @@ export function repaintUnknownLands(x0: number, y0: number, x1: number, y1: numb
   c.clearRect(left, top, painting.width, painting.height);
   c.drawImage(painting, left, top);
   layers.set(terrainCanvas, { image, look, depth, limit: limitOf(depth) });
+  return changedWithParchment({ x0, y0, x1, y1 });
 }
 
 /** Le parchemin de la carte ouverte, repeint s'il ne correspond plus aux réglages ; null sans terres inconnues. */
