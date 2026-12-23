@@ -1,13 +1,12 @@
 /**
  * selection-actions
- * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
+ * Ce que l’on peut faire de l’élément, du tracé ou de la zone sélectionnés : tourner, copier, supprimer…
+ * Les boutons du panneau qui s’en servent sont dans `selection-buttons.ts`.
  */
-import { type BlockRoofColor, blockRoofColorOf, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
+import { type BlockRoofColor, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { selectPlacedItem } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
-import { $ } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
-import { copyZone } from '../../../services/clipboard.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { anchorPointsExcept, waterTestFor } from '../../../services/path-surroundings.service.js';
@@ -16,24 +15,12 @@ import {
   restrictSinuosityToBox,
   startSinuosityEdit,
 } from '../../../services/path-sinuosity.service.js';
-import { cityMapOf } from '../../../services/region.service.js';
-import {
-  enterShapeMode,
-  leaveShapeMode,
-  resetShapeToEntry,
-} from '../../../services/path-shape/path-shape-mode.service.js';
+import { leaveShapeMode } from '../../../services/path-shape/path-shape-mode.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
-import { giveCrossingKindToAllSeaRoutes, giveCrossingKindToSelection } from './sea-crossing-actions.js';
-import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
-import { WALL_PATHS } from '../../../models/city-automation.model.js';
-import type { MapPath } from '../../../models/map.model.js';
-import { wallUnderItem } from '../../../drawing/wall-styles/styled-wall-items.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
-import { chooseAspect, toggleAspectGallery } from '../tool-options/aspect-gallery.js';
-import { chooseBanner, chooseEmblem, toggleHeraldryGallery } from '../tool-options/heraldry-options.js';
 
 /** Pas d'un quart de tour de l'élément sélectionné, en degrés. */
 const TURN_STEP_DEGREES = 15;
@@ -61,48 +48,6 @@ export function mirrorSelectedItem() {
   else item.mirrored = true;
   markMapModified();
   requestMapRedraw();
-}
-
-/** Donne la matière du quai ou de la jetée sélectionnée à tous les quais et jetées de la carte. */
-function giveQuayKindToWholeHarbor() {
-  const { quayKind } = appState.selectedItem.path;
-  editSelectedItem(() => {
-    for (const path of appState.currentMap.paths) if (QUAY_PATH_TYPES.includes(path.t)) path.quayKind = quayKind;
-  });
-}
-
-/** Donne un modèle à une rue ; sans modèle, elle reprend son dessin d'origine. */
-function giveStreetKind(street: MapPath, streetKind?: string) {
-  if (streetKind) street.streetKind = streetKind;
-  else delete street.streetKind;
-}
-
-/** Donne le modèle de la rue sélectionnée à toutes celles du même type. */
-function giveStreetKindToSameType() {
-  const { t, streetKind } = appState.selectedItem.path;
-  editSelectedItem(() => {
-    for (const path of appState.currentMap.paths) if (path.t === t) giveStreetKind(path, streetKind);
-  });
-}
-
-/** La muraille sélectionnée, ou celle où est posée la tour ou la porte sélectionnée. */
-function selectedWall(): MapPath | null {
-  const selection = appState.selectedItem;
-  if (!selection) return null;
-  return selection.kind === 'path' ? selection.path : wallUnderItem(selection.item);
-}
-
-/** Donne un style à une muraille ; sans style, elle reprend son dessin d'origine. */
-function giveWallStyle(wall: MapPath, style?: string) {
-  if (style) wall.wallStyle = style;
-  else delete wall.wallStyle;
-}
-
-/** Donne le style de la muraille sélectionnée à toutes celles du plan (une enceinte ouverte compte plusieurs morceaux). */
-function giveWallStyleToAllWalls(style?: string) {
-  editSelectedItem(() => {
-    for (const path of appState.currentMap.paths) if (WALL_PATHS.includes(path.t)) giveWallStyle(path, style);
-  });
 }
 
 /** Donne cette couleur de toits à toute la ville : les îlots qui avaient la leur la perdent. */
@@ -209,178 +154,56 @@ export function deleteSelection() {
   requestMapRedraw();
 }
 
-/**
- * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
- * Renvoie true pour redessiner le panneau et la carte, false si c’est déjà fait, undefined si le bouton n’est pas de cette famille.
- */
-export function selectionButtons(a: string, v: string): boolean | undefined {
-  switch (a) {
-    case 'o-font':
-      editSelectedItem((o) => (o.font = v));
-      return true;
-    case 'o-col':
-      // un nom recoloré à la main garde sa couleur au lieu de celle que le style donne à son type
-      editSelectedItem((o) => {
-        o.col = v;
-        // le type reste connu : le nom obéit toujours au choix des noms affichés
-        o.handColor = true;
-      });
-      return true;
-    case 'o-dup':
-      duplicateSelection();
-      return false;
-    case 'o-turn-left':
-      turnSelectedItem(-1);
-      return true;
-    case 'o-turn-right':
-      turnSelectedItem(1);
-      return true;
-    case 'o-mirror':
-      mirrorSelectedItem();
-      return true;
-    case 'sel-close':
-      if (appState.selectedItem && appState.selectedItem.shapeEdit) leaveShapeMode();
-      appState.selectedItem = null;
-      return true;
-    case 'o-front': {
-      pushUndo();
-      appState.currentMap.objs = appState.currentMap.objs.filter((o) => o !== appState.selectedItem.item);
-      appState.currentMap.objs.push(appState.selectedItem.item);
-      markMapModified();
-      requestMapRedraw();
-      return true;
-    }
-    case 'o-del':
-    case 'p-del':
-      deleteSelection();
-      return false;
-    case 'm-copy':
-      copyZone();
-      return false;
-    case 'm-big':
-    case 'm-small':
-      if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
-        pushUndo();
-        const f2 = a === 'm-big' ? 1.15 : 1 / 1.15;
-        for (const o of appState.selectedItem.items) {
-          if (o.t === 'text') o.size = Math.round(o.size * f2);
-          else o.s = Math.round((o.s || 1) * f2 * 100) / 100;
-        }
-        markMapModified();
-        requestMapRedraw();
-      }
-      return false;
-    case 'm-var':
-      $('#sbVar').click();
-      return false;
-    case 'o-type':
-      editSelectedItem((o) => (o.t = v));
-      return true;
-    case 'o-population':
-      editSelectedItem((o) => (v && v !== 'normale' ? (o.population = v) : delete o.population));
-      return true;
-    case 'o-roof':
-      editSelectedItem((block) => (v ? (block.roofColor = v) : delete block.roofColor));
-      return true;
-    case 'o-house-roof':
-      editSelectedItem((house) => (v ? (house.houseRoof = v) : delete house.houseRoof));
-      return true;
-    case 'o-roof-all':
-      editSelectedItem((block) => paintAllBlockRoofs(blockRoofColorOf(block, appState.currentMap.blockRoofColor)));
-      return true;
-    case 'o-port':
-      editSelectedItem((o) => (v ? (o.port = v) : delete o.port));
-      return true;
-    case 'o-mood':
-      editSelectedItem((o) => (v ? (o.mood = v) : delete o.mood));
-      return true;
-    case 'o-monster-style':
-      editSelectedItem((o) => (v ? (o.monsterStyle = v) : delete o.monsterStyle));
-      return true;
-    case 'o-monster-color':
-      editSelectedItem((o) => (v ? (o.monsterColor = v) : delete o.monsterColor));
-      return true;
-    case 'o-role':
-      editSelectedItem((o) => (v ? (o.role = v) : delete o.role));
-      return true;
-    case 'p-rev':
-      editSelectedItem((p) => p.pts.reverse());
-      return true;
-    case 'p-quay-kind':
-      editSelectedItem((path) => (path.quayKind = v));
-      return true;
-    case 'p-quay-all':
-      giveQuayKindToWholeHarbor();
-      return true;
-    case 'p-street-kind':
-      editSelectedItem((path) => giveStreetKind(path, v));
-      return true;
-    case 'p-street-all':
-      giveStreetKindToSameType();
-      return true;
-    case 'p-crossing-kind':
-      giveCrossingKindToSelection(v);
-      return true;
-    case 'p-crossing-all':
-      giveCrossingKindToAllSeaRoutes();
-      return true;
-    case 'p-wall-style': {
-      const wall = selectedWall();
-      if (wall) editSelectedItem(() => giveWallStyle(wall, v));
-      return true;
-    }
-    case 'p-wall-all':
-      giveWallStyleToAllWalls(selectedWall()?.wallStyle);
-      return true;
-    case 'p-part':
-      if (appState.selectedItem && appState.selectedItem.kind === 'path') {
-        appState.selectedItem.portionMode = v === '1';
-        // le réglage suivant repart de la forme actuelle, sur la partie qu'on va choisir ou sur tout le tracé
-        delete appState.selectedItem.sinuosity;
-      }
-      return true;
-    case 'p-shape':
-      enterShapeMode();
-      return true;
-    case 'p-shape-done':
-      leaveShapeMode();
-      return true;
-    case 'p-shape-reset':
-      resetShapeToEntry();
-      return false;
-    case 'p-tap':
-      editSelectedItem((p) => (p.taper = p.taper === false));
-      return true;
-    case 'o-heraldry':
-      toggleHeraldryGallery(appState.selectedItem.item);
-      return true;
-    case 'o-emblem':
-      editSelectedItem((place) => chooseEmblem(place, v));
-      return false;
-    case 'o-banner':
-      editSelectedItem((place) => chooseBanner(place, v));
-      return false;
-    case 'o-aspects':
-      toggleAspectGallery(appState.selectedItem.item);
-      return true;
-    case 'o-aspect':
-      editSelectedItem((item) => chooseAspect(item, +v));
-      return false;
-    case 'o-mk':
-      cityMapOf(appState.selectedItem.item);
-      return false;
-    case 'o-open': {
-      const c = appState.savedMaps.find((x) => x.id === appState.selectedItem.item.link);
-      if (c) openMap(c);
-      return false;
-    }
-    case 'edit-last':
-      if (appState.lastPlacedItem && appState.currentMap.objs.includes(appState.lastPlacedItem)) {
-        selectPlacedItem(appState.lastPlacedItem);
-        const li = appState.optionsPanelEl.querySelector('[data-act=o-label]');
-        if (li) li.focus();
-      } else toast("Posez d'abord un élément sur la carte");
-      return false;
+/** Ferme la sélection. */
+export function closeSelection() {
+  if (appState.selectedItem?.shapeEdit) leaveShapeMode();
+  appState.selectedItem = null;
+}
+
+/** Passe l'élément sélectionné devant tous les autres. */
+export function bringSelectedItemToFront() {
+  pushUndo();
+  const map = appState.currentMap,
+    { item } = appState.selectedItem;
+  map.objs = map.objs.filter((other) => other !== item);
+  map.objs.push(item);
+  markMapModified();
+  requestMapRedraw();
+}
+
+/** Agrandit (ou rapetisse) tous les éléments de la zone sélectionnée. */
+export function resizeSelectedZone(factor: number) {
+  if (appState.selectedItem?.kind !== 'multi') return;
+  pushUndo();
+  for (const item of appState.selectedItem.items) {
+    if (item.t === 'text') item.size = Math.round(item.size * factor);
+    else item.s = Math.round((item.s || 1) * factor * 100) / 100;
   }
-  return undefined;
+  markMapModified();
+  requestMapRedraw();
+}
+
+/** Règle la sinuosité sur une partie du tracé, à choisir avec un cadre, ou sur tout le tracé. */
+export function setPathPortionMode(isPortionOnly: boolean) {
+  if (appState.selectedItem?.kind !== 'path') return;
+  appState.selectedItem.portionMode = isPortionOnly;
+  // le réglage suivant repart de la forme actuelle, sur la partie qu'on va choisir ou sur tout le tracé
+  delete appState.selectedItem.sinuosity;
+}
+
+/** Ouvre la carte reliée au lieu sélectionné. */
+export function openLinkedMap() {
+  const linkedMap = appState.savedMaps.find((map) => map.id === appState.selectedItem.item.link);
+  if (linkedMap) openMap(linkedMap);
+}
+
+/** Sélectionne le dernier élément posé, prêt à être nommé. */
+export function editLastPlacedItem() {
+  const { currentMap, lastPlacedItem, optionsPanelEl } = appState;
+  if (!lastPlacedItem || !currentMap.objs.includes(lastPlacedItem)) {
+    toast("Posez d'abord un élément sur la carte");
+    return;
+  }
+  selectPlacedItem(lastPlacedItem);
+  optionsPanelEl.querySelector('[data-act=o-label]')?.focus();
 }

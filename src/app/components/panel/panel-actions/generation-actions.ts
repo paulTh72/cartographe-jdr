@@ -4,12 +4,9 @@
  */
 import { nameRanges } from '../../../services/labels.service.js';
 import { appState } from '../../../core/state.js';
-import { fractalNoise } from '../../../core/utils/math.util.js';
 import type { MapItem } from '../../../models/map.model.js';
-import { isWater } from '../../../models/terrain.model.js';
 import {
   generateTerrain,
-  distanceField,
   generateLandShape,
   smoothTerrainByMajority,
   editMapWithUndo,
@@ -48,9 +45,11 @@ import { autoRivers, clearAutoRivers } from '../../../services/rivers.service.js
 import { autoRoads } from '../../../services/roads.service.js';
 import { autoSettlements, clearAutoSettlements } from '../../../services/settlements.service.js';
 import { autoDepths } from '../../../services/sea.service.js';
+import { autoShoals } from '../../../services/shoals.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toast } from '../../../shared/toast.service.js';
+import { type PanelButtonFamily, type PanelButtonTable, runPanelButton } from './panel-button.js';
 
 /** Ajoute quelque chose autour du lieu sélectionné, qui reste sélectionné. */
 function changeAroundSelectedPlace(addAround: (place: MapItem) => boolean) {
@@ -77,167 +76,97 @@ const groundPartsOf = (buttonValue: string) =>
 const buildingPartsOf = (buttonValue: string) =>
   buttonValue === 'all' ? CITY_BUILDING_PARTS : [buttonValue as CityBuildingPart];
 
-/**
- * Boutons qui génèrent ou effacent automatiquement une partie de la carte : forme, relief, rivières, routes, lieux…
- * Renvoie true pour redessiner le panneau et la carte, false si c’est déjà fait, undefined si le bouton n’est pas de cette famille.
- */
-export function generationButtons(a: string, v: string): boolean | undefined {
-  switch (a) {
-    case 'nameranges': {
-      pushUndo();
-      const n = nameRanges();
-      if (n) {
-        markMapModified();
-        toast(
-          n +
-            ' chaîne' +
-            (n > 1 ? 's' : '') +
-            ' de montagnes nommée' +
-            (n > 1 ? 's' : '') +
-            ' (renommez-les d’un toucher)',
-        );
-      } else {
-        appState.undoStack.pop();
-        toast('Aucune chaîne assez grande : peignez des montagnes plus larges');
-      }
-      return true;
-    }
-    case 'relief':
-      pushUndo();
-      appState.currentMap.relief = v === 'plat' ? 'plat' : '';
-      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
-      markMapModified();
-      return true;
-    case 'autopont':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateInfrastructure('pont'), null);
-      return true;
-    case 'autoposte':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateInfrastructure('poste'), null);
-      return true;
-    case 'citystreets':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateStreetParts(streetPartsOf(v)), null);
-      return true;
-    case 'clearcitystreets':
-      appState.selectedItem = null;
-      editMapWithUndo(() => clearStreetParts(streetPartsOf(v)), null);
-      return true;
-    case 'cityground':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateGroundParts(groundPartsOf(v)), null);
-      return true;
-    case 'clearcityground':
-      appState.selectedItem = null;
-      editMapWithUndo(() => clearGroundParts(groundPartsOf(v)), null);
-      return true;
-    case 'citydistricts':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateDistrictParts(districtPartsOf(v)), null);
-      return true;
-    case 'clearcitydistricts':
-      appState.selectedItem = null;
-      editMapWithUndo(() => clearDistrictParts(districtPartsOf(v)), null);
-      return true;
-    case 'citybuildings':
-      appState.selectedItem = null;
-      editMapWithUndo(() => generateBuildingParts(buildingPartsOf(v)), null);
-      return true;
-    case 'clearcitybuildings':
-      appState.selectedItem = null;
-      editMapWithUndo(() => clearBuildingParts(buildingPartsOf(v)), null);
-      return true;
-    case 'autosettle':
-      appState.selectedItem = null;
-      editMapWithUndo(autoSettlements, null);
-      return true;
-    case 'clearsettle':
-      appState.selectedItem = null;
-      editMapWithUndo(clearAutoSettlements, 'Lieux automatiques effacés');
-      return true;
-    case 'o-fields':
-      changeAroundSelectedPlace(addFieldsAroundPlace);
-      return true;
-    case 'o-roads':
-      changeAroundSelectedPlace(linkPlaceByRoad);
-      return true;
-    case 'autoroads':
-      appState.selectedItem = null;
-      editMapWithUndo(autoRoads, null);
-      return true;
-    case 'clearauto':
-      appState.selectedItem = null;
-      editMapWithUndo(() => {
-        const n = appState.currentMap.paths.length;
-        appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== true);
-        return appState.currentMap.paths.length < n;
-      }, 'Routes automatiques effacées');
-      return true;
-    case 'rough':
-      editMapWithUndo(roughenCoasts, 'Côtes redécoupées');
-      return true;
-    case 'smooth':
-      editMapWithUndo(() => smoothTerrainByMajority(true), 'Côtes adoucies');
-      return true;
-    case 'gshape':
-      editMapWithUndo(generateLandShape, 'Nouvelle forme : retouchez-la', true);
-      return true;
-    case 'clear':
-      editMapWithUndo(
-        () => {
-          appState.currentMap.cells.fill('o');
-          return true;
-        },
-        'Tout est en mer. Annuler pour revenir.',
-        true,
-      );
-      return true;
-    case 'rivers':
-      appState.selectedItem = null;
-      editMapWithUndo(() => autoRivers(false), null);
-      return true;
-    case 'clearriv':
-      appState.selectedItem = null;
-      editMapWithUndo(() => clearAutoRivers(), 'Rivières automatiques effacées');
-      return true;
-    case 'shallow':
-      editMapWithUndo(() => {
-        const dl = distanceField((c2) => !isWater(c2)),
-          f = 16 / appState.cellSize,
-          W = appState.currentMap.w,
-          C = appState.currentMap.cells,
-          sd = (Math.random() * 1e5) | 0,
-          base = 0.8 + Math.random() * 0.8,
-          shoals = 0.66 + Math.random() * 0.08;
-        // un nouveau tirage remplace les hauts-fonds côtiers précédents
-        for (let i = 0; i < C.length; i++) if (C[i] === 'e' && dl[i] > 0 && dl[i] <= 7 * f) C[i] = 'o';
-        let ch = false;
-        for (let i = 0; i < C.length; i++) {
-          if (C[i] !== 'o' || dl[i] <= 0) continue;
-          const x = i % W,
-            y = (i / W) | 0,
-            // largeur de la bande qui varie le long de la côte
-            w = (base + fractalNoise(x / (6 * f), y / (6 * f), sd) * 3) * f,
-            // bancs de sable isolés un peu plus au large
-            bank = dl[i] <= 7 * f && fractalNoise(x / (3 * f), y / (3 * f), sd + 41) > shoals;
-          if (dl[i] <= w || bank) {
-            C[i] = 'e';
-            ch = true;
-          }
-        }
-        return ch;
-      }, 'Hauts-fonds tirés au hasard le long des côtes');
-      return true;
-    case 'depths':
-      editMapWithUndo(
-        () => autoDepths(appState.currentMap.cells, appState.currentMap.w, appState.currentMap.h, appState.cellSize),
-        'Profondeurs tirées : océan, haute mer, abysses',
-      );
-      return true;
-    case 'auto':
-      editMapWithUndo(generateTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas');
-      return true;
-  }
-  return undefined;
+/** Referme la sélection, qui pourrait disparaître, puis change la carte (une étape d'annulation). */
+function regenerate(change: () => unknown, message: string | null = null) {
+  appState.selectedItem = null;
+  editMapWithUndo(change, message);
 }
+
+/** Nomme les chaînes de montagnes et dit combien l'ont été. */
+function nameMountainRanges() {
+  pushUndo();
+  const namedCount = nameRanges();
+  if (!namedCount) {
+    appState.undoStack.pop();
+    toast('Aucune chaîne assez grande : peignez des montagnes plus larges');
+    return;
+  }
+  markMapModified();
+  const plural = namedCount > 1 ? 's' : '';
+  toast(`${namedCount} chaîne${plural} de montagnes nommée${plural} (renommez-les d’un toucher)`);
+}
+
+/** Dessine le relief à plat, ou normalement. */
+function setReliefStyle(style: string) {
+  pushUndo();
+  const map = appState.currentMap;
+  map.relief = style === 'plat' ? 'plat' : '';
+  renderRegion(0, 0, map.w - 1, map.h - 1);
+  markMapModified();
+}
+
+/** Efface les routes automatiques ; renvoie false s'il n'y en avait pas. */
+function clearAutomaticRoads(): boolean {
+  const map = appState.currentMap,
+    pathCount = map.paths.length;
+  map.paths = map.paths.filter((path) => path.auto !== true);
+  return map.paths.length < pathCount;
+}
+
+/** Met toute la carte en mer. */
+function floodMap(): boolean {
+  appState.currentMap.cells.fill('o');
+  return true;
+}
+
+/** Côtes, relief et mer d'une carte du monde. */
+const TERRAIN_BUTTONS: PanelButtonTable = {
+  nameranges: () => nameMountainRanges(),
+  relief: (style) => setReliefStyle(style),
+  rough: () => editMapWithUndo(roughenCoasts, 'Côtes redécoupées'),
+  smooth: () => editMapWithUndo(() => smoothTerrainByMajority(true), 'Côtes adoucies'),
+  gshape: () => editMapWithUndo(generateLandShape, 'Nouvelle forme : retouchez-la', true),
+  clear: () => editMapWithUndo(floodMap, 'Tout est en mer. Annuler pour revenir.', true),
+  auto: () => editMapWithUndo(generateTerrain, 'Relief généré : repeignez ce qui ne vous plaît pas'),
+  shallow: () => editMapWithUndo(() => autoShoals(), 'Hauts-fonds tirés au hasard le long des côtes'),
+  depths: () =>
+    editMapWithUndo(
+      () => autoDepths(appState.currentMap.cells, appState.currentMap.w, appState.currentMap.h, appState.cellSize),
+      'Profondeurs tirées : océan, haute mer, abysses',
+    ),
+};
+
+/** Rivières, routes et lieux. */
+const NETWORK_BUTTONS: PanelButtonTable = {
+  rivers: () => regenerate(() => autoRivers(false)),
+  clearriv: () => regenerate(clearAutoRivers, 'Rivières automatiques effacées'),
+  autoroads: () => regenerate(() => autoRoads(false)),
+  clearauto: () => regenerate(clearAutomaticRoads, 'Routes automatiques effacées'),
+  autopont: () => regenerate(() => generateInfrastructure('pont')),
+  autoposte: () => regenerate(() => generateInfrastructure('poste')),
+  autosettle: () => regenerate(autoSettlements),
+  clearsettle: () => regenerate(clearAutoSettlements, 'Lieux automatiques effacés'),
+  'o-fields': () => changeAroundSelectedPlace(addFieldsAroundPlace),
+  'o-roads': () => changeAroundSelectedPlace(linkPlaceByRoad),
+};
+
+/** Étapes d'un plan de ville : une partie de l'étape, ou toutes. */
+const CITY_BUTTONS: PanelButtonTable = {
+  cityground: (part) => regenerate(() => generateGroundParts(groundPartsOf(part))),
+  clearcityground: (part) => regenerate(() => clearGroundParts(groundPartsOf(part))),
+  citystreets: (part) => regenerate(() => generateStreetParts(streetPartsOf(part))),
+  clearcitystreets: (part) => regenerate(() => clearStreetParts(streetPartsOf(part))),
+  citydistricts: (part) => regenerate(() => generateDistrictParts(districtPartsOf(part))),
+  clearcitydistricts: (part) => regenerate(() => clearDistrictParts(districtPartsOf(part))),
+  citybuildings: (part) => regenerate(() => generateBuildingParts(buildingPartsOf(part))),
+  clearcitybuildings: (part) => regenerate(() => clearBuildingParts(buildingPartsOf(part))),
+};
+
+const GENERATION_BUTTONS: PanelButtonFamily = {
+  redrawing: { ...TERRAIN_BUTTONS, ...NETWORK_BUTTONS, ...CITY_BUTTONS },
+  selfDrawing: {},
+};
+
+/** Applique un bouton de génération ; undefined si le bouton n’est pas de cette famille (voir `runPanelButton`). */
+export const generationButtons = (buttonName: string, value: string) =>
+  runPanelButton(GENERATION_BUTTONS, buttonName, value);
