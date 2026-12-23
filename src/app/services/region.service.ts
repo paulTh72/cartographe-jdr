@@ -6,6 +6,7 @@ import { applyStep, setTool } from '../components/toolbar/toolbar.component.js';
 import { appState } from '../core/state.js';
 import { distToPolyline, fractalNoise, round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
+import type { PlacedDecoration } from '../models/deco.model.js';
 import { toolOptions } from '../models/editor.model.js';
 import { newMap, type MapItem } from '../models/map.model.js';
 import { isWater } from '../models/terrain.model.js';
@@ -94,11 +95,12 @@ export function createRegion(x0, y0, x1, y1) {
     }
     flush();
   }
-  for (const d of src.deco || [])
-    if (inR(d[1], d[2])) {
-      const [x, y] = T(d[1], d[2]);
-      m.deco.push([d[0], x, y, round1(d[3] * Math.min(1.8, kz)), d[4]]);
-    }
+  m.deco = (src.deco || [])
+    .filter(([, x, y]) => inR(x, y))
+    .map(([type, x, y, size, look]): PlacedDecoration => {
+      const [regionX, regionY] = T(x, y);
+      return [type, regionX, regionY, round1(size * Math.min(1.8, kz)), look];
+    });
   m.objs.push({
     id: newUniqueId(),
     t: 'text',
