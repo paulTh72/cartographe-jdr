@@ -67,7 +67,7 @@ function monsterOptionsHtml(monster: MapItem) {
 
 /** Ce que la détection d'eau a trouvé autour d'une ville. */
 function portHelp(o, d) {
-  if (o.port === 'non') return 'Pas de port, même au bord de l’eau.';
+  if (o.port === 'non') return 'Ni port ni bateau, même au bord de l’eau.';
   const h = harborOf(o, d.r);
   if (!h)
     return 'Aucune eau tout près : la ville n’a pas de port. Posez-la au bord de la mer, d’un lac ou d’une rivière.';
@@ -316,7 +316,7 @@ function settlementOptionsHtml(place: MapItem): string {
           ),
         ) +
         `<p class="help">Plus la ville est peuplée, plus ses maisons sont serrées et plus elle déborde de ses murs, en faubourgs, quand on génère son plan.</p>`) +
-    blockHtml('Port', segmentedHtml('o-port', PORT_MODES, place.port || '')) +
+    blockHtml('Port et bateaux', segmentedHtml('o-port', PORT_MODES, place.port || '')) +
     `<p class="help">${portHelp(place, assetDefinition(place.t))}</p>` +
     blockHtml('Vocation', segmentedHtml('o-role', ROLES, place.role || '').replace('class="seg"', 'class="seg wrap"'))
   );
