@@ -2,7 +2,8 @@
  * path-shape-followers
  * Ce qui suit un tracé qu'on remodèle en mode « Modifier la forme », pour que la carte reste raccordée :
  *  - les autres tracés dont un bout touche le tracé (affluent, route qui s'y raccorde) : ce bout suit, et le tracé
- *    se plie en douceur jusqu'à une certaine distance de ce bout ;
+ *    se plie en douceur jusqu'à une certaine distance de ce bout. Une route qui arrive à un lieu y reste : tirer
+ *    hors d'une ville le bout d'une route ne doit pas arracher les autres routes de cette ville ;
  *  - les ponts, barrages et postes-frontière posés sur le tracé : ils suivent et tournent avec lui ;
  *  - les routes et sentiers qui passent sur un pont d'une rivière remodelée : ils se plient pour garder leur pont.
  * Un pont posé sur une route qu'on remodèle la suit pendant le geste, puis se replace sur la rivière au lâcher
@@ -12,27 +13,34 @@ import { BRIDGE_TYPE } from '../../models/city-bridge.model.js';
 import { appState } from '../../core/state.js';
 import { round1, segmentIntersection } from '../../core/utils/math.util.js';
 import type { MapItem, MapPath } from '../../models/map.model.js';
+import { WORLD_ASSET_CATEGORIES } from '../../models/asset.model.js';
 import { WATER_PATHS } from '../../models/path.model.js';
 import { SNAP_TO_PATHS } from '../placement.service.js';
 import { followDrawnCurve, resampleEvenly } from '../path-sinuosity.service.js';
 import {
   arcLengthsOf,
+  bendBetweenHolds,
   nearestOnLine,
   nearestPointIndex,
-  smoothFalloff,
   tangentAngleAt,
 } from './path-shape-geometry.js';
+import type { HeldPoint } from './path-shape-geometry.js';
 
 /** Un bout de tracé, une icône ou un pont à moins de cette distance du tracé, en cases, y est raccordé. */
 const ATTACH_DISTANCE_IN_CELLS = 1;
-/** Un tracé qui suit ne se plie pas sur plus de cette part de sa longueur, pour que son autre bout reste en place. */
-const MAX_BENT_SHARE = 0.45;
+/**
+ * Un bout de route à moins de cette distance d'un lieu, en cases, y reste : assez pour les petits raccords que les
+ * routes automatiques font sous les maisons d'une ville.
+ */
+const PLACE_HOLD_DISTANCE_IN_CELLS = 2;
 /** Au lâcher, un pont se replace sur un croisement de sa route avec l'eau à moins de cette distance, en cases. */
 const BRIDGE_RESEAT_DISTANCE_IN_CELLS = 4;
 /** En deçà de ce décalage (unités de dessin), un tracé qui suit reprend exactement ses points d'avant. */
 const NO_MOVE_DISTANCE = 0.05;
 /** Tracés qui passent sur les ponts. */
 const ROADS = ['route', 'chemin'];
+/** Lieux où arrivent les routes : lieux habités, lieux d'intérêt et campagne. */
+const PLACE_TYPES = WORLD_ASSET_CATEGORIES.slice(0, 3).flatMap(([, types]) => types);
 
 /** Endroit où un tracé qui suit est tenu : un de ses points, et la position correspondante sur le tracé remodelé. */
 interface FollowerAnchor {
@@ -53,7 +61,7 @@ export interface PathFollower {
   evenWidths: number[] | null;
   evenArcLengths: number[];
   anchors: FollowerAnchor[];
-  /** Longueur sur laquelle il se plie de chaque côté d'un endroit tenu. */
+  /** Longueur sur laquelle il se plie, au moins, de chaque côté d'un endroit tenu. */
   reach: number;
 }
 
@@ -90,7 +98,7 @@ export function findShapeFollowers(line: EditedLine, reach: number, step: number
     if (other === line.path || other.pts.length < 2) continue;
     for (const end of [other.pts[0], other.pts[other.pts.length - 1]]) {
       const nearest = nearestOnLine(line.points, line.arcLengths, end[0], end[1]);
-      if (nearest.distance > attachDistance) continue;
+      if (nearest.distance > attachDistance || staysAtPlace(other, end)) continue;
       const follower = pathFollowerOf(other);
       follower.anchors.push({
         index: nearestPointIndex(follower.evenPoints, end[0], end[1]),
@@ -100,6 +108,15 @@ export function findShapeFollowers(line: EditedLine, reach: number, step: number
   }
   for (const item of appState.currentMap.objs) addItemFollower(followers, line, item, attachDistance, pathFollowerOf);
   return followers;
+}
+
+/** Ce bout de route arrive-t-il à un lieu ? Il y reste alors, même si le tracé remodelé part du même lieu. */
+function staysAtPlace(path: MapPath, end: number[]): boolean {
+  if (!ROADS.includes(path.t)) return false;
+  const holdDistance = PLACE_HOLD_DISTANCE_IN_CELLS * appState.cellSize;
+  return appState.currentMap.objs.some(
+    (item) => PLACE_TYPES.includes(item.t) && Math.hypot(item.x - end[0], item.y - end[1]) <= holdDistance,
+  );
 }
 
 /** Note l'icône `item` si elle est posée sur le tracé, et, pour un pont d'une rivière, la route qui passe dessus. */
@@ -144,17 +161,16 @@ function pathFollowerFor(followers: ShapeFollowers, path: MapPath, reach: number
   if (follower) return follower;
   const widths = Array.isArray(path.wd) && path.wd.length === path.pts.length ? path.wd : null,
     curve = followDrawnCurve(path.pts, widths),
-    even = resampleEvenly(curve.points, curve.widths, step),
-    evenArcLengths = arcLengthsOf(even.points);
+    even = resampleEvenly(curve.points, curve.widths, step);
   follower = {
     path,
     originalPoints: path.pts.map((point) => point.slice()),
     originalWidths: Array.isArray(path.wd) ? path.wd.slice() : undefined,
     evenPoints: even.points,
     evenWidths: even.widths,
-    evenArcLengths,
+    evenArcLengths: arcLengthsOf(even.points),
     anchors: [],
-    reach: Math.min(reach, MAX_BENT_SHARE * evenArcLengths[evenArcLengths.length - 1]),
+    reach,
   };
   followers.paths.push(follower);
   return follower;
@@ -186,18 +202,24 @@ function bendFollower(follower: PathFollower, shiftAt: (arcLength: number) => nu
     if (follower.originalWidths) follower.path.wd = follower.originalWidths.slice();
     return;
   }
-  follower.path.pts = follower.evenPoints.map((point, index) => {
-    let x = point[0],
-      y = point[1];
-    follower.anchors.forEach((anchor, anchorIndex) => {
-      const along = Math.abs(follower.evenArcLengths[index] - follower.evenArcLengths[anchor.index]),
-        weight = smoothFalloff(along, follower.reach);
-      x += shifts[anchorIndex][0] * weight;
-      y += shifts[anchorIndex][1] * weight;
-    });
-    return [round1(x), round1(y)];
-  });
+  const holds = follower.anchors.map((anchor, anchorIndex) => ({ index: anchor.index, shift: shifts[anchorIndex] })),
+    bent = bendBetweenHolds(
+      follower.evenPoints,
+      follower.evenArcLengths,
+      withFreeEnds(holds, follower),
+      follower.reach,
+    );
+  follower.path.pts = bent.map((point) => [round1(point[0]), round1(point[1])]);
   if (follower.evenWidths) follower.path.wd = follower.evenWidths.slice();
+}
+
+/** Les endroits tenus dans l'ordre du tracé, un seul par point ; un bout que rien ne tire est tenu sur place. */
+function withFreeEnds(holds: HeldPoint[], follower: PathFollower): HeldPoint[] {
+  const lastIndex = follower.evenPoints.length - 1,
+    ends = [0, lastIndex].map((index) => ({ index, shift: [0, 0] }));
+  return [...holds, ...ends]
+    .filter((hold, order, all) => all.findIndex((other) => other.index === hold.index) === order)
+    .sort((a, b) => a.index - b.index);
 }
 
 /**
