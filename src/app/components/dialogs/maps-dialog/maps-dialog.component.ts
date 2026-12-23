@@ -18,6 +18,7 @@ import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layou
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { WORLD_LANDFORM_CHOICES } from '../../../services/generators/world/world-landforms.js';
 import { readMapFile } from '../../../services/map-import.service.js';
+import { setPresent } from '../../header/header.component.js';
 import { openMap } from '../../../services/maps.service.js';
 import { isSampleCityOffered } from '../../../services/sample-maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
@@ -206,6 +207,8 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
         maps.forEach(saveRemote);
         saveLocal();
         openMap(maps[0]);
+        // les joueurs veulent regarder la carte, pas la modifier
+        if (maps[0].forPlayers) setPresent(true);
         $('#dMaps').hidden = true;
         toast(maps.length > 1 ? `${maps.length} cartes chargées` : 'Carte chargée : ' + maps[0].name);
       } catch (_) {

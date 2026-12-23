@@ -58,8 +58,9 @@ function changeFog(
   isInside: (x: number, y: number) => boolean,
   isLifted = toolOptions.fogLifts,
 ): boolean {
-  const { fog } = appState.currentMap;
-  if (!fog) return false;
+  const { fog, forPlayers } = appState.currentMap;
+  // sur une carte de joueurs, il n'y a rien de vrai à découvrir
+  if (!fog || forPlayers) return false;
   const { columns, rows } = fogGridSize(appState.currentMap),
     value = isLifted ? 1 : 0,
     first = (axis: number) =>

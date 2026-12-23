@@ -40,15 +40,20 @@ function composeFog(target: CanvasRenderingContext2D, width: number, height: num
   return mask;
 }
 
-/** Dessine le brouillard de la carte ouverte, s'il y en a un. Il n'apparaît ni à l'export ni à l'impression. */
+/**
+ * Dessine le brouillard de la carte ouverte, s'il y en a un. Il n'apparaît ni à l'export ni à l'impression, sauf sur une
+ * carte de joueurs : il n'y a rien de vrai dessous.
+ */
 export function drawFog(c: CanvasRenderingContext2D, isExport: boolean) {
   const { currentMap, presentationMode } = appState;
-  if (!currentMap.fog || isExport || (toolOptions.hiddenLayers.brouillard && !presentationMode)) return;
+  if (!currentMap.fog) return;
+  const isOpaque = presentationMode || !!currentMap.forPlayers;
+  if (!currentMap.forPlayers && (isExport || (toolOptions.hiddenLayers.brouillard && !presentationMode))) return;
   const width = currentMap.w * appState.cellSize,
     height = currentMap.h * appState.cellSize,
     mask = composeFog(c, width, height);
   c.save();
-  c.globalAlpha = presentationMode ? 1 : GAME_MASTER_OPACITY;
+  c.globalAlpha = isOpaque ? 1 : GAME_MASTER_OPACITY;
   c.drawImage(mask.cast, 0, 0, width, height);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(layer, 0, 0);
