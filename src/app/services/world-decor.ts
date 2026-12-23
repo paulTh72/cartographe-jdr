@@ -3,14 +3,18 @@
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
  * peindre l'eau des marais, puis dessiner les champs, à plat sur le sol, et enfin les autres blocs et les plantes
- * des marais, du fond vers l'avant.
+ * des marais, du fond vers l'avant. Rien de haut n'est dessiné sous une route (decor-roads) : les arbres des forêts
+ * et les repères se décalent, les plantes des marais disparaissent.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
+import { drawForestFloor, drawForestTrees, isWoodedTerrain } from '../drawing/forest/forest-decor.js';
+import { placeTreesOffRoads } from '../drawing/forest/roadside-trees.js';
 import { drawMarshPlantsInRow, type MarshMap, paintMarshGrounds, updateMarshes } from '../drawing/marshes/marshes.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { readRoadPoints } from './decor-roads.js';
 
 /** Taille d'un bloc de décor, en unités de dessin. */
 const BLOCK_UNITS = 16;
@@ -20,12 +24,14 @@ const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 const FIELDS = 'c';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
-/** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien. */
-const BLOCKS_REDRAWN_BELOW = 3;
-/** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs. */
-const BLOCKS_REDRAWN_ABOVE = 2;
-/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs. */
-const BLOCKS_REDRAWN_BESIDE = 3;
+/** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien,
+ * et une route peut le décaler de deux de plus. */
+const BLOCKS_REDRAWN_BELOW = 5;
+/** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs, un repère décalé
+ * par une route de trois. */
+const BLOCKS_REDRAWN_ABOVE = 3;
+/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs, un repère décalé de quatre. */
+const BLOCKS_REDRAWN_BESIDE = 4;
 
 /** Finesse, en parts de bloc, à laquelle on cherche l'eau des rivières sous les plantes des marais. */
 const RIVER_SPOTS_PER_BLOCK = 4;
@@ -105,6 +111,7 @@ export function readDecorBlocks(): DecorBlocks {
     terrainAt: (blockX, blockY) => decorBlockTerrain(blockX, blockY, cellsPerBlock),
     hasRiver: (blockX, blockY) => rivers.has(blockY * (columns + 2) + blockX),
     hasPlace: (blockX, blockY) => placeBlocks.has(blockY * columns + blockX),
+    roadPointsIn: readRoadPoints(blockSize),
   };
 }
 
@@ -134,6 +141,7 @@ function readMarshMap(blocks: DecorBlocks): MarshMap {
     cellsPerBlock,
     hasRiverAt: (x, y) => riverSpots.has(Math.floor(y / spotUnits) * columns + Math.floor(x / spotUnits)),
     hasPlaceAt: (x, y) => blocks.hasPlace(Math.floor(x / BLOCK_UNITS), Math.floor(y / BLOCK_UNITS)),
+    hasRoadIn: (box) => blocks.roadPointsIn(box).length > 0,
   };
 }
 
@@ -170,14 +178,18 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     c.scale(unitScale, unitScale);
   }
   const left = firstX * BLOCK_UNITS,
-    right = (lastX + 1) * BLOCK_UNITS;
+    right = (lastX + 1) * BLOCK_UNITS,
+    treesAt = placeTreesOffRoads(blocks, { left: firstX, top: firstY, right: lastX, bottom: lastY });
   paintMarshGrounds(c, { left, top: firstY * BLOCK_UNITS, right, bottom: (lastY + 1) * BLOCK_UNITS });
   const paintRow = (blockY: number, isInLayer: (terrain: string) => boolean) => {
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
       if (terrain === null || !isInLayer(terrain)) continue;
       if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
-      drawWorldCellDecor(c, terrain, blockX, blockY);
+      if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
+      else drawWorldCellDecor(c, terrain, blockX, blockY);
+      // aussi hors des bois : une route a pu pousser un arbre jusqu'ici
+      drawForestTrees(c, treesAt(blockX, blockY));
     }
   };
   // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied

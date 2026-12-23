@@ -20,6 +20,8 @@ export interface MarshMap {
   /** Une rivière ou un lieu occupe-t-il ce point, en unités de dessin ? On n'y met pas de plante. */
   hasRiverAt: (x: number, y: number) => boolean;
   hasPlaceAt: (x: number, y: number) => boolean;
+  /** Une route passe-t-elle dans ce rectangle ? Elle couperait la plante. */
+  hasRoadIn: (box: UnitBox) => boolean;
 }
 
 /** Rectangle de cases à repeindre, bords compris. */
@@ -46,6 +48,10 @@ const PLANT_REACH = 24;
 /** Hauteur d'un arbre pour une unité de taille, et écart entre deux points où l'on cherche la rivière. */
 const TREE_HEIGHT = 3;
 const RIVER_CHECK_STEP = 3;
+/** Hauteur d'une petite plante, puis demi-largeurs, pour une unité de taille. */
+const SMALL_PLANT_HEIGHT = 5;
+const SMALL_PLANT_HALF_WIDTH = 3;
+const TREE_HALF_WIDTH = 1.1;
 
 /** Zones de la carte courante, rangées par signature (leur terrain et leurs cases). */
 let zones = new Map<string, MarshZone>();
@@ -141,12 +147,13 @@ function createZone(map: MarshMap, cellIndexes: number[]): MarshZone {
   return { area, shape, plants: plantMarsh(area.letter, shape, blocks) };
 }
 
-/** Range toutes les plantes par ligne de blocs, sans celles qui gênent une rivière ou un lieu. */
+/** Range toutes les plantes par ligne de blocs, sans celles qui gênent une rivière, une route ou un lieu. */
 function sortPlantsByRow(map: MarshMap) {
   const rows = new Map<number, MarshPlant[]>();
   for (const { plants } of zones.values())
     for (const plant of plants) {
       if (map.hasPlaceAt(plant.x, plant.y) || isCutByRiver(map, plant)) continue;
+      if (map.hasRoadIn(plantBox(plant))) continue;
       const blockY = Math.floor(plant.y / BLOCK_UNITS);
       if (!rows.has(blockY)) rows.set(blockY, []);
       rows.get(blockY).push(plant);
@@ -155,9 +162,20 @@ function sortPlantsByRow(map: MarshMap) {
   return rows;
 }
 
+const heightOf = ({ species, size }: MarshPlant) => size * (isTree(species) ? TREE_HEIGHT : SMALL_PLANT_HEIGHT);
+
+/** Le rectangle que couvre à peu près une plante. */
+function plantBox(plant: MarshPlant): UnitBox {
+  const { species, size, x, y } = plant,
+    halfWidth = size * (isTree(species) ? TREE_HALF_WIDTH : SMALL_PLANT_HALF_WIDTH);
+  return { left: x - halfWidth, top: y - heightOf(plant), right: x + halfWidth, bottom: y };
+}
+
 /** La rivière, dessinée par-dessus le décor, couperait-elle la plante, du pied à la cime ? */
-function isCutByRiver(map: MarshMap, { species, size, x, y }: MarshPlant): boolean {
-  const height = isTree(species) ? size * TREE_HEIGHT : 0;
+function isCutByRiver(map: MarshMap, plant: MarshPlant): boolean {
+  const { species, x, y } = plant,
+    // les petites plantes poussent au bord : leur pied seul compte
+    height = isTree(species) ? heightOf(plant) : 0;
   for (let rise = 0; rise <= height; rise += RIVER_CHECK_STEP) if (map.hasRiverAt(x, y - rise)) return true;
   return false;
 }
