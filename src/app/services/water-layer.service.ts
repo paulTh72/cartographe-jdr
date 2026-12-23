@@ -7,8 +7,12 @@
  * poser l'image entre le contour et l'eau des tracés qui changent, pour que les confluents restent ouverts.
  */
 import { appState } from '../core/state.js';
-import { currentTerrainPainting } from '../drawing/rivers/river-mouth-fade.js';
+import { marshesText } from '../drawing/marshes/marshes.js';
+import { mountainStreamHalfWidth } from '../drawing/mountains/mountain-placement.js';
+import { currentTerrainPainting, shoreColorsText } from '../drawing/rivers/river-mouth-fade.js';
+import { cachedRiverShape } from '../drawing/rivers/river-shape.js';
 import type { MapPath } from '../models/map.model.js';
+import { coastKey, coastLines } from './contour.service.js';
 import { VIEW_MARGIN_SHARE } from './scene-snapshot.service.js';
 import { ViewImage } from './view-image.js';
 
@@ -21,8 +25,9 @@ type PathsPainter = (
 ) => void;
 
 const waterImage = new ViewImage();
-/** Ce que montre l'image : les tracés, le style, et la peinture du terrain où l'eau se fond. */
+/** Ce que montre l'image : les tracés et le style, puis le terrain dont l'eau dépend, lu à la peinture de ce numéro. */
 let imageSignature = '';
+let imageGround = '';
 let imageTerrainPainting = -1;
 /** Contenu de chaque tracé au dernier dessin, pour voir lesquels changent. */
 const knownContents = new WeakMap<MapPath, string>();
@@ -43,13 +48,35 @@ function readPathContents(paths: MapPath[]): Map<MapPath, string> {
   return contents;
 }
 
+/** Ce que les tracés prennent au terrain, en texte : la côte, les marais, les ruisseaux et la couleur du rivage. */
+function groundUnderWater(paths: MapPath[]): string {
+  if (appState.currentMap.kind !== 'world') return '';
+  // la côte est relue ici : elle a pu changer avec le terrain
+  coastLines();
+  const rivers = paths.filter(
+    ({ t: type, taper, pts: points }) => type === 'riviere' && taper !== false && points?.length > 1,
+  );
+  return [
+    coastKey(),
+    marshesText(),
+    ...rivers.map((river) => mountainStreamHalfWidth(river) + shoreColorsText(cachedRiverShape(river, river.w || 1))),
+  ].join('|');
+}
+
+/** L'eau de l'image s'accorde encore au terrain, même s'il a été repeint. */
+function isGroundUnchanged(paths: MapPath[]): boolean {
+  // pendant un coup de pinceau, le terrain est repeint sans arrêt : l'eau s'y accorde à la fin du geste
+  if (appState.pointerGesture || imageTerrainPainting === currentTerrainPainting()) return true;
+  if (imageGround !== groundUnderWater(paths)) return false;
+  imageTerrainPainting = currentTerrainPainting();
+  return true;
+}
+
 /** Refait l'image des tracés `paths` si elle ne montre plus la même chose, ou plus assez de la carte. */
 function refreshImage(context: CanvasRenderingContext2D, paths: MapPath[], signature: string, paint: PathsPainter) {
-  // pendant un coup de pinceau, le terrain est repeint sans arrêt : l'eau s'y accorde à la fin du geste
-  const isTerrainKnown = appState.pointerGesture !== null || imageTerrainPainting === currentTerrainPainting();
   if (
     signature === imageSignature &&
-    isTerrainKnown &&
+    isGroundUnchanged(paths) &&
     waterImage.stretchOn(context) === 1 &&
     waterImage.covers(context)
   )
@@ -58,6 +85,7 @@ function refreshImage(context: CanvasRenderingContext2D, paths: MapPath[], signa
   const marginShare = context === appState.canvasCtx ? VIEW_MARGIN_SHARE : 0;
   waterImage.paint(context, marginShare, (imageContext) => paint(imageContext, paths));
   imageSignature = signature;
+  imageGround = groundUnderWater(paths);
   imageTerrainPainting = currentTerrainPainting();
 }
 

@@ -49,7 +49,7 @@ export function forgetRiverShoreWater() {
   terrainPainting++;
 }
 
-/** Numéro de la peinture actuelle du terrain : ce qui dépend des couleurs lues change avec lui. */
+/** Numéro de la peinture actuelle du terrain : tant qu'il ne change pas, inutile de relire ses couleurs. */
 export const currentTerrainPainting = () => terrainPainting;
 
 /** Pixels (RVB) du terrain peint, dans l'anneau autour de `point`, qui tombent sur une case d'eau. */
@@ -118,6 +118,15 @@ function shapeFade(shape: RiverShape): RiverFade {
   };
   fadeCache.set(shape, fade);
   return fade;
+}
+
+/**
+ * Couleurs de l'eau où la rivière arrive et d'où elle sort, en texte : il change quand le terrain y change de couleur.
+ * Arrondies : repeindre le terrain les fait varier d'un rien, qui ne se voit pas.
+ */
+export function shoreColorsText(shape: RiverShape): string {
+  const { mouth, source } = shapeFade(shape).shore;
+  return JSON.stringify([mouth, source].map((color) => color && color.map(Math.round)));
 }
 
 /** Mélange `color` vers `target` de la part `share`, arrondie à un palier du fondu. */
