@@ -1,0 +1,43 @@
+# Ouvre l'application dans un navigateur et vérifie qu'elle marche.
+# Lancé sur chaque pull request, et par pages.yml avant chaque mise en ligne.
+# La comparaison au pixel près (npm run test:rendu) n'est pas ici : elle ne sait pas distinguer un dessin
+# changé exprès d'un bug, et bloquerait donc des mises en ligne voulues.
+name: Vérifier l'application
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Un test raté n'arrête pas les autres : on voit tous les problèmes d'un coup.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Les cartes se génèrent
+            command: npm run test:cartes
+          - name: Aucune carte ne se perd
+            command: npm run test:sauvegarde
+          - name: Les actions courantes marchent
+            command: npm run test:edition
+    steps:
+      # Clone simple au lieu d'actions/checkout, à cause des empreintes SHA-256 (voir pages.yml).
+      # On prend ensuite le commit exact à tester : pour une pull request, sa version déjà fusionnée avec main.
+      - name: Récupérer le code
+        run: |
+          git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach "$GITHUB_SHA"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: ${{ matrix.command }}
