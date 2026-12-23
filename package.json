@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p .",
+    "build:site": "node scripts/build-site.mjs",
     "watch": "tsc -p . --watch",
     "start": "npx --yes http-server . -p 8080 -c-1",
     "typecheck": "tsc -p . --noEmit",
@@ -13,6 +14,7 @@
     "test:sauvegarde": "node tests/sauvegarde/verifier.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "1.63.0",
     "typescript": "^6.0.0"
   }

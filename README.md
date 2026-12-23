@@ -24,7 +24,7 @@ Comment les mondes, les villes et les rivières sont générés, étape par éta
 Il faut Node.js 20 ou plus récent.
 
 ```bash
-npm install        # installe TypeScript (seule dépendance, de développement)
+npm install        # installe les outils de développement (TypeScript, esbuild, Playwright)
 npm run build      # compile src/ vers dist/
 npm start          # sert le dossier sur http://localhost:8080
 ```
@@ -44,7 +44,9 @@ npm install && npm run build && npm start
 ```
 
 **Version en ligne (GitHub Pages)** : le workflow `.github/workflows/pages.yml` compile et publie
-l'app à chaque `git push` sur `main`. À activer une seule fois dans le dépôt :
+l'app à chaque `git push` sur `main`. Avant de publier, `npm run build:site` regroupe le code en un seul fichier avec esbuild :
+le site s'ouvre bien plus vite qu'avec un millier de petits fichiers. Pour essayer cette version chez vous :
+`npm run build && npm run build:site`, puis servez le dossier `_site/`. À activer une seule fois dans le dépôt :
 *Settings → Pages → Source : GitHub Actions*. L'adresse est
 <https://paulth72.github.io/cartographe-jdr/> (sur un fork : `https://<votre-compte>.github.io/cartographe-jdr/`),
 utilisable depuis un téléphone.
@@ -56,6 +58,7 @@ Pour passer une carte d'une version à l'autre (artefact Claude → votre site),
 
 ```
 index.html               page hôte : <app-root> + dist/main.js
+scripts/build-site.mjs   prépare le site publié dans _site/ (code regroupé en un seul fichier)
 src/
   main.ts                point d'entrée : bootstrap des composants puis démarrage
   styles.css             styles globaux
