@@ -106,12 +106,12 @@ interface MooredShip {
   ok: boolean;
 }
 
-/** Au-delà de cette longueur de terre jusqu'à l'eau, un chemin mène à la jetée, qui ne garde qu'un bout sur la terre. */
-const PIER_MAX_LENGTH_OVER_LAND = 12;
-/** Ce que la jetée garde sur la terre quand un chemin y mène. */
-const PIER_LENGTH_ON_LAND_AFTER_PATH = 3;
-/** Ce que la jetée avance au moins dans l'eau, après le rivage (elle va plus loin si le navire mouille plus loin). */
-const PIER_LENGTH_IN_WATER = 4;
+/** Rive plus loin que ça des maisons : un chemin de terre mène à la jetée. */
+const LONGEST_GAP_WITHOUT_PATH = 12;
+/** Ce que la jetée garde sur la terre, avant le rivage. */
+const PIER_LENGTH_ON_LAND = 3;
+/** Ce que la jetée avance dans l'eau, après le rivage : courte, elle ne rejoint pas un navire qui mouille au large. */
+const PIER_LENGTH_IN_WATER = 6;
 /** Jetée la plus courte, quand la ville a les pieds dans l'eau. */
 const PIER_MIN_LENGTH = 5;
 /** Distance la plus grande où l'on cherche le rivage depuis le bord de la ville. */
@@ -137,15 +137,13 @@ const WATER_SEARCH_STEP = 1.5;
 const SHIP_MAX_DRIFT = 120;
 /** Longueur de coque qui chevauche le bout de la jetée, pour que le navire y soit amarré. */
 const SHIP_OVERLAP_ON_PIER = 3;
-/** Eau au nord : hauteur de coque (au-dessus de la ligne de flottaison) où le ponton touche le navire. */
-const SHIP_HULL_HEIGHT_AT_PIER = 2.5;
 /** Rivière : longueur du ponton sur la berge, et ce qu'il avance sur l'eau. */
 const RIVER_PONTOON_LENGTH = 5.5;
 const RIVER_PONTOON_IN_WATER = 1.5;
 /** Plus long chemin de terre jusqu'à la jetée, en part du rayon : au-delà, il couperait routes et forêts. */
 const LONGEST_PATH_TO_PIER = 0.6;
-/** Plus longue jetée, chemin compris, en part du rayon : au-delà, le navire est loin des maisons, et on essaie un autre côté. */
-const LONGEST_PIER = 1.8;
+/** Plus grande distance de la rive au grand navire, en part du rayon : au-delà, il est loin des maisons, et on essaie un autre côté. */
+const FARTHEST_SHIP = 1.8;
 /** Eau au nord : ce que les maisons cachent du chemin, en part du rayon. */
 const PATH_HIDDEN_BY_TOWN = 0.7;
 /** Côtés où essayer le port, après celui où il y a le plus d'eau. */
@@ -162,7 +160,7 @@ function basin(c, x, y, rx, ry) {
   water(c, x, y, rx * 0.85, ry * 0.75);
 }
 
-/** Port prêt à dessiner : les navires et la jetée qui les relie à la ville. */
+/** Port prêt à dessiner : les navires et la jetée. */
 interface PortPlan {
   fleet: PortFleet;
   big: MooredShip;
@@ -174,9 +172,9 @@ interface PortPlan {
  * Port : jetée et navires posés sur l'eau, du côté de l'eau.
  * `R` : rayon de l'icône ; `rank` : 0 (hameau) à 5 (capitale).
  * En mer, les navires grandissent avec la ville jusqu'au galion ou à la caraque ; sur un lac, la caravelle au plus.
- * Une jetée en bois relie la ville à son grand navire, amarré à son bout ; si l'eau est un peu loin, un chemin de
- * terre mène à la jetée ; bien plus loin, on essaie
- * les autres côtés de la ville, puis la rivière. Sur une rivière, une barque dans le lit, tout près. Aucun navire n'est jamais posé sur la terre.
+ * Une courte jetée en bois part de la rive, et le grand navire mouille à son bout ou un peu au large ; si l'eau est
+ * un peu loin, un chemin de terre mène à la jetée ; bien plus loin, on essaie les autres côtés de la ville, puis la
+ * rivière. Sur une rivière, une barque dans le lit, tout près. Aucun navire n'est jamais posé sur la terre.
  * `layer` : 'back' dessine ce qui passe derrière la ville (eau au nord, rivière au-dessus du pied des maisons),
  * 'front' le reste.
  */
@@ -194,14 +192,14 @@ export function drawPort(c, R: number, rank: number, h: PortSpot, water: PortWat
   drawOpenWaterPort(c, planOpenWaterPort(R, rank, chosen, water), chosen, rank >= 4 && h.sea && chosen.side !== 2);
 }
 
-/** Le grand navire flotte-t-il au bout d'une jetée, assez près de la ville, sans long chemin ? */
+/** Le grand navire flotte-t-il devant une jetée, assez près de la ville, sans long chemin ? */
 function isPortNear(R: number, side: PortSpot['side'], { fleet, big, pier }: PortPlan): boolean {
   if (!big.ok || !pier) return false;
   // eau au nord : le début du chemin est caché derrière les maisons
   const longestPath = LONGEST_PATH_TO_PIER + (side === 2 ? PATH_HIDDEN_BY_TOWN : 0),
     // eau devant : le navire mouille plus bas exprès, pour que son mât ne cache pas le nom
     extraLength = side === 0 ? fleet.big.mastHeight : 0;
-  return pier.pathLength <= R * longestPath && pier.length <= R * LONGEST_PIER + extraLength;
+  return pier.pathLength <= R * longestPath && distanceToShip(pier, big, fleet) <= R * FARTHEST_SHIP + extraLength;
 }
 
 /** Places des navires et de la jetée d'un port de mer ou de lac. */
@@ -211,8 +209,7 @@ function planOpenWaterPort(R: number, rank: number, h: PortSpot, water: PortWate
   let pier = h.side === 2 ? null : findPier(R, h.side, fleet.k, water);
   const big = placeBigShip(R, h.side, fleet, wet, pier),
     small = rank >= 2 ? placeSmallShip(R, h.side, fleet, wet, big) : null;
-  if (h.side === 2) pier = findPierToNorthShip(R, big, fleet, water);
-  else if (pier) extendPierToShip(pier, big, fleet);
+  if (h.side === 2) pier = findNorthPier(R, big, fleet, water);
   const isSmallNear = !!small?.ok && Math.hypot(small.x - big.x, small.y - big.y) < fleet.big.length * SMALL_SHIP_REACH;
   return { fleet, big, small: isSmallNear ? small : null, pier };
 }
@@ -279,8 +276,11 @@ function stepBackToLand(x: number, y: number, [ux, uy]: [number, number], longes
 function pierToShore(x: number, y: number, ux: number, uy: number, k: number, water: PortWater): Pier | null {
   for (let d = 0; d <= SHORE_SEARCH_MAX; d += WATER_SEARCH_STEP)
     if (water.isWater(x + ux * d, y + uy * d)) {
-      const pathLength = d > PIER_MAX_LENGTH_OVER_LAND * k ? d - PIER_LENGTH_ON_LAND_AFTER_PATH * k : 0;
-      return { x, y, ux, uy, pathLength, length: Math.max(d + PIER_LENGTH_IN_WATER * k, PIER_MIN_LENGTH * k) };
+      const dryLength = Math.max(0, d - PIER_LENGTH_ON_LAND * k),
+        length = Math.max(d + PIER_LENGTH_IN_WATER * k, PIER_MIN_LENGTH * k);
+      if (d > LONGEST_GAP_WITHOUT_PATH * k) return { x, y, ux, uy, pathLength: dryLength, length };
+      // rive toute proche : pas de chemin, la jetée commence simplement plus près de l'eau pour rester courte
+      return { x: x + ux * dryLength, y: y + uy * dryLength, ux, uy, pathLength: 0, length: length - dryLength };
     }
   return null;
 }
@@ -296,15 +296,11 @@ function findPier(R: number, side: -1 | 0 | 1, k: number, water: PortWater | nul
   return pierToShore(x - ux * back, y - uy * back, ux, uy, k, water);
 }
 
-/** Eau au nord : ponton qui monte de derrière la ville jusqu'au bout de la coque du grand navire. */
-function findPierToNorthShip(R: number, big: MooredShip, fleet: PortFleet, water: PortWater | null): Pier | null {
+/** Eau au nord : jetée qui sort de derrière la ville, du côté du grand navire. */
+function findNorthPier(R: number, big: MooredShip, fleet: PortFleet, water: PortWater | null): Pier | null {
   if (!water || !big.ok) return null;
-  const { k } = fleet,
-    x = big.x + fleet.big.length / 2 - SHIP_OVERLAP_ON_PIER * k,
-    y = -R * 0.1,
-    pier = pierToShore(x, y, 0, -1, k, water);
-  if (pier) pier.length = Math.max(pier.pathLength + PIER_MIN_LENGTH * k, y - big.y + SHIP_HULL_HEIGHT_AT_PIER * k);
-  return pier;
+  const x = big.x + fleet.big.length / 2 - SHIP_OVERLAP_ON_PIER * fleet.k;
+  return pierToShore(x, -R * 0.1, 0, -1, fleet.k, water);
 }
 
 /** Une coque flotte si toute sa ligne de flottaison est dans l'eau, un peu au-dessous, et derrière elle jusqu'à son pont. */
@@ -375,13 +371,10 @@ function placeSmallShip(R: number, side, fleet: PortFleet, wet: WetTest, big: Mo
   return driftClearOfName(side, x, y, fleet.small, k, wet, (px, py) => apart(px, py) || hasMastOverLand(px, py));
 }
 
-/** Si le grand navire a dû glisser plus loin vers le large, la jetée l'y rejoint. */
-function extendPierToShip(pier: Pier, big: MooredShip, fleet: PortFleet) {
-  if (!big.ok) return;
-  const reach = pier.uy
-    ? big.y - pier.y
-    : Math.abs(big.x - pier.x) - fleet.big.length / 2 + SHIP_OVERLAP_ON_PIER * fleet.k;
-  pier.length = Math.max(pier.length, reach);
+/** Distance du départ de la jetée à la coque du grand navire, dans la direction de l'eau. */
+function distanceToShip({ x, y, ux, uy }: Pier, big: MooredShip, fleet: PortFleet): number {
+  const halfHull = uy ? 0 : fleet.big.length / 2;
+  return (big.x - x) * ux + (big.y - y) * uy - halfHull;
 }
 
 /** Chemin de terre puis planches de la jetée, avec leurs joints (ou leurs pilotis, vue de côté). */
