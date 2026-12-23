@@ -83,6 +83,8 @@ src/
         world/  city/    les étapes du monde et de la ville
         climate.ts       biomes selon la température et l'humidité
       rivers/            les étapes des rivières automatiques
+      scene/             le dessin de la carte et de ce que montrent les outils
+      editing/           pinceau, gomme, formes, relief, choix d'un élément
     drawing/             fonctions de dessin Canvas (aquarelle, icônes,
                          textes, cartouche…)
       cartouche/         cartouche de titre et échelle graduée, selon le style

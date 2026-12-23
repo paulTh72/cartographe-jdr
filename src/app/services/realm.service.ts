@@ -10,7 +10,7 @@ import { toolOptions } from '../models/editor.model.js';
 import type { MapData, MapItem, Realm } from '../models/map.model.js';
 import { RCODES, REALM_COLORS } from '../models/realm.model.js';
 import { isKnownLand } from '../models/terrain.model.js';
-import { brushLine } from './editing.service.js';
+import { brushLine } from './editing/brush.service.js';
 import { cultureName, nameWithDe } from './names.service.js';
 import { NAME_BY_TYPE, generateInfrastructure } from './placement.service.js';
 import { requestMapRedraw } from './scene.service.js';

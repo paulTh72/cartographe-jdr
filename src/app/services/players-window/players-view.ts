@@ -6,7 +6,7 @@
  */
 import { appState, type Viewport } from '../../core/state.js';
 import { mapCanvasFilter } from '../map-canvas-filter.js';
-import { drawVisibleScene } from '../scene.service.js';
+import { drawVisibleScene } from '../scene/map-scene.js';
 import { clampZoom } from '../view.service.js';
 import { ViewImage } from '../view-image.js';
 

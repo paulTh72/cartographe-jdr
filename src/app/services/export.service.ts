@@ -10,7 +10,7 @@ import { stylePixels } from '../drawing/layout.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import { toPlain } from '../models/map.model.js';
 import { createPlayersMap } from './players-file/players-map.js';
-import { drawScene } from './scene.service.js';
+import { drawScene } from './scene/map-scene.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 

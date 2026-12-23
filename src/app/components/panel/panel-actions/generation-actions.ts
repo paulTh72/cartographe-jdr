@@ -5,13 +5,9 @@
 import { nameRanges } from '../../../services/labels.service.js';
 import { appState } from '../../../core/state.js';
 import type { MapItem } from '../../../models/map.model.js';
-import {
-  generateTerrain,
-  generateLandShape,
-  smoothTerrainByMajority,
-  editMapWithUndo,
-  roughenCoasts,
-} from '../../../services/editing.service.js';
+import { generateTerrain } from '../../../services/editing/relief-generator.service.js';
+import { generateLandShape, smoothTerrainByMajority, roughenCoasts } from '../../../services/editing/land-shape.service.js';
+import { editMapWithUndo } from '../../../services/editing/map-edit.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import {
   CITY_BUILDING_PARTS,

@@ -18,7 +18,7 @@
  * Une graine tirée à chaque appel donne un nouveau réseau à chaque clic.
  */
 import { appState } from '../core/state.js';
-import { distanceField } from './editing.service.js';
+import { distanceField } from './editing/land-shape.service.js';
 import { toolOptions } from '../models/editor.model.js';
 import { isMarsh } from '../models/terrain.model.js';
 import { isSea, DENS } from './rivers/river-terrain.js';

@@ -9,14 +9,9 @@ import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { fillZoneAt } from '../../../services/bucket-fill.service.js';
-import {
-  brushLine,
-  eraseAt,
-  eraseRadius,
-  itemAt,
-  paintLine,
-  shapeBrushEffect,
-} from '../../../services/editing.service.js';
+import { brushLine, paintLine, shapeBrushEffect } from '../../../services/editing/brush.service.js';
+import { eraseAt, eraseRadius } from '../../../services/editing/eraser.service.js';
+import { itemAt } from '../../../services/editing/item-picking.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';

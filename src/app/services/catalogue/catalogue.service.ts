@@ -17,7 +17,7 @@ import { DECORATIONS } from '../../models/deco.model.js';
 import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
-import { currentAssetType } from '../editing.service.js';
+import { currentAssetType } from '../editing/tool-choice.js';
 
 /** Une entrée du catalogue : un élément, un terrain, un décor ou un tracé. */
 export interface CatalogueEntry {

@@ -17,7 +17,7 @@ import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { chosenEntry } from '../../../services/catalogue/catalogue.service.js';
-import { currentAssetType } from '../../../services/editing.service.js';
+import { currentAssetType } from '../../../services/editing/tool-choice.js';
 import { automaticCityBuildingsHtml } from './city-buildings-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 

@@ -13,7 +13,7 @@ import { SHIP_KEYS } from '../drawing/ship-assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { toolOptions } from '../models/editor.model.js';
 import { pasteAt } from './clipboard.service.js';
-import { currentAssetType } from './editing.service.js';
+import { currentAssetType } from './editing/tool-choice.js';
 import { pushUndo } from './history.service.js';
 import { nameWithDe, randomName } from './names.service.js';
 import { nameForPlacedShip } from './ship-names.service.js';

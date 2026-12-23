@@ -7,7 +7,7 @@
 import { appState } from '../core/state.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { TERRAIN_HEIGHT, isWater } from '../models/terrain.model.js';
-import { distanceField } from './editing.service.js';
+import { distanceField } from './editing/land-shape.service.js';
 import { growBox } from './terrain-changes.js';
 import type { CellBox } from './world-decor.js';
 
