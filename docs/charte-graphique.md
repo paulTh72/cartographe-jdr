@@ -218,6 +218,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - la banquise de la carte du monde (`drawing/pack-ice/`) : cinq modèles, tous dans les cinq styles, reconnaissables à la
   forme des plaques : grandes plaques cassées, crêpes à bourrelet, dalles craquelées, crêtes de blocs dressés, falaise
   cannelée. On voit l'épaisseur de la glace en bas de chaque plaque, et l'eau plus sombre autour la détache de la mer.
+- les terres inconnues de la carte du monde (`drawing/unknown-lands/`) : un parchemin vierge à fibres et taches pâles, aux
+  couleurs du papier de chaque style, et cinq bords : fondu, coups de pinceau secs, déchirure à lèvre claire, nuages à
+  volutes, pointillé et lignes de visée. Le bord ne suit jamais les cases, et aucune côte n'en fait le tour.
 - les glaces et le grand large de la carte du monde (`drawing/open-sea/`) : icebergs, glaces flottantes, phoques, poissons, varech,
   volcans sous-marins et brume, quatre modèles de chacun, tous dans les cinq styles. La glace a une encre et une ombre bleues dans
   les styles en couleurs, et sa partie immergée se devine sous l'eau. Bêtes et poissons assez gros pour se lire à la taille
