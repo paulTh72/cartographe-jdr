@@ -14,10 +14,11 @@ import { WAVE_ASSETS } from './sea-waves/wave-assets.js';
 import { LAND_MONSTER_ASSETS } from './land-monsters/land-monster-assets.js';
 import { MONSTER_ASSETS } from './sea-monsters/monster-assets.js';
 import { SETTLEMENT_ASSETS } from './settlements/settlement-assets.js';
+import { PORT_ASSETS } from './ports/port-assets.js';
 import { SHIP_ASSETS } from './ship-assets.js';
 import { PAPER_MARK_ASSETS } from './worn-paper/paper-marks/paper-mark-assets.js';
 import { drawWorldBridge } from './bridges/world-bridge.drawing.js';
-import { W_BANNERS, W_INK, W_GOLD, W_RED, W_ROCK, W_WOOD, circPath, ellipsePath, polyPath, rectPath, randomRoof, seedIconRandom, fillShapeInMapStyle, wgnd, whouse, wline, iconRandom, wwater } from './watercolor.js';
+import { W_BANNERS, W_INK, W_GOLD, W_RED, W_ROCK, circPath, ellipsePath, polyPath, rectPath, randomRoof, seedIconRandom, fillShapeInMapStyle, wgnd, whouse, wline, iconRandom } from './watercolor.js';
 
 export const WORLD_ASSETS = {
   ...SETTLEMENT_ASSETS,
@@ -200,33 +201,7 @@ export const WORLD_ASSETS = {
       fillShapeInMapStyle(c, rectPath(c, 1, 5, 2, 4.5), '#6b4e34', false);
     },
   },
-  port: {
-    n: 'Port',
-    r: 13,
-    d(c, o) {
-      seedIconRandom(o);
-      wwater(c, 0, 6, 15, 6);
-      fillShapeInMapStyle(c, rectPath(c, -14, 1, 15, 3.2), W_WOOD);
-      const pl = [];
-      for (let x = -12; x < 1; x += 2.4) pl.push([x, 1, x, 4.2]);
-      wline(c, '#5b4128', 0.4, 0.6, pl);
-      for (const x of [-12, -6, 0]) fillShapeInMapStyle(c, rectPath(c, x - 0.6, 4.2, 1.2, 3.4), '#6b4e34', false);
-      fillShapeInMapStyle(c, polyPath(c, [3, 6, 13, 6, 11, 9, 5, 9]), '#8a5d3b');
-      wline(c, '#4a3a30', 0.8, 1, [[8, 6, 8, -8]]);
-      fillShapeInMapStyle(
-        c,
-        () => {
-          c.moveTo(8.6, -7.5);
-          c.quadraticCurveTo(15, -2, 8.6, 4);
-          c.closePath();
-        },
-        '#f1e6cf',
-      );
-      fillShapeInMapStyle(c, polyPath(c, [8, -8, 12, -7, 8, -6]), W_RED, false);
-      fillShapeInMapStyle(c, rectPath(c, -12, -4, 4, 5), '#a37b4b');
-      fillShapeInMapStyle(c, circPath(c, -5, -1.5, 2.2), '#8a5e3a');
-    },
-  },
+  ...PORT_ASSETS,
   ...LIGHTHOUSE_ASSETS,
   ...SHIP_ASSETS,
   rose: {

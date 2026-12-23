@@ -123,6 +123,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les dix navires (`drawing/ships/`) : une silhouette reconnaissable par modèle, coque presque droite au milieu bas,
   bordages et veinage qui suivent la surface, voiles gonflées en laizes, trois quarts arrière sur les grands navires.
   Les lieux habités au bord de l'eau reprennent les mêmes modèles, en plus petit.
+- les ports de la carte du monde (`drawing/ports/`) : comptoir marchand, port de pêche, chantier naval et capitainerie,
+  dans les matières de chaque style. On les reconnaît à leurs objets : grue et caisses, filets et poissons, coque en
+  construction, tour et grande ancre. Le navire est toujours sur l'eau, jamais dessiné sur la terre.
 - les lieux habités de la carte du monde (`drawing/settlements/`) : trois ou quatre architectures par style, du hameau
   à la capitale, au château et à la tour. Maisons serrées aux toits en deux pans, façade à l'ombre, murs qui suivent
   le terrain, un monument qui domine et se reconnaît de loin. Pour la cité des dômes, une vraie mosquée : coupole en
