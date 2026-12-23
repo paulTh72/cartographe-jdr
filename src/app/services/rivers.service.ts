@@ -20,6 +20,7 @@
 import { appState } from '../core/state.js';
 import { distanceField } from './editing.service.js';
 import { toolOptions } from '../models/editor.model.js';
+import { isMarsh } from '../models/terrain.model.js';
 import { isSea, DENS } from './rivers/river-terrain.js';
 import type { RiverGen } from './rivers/river-context.js';
 import {
@@ -37,7 +38,7 @@ import { addDeltaOrMarsh, finishRivers, nameGreatRivers } from './rivers/river-f
 export function clearAutoRivers() {
   const C = appState.currentMap.cells;
   for (const p of appState.currentMap.paths)
-    if (p.auto === 'river' && Array.isArray(p.marsh)) for (const [i, ch] of p.marsh) if (C[i] === 'w') C[i] = ch;
+    if (p.auto === 'river' && Array.isArray(p.marsh)) for (const [i, ch] of p.marsh) if (isMarsh(C[i])) C[i] = ch;
   const n = appState.currentMap.paths.length;
   appState.currentMap.paths = appState.currentMap.paths.filter((p) => p.auto !== 'river');
   appState.currentMap.objs = appState.currentMap.objs.filter((o) => !(o.auto === 'rivername' && !o.hand));

@@ -20,6 +20,9 @@ import { drawWornPaper } from '../drawing/worn-paper/worn-paper.js';
 import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import { drawNote, drawNotes } from '../drawing/notes.drawing.js';
 import { PATH_PASS_COUNT, drawPath, tracePolyline } from '../drawing/paths.drawing.js';
+import { openMarshesToRivers } from '../drawing/marshes/marshes.js';
+import { cachedRiverShape } from '../drawing/rivers/river-shape.js';
+import { decorBlockSize } from '../drawing/terrain-decor.js';
 import { circlePath } from '../drawing/primitives.js';
 import { drawLabel, drawText, fontFor } from '../drawing/text.drawing.js';
 import { layOutPlaceLabels } from '../drawing/labels/place-label-layout.js';
@@ -28,6 +31,7 @@ import { seedIconRandom } from '../drawing/watercolor.js';
 import { drawTradeLogo } from '../drawing/trade-logos.js';
 import { toolOptions } from '../models/editor.model.js';
 import { STYLEF, currentMapLayout } from '../models/layout.model.js';
+import type { MapPath } from '../models/map.model.js';
 import { PATH_LAYER } from '../models/path.model.js';
 import { drawCliffStairs } from '../drawing/city-relief/stairs.js';
 import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
@@ -49,7 +53,6 @@ import { isRealmWireMode, WIRE_SNAP_PIXELS } from '../components/map-canvas/gest
 import { drawBorderWires, drawWire } from '../drawing/realm-wire.drawing.js';
 import { currentBorderGraph } from './realm-borders/border-graph.service.js';
 import { currentWire, wirePreview } from './realm-borders/realm-wire.service.js';
-import type { MapPath } from '../models/map.model.js';
 import { ROAD_MARKS } from '../drawing/road-marks.js';
 import { groundOutsideBridges } from '../drawing/world-bridges/road-under-bridges.js';
 import { drawItemIcon } from '../drawing/mirror.drawing.js';
@@ -121,6 +124,14 @@ export function vignette(c, Wu, Hu) {
   c.strokeRect(0, 0, Wu, Hu);
 }
 
+/** L'eau des marais rejoint les rivières dessinées : à faire entre leur contour et leur eau. */
+function joinMarshesToRivers(c: CanvasRenderingContext2D, paths: MapPath[]) {
+  const courses = paths
+    .filter(({ t: type, taper, pts: points }) => type === 'riviere' && taper !== false && points?.length > 1)
+    .map((river) => cachedRiverShape(river, river.w || 1));
+  openMarshesToRivers(c, courses, decorBlockSize() * appState.cellSize);
+}
+
 /** Dessine un tracé ; une route ou un sentier seulement sur le sol `ground`, pour ne pas passer aussi sous les ponts. */
 function drawPathOnGround(c: CanvasRenderingContext2D, path: MapPath, kind: string, pass: number, ground: Path2D | null) {
   if (!ground || !(path.t in ROAD_MARKS)) return drawPath(c, path, kind, pass);
@@ -157,7 +168,10 @@ export function drawScene(c, exp, vis) {
   for (let i = 0; i < ps.length; ) {
     let j = i;
     while (j < ps.length && (PATH_LAYER[ps[j].t] || 0) === (PATH_LAYER[ps[i].t] || 0)) j++;
-    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) for (let k = i; k < j; k++) drawPathOnGround(c, ps[k], kind, pass, groundUnderRoads);
+    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) {
+      for (let k = i; k < j; k++) drawPathOnGround(c, ps[k], kind, pass, groundUnderRoads);
+      if (pass === 0 && kind === 'world') joinMarshesToRivers(c, ps.slice(i, j));
+    }
     i = j;
   }
   // les escaliers descendent la falaise par-dessus les chemins qui y mènent

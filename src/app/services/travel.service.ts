@@ -7,10 +7,10 @@ import { appState } from '../core/state.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
 import { currentMapLayout } from '../models/layout.model.js';
-import { isWater, withSingleSpeciesForests } from '../models/terrain.model.js';
+import { isWater, withTerrainVariants } from '../models/terrain.model.js';
 
 /** Coût de marche hors route, par terrain du monde (1 = sur une route). */
-const COST: Record<string, number> = withSingleSpeciesForests({
+const COST: Record<string, number> = withTerrainVariants({
   p: 1.25,
   c: 1.25,
   s: 1.3,

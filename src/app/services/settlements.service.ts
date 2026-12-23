@@ -8,7 +8,7 @@ import { appState } from '../core/state.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { toolOptions } from '../models/editor.model.js';
-import { isWater, withSingleSpeciesForests } from '../models/terrain.model.js';
+import { isWater, withTerrainVariants } from '../models/terrain.model.js';
 import { riverMask } from './generators/climate.js';
 import { NAME_BY_TYPE } from './placement.service.js';
 import { cultureAtPoint } from './realm.service.js';
@@ -20,7 +20,7 @@ import { toast } from '../shared/toast.service.js';
 export const AUTO_SETTLEMENT = 'lieu';
 
 /** Attrait de chaque terrain pour s'y installer (absent = inhabitable). */
-const HABITABLE = withSingleSpeciesForests({
+const HABITABLE = withTerrainVariants({
   p: 1,
   c: 1,
   b: 0.45,

@@ -5,13 +5,13 @@
  * fleuve ou prendre la mer coûte cher : c'est là que deux voisins se rencontrent, donc que passent les frontières.
  */
 import { fractalNoise } from '../../../core/utils/math.util.js';
-import { isWater, withSingleSpeciesForests } from '../../../models/terrain.model.js';
+import { isWater, withTerrainVariants } from '../../../models/terrain.model.js';
 import { naturalLines } from '../../realm-borders/natural-lines.js';
 import { cellsBesideEdge, NO_REALM } from '../../realm-borders/realm-lattice.js';
 import type { RealmGen } from './realm-context.js';
 
 /** Effort pour traverser une case, selon son terrain (absent = 1, comme la prairie). */
-const TERRAIN_EFFORT: Record<string, number> = withSingleSpeciesForests({
+const TERRAIN_EFFORT: Record<string, number> = withTerrainVariants({
   f: 1.3,
   t: 1.4,
   j: 1.6,

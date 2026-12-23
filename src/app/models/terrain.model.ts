@@ -28,7 +28,10 @@ export const WORLD_TERRAINS = {
   k: { n: 'Canyon, terres rouges', c: '#cf8d62' },
   d: { n: 'Désert', c: '#f0d78f' },
   n: { n: 'Neige', c: '#eef1f1' },
-  w: { n: 'Marais', c: '#98ac82' },
+  w: { n: 'Roselière', c: '#7a7c4c' },
+  T: { n: 'Tourbière', c: '#6f5a41' },
+  Y: { n: 'Marécage aux cyprès', c: '#656e4a' },
+  M: { n: 'Mangrove', c: '#75684c' },
   // Forêts d'une seule essence, peintes à la main (le générateur ne pose que la forêt mélangée 'f').
   C: { n: 'Chênaie', c: '#86a868' },
   P: { n: 'Pinède', c: '#7f9f80' },
@@ -43,13 +46,29 @@ export const BIRCH_GROVE = 'B';
 export const POPLAR_GROVE = 'E';
 export const SINGLE_SPECIES_FORESTS = [OAK_GROVE, PINE_GROVE, BIRCH_GROVE, POPLAR_GROVE];
 
+/** Lettres des quatre marais. Enregistrées dans les cartes : ne jamais les changer. */
+export const REED_MARSH = 'w';
+export const PEAT_BOG = 'T';
+export const CYPRESS_SWAMP = 'Y';
+export const MANGROVE = 'M';
+export const MARSHES = [REED_MARSH, PEAT_BOG, CYPRESS_SWAMP, MANGROVE] as const;
+/** Lettre d'un marais. */
+export type MarshLetter = (typeof MARSHES)[number];
+
+/** Le terrain est-il l'un des quatre marais ? */
+export const isMarsh = (terrain: string): terrain is MarshLetter => (MARSHES as readonly string[]).includes(terrain);
+
 /**
- * Ajoute à une table rangée par terrain les forêts d'une seule essence, avec la valeur de la forêt
- * mélangée 'f' : elles ralentissent, arrosent et peuplent comme elle.
+ * Complète une table rangée par terrain : les forêts d'une seule essence prennent la valeur de la forêt mélangée 'f',
+ * et les marais celle de la roselière 'w'. Ils ralentissent, arrosent et peuplent comme elles.
  */
-export function withSingleSpeciesForests<Value>(table: Record<string, Value>): Record<string, Value> {
-  const forestValue = table.f;
-  return Object.assign(table, Object.fromEntries(SINGLE_SPECIES_FORESTS.map((letter) => [letter, forestValue])));
+export function withTerrainVariants<Value>(table: Record<string, Value>): Record<string, Value> {
+  const addVariants = (original: string, variants: readonly string[]) => {
+    if (original in table) for (const letter of variants) table[letter] = table[original];
+  };
+  addVariants('f', SINGLE_SPECIES_FORESTS);
+  addVariants(REED_MARSH, MARSHES);
+  return table;
 }
 
 export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
@@ -57,7 +76,8 @@ export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Plaines et cultures', ['p', 'c', 's', 'u', 'b']],
   ['Forêts', ['f', OAK_GROVE, PINE_GROVE, BIRCH_GROVE, POPLAR_GROVE, 't', 'j']],
   ['Relief', ['h', 'm', 'a', 'v', 'k']],
-  ['Déserts, neiges, marais', ['d', 'n', 'w']],
+  ['Marais', [...MARSHES]],
+  ['Déserts et neiges', ['d', 'n']],
 ];
 
 /** Lettres enregistrées des six pavages de place, en plus des dalles en rangs (`q`). */
@@ -131,7 +151,7 @@ export const WORLD_TERRAIN_RGB: Record<string, any> = {};
 
 for (const k in WORLD_TERRAINS) WORLD_TERRAIN_RGB[k] = hexToRgb(WORLD_TERRAINS[k].c);
 
-export const TERRAIN_HEIGHT = withSingleSpeciesForests({
+export const TERRAIN_HEIGHT = withTerrainVariants({
   m: 7,
   a: 10,
   v: 8,

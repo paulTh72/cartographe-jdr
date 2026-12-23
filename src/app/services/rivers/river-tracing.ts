@@ -5,7 +5,7 @@
 import { appState } from '../../core/state.js';
 import { fractalNoise, randomAt, round1, newUniqueId } from '../../core/utils/math.util.js';
 import { toolOptions } from '../../models/editor.model.js';
-import { isWater } from '../../models/terrain.model.js';
+import { isMarsh, isWater } from '../../models/terrain.model.js';
 import { ALT, findRiverSource, isRelief, isSea } from './river-terrain.js';
 import type { RiverGen } from './river-context.js';
 
@@ -232,7 +232,7 @@ export function traceRivers(c: RiverGen) {
     for (let i = 1; i < m - 1; i++) {
       const ch = terrainCells[cc[i]],
         alt = ALT[ch] ?? 1,
-        flat = alt >= 7 ? 0.12 : alt >= 4 ? 0.45 : ch === 'w' ? 1.3 : 1;
+        flat = alt >= 7 ? 0.12 : alt >= 4 ? 0.45 : isMarsh(ch) ? 1.3 : 1;
       fl = fl < 0 ? flat : fl * 0.85 + flat * 0.15; // passage en douceur du torrent à la plaine
       const x = P[i][0],
         y = P[i][1],

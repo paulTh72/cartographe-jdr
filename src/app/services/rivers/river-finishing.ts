@@ -7,7 +7,7 @@ import { randomAt, round1, newUniqueId } from '../../core/utils/math.util.js';
 import { generateInfrastructure } from '../placement.service.js';
 import { randomName } from '../names.service.js';
 import { toast } from '../../shared/toast.service.js';
-import { isWater } from '../../models/terrain.model.js';
+import { isMarsh, isWater } from '../../models/terrain.model.js';
 import { GENERATED_RIVER_COLOR } from '../../models/name-colors.model.js';
 import { ALT, isSea } from './river-terrain.js';
 import type { RiverGen } from './river-context.js';
@@ -104,7 +104,7 @@ export function addDeltaOrMarsh(c: RiverGen) {
             (ALT[terrainCells[i]] ?? 9) > 1.5 ||
             isWater(terrainCells[i]) ||
             terrainCells[i] === 'b' ||
-            terrainCells[i] === 'w'
+            isMarsh(terrainCells[i])
           )
             continue;
           changed.push([i, terrainCells[i]]);

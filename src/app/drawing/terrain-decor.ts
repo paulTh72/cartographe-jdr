@@ -3,7 +3,6 @@
  * Décor du terrain (arbres, montagnes…) et cases de ville.
  */
 import { dndDecor } from './dnd-decor.js';
-import { brigandineDecor } from './brigandine-decor.js';
 import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
@@ -14,11 +13,11 @@ import { tuft } from './primitives.js';
 import { drawFlagstones } from './city-ground/city-flagstones.js';
 import { drawBiomeLandmark } from './biomes/biome-landmarks.js';
 import { isModeledBiome } from './biomes/biome-models.js';
-import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
+import { drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
 import { circPath, ellipsePath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
-import { CITY_TERRAINS } from '../models/terrain.model.js';
+import { CITY_TERRAINS, isMarsh } from '../models/terrain.model.js';
 import { MOUNTAIN_TERRAINS } from './mountains/mountain-depth.js';
 import { drawMountainAt } from './mountains/mountain-placement.js';
 import { drawSnowDrift } from './snow-field/snow-drifts.js';
@@ -140,22 +139,14 @@ export function drawWorldCellDecor(c, ch, x, y) {
   if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
+  // Les marais sont dessinés par zones, avec leur eau (voir world-decor).
+  if (isMarsh(ch)) return;
   // Collines, volcans, canyons, savane et déserts : un sol coloré et de rares repères, dans tous les styles.
   // Montagnes : chaque sommet a sa place, choisie pour toute la chaîne.
   if (MOUNTAIN_TERRAINS.includes(ch)) return drawMountainAt(c, ch, x, y);
   if (isModeledBiome(ch)) return drawBiomeLandmark(c, ch, x, y);
-  if (activeMapStyle.current.decor === 'brigandine' ? brigandineDecor(c, ch, x, y) : activeMapStyle.current.decor === 'dnd' ? dndDecor(c, ch, x, y) : false) return;
+  if (activeMapStyle.current.decor === 'dnd' && dndDecor(c, ch, x, y)) return;
   switch (ch) {
-    case 'w':
-      c.globalAlpha = 0.45;
-      c.fillStyle = '#6f9fae';
-      c.beginPath();
-      c.ellipse(X + 5 + r * 4, Y + 7, 3.5, 1.4, 0, 0, TAU);
-      c.ellipse(X + 11, Y + 12, 2.6, 1.1, 0, 0, TAU);
-      c.fill();
-      c.globalAlpha = 1;
-      drawMarshGrass(c, x, y);
-      break;
     case 'p':
       drawMeadowGrass(c, x, y, decorBlockSize());
       break;

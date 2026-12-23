@@ -19,14 +19,14 @@ import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountainDepth } from '../drawing/mountains/mountain-depth.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
-import { biomeGroundPainter } from './biome-ground.js';
+import { biomeGroundPainter, marshGroundPainter } from './biome-ground.js';
 import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
 import { rememberPaintedRoads } from './decor-roads.js';
 import { includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
-import { TERRAIN_HEIGHT, NEIGHBORS_8, isWater } from '../models/terrain.model.js';
+import { type MarshLetter, TERRAIN_HEIGHT, NEIGHBORS_8, isMarsh, isWater } from '../models/terrain.model.js';
 import { distanceField } from './editing.service.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 import { meadowWetness } from '../drawing/meadow/meadow-wetness.js';
@@ -67,7 +67,7 @@ function updateTiny(meadow: MeadowColoring | null) {
     DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
     // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
     TUNDRA_TONES = meadow ? [meadow.tones.mid, meadow.tones.lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
-  const biomeGrounds = new Map<BiomeLetter, (cellX: number, cellY: number) => number[]>();
+  const biomeGrounds = new Map<BiomeLetter | MarshLetter, (cellX: number, cellY: number) => number[]>();
   updateTundraSnowCover();
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -81,6 +81,10 @@ function updateTiny(meadow: MeadowColoring | null) {
       }
       if (isModeledBiome(ch)) {
         if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, biomeGroundPainter(ch));
+        col = biomeGrounds.get(ch)(x, y);
+      }
+      if (isMarsh(ch)) {
+        if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, marshGroundPainter(ch));
         col = biomeGrounds.get(ch)(x, y);
       }
       if (ch === 'u') col = tundraGroundColor(i, TUNDRA_TONES[0], TUNDRA_TONES[1], TUNDRA_TONES[2]);

@@ -9,11 +9,10 @@
  */
 import { appState } from '../../core/state.js';
 import { fractalNoise } from '../../core/utils/math.util.js';
-import { SINGLE_SPECIES_FORESTS, TERRAIN_HEIGHT, isWater } from '../../models/terrain.model.js';
+import { SINGLE_SPECIES_FORESTS, TERRAIN_HEIGHT, isMarsh, isWater } from '../../models/terrain.model.js';
 
 /** Bois qui gardent un peu d'humidité autour d'eux. */
 const WOODS = 'fjt' + SINGLE_SPECIES_FORESTS.join('');
-const MARSH = 'w';
 /** Humidité d'une prairie loin de tout, avant le relief et le bruit. */
 const BASE_WETNESS = 0.34;
 /** Gain d'humidité au bord de l'eau ; il s'éteint à WATER_REACH cases (à la taille de case de base). */
@@ -38,7 +37,7 @@ export function meadowWetness() {
     cells = appState.currentMap.cells,
     // les distances sont pensées pour des cases de 16 : on les allonge sur les cartes plus fines
     cellsPerUnit = Math.max(1, Math.round(16 / appState.cellSize)),
-    waterDistance = distanceFromSources((i) => isWater(cells[i]) || cells[i] === MARSH, riverCells()),
+    waterDistance = distanceFromSources((i) => isWater(cells[i]) || isMarsh(cells[i]), riverCells()),
     woodsDistance = distanceFromSources((i) => WOODS.includes(cells[i])),
     upland = uplandHeight(cellsPerUnit),
     wetness = new Float32Array(width * height);

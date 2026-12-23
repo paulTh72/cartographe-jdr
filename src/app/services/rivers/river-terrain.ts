@@ -2,10 +2,10 @@
  * river-terrain
  * Ce que les rivières savent du terrain : altitude, pluie, mer, et deux outils de calcul.
  */
-import { isWater, withSingleSpeciesForests } from '../../models/terrain.model.js';
+import { isWater, withTerrainVariants } from '../../models/terrain.model.js';
 
 /** Altitude de chaque terrain (sans unité). */
-export const ALT = withSingleSpeciesForests({
+export const ALT = withTerrainVariants({
   a: 10,
   v: 9,
   m: 7.5,
@@ -25,7 +25,7 @@ export const ALT = withSingleSpeciesForests({
   l: 0.3,
 });
 /** Pluie reçue par case : le relief et la jungle en reçoivent beaucoup, le désert presque rien. */
-export const RAIN = withSingleSpeciesForests({
+export const RAIN = withTerrainVariants({
   a: 2.2,
   v: 1.4,
   m: 2.4,

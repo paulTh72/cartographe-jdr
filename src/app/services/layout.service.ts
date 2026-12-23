@@ -19,7 +19,7 @@ export function setLayoutOption(k2, v) {
   requestMapRedraw();
 }
 
-/** Règle la quantité d'herbes des plaines et des marais, de 0 à `MAX_GRASS_AMOUNT`. */
+/** Règle la quantité d'herbes des plaines et de l'herbe rase des marais, de 0 à `MAX_GRASS_AMOUNT`. */
 export function setGrassAmount(grassAmount: number): void {
   setLayoutOption('grassAmount', Math.max(0, Math.min(MAX_GRASS_AMOUNT, grassAmount)));
   repaintTerrain();
