@@ -215,6 +215,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   dans les cinq styles. Corps souples dont la lumière tourne avec la rondeur, écailles semées par endroits, ventouses qui
   rapetissent jusqu'au bout enroulé ; bois délavé, brèches et voiles en lambeaux ; entonnoir en anneaux de plus en plus
   sombres. Un liseré d'écume et une ombre fondue les posent sur l'eau.
+- les récifs et les écueils de la carte du monde (`drawing/reefs/`) : huit modèles, tous dans les cinq styles, chacun avec sa
+  silhouette. Les coraux sont **sous l'eau**, vus d'en haut : traits plus fins, voile d'eau qui pâlit l'encre, contours qui
+  ondulent un peu et reflets par-dessus. Seuls la roche, le sable et les épaves sortent de la mer, avec un pied mouillé.
 
 **Refusés** (à ne pas refaire) :
 
@@ -236,6 +239,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour les ruelles : le gravier tenu par une bordure de briques.
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les ponts de la carte du monde : le pont habité, réservé aux plans de ville.
+- pour les récifs : des coraux posés au-dessus de l'eau, sur un socle entouré d'écume.
 - pour les statues des plans de ville : le dragon aux ailes ouvertes.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
