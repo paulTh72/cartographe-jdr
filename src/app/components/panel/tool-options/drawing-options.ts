@@ -22,7 +22,7 @@ import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { SEA_ROUTE } from '../../../models/sea-crossing.model.js';
 import { hasStreetKinds } from '../../../models/street-kind.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
-import { currentPathType } from '../../../services/editing.service.js';
+import { currentPathType } from '../../../services/editing/tool-choice.js';
 import { MAX_ROAD_WINDINESS } from '../../../services/road-windiness.service.js';
 import { currentWire, MIN_WIRE_POINTS } from '../../../services/realm-borders/realm-wire.service.js';
 import { quayKindsHtml } from './quay-options.js';

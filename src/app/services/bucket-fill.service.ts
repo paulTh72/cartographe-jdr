@@ -10,7 +10,8 @@ import type { MapPoint } from '../models/pointer-gesture.model.js';
 import { isWater } from '../models/terrain.model.js';
 import { toast } from '../shared/toast.service.js';
 import { cityZoneLimit, type ZoneLimit } from './city-fill-zone.js';
-import { chosenPaintCode, paintedLayer, protectsSea } from './editing.service.js';
+import { chosenPaintCode, paintedLayer } from './editing/tool-choice.js';
+import { protectsSea } from './editing/brush.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { renderRegion } from './terrain-render.service.js';
 

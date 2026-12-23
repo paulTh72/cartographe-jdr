@@ -4,7 +4,7 @@
  */
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
-import { editMapWithUndo } from '../../../services/editing.service.js';
+import { editMapWithUndo } from '../../../services/editing/map-edit.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
 import { addRealm, realmBorders, realmByColor, realmNames, realmRename } from '../../../services/realm.service.js';
 import { clearAutomaticRealms, generateRealms } from '../../../services/generators/realm-generator.service.js';

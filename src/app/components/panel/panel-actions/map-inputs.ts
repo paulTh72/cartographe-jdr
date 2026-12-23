@@ -6,7 +6,7 @@
 import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import type { Realm } from '../../../models/map.model.js';
-import { editMapWithUndo } from '../../../services/editing.service.js';
+import { editMapWithUndo } from '../../../services/editing/map-edit.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { keepRealm, realmByColor } from '../../../services/realm.service.js';
 import { autoRivers } from '../../../services/rivers.service.js';

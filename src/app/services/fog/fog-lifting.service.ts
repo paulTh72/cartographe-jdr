@@ -9,7 +9,7 @@ import { toolOptions } from '../../models/editor.model.js';
 import { FOG_GRID_STEP, type FogLook, fogGridSize, fullFog } from '../../models/fog.model.js';
 import type { MapPath } from '../../models/map.model.js';
 import type { MapPoint } from '../../models/pointer-gesture.model.js';
-import { visPath } from '../editing.service.js';
+import { visPath } from '../editing/item-picking.service.js';
 import { markFogDirty } from './fog-mask.js';
 
 /** Tracés qui comptent comme une route, sur une carte du monde ou un plan de ville. */

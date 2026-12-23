@@ -12,7 +12,7 @@ import { appState } from '../../core/state.js';
 import { toolOptions } from '../../models/editor.model.js';
 import { currentMapLayout } from '../../models/layout.model.js';
 import { type MapData, type MapItem, newMapId, type Realm } from '../../models/map.model.js';
-import { visPath } from '../editing.service.js';
+import { visPath } from '../editing/item-picking.service.js';
 import { type FogSight, readFogSight } from './fog-sight.js';
 import { keepSeenCells, nearestSeenCells } from './seen-cells.js';
 import { keepSeenItems } from './seen-items.js';

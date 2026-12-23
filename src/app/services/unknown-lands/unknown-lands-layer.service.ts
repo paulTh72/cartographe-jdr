@@ -17,7 +17,7 @@ import { currentMapLayout } from '../../models/layout.model.js';
 import type { MapItem, MapPath } from '../../models/map.model.js';
 import { UNKNOWN_LAND } from '../../models/terrain.model.js';
 import { DEFAULT_UNKNOWN_LANDS_EDGE } from '../../models/unknown-lands.model.js';
-import { vignette } from '../scene.service.js';
+import { vignette } from '../scene/map-scene.js';
 import { growBox, wholeMap } from '../terrain-changes.js';
 import type { CellBox } from '../world-decor.js';
 import { type UnknownDepth, measureUnknownDepth } from './unknown-depth.js';

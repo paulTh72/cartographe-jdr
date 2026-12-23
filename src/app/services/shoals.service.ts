@@ -5,7 +5,7 @@
 import { appState } from '../core/state.js';
 import { fractalNoise } from '../core/utils/math.util.js';
 import { isWater } from '../models/terrain.model.js';
-import { distanceField } from './editing.service.js';
+import { distanceField } from './editing/land-shape.service.js';
 
 const OCEAN = 'o';
 const SHOAL = 'e';

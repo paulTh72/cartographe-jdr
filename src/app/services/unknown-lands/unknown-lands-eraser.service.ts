@@ -15,7 +15,7 @@ import { UNKNOWN_LAND } from '../../models/terrain.model.js';
 import { refreshBorderPaths } from '../realm-borders/border-paths.service.js';
 import { keepReshapedRealms } from '../realm.service.js';
 import { riverWidthAt } from '../river-width.service.js';
-import { textBounds } from '../scene.service.js';
+import { textBounds } from '../scene/text-bounds.js';
 import { unionOfBoxes } from '../terrain-changes.js';
 import { repaintTerrain } from '../terrain-render.service.js';
 import type { CellBox } from '../world-decor.js';

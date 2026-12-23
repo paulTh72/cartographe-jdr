@@ -7,7 +7,7 @@ import { appState } from '../../../core/state.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
-import { itemAt } from '../../../services/editing.service.js';
+import { itemAt } from '../../../services/editing/item-picking.service.js';
 import {
   liftFogAlongRoad,
   liftFogAlongStroke,

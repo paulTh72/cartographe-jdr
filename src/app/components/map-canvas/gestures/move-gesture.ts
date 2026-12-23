@@ -8,13 +8,8 @@ import { appState } from '../../../core/state.js';
 import type { PointerGesture, MapPoint } from '../../../models/pointer-gesture.model.js';
 import { round1 } from '../../../core/utils/math.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
-import {
-  brushLine,
-  eraseLine,
-  eraseRadius,
-  paintLine,
-  shapeBrushEffect,
-} from '../../../services/editing.service.js';
+import { brushLine, paintLine, shapeBrushEffect } from '../../../services/editing/brush.service.js';
+import { eraseLine, eraseRadius } from '../../../services/editing/eraser.service.js';
 import { smoothPathsAlong } from '../../../services/path-smoothing-brush.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { realmLine } from '../../../services/realm.service.js';

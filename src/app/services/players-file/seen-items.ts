@@ -9,7 +9,7 @@ import { freeTextBoxes } from '../../drawing/labels/label-boxes.js';
 import { isNameShown } from '../../drawing/name-groups.js';
 import { isPaperMark } from '../../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import type { MapData, MapItem } from '../../models/map.model.js';
-import { isItemVisible } from '../editing.service.js';
+import { isItemVisible } from '../editing/item-picking.service.js';
 import type { FogSight } from './fog-sight.js';
 
 /**
