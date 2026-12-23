@@ -211,6 +211,11 @@ Ce test génère et dessine les cartes de `tests/non-regression/cas.js` avec la 
 
 **Sur GitHub**, `test:cartes`, `test:sauvegarde` et `test:edition` se lancent tout seuls sur chaque pull request, puis avant chaque mise en ligne (`.github/workflows/verifier.yml`, appelé par `pages.yml`). Si l'un d'eux échoue, le site n'est pas publié et la version précédente reste en ligne.
 
+Pour publier quand même **sans les tests**, au choix :
+
+- commencer le titre du commit de fusion par `[sans tests]` ;
+- sur GitHub, ouvrir Actions → « Publier sur GitHub Pages » → « Run workflow », et cocher « Publier sans lancer les tests ».
+
 ### Conventions de nommage
 
 - `MAJUSCULES` : catalogues et constantes (`WORLD_TERRAINS`, `CITY_ASSETS`, `PATH_LAYER`…).

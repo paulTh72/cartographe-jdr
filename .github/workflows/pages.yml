@@ -1,5 +1,7 @@
 # Compile le projet et le publie sur GitHub Pages à chaque push sur main, si les tests passent.
 # Si un test échoue, rien n'est publié : la version précédente du site reste en ligne.
+# Pour publier sans les tests : commencer le titre du commit de fusion par « [sans tests] »,
+# ou lancer ce workflow à la main en cochant la case.
 # À activer une fois : Settings → Pages → Source : « GitHub Actions ».
 name: Publier sur GitHub Pages
 
@@ -7,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: Publier sans lancer les tests
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,6 +27,8 @@ concurrency:
 jobs:
   # Lancé en même temps que la compilation, pour ne pas allonger la publication plus que nécessaire.
   verifier:
+    # Seul le début du titre compte : la mention citée ailleurs dans un message ne saute pas les tests par erreur.
+    if: ${{ !inputs.skip_tests && !startsWith(github.event.head_commit.message, '[sans tests]') }}
     uses: ./.github/workflows/verifier.yml
 
   build:
@@ -43,6 +52,8 @@ jobs:
 
   deploy:
     needs: [build, verifier]
+    # Sans cette condition, GitHub ne publierait pas quand les tests sont sautés exprès.
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.verifier.result) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
