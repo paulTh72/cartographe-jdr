@@ -202,7 +202,10 @@ function isRoadNear({ points }: FieldRoad, box: FieldBlockBox): boolean {
   );
 }
 
-/** Peint les champs sur les blocs de `box`, avec ce qui déborde des blocs voisins ; `roads` sont les routes et les chemins de la carte. */
+/**
+ * Peint les champs sur les blocs de `box`, avec ce qui déborde des blocs voisins ; `roads` sont les routes et les
+ * chemins de la carte.
+ */
 export function drawWorldFields(
   c: CanvasRenderingContext2D,
   box: FieldBlockBox,
