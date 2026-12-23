@@ -12,7 +12,7 @@ import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { drawFlagstones } from './city-ground/city-flagstones.js';
-import { drawBiomeLandmark, type RoadPointsIn } from './biomes/biome-landmarks.js';
+import { drawBiomeLandmark } from './biomes/biome-landmarks.js';
 import { isModeledBiome } from './biomes/biome-models.js';
 import { drawMarshGrass, drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
@@ -140,15 +140,14 @@ function cityFieldCell(i, j) {
   return i >= 0 && j >= 0 && i < W && j < appState.currentMap.h && appState.currentMap.cells[j * W + i] === 'f';
 }
 
-/** Dessine le décor du bloc (x, y) du monde ; `roadPointsIn` dit où passent les routes (absent sur une vignette). */
-export function drawWorldCellDecor(c, ch, x, y, roadPointsIn?: RoadPointsIn) {
+export function drawWorldCellDecor(c, ch, x, y) {
   const X = x * 16,
     Y = y * 16,
     r = randomAt(x, y, 1),
     q = randomAt(x, y, 2);
   appState.iconRandomSeed = 1 + ((randomAt(x, y, 77) * 1e6) | 0);
   // Forêts et jungles ont leur propre décor, commun à tous les styles (essences variées).
-  if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y, roadPointsIn);
+  if (isWoodedTerrain(ch)) return drawForestDecor(c, ch, x, y);
   // La toundra aussi : ses plantes et ses pierres sont les mêmes dans tous les styles, aux couleurs du style.
   if (ch === TUNDRA) return drawTundraDecor(c, x, y, decorBlockSize());
   // Collines, volcans, canyons, savane et déserts : un sol coloré et de rares repères, dans tous les styles.

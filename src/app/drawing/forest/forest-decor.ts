@@ -5,14 +5,14 @@
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
  * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
- * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant, sauf des arbres sur lesquels
- * passerait une route. Chaque style de carte a ses propres arbres, en forêt comme dans la jungle (`trees/`).
+ * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant. Sur la carte, les arbres que
+ * toucherait une route sont décalés entre-temps (`roadside-trees`). Chaque style de carte a ses propres arbres, en forêt comme dans la jungle (`trees/`).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
-import type { RoadPointsIn } from '../biomes/biome-landmarks.js';
+import type { UnitBox } from '../biomes/biome-landmarks.js';
 import type { ForestSpecies, JungleSpecies, TreeSpecies } from './trees/tree-designs.js';
-import { drawTree } from './trees/tree-image.js';
+import { drawTree, type TreeLook } from './trees/tree-image.js';
 import { BIRCH_GROVE, OAK_GROVE, PINE_GROVE, POPLAR_GROVE } from '../../models/terrain.model.js';
 
 /** Forêts d'une seule essence peintes à la main : l'essence de tous leurs arbres. */
@@ -62,7 +62,7 @@ const JITTER_Y = 5;
 const FOREST_TREE_SIZE = 6.9;
 const JUNGLE_TREE_SIZE = 7.2;
 const TREE_SIZE_SPREAD = 2.4;
-/** Demi-largeur d'un arbre de chaque essence, en part de sa taille : plus grand, les routes ouvrent une clairière plus large. */
+/** Demi-largeur d'un arbre de chaque essence, en part de sa taille : plus grand, les routes repoussent les arbres plus loin. */
 const HALF_WIDTHS: Record<TreeSpecies, number> = {
   oak: 1.4,
   pine: 0.9,
@@ -85,41 +85,50 @@ interface PlacedTree {
   slot: number;
 }
 
+/** Un arbre prêt à dessiner : sa place, son essence et son dessin. */
+export interface ForestTree extends PlacedTree, TreeLook {
+  species: TreeSpecies;
+}
+
 /** Le terrain est-il dessiné par ce décor : forêt mélangée, forêt d'une seule essence, taïga ou jungle ? */
 export function isWoodedTerrain(terrain: string) {
   return terrain === 'f' || terrain === 'j' || terrain === TAIGA || Object.hasOwn(SINGLE_SPECIES, terrain);
 }
 
-/**
- * Dessine les arbres du bloc de décor (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle.
- * Un arbre sur lequel passerait une route n'est pas dessiné.
- */
-export function drawForestDecor(
-  context: CanvasRenderingContext2D,
-  terrain: string,
-  x: number,
-  y: number,
-  roadPointsIn?: RoadPointsIn,
-) {
-  const isJungle = terrain === 'j';
-  if (activeMapStyle.current.id === WASH_STYLE) washUnderTrees(context, x, y, isJungle);
+/** Dessine tout le décor du bloc (x, y) d'un bois : le sol, puis les arbres. */
+export function drawForestDecor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
+  drawForestFloor(context, terrain, x, y);
+  drawForestTrees(context, forestTreesAt(terrain, x, y));
+}
+
+/** Dessine le sol du bloc (x, y) d'un bois : un voile vert, en aquarelle seulement. */
+export function drawForestFloor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
+  if (activeMapStyle.current.id === WASH_STYLE) washUnderTrees(context, x, y, terrain === 'j');
+}
+
+/** Les arbres du bloc (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle, du fond vers l'avant. */
+export function forestTreesAt(terrain: string, x: number, y: number): ForestTree[] {
+  const missingTreeChance = terrain === TAIGA ? TAIGA_MISSING_TREE_CHANCE : MISSING_TREE_CHANCE;
+  return placeTrees(x, y, terrain === 'j', missingTreeChance).map((tree) => ({
+    ...tree,
+    species: speciesOf(terrain, x, y, tree.slot),
+    designChoice: randomAt(x, y, 140 + tree.slot),
+    mirrorChoice: randomAt(x, y, 150 + tree.slot),
+  }));
+}
+
+/** Dessine ces arbres, dans leur ordre. */
+export function drawForestTrees(context: CanvasRenderingContext2D, trees: ForestTree[]) {
   // Le décor suivant hérite sinon des réglages du pinceau (bouts de trait, couleurs) laissés par les arbres.
   context.save();
-  for (const tree of placeTrees(x, y, isJungle, terrain === TAIGA ? TAIGA_MISSING_TREE_CHANCE : MISSING_TREE_CHANCE)) {
-    const species = speciesOf(terrain, x, y, tree.slot);
-    if (roadPointsIn && isTreeOnRoad(roadPointsIn, species, tree)) continue;
-    drawTree(context, species, tree.x, tree.y, tree.size, {
-      designChoice: randomAt(x, y, 140 + tree.slot),
-      mirrorChoice: randomAt(x, y, 150 + tree.slot),
-    });
-  }
+  for (const tree of trees) drawTree(context, tree.species, tree.x, tree.y, tree.size, tree);
   context.restore();
 }
 
-/** Une route passerait-elle sur l'arbre ? */
-function isTreeOnRoad(roadPointsIn: RoadPointsIn, species: TreeSpecies, { x, y, size }: PlacedTree) {
+/** Le rectangle que couvre un arbre, en unités de dessin. */
+export function treeBox({ species, x, y, size }: ForestTree): UnitBox {
   const halfWidth = HALF_WIDTHS[species] * size;
-  return roadPointsIn({ left: x - halfWidth, right: x + halfWidth, top: y - TREE_HEIGHT * size, bottom: y }).length > 0;
+  return { left: x - halfWidth, right: x + halfWidth, top: y - TREE_HEIGHT * size, bottom: y };
 }
 
 /** Essence d'un arbre du bloc (x, y) selon le terrain. */
