@@ -131,6 +131,7 @@ function foggyMap({ letter, roadEnd, secretName }) {
       { id: 'n', t: 'text', x: 96, y: 100, text: secretName, size: 12 },
     ],
     paths: [{ id: 'r', t: 'route', pts: [[10, 60], [60, 60], [90, 62], [140, 60], roadEnd], auto: true }],
+    party: { token: 'cavalier', trail: 'pas', transport: 'pied', liftsFog: true, course: [[20, 90, 1], [...roadEnd, 1], [30, 60, 1], [60, 60, 1]] },
     notes: [{ t: 'note', x: 20, y: 20, text: secretName, col: '#aa3333' }],
     lay: { cart: false, title: secretName, legendHidden: ['place:chateau'] },
     versions: [{ id: 'w', name: secretName, at: 1, data: secretName }],
@@ -163,6 +164,9 @@ const SCENARIOS = {
     const playersMap = JSON.parse(files[0].text);
     assert.deepEqual(playersMap.objs.map(({ label }) => label), ['Clairval']);
     assert.ok(Math.max(...playersMap.paths[0].pts.map(([x]) => x)) < HIDDEN_COLUMN * 8);
+
+    // le groupe est passé sous le brouillard : seul le chemin d'après part avec lui
+    assert.deepEqual(playersMap.party.course, [[30, 60, 1], [60, 60, 1]]);
 
     const [, page] = pages;
     await page.setInputFiles('#impFile', files[0].filePath);

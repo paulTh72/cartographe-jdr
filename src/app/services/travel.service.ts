@@ -4,8 +4,11 @@
  * et la durée du voyage selon le moyen de transport, le terrain traversé et les routes.
  */
 import { appState } from '../core/state.js';
+import { round1 } from '../core/utils/math.util.js';
 import { assetDefinition } from '../drawing/assets.js';
 import { smoothPts } from '../drawing/paths.drawing.js';
+import type { MapItem } from '../models/map.model.js';
+import type { MapPoint } from '../models/pointer-gesture.model.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import { isPackIce, isWater, withTerrainVariants } from '../models/terrain.model.js';
 
@@ -42,27 +45,29 @@ function unitKm(u: string) {
   return 1;
 }
 
+/** Un point posé à moins de cette distance d'un lieu, en pixels à l'écran, se cale dessus. */
+const SNAP_PIXELS = 16;
+
+/** Le lieu le plus proche de ce point, s'il est assez près pour s'y caler. */
+export function placeNear({ x, y }: MapPoint): MapItem | null {
+  let nearest: MapItem | null = null,
+    nearestDistance = SNAP_PIXELS / appState.viewport.s;
+  for (const item of appState.currentMap.objs) {
+    if (item.t === 'text' || !assetDefinition(item.t)) continue;
+    const distance = Math.hypot(item.x - x, item.y - y);
+    if (distance >= nearestDistance) continue;
+    nearest = item;
+    nearestDistance = distance;
+  }
+  return nearest;
+}
+
 /** Ajoute une étape ; se cale sur un lieu proche pour mesurer « de ville à ville ». */
-export function addMeasurePoint(w) {
+export function addMeasurePoint(point: MapPoint) {
   if (!appState.travelSteps) appState.travelSteps = [];
-  let x = w.x,
-    y = w.y;
-  const lim = 16 / appState.viewport.s;
-  let best = null,
-    bd = Infinity;
-  for (const o of appState.currentMap.objs) {
-    if (o.t === 'text' || !assetDefinition(o.t)) continue;
-    const d = Math.hypot(o.x - x, o.y - y);
-    if (d < lim && d < bd) {
-      bd = d;
-      best = o;
-    }
-  }
-  if (best) {
-    x = best.x;
-    y = best.y;
-  }
-  appState.travelSteps.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, best ? best.label || '' : '']);
+  const place = placeNear(point),
+    { x, y } = place ?? point;
+  appState.travelSteps.push([round1(x), round1(y), place?.label || '']);
 }
 
 /** Cases traversées par les routes (1) et les chemins (2). */
@@ -91,7 +96,8 @@ function roadGrid() {
   return g;
 }
 
-interface TravelStats {
+/** Distances et durées d'un trajet. */
+export interface TravelStats {
   km: number;
   dist: number;
   unit: string;

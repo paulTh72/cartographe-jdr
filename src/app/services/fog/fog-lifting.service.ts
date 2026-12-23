@@ -49,15 +49,20 @@ export function isUnderFog({ x, y }: MapPoint): boolean {
 }
 
 /**
- * Lève (ou remet, selon le réglage de l'outil) le brouillard aux points de la grille où `isInside` est vrai, dans le
+ * Lève (ou remet, si `isLifted` est faux ; sans lui, selon le réglage de l'outil) le brouillard aux points de la grille où `isInside` est vrai, dans le
  * rectangle qui contient `points` avec `margin` autour. Renvoie true si quelque chose a changé.
  */
-function changeFog(points: number[][], margin: number, isInside: (x: number, y: number) => boolean): boolean {
+function changeFog(
+  points: number[][],
+  margin: number,
+  isInside: (x: number, y: number) => boolean,
+  isLifted = toolOptions.fogLifts,
+): boolean {
   const { fog, forPlayers } = appState.currentMap;
   // sur une carte de joueurs, il n'y a rien de vrai à découvrir
   if (!fog || forPlayers) return false;
   const { columns, rows } = fogGridSize(appState.currentMap),
-    value = toolOptions.fogLifts ? 1 : 0,
+    value = isLifted ? 1 : 0,
     first = (axis: number) =>
       Math.max(0, Math.floor((Math.min(...points.map((point) => point[axis])) - margin) / FOG_GRID_STEP)),
     last = (axis: number, count: number) =>
@@ -83,6 +88,14 @@ export function liftFogAlongStroke(from: MapPoint, to: MapPoint): boolean {
       [to.x, to.y],
     ];
   return changeFog(ends, radius, (x, y) => distToSegment(x, y, from.x, from.y, to.x, to.y) < radius);
+}
+
+/** Lève le brouillard à moins de `radius` d'une ligne (ou d'un seul point), quel que soit le réglage de l'outil. */
+export function liftFogAroundLine(line: number[][], radius: number): boolean {
+  const [[startX, startY]] = line,
+    distance = (x: number, y: number) =>
+      line.length > 1 ? distToPolyline(x, y, line) : Math.hypot(x - startX, y - startY);
+  return changeFog(line, radius, (x, y) => distance(x, y) < radius, true);
 }
 
 /** Zone entourée : lève tout l'intérieur. */

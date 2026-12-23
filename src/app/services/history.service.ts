@@ -75,6 +75,7 @@ export function restoreFromHistory(str) {
     unknownLandsEdge: d.unknownLandsEdge,
     lay: d.lay,
     fog: d.fog,
+    party: d.party,
   };
   const changed = changedTerrain(current, restored);
   restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, d.objs);

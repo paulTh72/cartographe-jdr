@@ -4,8 +4,8 @@
  * caché n'est pas masqué mais absent : même ouvert dans un éditeur de texte, le fichier n'en dit rien.
  *
  * Étapes : ce que montre le brouillard (fog-sight), les cases (seen-cells), les lieux et textes (seen-items), les tracés
- * (seen-paths), le relief (seen-relief), puis les royaumes et la mise en page. La carte est écrite champ par champ, sans
- * recopier celle du MJ : un champ ajouté plus tard ne part pas tant qu'on ne l'a pas mis ici.
+ * (seen-paths), le relief (seen-relief), le groupe (seen-party), puis les royaumes et la mise en page. La carte est
+ * écrite champ par champ, sans recopier celle du MJ : un champ ajouté plus tard ne part pas tant qu'on ne l'a pas mis ici.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
@@ -16,6 +16,7 @@ import { visPath } from '../editing.service.js';
 import { type FogSight, readFogSight } from './fog-sight.js';
 import { keepSeenCells, nearestSeenCells } from './seen-cells.js';
 import { keepSeenItems } from './seen-items.js';
+import { keepSeenParty } from './seen-party.js';
 import { keepSeenPaths } from './seen-paths.js';
 import { keepSeenRelief } from './seen-relief.js';
 
@@ -93,6 +94,7 @@ export function createPlayersMap(): MapData {
     houseRoof: map.houseRoof,
     districtRoofs: seenDistrictRoofs(map, grids.dist),
     fog: map.fog,
+    party: toolOptions.hiddenLayers.groupe ? undefined : keepSeenParty(map, sight),
     forPlayers: true,
     created: now,
     updated: now,

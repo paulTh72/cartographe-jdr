@@ -20,7 +20,7 @@ const STEPS = {
     forme: ['main', 'shape'],
     terrain: ['main', 'paint', 'deco', 'erase'],
     [RIVERS_STEP]: ['main', 'trace', 'erase'],
-    details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'fog', 'erase'],
+    details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'fog', 'party', 'erase'],
   },
   PRIMARY = { forme: 'shape', terrain: 'paint', [RIVERS_STEP]: 'trace', details: 'place' };
 
@@ -39,7 +39,7 @@ function toolOverflow() {
 }
 
 /** Outils rangés sous « Pour le MJ » dans la barre. */
-const GAME_MASTER_TOOLS = ['measure', 'annot', 'fog'];
+const GAME_MASTER_TOOLS = ['measure', 'annot', 'fog', 'party'];
 
 /** Donne à l'outil Tracer le nom et l'icône des tracés qu'il fait à cette étape. */
 function labelTraceTool() {
@@ -149,6 +149,7 @@ export const ToolbarComponent: ComponentDef = {
   <button class="tb" data-tool="measure"><svg class="i" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="tbl">Règle</span></button>
   <button class="tb" data-tool="annot"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10.5-10.5-3-3L5 16zM14 7l3 3M13 20h7"/></svg><span class="tbl">Notes MJ</span></button>
   <button class="tb" data-tool="fog" title="Cacher la carte aux joueurs et la révéler au fil de la partie"><svg class="i" viewBox="0 0 24 24"><path d="M7 15a4 4 0 01.5-8 5 5 0 019.3 1.3A3.4 3.4 0 0117 15zM4 18.5h10M17 18.5h3M8 21.5h9"/></svg><span class="tbl">Brouillard</span></button>
+  <button class="tb" data-tool="party" title="Suivre le voyage des joueurs : leur pion, leur chemin et les jours de route"><svg class="i" viewBox="0 0 24 24"><circle cx="15" cy="5.5" r="2.5"/><path d="M12.5 17c1-2.5 1.2-4.5 1-7h3c-.2 2.5 0 4.5 1 7zM11.5 20h7M3 20c1.5-1 .5-2.5 2-3.5M6.500 14c1.5-.5 1.5-2 2.5-3"/></svg><span class="tbl">Groupe</span></button>
   <button class="tb" id="tbMore" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg><span id="tbMoreL">Plus</span></button>
   <button class="tb" data-tool="erase"><svg class="i" viewBox="0 0 24 24"><path d="M8 20h12M4.5 15.5l9-9 6 6-7.5 7.5H8.5z"/></svg><span class="tbl">Gomme</span></button>
 </nav>
