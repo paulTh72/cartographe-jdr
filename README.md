@@ -162,6 +162,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | ce que fait un outil quand on touche la carte | `components/map-canvas/gestures/` (`start-gesture.ts` : une fonction par outil), `services/placement.service.ts` |
 | les raccourcis clavier                  | `components/map-canvas/keyboard-shortcuts.ts` |
 | le contenu du panneau d'options d'un outil | `components/panel/tool-options/`          |
+| le catalogue (familles, recherche, favoris) | `models/catalogue.model.ts`, `services/catalogue/`, `components/dialogs/catalogue-dialog/`, `components/panel/catalogue-shelf.ts` |
 | ce que fait un bouton ou un curseur du panneau | `components/panel/panel-actions/`      |
 | une étape de la génération d'un monde, d'une ville ou des rivières | [docs/generation.md](docs/generation.md) |
 | ajouter ou régler un style de carte     | `models/style.model.ts` (palettes, côtes, étiquettes), `core/render-style.ts` (rendu des formes) |

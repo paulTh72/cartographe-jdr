@@ -46,3 +46,16 @@ export const automaticBlockHtml = (key: string, html: string) =>
 /** Bouton qui passe à l'étape suivante de la carte, toujours en bas du panneau. */
 export const nextStepHtml = (step: string, label: string) =>
   `<div class="btns nextstep"><button class="btn pri" data-act="next" data-v="${step}">${label}</button></div>`;
+
+/** Les réglages des outils Placer, Peindre et Décors sont-ils dépliés ? Ils le restent d'un outil à l'autre. */
+let toolSettingsOpen = false;
+
+/** Déplie ou replie les réglages de l'outil. */
+export function toggleToolSettings() {
+  toolSettingsOpen = !toolSettingsOpen;
+}
+
+/** Une ligne avec le mode de l'outil et le bouton des réglages, puis les réglages s'ils sont dépliés. */
+export const foldedSettingsHtml = (modeHtml: string, buttonLabel: string, settingsHtml: string) =>
+  `<div class="toolrow">${modeHtml}<button class="btn${toolSettingsOpen ? ' on' : ''}" data-act="tool-settings" aria-expanded="${toolSettingsOpen}">${buttonLabel}</button></div>` +
+  (toolSettingsOpen ? `<div class="blk">${settingsHtml}</div>` : '');

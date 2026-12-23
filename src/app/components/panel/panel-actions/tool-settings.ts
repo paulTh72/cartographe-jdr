@@ -3,6 +3,9 @@
  * Boutons qui changent un réglage de l’outil actif (type de terrain, de tracé, de lieu, mode de la gomme…).
  */
 import type { BlockRoofColor, CityFabricChoice } from '../../../models/city-block.model.js';
+import { openCatalogue } from '../../dialogs/catalogue-dialog/catalogue-dialog.component.js';
+import { chooseEntry } from '../../dialogs/catalogue-dialog/choose-entry.js';
+import { toggleToolSettings } from '../panel-ui.js';
 import { setEditStep } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { type RealmDrawMode, type ShipNaming, toolOptions } from '../../../models/editor.model.js';
@@ -13,10 +16,11 @@ import type {
   WaterSide,
 } from '../../../models/city-automation.model.js';
 import type { CityReliefKind } from '../../../models/city-relief.model.js';
-import type { DecorationPlacing, DecorationType } from '../../../models/deco.model.js';
+import type { DecorationPlacing } from '../../../models/deco.model.js';
 import type { QuayKind } from '../../../models/quay.model.js';
 import type { CrossingKind } from '../../../models/sea-crossing.model.js';
 import type { StreetKind } from '../../../models/street-kind.model.js';
+import { findEntry } from '../../../services/catalogue/catalogue.service.js';
 import { pushUndo } from '../../../services/history.service.js';
 import { DEFAULT_UNKNOWN_LANDS_EDGE, isUnknownLandsEdge } from '../../../models/unknown-lands.model.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -33,8 +37,19 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
     case 'fill':
       toolOptions.bucketFill = v === '1';
       return true;
-    case 'terr':
-      appState.currentMap.kind === 'world' ? (toolOptions.worldTerrain = v) : (toolOptions.cityTerrain = v);
+    case 'open-catalogue':
+      openCatalogue();
+      return false;
+    case 'entry': {
+      const entry = findEntry(v);
+      if (entry) chooseEntry(entry);
+      return true;
+    }
+    case 'tool-settings':
+      toggleToolSettings();
+      return true;
+    case 'place-several':
+      toolOptions.placeSeveral = !toolOptions.placeSeveral;
       return true;
     case 'unknown-edge':
       pushUndo();
@@ -56,9 +71,6 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'crossing-kind':
       toolOptions.crossingKind = v as CrossingKind | '';
-      return true;
-    case 'asset':
-      appState.currentMap.kind === 'world' ? (toolOptions.worldAssetType = v) : (toolOptions.cityAssetType = v);
       return true;
     case 'shipnaming':
       toolOptions.shipNaming = v as ShipNaming;
@@ -153,9 +165,6 @@ export function toolSettingButtons(a: string, v: string): boolean | undefined {
       return true;
     case 'sadd':
       toolOptions.landShapeAdds = v === '1';
-      return true;
-    case 'decot':
-      toolOptions.decorType = v as DecorationType;
       return true;
     case 'decoplacing':
       toolOptions.decorPlacing = v as DecorationPlacing;
