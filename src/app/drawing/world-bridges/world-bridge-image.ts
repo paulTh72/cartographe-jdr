@@ -1,6 +1,6 @@
 /**
  * world-bridge-image
- * Les ponts de la carte du monde : onze modèles, les mêmes dans tous les styles de carte. Chaque pont est dessiné une
+ * Les ponts de la carte du monde : quinze modèles, les mêmes dans tous les styles de carte. Chaque pont est dessiné une
  * fois pour son angle et sa longueur, puis gardé en mémoire comme les bâtiments des villes (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
@@ -13,6 +13,7 @@ import { ShipPen } from '../ships/ship-pen.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
 import type { DeckRoad } from './bridge-road.js';
 import { BridgeScene } from './bridge-scene.js';
+import { buildPebbleFord, buildSlabFord, buildStakedFord, buildSteppingStones } from './ford-designs.js';
 import { buildDrawbridge, buildFortified, buildGreatArches, buildHumpback, buildRuin } from './stone-bridge-designs.js';
 import { buildBones, buildCovered, buildLogs, buildPontoons, buildRope, buildTrestle } from './wood-bridge-designs.js';
 
@@ -34,6 +35,10 @@ const DESIGNS: Record<BridgeKind, BridgeDesign> = {
   hanging: { build: buildRope, seed: 66 },
   boats: { build: buildPontoons, seed: 73 },
   bones: { build: buildBones, seed: 80 },
+  'stepping-stones': { build: buildSteppingStones, seed: 87 },
+  'slab-ford': { build: buildSlabFord, seed: 94 },
+  'pebble-ford': { build: buildPebbleFord, seed: 101 },
+  'staked-ford': { build: buildStakedFord, seed: 108 },
 };
 
 /** Unités de carte pour une unité de dessin. */

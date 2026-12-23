@@ -32,7 +32,7 @@ const RANDOM_ANGLE_SPREAD = 0.3;
 /** Un texte plus long est coupé à ce nombre de lettres. */
 const MAX_TEXT_LENGTH = 80;
 
-export const SNAP_TO_PATHS = { pont: WATER_PATHS, gue: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
+export const SNAP_TO_PATHS = { pont: WATER_PATHS, barrage: WATER_PATHS, poste: ['frontiere'] };
 
 export function nearestPointOnPaths(x, y, types) {
   let best = null;

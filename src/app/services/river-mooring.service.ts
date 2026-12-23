@@ -39,7 +39,7 @@ const USUAL_HALF_WIDTH = 0.9;
 /** Une rivière plus loin que cela (en part du rayon du lieu) ne lui donne pas de port : la barque serait loin des maisons. */
 const FARTHEST_SHIP = 1.75;
 /** Ce qui se pose sur une rivière et que la barque évite, et la place à lui laisser, en unités de carte. */
-const RIVER_BUILDINGS = ['moulinaeau', 'pont', 'gue', 'barrage'];
+const RIVER_BUILDINGS = ['moulinaeau', 'pont', 'barrage'];
 const RIVER_BUILDING_CLEARANCE = 13;
 /** Demi-longueur de la barque, et ce qu'elle monte au-dessus de l'eau (coque seule), en part du rayon du lieu. */
 const HULL = { halfLength: 0.35, height: 0.25 };
