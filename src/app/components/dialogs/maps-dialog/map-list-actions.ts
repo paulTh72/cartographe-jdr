@@ -34,10 +34,8 @@ export function onMapListClick(e: MouseEvent) {
   if (!map) return;
   switch (button.dataset.act) {
     case 'open':
-      runBehindLoadingScreen('Ouverture de la carte…', () => {
-        openMap(map);
-        $('#dMaps').hidden = true;
-      });
+      $('#dMaps').hidden = true;
+      runBehindLoadingScreen('Ouverture de la carte…', () => openMap(map));
       break;
     case 'ren':
       startRenaming(map, row);
@@ -54,11 +52,11 @@ export function onMapListClick(e: MouseEvent) {
 /** Ligne de la ville d'exemple pas encore créée : l'ouvrir la crée ; l'enlever ne perd rien, donc sans confirmation. */
 function onSampleCityClick(action: string) {
   if (action === 'open') {
+    $('#dMaps').hidden = true;
     runBehindLoadingScreen('Génération de la ville…', () => {
       openMap(createSampleCity());
       // la ligne n'est plus proposée : sans enregistrement, la ville manquerait à la prochaine visite
       saveLocal();
-      $('#dMaps').hidden = true;
     });
     return;
   }

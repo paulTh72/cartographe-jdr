@@ -140,6 +140,7 @@ const SCENARIOS = {
       return [document.getElementById('loadingText')?.textContent, document.querySelector('#mapName').textContent];
     });
     assert.deepEqual(atClick, ['Génération de la carte…', 'Monde']);
+    assert.ok(await page.locator('#dMaps').isHidden(), 'la carte ouverte se voit sous le voile');
     await page.waitForFunction(() => !document.getElementById('loadingScreen'));
     assert.notEqual(await page.textContent('#mapName'), 'Monde');
     const isMapDrawn = await page.evaluate(() => {
