@@ -3,11 +3,12 @@
  * Ce qui suit un tracé qu'on remodèle en mode « Modifier la forme », pour que la carte reste raccordée :
  *  - les autres tracés dont un bout touche le tracé (affluent, route qui s'y raccorde) : ce bout suit, et le tracé
  *    se plie en douceur jusqu'à une certaine distance de ce bout ;
- *  - les ponts, gués, barrages et postes-frontière posés sur le tracé : ils suivent et tournent avec lui ;
+ *  - les ponts, barrages et postes-frontière posés sur le tracé : ils suivent et tournent avec lui ;
  *  - les routes et sentiers qui passent sur un pont d'une rivière remodelée : ils se plient pour garder leur pont.
  * Un pont posé sur une route qu'on remodèle la suit pendant le geste, puis se replace sur la rivière au lâcher
  * (seatBridgesOnCrossings).
  */
+import { BRIDGE_TYPE } from '../../models/city-bridge.model.js';
 import { appState } from '../../core/state.js';
 import { round1, segmentIntersection } from '../../core/utils/math.util.js';
 import type { MapItem, MapPath } from '../../models/map.model.js';
@@ -30,8 +31,6 @@ const MAX_BENT_SHARE = 0.45;
 const BRIDGE_RESEAT_DISTANCE_IN_CELLS = 4;
 /** En deçà de ce décalage (unités de dessin), un tracé qui suit reprend exactement ses points d'avant. */
 const NO_MOVE_DISTANCE = 0.05;
-/** Icônes qui marquent un passage sur l'eau : une route passe dessus. */
-const CROSSING_ITEMS = ['pont', 'gue'];
 /** Tracés qui passent sur les ponts. */
 const ROADS = ['route', 'chemin'];
 
@@ -58,7 +57,7 @@ export interface PathFollower {
   reach: number;
 }
 
-/** Une icône (pont, gué, barrage, poste-frontière) posée sur le tracé remodelé. */
+/** Une icône (pont, barrage, poste-frontière) posée sur le tracé remodelé. */
 export interface ItemFollower {
   item: MapItem;
   x: number;
@@ -112,7 +111,7 @@ function addItemFollower(
   pathFollowerOf: (path: MapPath) => PathFollower,
 ) {
   const attachedTypes: string[] | undefined = SNAP_TO_PATHS[item.t],
-    isCrossing = CROSSING_ITEMS.includes(item.t),
+    isCrossing = item.t === BRIDGE_TYPE,
     sitsOnEditedType = !!attachedTypes && attachedTypes.includes(line.path.t),
     sitsOnEditedRoad = isCrossing && ROADS.includes(line.path.t);
   if (!sitsOnEditedType && !sitsOnEditedRoad) return;
@@ -202,7 +201,7 @@ function bendFollower(follower: PathFollower, shiftAt: (arcLength: number) => nu
 }
 
 /**
- * Au lâcher, sur une route remodelée : chaque pont ou gué qui la suivait se replace sur le croisement le plus proche
+ * Au lâcher, sur une route remodelée : chaque pont qui la suivait se replace sur le croisement le plus proche
  * de la route avec une rivière ou un canal, tourné dans le sens de la route. Sans croisement proche, il reste où il est.
  */
 export function seatBridgesOnCrossings(road: MapPath, followers: ShapeFollowers) {
@@ -210,7 +209,7 @@ export function seatBridgesOnCrossings(road: MapPath, followers: ShapeFollowers)
   const reseatDistance = BRIDGE_RESEAT_DISTANCE_IN_CELLS * appState.cellSize,
     crossings = waterCrossingsOf(road);
   for (const follower of followers.items) {
-    if (!CROSSING_ITEMS.includes(follower.item.t)) continue;
+    if (follower.item.t !== BRIDGE_TYPE) continue;
     const item = follower.item,
       closest = crossings
         .map((crossing) => ({ ...crossing, distance: Math.hypot(crossing.x - item.x, crossing.y - item.y) }))
