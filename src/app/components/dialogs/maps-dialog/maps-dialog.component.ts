@@ -21,7 +21,7 @@ import { readMapFile } from '../../../services/map-import.service.js';
 import { setPresent } from '../../header/header.component.js';
 import { openMap } from '../../../services/maps.service.js';
 import { isSampleCityOffered } from '../../../services/sample-maps.service.js';
-import { saveLocal, saveRemote } from '../../../services/storage.service.js';
+import { saveLocal } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { onMapListClick } from './map-list-actions.js';
 
@@ -87,7 +87,7 @@ export const MapsDialogComponent: ComponentDef = {
       <button class="btn" id="impBtn" style="justify-content:center">Importer un fichier .json</button>
       <input type="file" id="impFile" hidden>
     </div>
-    <p class="note" id="syncNote">Vos cartes sont enregistrées dans ce navigateur.</p>
+    <p class="note">Vos cartes sont enregistrées dans ce navigateur. Exportez-les toutes (menu Fichier) pour les garder en lieu sûr.</p>
   </div>
 </div>
 `,
@@ -191,7 +191,6 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       appState.savedMaps.push(m);
       openMap(m);
       saveLocal();
-      saveRemote(m);
       $('#nName').value = '';
       $('#dMaps').hidden = true;
       toast(gen ? 'Carte générée : retouchez-la à votre goût' : 'Carte vierge créée');
@@ -204,7 +203,6 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       try {
         const maps = readMapFile(await f.text());
         appState.savedMaps.push(...maps);
-        maps.forEach(saveRemote);
         saveLocal();
         openMap(maps[0]);
         // les joueurs veulent regarder la carte, pas la modifier

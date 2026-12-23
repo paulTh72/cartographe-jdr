@@ -3,7 +3,6 @@
  * Alerte qui reste affichée tant que les cartes ne peuvent pas être enregistrées, ou n'ont pas pu être lues.
  */
 import type { ComponentDef } from '../../core/component.js';
-import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { exportAllMaps } from '../../services/export.service.js';
 import { saveLocal } from '../../services/storage.service.js';
@@ -18,12 +17,12 @@ const LOAD_FAILURE_TEXT =
 let saveFailureText = '';
 let loadFailed = false;
 
-/** Montre ou cache l'alerte. Sur un compte connecté, les cartes sont enregistrées ailleurs : pas d'alerte. */
+/** Montre ou cache l'alerte. */
 export function renderSaveAlert() {
   const alertElement = $('#saveAlert');
   // l'échec de lecture arrive avant que l'écran soit construit : init() rappelle cette fonction
   if (!alertElement) return;
-  alertElement.hidden = !!appState.remoteDb || (!loadFailed && !saveFailureText);
+  alertElement.hidden = !loadFailed && !saveFailureText;
   $('#saveAlertText').textContent = loadFailed ? LOAD_FAILURE_TEXT : saveFailureText;
   $('#saveAlertRetry').textContent = loadFailed ? 'Recharger la page' : 'Réessayer';
 }

@@ -11,7 +11,7 @@ import { genWorld } from '../../../services/generators/world-generator.service.j
 import { openMap } from '../../../services/maps.service.js';
 import { deleteLocal, markMapChanged } from '../../../services/map-storage/map-saver.js';
 import { createSampleCity, isSampleCityOffered, offerSampleCity } from '../../../services/sample-maps.service.js';
-import { saveLocal, saveRemote } from '../../../services/storage.service.js';
+import { saveLocal } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderMapList } from './maps-dialog.component.js';
 
@@ -76,7 +76,6 @@ function startRenaming(map: MapData, row: HTMLElement) {
       map.name = name;
       markMapChanged(map);
       saveLocal();
-      saveRemote(map);
       if (map === appState.currentMap) $('#mapName').textContent = name;
     }
     renderMapList();
@@ -104,11 +103,10 @@ function duplicateMap(map: MapData) {
   });
   appState.savedMaps.push(copy);
   saveLocal();
-  saveRemote(copy);
   renderMapList();
 }
 
-/** Premier clic : le bouton demande « Supprimer ? ». Second clic : la carte est supprimée (partout). */
+/** Premier clic : le bouton demande « Supprimer ? ». Second clic : la carte est supprimée. */
 function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
   if (!button.classList.contains('warn')) {
     button.classList.add('warn');
@@ -119,12 +117,6 @@ function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
     return;
   }
   appState.savedMaps = appState.savedMaps.filter((x) => x !== map);
-  if (appState.remoteDb && appState.remoteUserId)
-    appState.remoteDb
-      .collection('data/users/' + appState.remoteUserId)
-      .doc(map.id)
-      .delete()
-      .catch(() => {});
   // il reste toujours au moins une carte à afficher
   if (!appState.savedMaps.length) {
     if (isSampleCityOffered()) createSampleCity();

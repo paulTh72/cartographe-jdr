@@ -17,7 +17,7 @@ import { pushUndo } from './history.service.js';
 import { openMap } from './maps.service.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { nameWithDe, randomName } from './names.service.js';
-import { saveLocal, saveRemote, markMapModified } from './storage.service.js';
+import { saveLocal, markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 
@@ -126,7 +126,6 @@ export function createRegion(x0, y0, x1, y1) {
   markMapModified();
   appState.savedMaps.push(m);
   saveLocal();
-  saveRemote(m);
   openMap(m);
   toolOptions.worldBuildStep = 'terrain';
   applyStep();
@@ -298,7 +297,6 @@ export function cityMapOf(o) {
   markMapModified();
   appState.savedMaps.push(c);
   saveLocal();
-  saveRemote(c);
   openMap(c);
   toast('Plan de ' + c.name + ' créé. La flèche ← ramène au monde.');
 }

@@ -138,9 +138,6 @@ interface AppState {
   saveTimer: ReturnType<typeof setTimeout> | null;
 
   // --- Hôte Claude (facultatif) ---
-  /** Stockage de l'hôte et identifiant de l'utilisateur, pour synchroniser les cartes. */
-  remoteDb: any;
-  remoteUserId: string | null;
   /** API de téléchargement de l'hôte (promesse, null hors de Claude). */
   downloadsApi: Promise<any> | null;
 
@@ -183,8 +180,6 @@ export const appState: AppState = {
   lastPlacedItem: null,
   optionsPanelEl: null,
   toastTimer: null,
-  remoteDb: null,
-  remoteUserId: null,
   saveTimer: null,
   downloadsApi: null,
   exportShowsLegend: null,
