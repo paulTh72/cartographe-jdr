@@ -53,7 +53,12 @@ function answer(request, response) {
   }
 }
 
-const appReady = (page) => page.waitForFunction(() => (document.querySelector('#mapName')?.textContent ?? '…') !== '…');
+/** Attend la carte. L'écran de chargement doit avoir disparu : il reste affiché si le site n'a pas pu se charger. */
+const appReady = (page) =>
+  page.waitForFunction(() => {
+    const mapName = document.querySelector('#mapName')?.textContent ?? '…';
+    return mapName !== '…' && !document.getElementById('loadingScreen');
+  });
 const shownRelease = (page) => page.evaluate(() => document.documentElement.dataset.release ?? 'première');
 const reload = async (page) => {
   await page.reload();
