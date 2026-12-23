@@ -191,6 +191,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les ponts de la carte du monde (`drawing/world-bridges/`) : onze modèles, tous dans les cinq styles, vus en 3/4 quel que soit
   l'angle de la route. La silhouette suffit à les distinguer, même petits : dos d'âne, tours, toit, cordes, barques, côtes
   de dragon. Un pont plus long gagne des arches, des pieux ou des barques : on ne l'étire pas.
+- les postes-frontière de la carte du monde (`drawing/border-posts/`) : cinq modèles, tous dans les cinq styles, de la même
+  main que les lieux habités. La barrière rayée à contrepoids et la guérite disent la frontière. Chaque style a sa porte et sa
+  tour : châtelet à piques en Brigandine, portique à têtes de dragon en DnD encre, coupoles dorées en DnD peint, côtes de
+  baleine et mât de vigie en pirate.
 
 **Refusés** (à ne pas refaire) :
 
