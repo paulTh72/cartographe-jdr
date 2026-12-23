@@ -20,7 +20,7 @@ import { WAVE_KEYS } from '../sea-waves/wave-assets.js';
 import { PAPER_MARK_KEYS } from '../worn-paper/paper-marks/paper-mark-assets.js';
 import { LAND_MONSTER_KEYS } from '../land-monsters/land-monster-assets.js';
 import { MONSTER_KEYS } from '../sea-monsters/monster-assets.js';
-import { fitSettlementInBox } from '../settlements/settlement-assets.js';
+import { fitTallIconInBox } from '../icon-fit.js';
 import { drawTerrainSwatch, swatchSpotFor } from './terrain-swatch.js';
 
 /** Les trois parties de la légende. */
@@ -154,7 +154,7 @@ function placeEntries(): LegendEntry[] {
       labelsSeen.add(definition.n);
       const radiusScale = Math.min(MAX_PLACE_ICON_SCALE, PLACE_ICON_RADIUS / definition.r),
         // les tours montent plus haut que le rayon : sans cela, elles couvriraient la ligne du dessus
-        fit = showsDrawnPlaces ? fitSettlementInBox(placeType, SETTLEMENT_ICON_HEIGHT, radiusScale) : null,
+        fit = showsDrawnPlaces ? fitTallIconInBox(definition, SETTLEMENT_ICON_HEIGHT, radiusScale) : null,
         iconScale = fit?.scale ?? radiusScale;
       entries.push({
         key: 'place:' + placeType,

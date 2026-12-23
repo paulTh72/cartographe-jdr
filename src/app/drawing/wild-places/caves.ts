@@ -67,6 +67,15 @@ export function drawSkullCave(pen: SettlementPen) {
       '-21,3 -24,-5 -21.5,-13 -27,-17 -33,-25 -31,-31 -33.5,-39 -29,-50 -20,-57 -10,-60.5 3,-60 13,-62 23,-55 30,-45 31,-35 29,-29 32,-23 25,-16 21,-13 24,-5 21,3',
     ridges: ['-15,-58 -10,-51 -13,-46', '21,-55 19,-47 24,-40', '26,-24 20,-18 20,-6'],
   });
+  drawSkullFace(pen);
+  drawApron(pen, 0, 3.5, 13, 10);
+  drawBoulder(pen, -26, 5, 6);
+  drawBoulder(pen, 27, 5, 5);
+  drawScree(pen, 2, 6, 30, 6);
+}
+
+/** Orbites, nez, bouche aux dents de pierre et arcades du rocher du crâne. */
+function drawSkullFace(pen: SettlementPen) {
   for (const [x, side] of [
     [-13.5, 1],
     [13, -1],
@@ -92,10 +101,6 @@ export function drawSkullCave(pen: SettlementPen) {
     '6,-15 7,-18 5.5,-21',
   ])
     pen.line(crease, 0.95, 0.9, 3);
-  drawApron(pen, 0, 3.5, 13, 10);
-  drawBoulder(pen, -26, 5, 6);
-  drawBoulder(pen, 27, 5, 5);
-  drawScree(pen, 2, 6, 30, 6);
 }
 
 /** Fond des orbites et du nez, assez sombre dans tous les styles. */
@@ -157,6 +162,17 @@ export function drawDungeonGate(pen: SettlementPen, look: WildPlaceLook) {
   pen.line('-15,-36.5 0,-45 15,-36.5 -15,-36.5', 0.7, 0.8, 1);
   drawSkull(pen, 0, -36.8, 3);
   drawCaveMouth(pen, '-9.5,0 -9.5,-17 -6,-25 0,-29 6,-25 9.5,-17 9.5,0');
+  drawGateSteps(pen);
+  for (const x of [-27, 28]) {
+    drawBoulder(pen, x, 6, 4.6);
+    drawTorch(pen, x, 3, 13);
+  }
+  drawScree(pen, -31, 5, 8, 3);
+  drawScree(pen, 33, 5, 8, 3);
+}
+
+/** Escalier qui descend vers nous, une marche plus large que l'autre. */
+function drawGateSteps(pen: SettlementPen) {
   for (let i = 0; i < GATE_STEPS; i++) {
     const half = 12 + i * 3;
     pen.outlinedFace(rectangle(-half, 3 + i * 3, half * 2, 3), CARVED_STONE, 0.9, { dark: 0.2, shade: 0.4 });
@@ -170,12 +186,6 @@ export function drawDungeonGate(pen: SettlementPen, look: WildPlaceLook) {
       1,
     );
   }
-  for (const x of [-27, 28]) {
-    drawBoulder(pen, x, 6, 4.6);
-    drawTorch(pen, x, 3, 13);
-  }
-  drawScree(pen, -31, 5, 8, 3);
-  drawScree(pen, 33, 5, 8, 3);
 }
 
 /** Pilier plat, avec sa base, son chapiteau et ses cannelures. */

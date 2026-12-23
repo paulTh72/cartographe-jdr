@@ -188,6 +188,10 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les traversées en bateau de la carte du monde (`drawing/sea-crossings/`) : quatre modèles, tous dans les cinq styles. Chaque
   tiret, point ou vaguelette a son creux, son rehaut et un voile pâle qui le détache de la mer ; aux deux bouts, un anneau,
   une ancre ou un ponton de planches.
+- les grottes, les mines et les campements de la carte du monde (`drawing/wild-places/`) : cinq modèles de chacun, tous dans les
+  cinq styles, reconnaissables à leur silhouette. Roche à arêtes, un pan clair à gauche et un pan à l'ombre à droite, contour
+  cassé et pied qui ondule ; bouches sombres aux bords irréguliers. Toile des tentes en pans, avec haubans et piquets ;
+  palmiers, toiles rapiécées et pavillon à tête de mort en pirate.
 
 **Refusés** (à ne pas refaire) :
 

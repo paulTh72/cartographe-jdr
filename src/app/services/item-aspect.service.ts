@@ -2,7 +2,7 @@
  * item-aspect.service
  * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
  * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
- * architectures, un château, un pont, un bâtiment de métier ou un puits ses modèles ; les autres éléments ont des
+ * architectures, un château, un pont, un bâtiment de métier, un puits ou une grotte ses modèles ; les autres éléments ont des
  * dessins tirés du nombre `v` enregistré avec eux.
  */
 import { appState } from '../core/state.js';
@@ -29,6 +29,17 @@ import {
   tradeHouseModelOf,
   valueOfTradeHouseModel,
 } from '../models/trade-house.model.js';
+import {
+  isWildPlace,
+  valueOfWildPlaceModel,
+  WILD_PLACE_MODEL_NAMES,
+  wildPlaceModelOf,
+  type WildPlaceType,
+} from '../models/wild-place.model.js';
+
+/** Vrai pour une grotte, une mine ou un campement qui montre son dessin, et non un blason tiré avec `v`. */
+const showsWildPlaceModel = (type: string): type is WildPlaceType =>
+  appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && isWildPlace(type);
 
 /** Aspects proposés pour un élément sans modèles nommés ; plus haut, la galerie est plus longue à dessiner. */
 const SAMPLED_ASPECT_COUNT = 12;
@@ -64,6 +75,7 @@ export function changeItemAspect(item: MapItem) {
   else if (isTradeHouse(item.t)) item.v = valueOfTradeHouseModel(item.t, tradeHouseModelOf(item.t, item.v) + 1);
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
+  else if (showsWildPlaceModel(item.t)) item.v = valueOfWildPlaceModel(item.t, wildPlaceModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
 }
 
@@ -103,5 +115,7 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
     return namedChoices(TRADE_HOUSE_MODEL_NAMES[type], (model) => valueOfTradeHouseModel(type, model));
   if (isStreetFurniture(type))
     return namedChoices(STREET_FURNITURE_MODEL_NAMES[type], (model) => valueOfStreetFurnitureModel(type, model));
+  if (showsWildPlaceModel(type))
+    return namedChoices(WILD_PLACE_MODEL_NAMES[type], (model) => valueOfWildPlaceModel(type, model));
   return Array.from({ length: SAMPLED_ASPECT_COUNT }, (_, i) => ({ aspect: { v: (i + 0.5) / SAMPLED_ASPECT_COUNT } }));
 }

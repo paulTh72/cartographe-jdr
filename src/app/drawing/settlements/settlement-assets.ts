@@ -56,19 +56,3 @@ export const SETTLEMENT_ASSETS: Record<SettlementType, SettlementAsset> = {
   chateau: settlementAsset('Château', 'chateau', 18, { halfWidth: 58, above: 120, below: 22 }),
   tour: settlementAsset('Tour', 'tour', 13, { halfWidth: 34, above: 86, below: 18 }),
 };
-
-/** Vrai si `type` est un lieu dessiné par ce fichier. */
-function isSettlementType(type: string): type is SettlementType {
-  return type in SETTLEMENT_ASSETS;
-}
-
-/**
- * Échelle et décalage vertical du centre pour montrer un lieu entier dans une case de hauteur `boxHeight`
- * (vignette, légende) : ses tours montent plus haut que son rayon. Null pour les autres éléments.
- */
-export function fitSettlementInBox(type: string, boxHeight: number, largestScale: number) {
-  if (!isSettlementType(type)) return null;
-  const { above, below } = SETTLEMENT_ASSETS[type],
-    scale = Math.min(largestScale, boxHeight / (above + below));
-  return { scale, centerOffset: ((above - below) / 2) * scale };
-}

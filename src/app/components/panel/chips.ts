@@ -9,7 +9,7 @@ import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.j
 import { stylePixels } from '../../drawing/layout.drawing.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
-import { fitSettlementInBox } from '../../drawing/settlements/settlement-assets.js';
+import { fitTallIconInBox } from '../../drawing/icon-fit.js';
 import { WAVE_ASSETS } from '../../drawing/sea-waves/wave-assets.js';
 import { LAND_MONSTER_ASSETS } from '../../drawing/land-monsters/land-monster-assets.js';
 import { currentMapLayout } from '../../models/layout.model.js';
@@ -146,7 +146,7 @@ export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
   const isCoatOfArms = kd === 'world' && appState.currentMap?.icons === 'blason' && hasCoatOfArms(t),
     radiusScale = isCoatOfArms ? COAT_OF_ARMS_CHIP_SCALE : Math.min(2.6, 70 / (d.r * 2.1)),
     // un lieu monte plus haut que son rayon : il est réduit et descendu pour tenir entier dans la vignette
-    fit = kd === 'world' && !isCoatOfArms ? fitSettlementInBox(t, SETTLEMENT_CHIP_HEIGHT, radiusScale) : null,
+    fit = kd === 'world' && !isCoatOfArms ? fitTallIconInBox(d, SETTLEMENT_CHIP_HEIGHT, radiusScale) : null,
     chipScale = fit?.scale ?? radiusScale;
   x.translate(56, fit ? CHIP_MIDDLE_Y + fit.centerOffset : 46);
   x.scale(chipScale, chipScale);
