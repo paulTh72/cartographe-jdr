@@ -703,6 +703,7 @@ export const SEA_ASSETS = {
       foam(c, 0, 7.5, 12, 4);
     },
   },
+  // plus proposé dans les outils : gardé pour les cartes déjà enregistrées qui en ont un
   ilot: {
     n: 'Îlot',
     r: 10,
