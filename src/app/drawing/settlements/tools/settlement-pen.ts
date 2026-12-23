@@ -45,11 +45,13 @@ const FADE_EXTENT = 200;
 
 /** Dessine un lieu habité dans un contexte, avec les réglages d'un style. */
 export class SettlementPen extends ShipPen {
+  /** Finesse des traits : 1 d'ordinaire, moins pour ce qui se voit à travers l'eau. */
+  inkScale = 1;
   private parts: { depth: number; draw: () => void }[] = [];
 
   /** Épaisseur des traits du style, un peu ramenée vers la moyenne. */
   get inkWidth(): number {
-    return 0.6 + 0.4 * this.style.outlineWidth;
+    return (0.6 + 0.4 * this.style.outlineWidth) * this.inkScale;
   }
 
   /** Nombre suivant de la suite fixe, entre `minimum` et `maximum`. */

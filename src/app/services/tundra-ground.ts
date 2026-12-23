@@ -6,10 +6,11 @@
  */
 import { appState } from '../core/state.js';
 import { fractalNoise } from '../core/utils/math.util.js';
+import { isPackIce } from '../models/terrain.model.js';
 
-/** Lettres de la toundra et des terrains qui la font blanchir (neige, banquise) dans les cartes enregistrées. */
+/** Lettres de la toundra et de la neige, qui la fait blanchir (comme les banquises), dans les cartes enregistrées. */
 const TUNDRA = 'u';
-const SNOWY_TERRAINS = 'ng';
+const SNOW = 'n';
 /** Taille des plaques blanches et vertes, en blocs de décor : plus grand, plus larges sont les plaques. */
 const PATCH_NOISE_SCALE = 4;
 const PATCH_NOISE_SEED = 818;
@@ -34,7 +35,7 @@ function distanceToSnow(width: number, height: number, cells: ArrayLike<string>)
   const distance = new Int16Array(width * height).fill(-1),
     queue: number[] = [];
   for (let i = 0; i < width * height; i++)
-    if (SNOWY_TERRAINS.includes(cells[i])) {
+    if (cells[i] === SNOW || isPackIce(cells[i])) {
       distance[i] = 0;
       queue.push(i);
     }

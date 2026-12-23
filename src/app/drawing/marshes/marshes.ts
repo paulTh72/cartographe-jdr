@@ -5,6 +5,7 @@
  * zone (gardées en mémoire tant que la zone ne change pas), puis peindre le sol, et les plantes ligne par ligne.
  */
 import { isMarsh, type MarshLetter } from '../../models/terrain.model.js';
+import { findCellAreas } from '../cell-areas.js';
 import { type MarshGround, paintMarshGround, type UnitBox } from './marsh-ground.js';
 import { BLOCK_UNITS, plantMarsh } from './marsh-planting.js';
 import { drawMarshPlant, isTree, type MarshPlant } from './marsh-plants.js';
@@ -68,7 +69,7 @@ let previousMarshes: string[] = [];
 export function updateMarshes(map: MarshMap): CellRectangle[] {
   const knownZones = zones;
   zones = new Map();
-  for (const cellIndexes of findMarshAreas(map)) {
+  for (const cellIndexes of findCellAreas(map, isMarsh)) {
     const signature = [map.cells[cellIndexes[0]], map.width, map.cellsPerBlock, ...cellIndexes].join();
     zones.set(signature, knownZones.get(signature) ?? createZone(map, cellIndexes));
   }
@@ -90,31 +91,6 @@ function reachAround({ width, cellsPerBlock }: MarshMap, index: number): CellRec
     right: x + REACH_BESIDE * cellsPerBlock,
     bottom: y + REACH_BELOW * cellsPerBlock,
   };
-}
-
-/** Numéros des cases de chaque marais d'un seul tenant (cases voisines par un côté, de même lettre). */
-function findMarshAreas({ cells, width }: MarshMap): number[][] {
-  const visited = new Set<number>(),
-    areas: number[][] = [];
-  cells.forEach((letter, start) => {
-    if (!isMarsh(letter) || visited.has(start)) return;
-    visited.add(start);
-    const area = [start];
-    // la zone s'allonge pendant qu'on la parcourt, de voisine en voisine
-    for (const index of area) {
-      const column = index % width,
-        neighbors = [index - width, index + width];
-      if (column > 0) neighbors.push(index - 1);
-      if (column < width - 1) neighbors.push(index + 1);
-      for (const next of neighbors)
-        if (cells[next] === letter && !visited.has(next)) {
-          visited.add(next);
-          area.push(next);
-        }
-    }
-    areas.push(area.sort((first, second) => first - second));
-  });
-  return areas;
 }
 
 /** Calcule la forme et les plantes d'un marais. */

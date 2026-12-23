@@ -7,6 +7,8 @@ import { drawCoatOfArms } from '../../drawing/heraldry/coat-of-arms.js';
 import { hasCoatOfArms } from '../../drawing/heraldry/signs/place-signs.js';
 import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.js';
 import { stylePixels } from '../../drawing/layout.drawing.js';
+import { isOpenSea } from '../../models/open-sea.model.js';
+import { isReef } from '../../models/reef.model.js';
 import { isSeamark } from '../../models/seamark.model.js';
 import { SEA_ASSETS } from '../../drawing/sea-assets.js';
 import { CORAL_DECORATION, drawCoralLagoon } from '../../drawing/coral-cluster.js';
@@ -31,7 +33,8 @@ import { drawWorldFields } from '../../drawing/world-fields/field-drawing.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { drawPaving } from '../../drawing/pavings/pavings.js';
 import { drawMarshSwatch } from '../../drawing/marshes/marsh-swatch.js';
-import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh } from '../../models/terrain.model.js';
+import { drawPackIceSwatch } from '../../drawing/pack-ice/pack-ice-swatch.js';
+import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh, isPackIce } from '../../models/terrain.model.js';
 
 export const swatchPreviewCache: Record<string, any> = {};
 
@@ -52,9 +55,12 @@ export function chipTerrain(kind, code) {
   const x = c.getContext('2d');
   x.scale(2, 2);
   if (kind === 'world') {
-    x.fillStyle = worldTerrainColor(code, WORLD_TERRAINS[code].c);
+    // la banquise flotte sur la mer
+    const groundCode = isPackIce(code) ? 'o' : code;
+    x.fillStyle = worldTerrainColor(groundCode, WORLD_TERRAINS[groundCode].c);
     x.fillRect(0, 0, 64, 44);
     if (isMarsh(code)) drawMarshSwatch(x, code, 4, 3);
+    else if (isPackIce(code)) drawPackIceSwatch(x, code, 4, 3);
     else
       drawWithSwatchLandmarks(() => {
         if (code === 'c') drawWorldFields(x, { firstX: -1, firstY: -1, lastX: 4, lastY: 3 }, () => true);
@@ -146,7 +152,7 @@ export function itemPreviewUrl(t: string, item: Partial<MapItem>): string {
   c.width = 112;
   c.height = 88;
   const x = c.getContext('2d');
-  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t in LIGHTHOUSE_ASSETS || isSeamark(t);
+  const sea = t in SEA_ASSETS || t in WAVE_ASSETS || t in MONSTER_ASSETS || t in SHIP_ASSETS || t in LIGHTHOUSE_ASSETS || isSeamark(t) || isOpenSea(t) || isReef(t);
   x.fillStyle = activeMapStyle.current.mono ? (sea ? '#f4f4f2' : '#a8a8a4') : kd === 'world' ? (sea ? '#a9c9d4' : '#e2d9bc') : '#b2c992';
   x.fillRect(0, 0, 112, 88);
   const isCoatOfArms = kd === 'world' && appState.currentMap?.icons === 'blason' && hasCoatOfArms(t),
