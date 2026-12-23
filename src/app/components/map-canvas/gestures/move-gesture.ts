@@ -106,6 +106,7 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
       return extendFogStroke(gesture, w);
     case 'annot':
     case 'fogzone':
+    case 'party':
     case 'flasso':
     case 'lasso':
       return extendFreehandLine(gesture, w, 2, 5);

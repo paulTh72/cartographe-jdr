@@ -233,6 +233,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   filets à la plume qui s'enroulent au bout ; rouleaux de fumée sombre qui se recouvrent, à la plume claire ; ciel étoilé à
   constellations. À l'encre et en pirate, la brume est grise ou couleur de fumée, jamais couleur de parchemin : on ne doit
   pas la confondre avec les terres inconnues.
+- le pion du groupe et son chemin (`drawing/party/`) : cinq pions sur un socle rond au liseré de la couleur du groupe, qui dit que
+  c'est un pion et pas un décor ; les coiffes font le style (heaume, casque à cornes, turban, tricorne). Cinq chemins aux marques
+  cernées d'un voile clair, chacun avec son signe d'étape.
 
 **Refusés** (à ne pas refaire) :
 

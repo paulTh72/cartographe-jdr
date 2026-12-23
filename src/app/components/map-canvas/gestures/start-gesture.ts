@@ -33,6 +33,7 @@ import { keepUndoStepIfChanged } from './finish-gesture.js';
 import { startPinch } from './pinch-gesture.js';
 import { startRealmWireGesture } from './realm-wire-gesture.js';
 import { startFogGesture } from './fog-gesture.js';
+import { startPartyDrag } from './party-gesture.js';
 import { startShapePointGesture } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -255,6 +256,11 @@ function startHoldOnItem(item: MapItem, w: MapPoint, screen: ScreenPoint) {
   }, LONG_PRESS_MS);
 }
 
+/** Outil Groupe : tirer le pion ; ailleurs, un toucher le fait avancer et glisser déplace la vue. */
+function startPartyOrPan(w: MapPoint, screen: ScreenPoint) {
+  if (!startPartyDrag(w)) startPan(screen, w, { tap: true, partyTap: true });
+}
+
 /** Pour chaque outil, le geste qui commence quand on pose le doigt. Les autres outils font comme Placer. */
 const TOOL_GESTURES: Record<string, (w: MapPoint, screen: ScreenPoint, e: PointerEvent) => void> = {
   main: startSelectionGesture,
@@ -265,6 +271,7 @@ const TOOL_GESTURES: Record<string, (w: MapPoint, screen: ScreenPoint, e: Pointe
   measure: (w, screen) => startPan(screen, w, { tap: true }),
   annot: startAnnotationGesture,
   fog: startFogOrPan,
+  party: startPartyOrPan,
   shape: startShapeGesture,
   trace: startTraceGesture,
 };
