@@ -26,7 +26,8 @@ import type { ToolOptionsPanel } from './tool-options.js';
 /** Outil « Placer » : villes, bâtiments et autres éléments à poser. */
 export function placeToolOptions(world: boolean): ToolOptionsPanel {
   const html =
-    `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer ; les navires n’en ont pas, sauf si vous le demandez.' : ''} <b>Pour déplacer une icône, faites-la glisser.</b></p>` +
+    `<p class="help">Choisissez un élément puis touchez un endroit libre de la carte.${world ? ' Les lieux reçoivent un nom au hasard, que vous pouvez changer ; les navires n’en ont pas, sauf si vous le demandez.' : ''} <b>Une fois posé, il est sélectionné : faites-le glisser pour ajuster sa place.</b></p>` +
+    placeSeveralHtml() +
     assetChoicesHtml(world) +
     placementSettingsHtml(world) +
     `<div class="btns blk"><button class="btn" data-act="edit-last">Modifier le dernier posé (nom, notes…)</button></div>` +
@@ -36,6 +37,11 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
         ? automaticBlockHtml('cityfill', automaticCityBuildingsHtml() + automaticCityFillHtml())
         : '');
   return { title: 'Placer des éléments', html };
+}
+
+/** Case à cocher pour garder l'outil Placer après chaque pose. */
+function placeSeveralHtml(): string {
+  return `<label class="chk"><input type="checkbox" data-act="placeseveral" ${toolOptions.placeSeveral ? 'checked' : ''}>En poser plusieurs à la suite</label>`;
 }
 
 /** Les éléments à poser, par catégorie. */

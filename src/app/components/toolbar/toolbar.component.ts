@@ -10,6 +10,7 @@ import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
 import { CITY_STEPS, type CityStep } from '../../models/city-step.model.js';
+import type { MapItem } from '../../models/map.model.js';
 import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { chooseCityStep, currentCityStep } from '../../services/city-step.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
@@ -113,6 +114,20 @@ export function setTool(t) {
   layoutTools();
   appState.canvas.classList.toggle('cross', t !== 'main');
   $('#panel').classList.remove('min');
+  renderOptionsPanel();
+  requestMapRedraw();
+}
+
+/**
+ * Revient à l'outil Choisir avec cet élément sélectionné : on peut le faire glisser tout de suite, et un nouveau
+ * clic n'en pose pas un deuxième. Un panneau replié (sur téléphone) le reste, pour ne pas cacher la carte.
+ */
+export function selectPlacedItem(item: MapItem) {
+  const panel = $('#panel'),
+    wasFolded = panel.classList.contains('min');
+  setTool('main');
+  panel.classList.toggle('min', wasFolded);
+  appState.selectedItem = { kind: 'obj', item };
   renderOptionsPanel();
   requestMapRedraw();
 }

@@ -51,6 +51,9 @@ export function onPanelInput(e) {
     case 'jit':
       toolOptions.placeRandomAngle = v;
       break;
+    case 'placeseveral':
+      toolOptions.placeSeveral = v;
+      break;
     case 'cul':
       toolOptions.placeNameCulture = v;
       break;

@@ -2,8 +2,8 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * puis dessiner les blocs du fond vers l'avant. Rien de haut n'est dessiné sous une route
- * (decor-roads) : les arbres et les repères se décalent.
+ * puis dessiner les champs, à plat sur le sol, et enfin les autres blocs du fond vers l'avant. Rien de haut n'est
+ * dessiné sous une route (decor-roads) : les arbres et les repères se décalent.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
@@ -16,6 +16,8 @@ import { readRoadPoints } from './decor-roads.js';
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
+/** Terrain des champs cultivés. */
+const FIELDS = 'c';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
 /** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien,
@@ -143,14 +145,20 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     c.scale(unitScale, unitScale);
   }
   const treesAt = placeTreesOffRoads(blocks, { left: firstX, top: firstY, right: lastX, bottom: lastY });
-  for (let blockY = firstY; blockY <= lastY; blockY++)
-    for (let blockX = firstX; blockX <= lastX; blockX++) {
-      const terrain = blocks.terrainAt(blockX, blockY);
-      if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
-      if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
-      else drawWorldCellDecor(c, terrain, blockX, blockY);
-      // aussi hors des bois : une route a pu pousser un arbre jusqu'ici
-      drawForestTrees(c, treesAt(blockX, blockY));
-    }
+  const paintBlocks = (isInLayer: (terrain: string) => boolean) => {
+    for (let blockY = firstY; blockY <= lastY; blockY++)
+      for (let blockX = firstX; blockX <= lastX; blockX++) {
+        const terrain = blocks.terrainAt(blockX, blockY);
+        if (terrain === null || !isInLayer(terrain)) continue;
+        if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
+        if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
+        else drawWorldCellDecor(c, terrain, blockX, blockY);
+        // aussi hors des bois : une route a pu pousser un arbre jusqu'ici
+        drawForestTrees(c, treesAt(blockX, blockY));
+      }
+  };
+  // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied
+  paintBlocks((terrain) => terrain === FIELDS);
+  paintBlocks((terrain) => terrain !== FIELDS);
   c.restore();
 }

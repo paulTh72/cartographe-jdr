@@ -2,7 +2,7 @@
  * city-bridge.model
  * Les huit modèles de pont d'un plan de ville, les mêmes dans tous les styles de carte. Le modèle vient du nombre `v`
  * déjà enregistré avec chaque élément : aucun champ de plus, et les anciennes cartes en reçoivent un aussi. Les ponts
- * de la carte du monde, du même type, ont leurs propres sortes (bridge.model).
+ * de la carte du monde, du même type, ont leurs propres modèles (bridge.model).
  */
 
 /** Type d'un pont, valeur enregistrée dans les cartes. */
