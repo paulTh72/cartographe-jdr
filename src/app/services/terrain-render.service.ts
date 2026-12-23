@@ -206,8 +206,13 @@ export function paintCoast(c, x0, y0, x1, y1) {
   run(S.line[0], S.line[1]);
 }
 
-export function terrainMipmapFor(scale) {
-  if (scale > 0.55 || appState.pointerGesture) {
+/** Gestes qui déplacent la vue sans toucher au terrain. */
+const VIEW_GESTURES = ['pan', 'pinch'];
+
+/** Le terrain peint, réduit d'avance pour l'échelle `scale` ; entier pendant un geste qui peut le repeindre. */
+export function terrainMipmapFor(scale: number): HTMLCanvasElement {
+  const gesture = appState.pointerGesture;
+  if (scale > 0.55 || (gesture && !VIEW_GESTURES.includes(gesture.type))) {
     return appState.terrainCanvas;
   }
   if (appState.terrainMipmapsDirty) {

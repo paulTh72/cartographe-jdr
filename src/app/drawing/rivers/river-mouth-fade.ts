@@ -49,6 +49,9 @@ export function forgetRiverShoreWater() {
   terrainPainting++;
 }
 
+/** Numéro de la peinture actuelle du terrain : ce qui dépend des couleurs lues change avec lui. */
+export const currentTerrainPainting = () => terrainPainting;
+
 /** Pixels (RVB) du terrain peint, dans l'anneau autour de `point`, qui tombent sur une case d'eau. */
 function waterPixelsAround(point: number[], halfWidth: number): number[][] {
   const canvas = appState.terrainCanvas,

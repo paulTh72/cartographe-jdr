@@ -3,7 +3,7 @@
  * Branche les gestes sur la carte : doigts et souris (début, glissé, fin), molette pour zoomer.
  */
 import { appState } from '../../../core/state.js';
-import { requestMapRedraw } from '../../../services/scene.service.js';
+import { requestViewRedraw } from '../../../services/scene.service.js';
 import { zoomAt } from '../../../services/view.service.js';
 import { finishPointerGesture } from './finish-gesture.js';
 import { movePointerGesture } from './move-gesture.js';
@@ -26,7 +26,7 @@ export function listenToPointerGestures() {
   canvas.addEventListener('pointercancel', (e) => finishPointerGesture(e, true));
   canvas.addEventListener('pointerleave', () => {
     appState.hoverPoint = null;
-    requestMapRedraw();
+    requestViewRedraw();
   });
   canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 }

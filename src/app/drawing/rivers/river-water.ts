@@ -79,8 +79,11 @@ function deepWaterColor(bank: string): string {
   return `rgb(${darker.join(',')})`;
 }
 
-/** Plus de motifs de fondu gardés que cela : on les jette tous (un rendu en refait vite quelques-uns). */
-const MAX_CACHED_PATTERNS = 400;
+/**
+ * Plus de motifs de fondu gardés que cela : on les jette tous. Une carte à cinquante rivières en montre près de 600 :
+ * si le plafond est plus bas, chaque image les refait tous. Un motif pèse 64 Ko, soit 100 Mo au plus.
+ */
+const MAX_CACHED_PATTERNS = 1500;
 const patternCache = new Map<string, CanvasPattern | string>();
 
 /** Motif de l'eau (même grain que les bandes, agrandi de `grainScale`) dans la couleur RVB donnée, gardé en cache. */

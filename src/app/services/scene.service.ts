@@ -38,7 +38,9 @@ import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { decorationBrushRadius } from './decoration-brush.service.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
+import { drawSceneFromSnapshot, forgetSceneSnapshot } from './scene-snapshot.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
+import { drawWaterLayer } from './water-layer.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import type { RiverMooring } from './river-mooring.service.js';
@@ -160,6 +162,21 @@ function drawPathOnGround(c: CanvasRenderingContext2D, path: MapPath, kind: stri
   c.restore();
 }
 
+/** Dessine les tracés d'une même couche, passe par passe : tous les dessous, puis tous les dessus… */
+function drawPathLayer(
+  c: CanvasRenderingContext2D,
+  paths: MapPath[],
+  kind: string,
+  firstPass: number,
+  lastPass: number,
+  ground: Path2D | null,
+) {
+  for (let pass = firstPass; pass <= lastPass; pass++) {
+    for (const path of paths) drawPathOnGround(c, path, kind, pass, ground);
+    if (pass === 0 && kind === 'world') joinMarshesToRivers(c, paths);
+  }
+}
+
 export function drawScene(c, exp, vis) {
   useStyle(appState.currentMap.style);
   const Wu = appState.currentMap.w * appState.cellSize,
@@ -187,10 +204,11 @@ export function drawScene(c, exp, vis) {
   for (let i = 0; i < ps.length; ) {
     let j = i;
     while (j < ps.length && (PATH_LAYER[ps[j].t] || 0) === (PATH_LAYER[ps[i].t] || 0)) j++;
-    for (let pass = 0; pass < PATH_PASS_COUNT; pass++) {
-      for (let k = i; k < j; k++) drawPathOnGround(c, ps[k], kind, pass, groundUnderRoads);
-      if (pass === 0 && kind === 'world') joinMarshesToRivers(c, ps.slice(i, j));
-    }
+    const drawLayerPaths = (context, paths: MapPath[], firstPass = 0, lastPass = PATH_PASS_COUNT - 1) =>
+      drawPathLayer(context, paths, kind, firstPass, lastPass, groundUnderRoads);
+    // à l'écran, l'eau est gardée en image : la redessiner à chaque fois ferait saccader les gestes
+    if (!exp && !PATH_LAYER[ps[i].t]) drawWaterLayer(c, ps.slice(i, j), drawLayerPaths);
+    else drawLayerPaths(c, ps.slice(i, j));
     i = j;
   }
   // les escaliers descendent la falaise par-dessus les chemins qui y mènent
@@ -299,6 +317,13 @@ export function drawScene(c, exp, vis) {
   );
 }
 
+/** Dessine à l'écran, ou dans une image de même échelle, la partie de la carte que `context` montre. */
+function drawVisibleScene(context: CanvasRenderingContext2D) {
+  const { a: scale, e, f } = context.getTransform(),
+    { width, height } = context.canvas;
+  drawScene(context, false, [-e / scale, -f / scale, (width - e) / scale, (height - f) / scale]);
+}
+
 export function renderFrame() {
   appState.redrawPending = false;
   updateSelectionBar();
@@ -316,8 +341,9 @@ export function renderFrame() {
   appState.canvasCtx.save();
   appState.canvasCtx.translate(appState.viewport.x, appState.viewport.y);
   appState.canvasCtx.scale(appState.viewport.s, appState.viewport.s);
-  const vis = [-appState.viewport.x / appState.viewport.s, -appState.viewport.y / appState.viewport.s, (w - appState.viewport.x) / appState.viewport.s, (h - appState.viewport.y) / appState.viewport.s];
-  drawScene(appState.canvasCtx, false, vis);
+  if (hasMapChanged) drawVisibleScene(appState.canvasCtx);
+  else drawSceneFromSnapshot(appState.canvasCtx, drawVisibleScene, requestViewRedraw);
+  hasMapChanged = false;
   if (appState.activeTool === 'measure' || (appState.travelSteps && appState.travelSteps.length)) drawMeasure(appState.canvasCtx);
   if (isRealmWireMode() && !appState.presentationMode) drawRealmWireMode();
   if (appState.selectedItem && !appState.presentationMode) {
@@ -452,7 +478,21 @@ function drawRealmWireMode() {
   drawWire(context, graph.grid, wire, hover ? wirePreview(hover, WIRE_SNAP_PIXELS / scale) : [], scale);
 }
 
+/** La carte a changé depuis la dernière image : il faut la redessiner en entier. */
+let hasMapChanged = true;
+
+/** Redessine toute la carte à la prochaine image : à appeler dès que quelque chose y a changé. */
 export const requestMapRedraw = () => {
+  hasMapChanged = true;
+  forgetSceneSnapshot();
+  requestViewRedraw();
+};
+
+/**
+ * Redessine la vue à la prochaine image, sans redessiner la carte : pour un déplacement, un zoom, ou ce qui se
+ * dessine par-dessus (cercle du pinceau, point survolé). Bien plus rapide que requestMapRedraw.
+ */
+export const requestViewRedraw = () => {
   if (!appState.redrawPending) {
     appState.redrawPending = true;
     requestAnimationFrame(renderFrame);
