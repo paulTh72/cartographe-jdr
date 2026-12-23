@@ -1,6 +1,6 @@
 /**
  * palisade
- * Dessin de la palissade des bourgs (choisie par Paul sur la planche de #119) : une rangée de pieux vus d'en haut,
+ * Dessin de la palissade des bourgs (choisie sur la planche de #119) : une rangée de pieux vus d'en haut,
  * chacun avec sa pointe taillée éclairée, liés par une corde côté ville, et l'ombre portée vers la campagne.
  * Le tracé enregistré (`'palissade'`) ne change pas : les cartes d'avant prennent ce dessin.
  */

@@ -1,6 +1,6 @@
 /**
  * plant-designs
- * Les modèles d'arbres et de buissons de chaque style de carte, validés sur planche avec Paul.
+ * Les modèles d'arbres et de buissons de chaque style de carte, validés sur planche.
  */
 import { drawBrigandineSpruce } from './conifers/brigandine-spruce.js';
 import { drawInkFir } from './conifers/ink-fir.js';

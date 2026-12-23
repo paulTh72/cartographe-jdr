@@ -1,6 +1,6 @@
 /**
  * quay.model
- * Les douze matières de quai et de jetée des plans de ville, choisies par Paul sur la planche de #177.
+ * Les douze matières de quai et de jetée des plans de ville, choisies sur la planche de #177.
  * La clé est enregistrée dans les cartes (champ `quayKind` d'un tracé 'quai' ou 'ponton') : ne pas la renommer.
  * Un tracé sans matière, ou d'une matière inconnue, garde l'ancien dessin : les cartes d'avant ne changent pas.
  */

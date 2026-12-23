@@ -1,6 +1,6 @@
 /**
  * cliff-face
- * Paroi d'une falaise vue d'en haut (planche validée par Paul pour #125) : pans de roche de largeurs variées,
+ * Paroi d'une falaise vue d'en haut (planche validée pour #125) : pans de roche de largeurs variées,
  * clairs du côté de la lumière, assombris vers le pied, quelques fissures, crête à la plume avec son rehaut,
  * et éboulis au pied. Sert aussi aux deux parois d'un ravin.
  * Étapes : ombre au pied, pans de roche un à un, ligne du pied, crête et rehaut, éboulis.

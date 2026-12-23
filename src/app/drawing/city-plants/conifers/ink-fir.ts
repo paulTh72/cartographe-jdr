@@ -1,6 +1,6 @@
 /**
  * ink-fir
- * Le sapin en étoile de DnD encre, choisi avec Paul : branches dentelées, une moitié claire et une moitié à l'ombre.
+ * Le sapin en étoile de DnD encre, choisi sur planche : branches dentelées, une moitié claire et une moitié à l'ombre.
  */
 import { leafTone } from '../../forest/trees/tree-pen.js';
 import type { Point } from '../../sea-waves/wave-brush.js';

@@ -17,7 +17,7 @@ import { buildPebbleFord, buildSlabFord, buildStakedFord, buildSteppingStones } 
 import { buildDrawbridge, buildFortified, buildGreatArches, buildHumpback, buildRuin } from './stone-bridge-designs.js';
 import { buildBones, buildCovered, buildLogs, buildPontoons, buildRope, buildTrestle } from './wood-bridge-designs.js';
 
-/** Un modèle : son dessin, et la graine de ses détails (celle des planches validées par Paul). */
+/** Un modèle : son dessin, et la graine de ses détails (celle des planches validées). */
 interface BridgeDesign {
   build: (scene: BridgeScene) => void;
   seed: number;

@@ -10,7 +10,7 @@ import { drawMountainModel, type MountainOptions } from './mountain-models.js';
 const FRAME = { left: 86, right: 112, above: 112, below: 20 };
 /** Images gardées : les modèles d'un style, enneigés ou non, à deux finesses. */
 const MAX_IMAGES = 120;
-/** Suite de nombres fixes de chaque modèle : celle de la planche validée par Paul. */
+/** Suite de nombres fixes de chaque modèle : celle de la planche validée. */
 const FIRST_SEED = 900;
 const SEEDS_PER_MODEL = 31;
 

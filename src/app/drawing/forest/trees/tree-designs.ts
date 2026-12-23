@@ -1,6 +1,6 @@
 /**
  * tree-designs
- * Les dessins des arbres de la forêt et de la jungle dans chaque style de carte, validés sur planche avec Paul.
+ * Les dessins des arbres de la forêt et de la jungle dans chaque style de carte, validés sur planche.
  */
 import {
   drawBrigandineBirch,

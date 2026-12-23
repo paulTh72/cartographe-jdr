@@ -1,6 +1,6 @@
 /**
  * city-piers
- * Génération d'une ville : les pontons du port et ce qui s'y amarre (choisis par Paul sur la planche de #120).
+ * Génération d'une ville : les pontons du port et ce qui s'y amarre (choisis sur la planche de #120).
  * Étapes, pour chaque ponton : sa forme (droit, en T, en L ou coudé), sa tête, les navires à quai le long du
  * ponton, les barques serrées près de son pied. Puis la grue, sur le quai, au pied du plus long ponton d'un grand port.
  */
