@@ -11,7 +11,8 @@
     "start": "npx --yes http-server . -p 8080 -c-1",
     "typecheck": "tsc -p . --noEmit",
     "test:rendu": "node tests/non-regression/verifier.mjs",
-    "test:sauvegarde": "node tests/sauvegarde/verifier.mjs"
+    "test:sauvegarde": "node tests/sauvegarde/verifier.mjs",
+    "test:hors-connexion": "node tests/hors-connexion/verifier.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
