@@ -88,6 +88,8 @@ interface EditorOptions {
   placeRotation: number;
   /** Légère variation d'angle au hasard (aspect naturel). */
   placeRandomAngle: boolean;
+  /** Garder l'outil Placer après chaque pose ; sinon l'élément posé est sélectionné, prêt à être déplacé. */
+  placeSeveral: boolean;
   /** Taille des lieux posés (1 = normale). */
   placeScale: number;
   /** Nom donné au prochain lieu posé (vide = nom au hasard). */
@@ -204,6 +206,7 @@ export const toolOptions: EditorOptions = {
   cityAssetType: 'maison',
   placeRotation: 0,
   placeRandomAngle: true,
+  placeSeveral: false,
   placeScale: 1,
   placeName: '',
   textToPlace: 'Nouveau lieu',
