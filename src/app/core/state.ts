@@ -64,6 +64,8 @@ interface AppState {
   hoverPoint: { x: number; y: number } | null;
   /** Mode présentation : la carte en plein écran, sans édition. */
   presentationMode: boolean;
+  /** Vrai le temps de dessiner la fenêtre des joueurs, à la place de l'éditeur. */
+  drawsForPlayers: boolean;
   /** Pendant la présentation, le MJ lève le brouillard au lieu de déplacer la vue. */
   liftsFogInPresentation: boolean;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
@@ -159,6 +161,7 @@ export const appState: AppState = {
   redoStack: [],
   redrawPending: false,
   presentationMode: false,
+  drawsForPlayers: false,
   liftsFogInPresentation: false,
   pointerGesture: null,
   hoverPoint: null,
