@@ -2,7 +2,7 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * puis dessiner les blocs du fond vers l'avant.
+ * puis dessiner les champs, à plat sur le sol, et enfin les autres blocs du fond vers l'avant.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
@@ -12,6 +12,8 @@ import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
+/** Terrain des champs cultivés. */
+const FIELDS = 'c';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
 /** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien. */
@@ -135,11 +137,17 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     const unitScale = (cellsPerBlock * appState.cellSize) / 16;
     c.scale(unitScale, unitScale);
   }
-  for (let blockY = firstY; blockY <= lastY; blockY++)
-    for (let blockX = firstX; blockX <= lastX; blockX++) {
-      const terrain = blocks.terrainAt(blockX, blockY);
-      if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
-      drawWorldCellDecor(c, terrain, blockX, blockY);
-    }
+  const paintBlocks = (isInLayer: (terrain: string) => boolean) => {
+    for (let blockY = firstY; blockY <= lastY; blockY++)
+      for (let blockX = firstX; blockX <= lastX; blockX++) {
+        const terrain = blocks.terrainAt(blockX, blockY);
+        if (terrain === null || !isInLayer(terrain)) continue;
+        if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
+        drawWorldCellDecor(c, terrain, blockX, blockY);
+      }
+  };
+  // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied
+  paintBlocks((terrain) => terrain === FIELDS);
+  paintBlocks((terrain) => terrain !== FIELDS);
   c.restore();
 }
