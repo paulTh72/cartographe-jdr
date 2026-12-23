@@ -64,6 +64,8 @@ interface AppState {
   hoverPoint: { x: number; y: number } | null;
   /** Mode présentation : la carte en plein écran, sans édition. */
   presentationMode: boolean;
+  /** Pendant la présentation, le MJ lève le brouillard au lieu de déplacer la vue. */
+  liftsFogInPresentation: boolean;
   /** Mode « main » : un doigt déplace la vue quel que soit l'outil (bouton main, ou barre d'espace). */
   handMode: boolean;
   /** Étapes du trajet de la règle de voyage : [x, y, nom du lieu]. */
@@ -158,6 +160,7 @@ export const appState: AppState = {
   redoStack: [],
   redrawPending: false,
   presentationMode: false,
+  liftsFogInPresentation: false,
   pointerGesture: null,
   hoverPoint: null,
   travelSteps: [],

@@ -20,6 +20,7 @@ export interface MapPoint {
  * 'box' cadre de sélection, 'rbox' cadre d'une carte de région, 'portionbox' cadre d'une partie du tracé sélectionné,
  * 'paint' pinceau de terrain, 'shapebrush' pinceau de forme, 'erase' gomme, 'pathsmooth' pinceau « Lisser » des tracés, 'deco' pinceau de décor, 'realm' pinceau de royaume,
  * 'trace' tracé, 'lasso' lasso de forme, 'flasso' lasso de remplissage d'un plan de ville,
+ * 'fog' pinceau de brouillard, 'fogzone' zone de brouillard entourée,
  * 'annot' annotation à main levée, 'acirc' annotation en cercle,
  * 'shapepoint' point tiré en mode « Modifier la forme » d'un tracé,
  * 'wirepoint' point tiré du fil de fer d'un royaume, 'borderpoint' point tiré d'une frontière de royaume.
@@ -41,6 +42,8 @@ export type PointerGestureType =
   | 'trace'
   | 'lasso'
   | 'flasso'
+  | 'fog'
+  | 'fogzone'
   | 'annot'
   | 'acirc'
   | 'shapepoint'
@@ -66,6 +69,8 @@ export interface PointerGesture {
   w?: MapPoint;
   /** pan : un toucher sans glisser sert à l'outil (poser un lieu, une note, mesurer…). */
   tap?: boolean;
+  /** pan : un toucher sans glisser lève le brouillard autour d'un lieu ou d'une route. */
+  fogTap?: boolean;
   /** pan, outil Placer : icône sous le doigt, prise par un appui long. */
   hold?: MapItem;
   /** pinch : écart entre les deux doigts au début, et leur milieu à l'écran. */

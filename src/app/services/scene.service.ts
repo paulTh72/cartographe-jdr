@@ -40,6 +40,11 @@ import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.se
 import { drawZones } from './region.service.js';
 import { drawSceneFromSnapshot, forgetSceneSnapshot } from './scene-snapshot.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
+import { drawFogZonePreview } from '../drawing/fog/fog-zone-preview.js';
+import { isFogBrushMode } from '../components/map-canvas/gestures/fog-gesture.js';
+import { syncPresentationFogButton } from '../components/map-canvas/presentation-fog-button.js';
+import { fogRadius } from './fog/fog-lifting.service.js';
+import { drawFog } from './fog/fog-layer.service.js';
 import { drawWaterLayer } from './water-layer.service.js';
 import {
   drawUnknownLands,
@@ -326,6 +331,8 @@ export function drawScene(c, exp, vis) {
   if (appState.pointerGesture && appState.pointerGesture.type === 'acirc' && appState.pointerGesture.r > 0)
     drawNote(c, { t: 'circle', x: appState.pointerGesture.x, y: appState.pointerGesture.y, r: appState.pointerGesture.r, col: toolOptions.annotationColor });
   if (!exp) drawZones(c);
+  drawFog(c, exp);
+  drawFogZonePreview(c);
   if (toolOptions.showGrid && !exp) {
     c.strokeStyle = 'rgba(40,30,20,.2)';
     c.lineWidth = 1 / appState.viewport.s;
@@ -366,6 +373,7 @@ export function renderFrame() {
   appState.redrawPending = false;
   updateSelectionBar();
   syncNamesButton();
+  syncPresentationFogButton();
   if (appState.currentMap) {
     useStyle(appState.currentMap.style);
     const sf = [STYLEF[currentMapLayout().style] || '', activeMapStyle.current.mono ? 'grayscale(1)' : ''].filter(Boolean).join(' ');
@@ -465,6 +473,7 @@ export function renderFrame() {
     !appState.handMode &&
     ((appState.activeTool === 'paint' && !toolOptions.bucketFill) ||
       (appState.activeTool === 'realm' && toolOptions.realmDrawMode === 'brush') ||
+      isFogBrushMode() ||
       appState.activeTool === 'erase' ||
       (appState.activeTool === 'trace' && toolOptions.pathSmoothMode) ||
       appState.activeTool === 'deco' ||
@@ -477,6 +486,8 @@ export function renderFrame() {
         ? eraseRadius()
         : appState.activeTool === 'deco'
           ? decorationBrushRadius()
+          : isFogBrushMode()
+            ? fogRadius()
           : (brushRadius(toolOptions.brushSize) + 0.6) * appState.cellSize;
     circlePath(appState.canvasCtx, w2.x, w2.y, R);
     appState.canvasCtx.strokeStyle = 'rgba(255,255,255,.85)';

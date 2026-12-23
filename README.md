@@ -13,7 +13,7 @@
 - **Plans de ville** : générés ou bâtis étape par étape, avec rues, remparts, quartiers, bâtiments et métiers.
 - **Apparence** : plusieurs styles de carte (aquarelle, brigandine, encre, atlas, pirate…), écritures, cadres,
   papier usé, couleurs et légende.
-- **Autour de la table** : mode présentation pour les joueurs, notes privées du MJ, règle de voyage, export et impression.
+- **Autour de la table** : mode présentation pour les joueurs, brouillard à lever, notes privées du MJ, règle de voyage, export et impression.
 
 Le détail de chaque fonction : [docs/fonctionnalites.md](docs/fonctionnalites.md).
 
@@ -144,6 +144,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
 | modifier la banquise (grandes plaques, crêpes, glace craquelée, crêtes et blocs, falaise) | `drawing/pack-ice/` : `ice-levels.ts` (taille des plaques, chenaux, épaisseur), `ice-ridges.ts` (où sont les blocs), `ice-blocks.ts` (leur dessin), `ice-details.ts` (congères, fissures, crevasses), `ice-tones.ts` (couleurs) ; `services/generators/world/world-pack-ice.ts` (où elle naît) |
 | modifier les terres inconnues (parchemin vierge et ses cinq bords) | `drawing/unknown-lands/` : `parchment-tile.ts` (le papier), `parchment-edges.ts` (les bords), `cloud-models.ts` et `cloud-bank.ts` (nuages), `survey-lines.ts` (tracés du cartographe) ; `services/unknown-lands/` : ce qu'elles effacent (`unknown-lands-eraser.service.ts`) et leur image posée sur la carte (`unknown-lands-layer.service.ts`) ; `models/unknown-lands.model.ts` (noms) |
+| modifier le brouillard à lever | `drawing/fog/` (les trois aspects et leurs couleurs), `services/fog/` (`fog-lifting.service.ts` pour lever, `fog-mask.ts` pour le bord), `components/map-canvas/gestures/fog-gesture.ts` |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les balises, les bouées et les arches rocheuses | `drawing/seamarks/` : `buoys.ts`, `arches.ts` (les modèles), `arch-rock.ts` (la roche percée), `surf.ts` (l'écume et les mouettes) ; `models/seamark.model.ts` (noms) |
