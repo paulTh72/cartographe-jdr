@@ -41,6 +41,8 @@ export const WORLD_TERRAINS = {
   P: { n: 'Pinède', c: '#7f9f80' },
   B: { n: 'Boulaie', c: '#a0b878' },
   E: { n: 'Peupleraie', c: '#92ae70' },
+  // Peint à la main seulement : la carte y redevient un parchemin vierge (voir services/unknown-lands).
+  I: { n: 'Terres inconnues', c: '#eadbb2' },
 };
 
 /** Lettres des forêts d'une seule essence. Enregistrées dans les cartes : ne jamais les changer. */
@@ -76,6 +78,9 @@ export type PackIceLetter = (typeof PACK_ICES)[number];
 export const isPackIce = (terrain: string): terrain is PackIceLetter =>
   (PACK_ICES as readonly string[]).includes(terrain);
 
+/** Lettre des terres inconnues. Enregistrée dans les cartes : ne jamais la changer. */
+export const UNKNOWN_LAND = 'I';
+
 /**
  * Complète une table rangée par terrain : les forêts d'une seule essence prennent la valeur de la forêt mélangée 'f',
  * les marais celle de la roselière 'w', et les banquises celle des grandes plaques 'g'. Ils ralentissent, arrosent et
@@ -99,6 +104,7 @@ export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Relief', ['h', 'm', 'a', 'v', 'k']],
   ['Marais', [...MARSHES]],
   ['Déserts et neiges', ['d', 'n']],
+  ['Pas encore exploré', [UNKNOWN_LAND]],
 ];
 
 /** Lettres enregistrées des six pavages de place, en plus des dalles en rangs (`q`). */
@@ -156,6 +162,9 @@ export const DISTRICTS = {
 const WATER = new Set(['o', 'e', 'x', 'z', 'l', 'r', 'i', ...PACK_ICES]);
 
 export const isWater = (ch) => WATER.has(ch);
+
+/** Une terre que l'on connaît, donc qu'un royaume peut tenir : ni l'eau, ni les terres inconnues. */
+export const isKnownLand = (terrain: string) => !isWater(terrain) && terrain !== UNKNOWN_LAND;
 
 export const NEIGHBORS_8 = [
   [-1, -1],

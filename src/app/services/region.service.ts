@@ -114,6 +114,7 @@ export function createRegion(x0, y0, x1, y1) {
   m.parent = src.id;
   m.shade = src.shade;
   m.dscale = Math.max(1, Math.min(2.5, Math.round(kz * 2) / 2));
+  if (src.unknownLandsEdge) m.unknownLandsEdge = src.unknownLandsEdge;
   src.zones = (src.zones || []).concat({
     id: newUniqueId(),
     link: m.id,

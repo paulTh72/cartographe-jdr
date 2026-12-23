@@ -8,6 +8,7 @@
 import { appState } from '../core/state.js';
 import { fractalNoise, randomAt } from '../core/utils/math.util.js';
 import { isWater } from '../models/terrain.model.js';
+import { terrainUnderUnknownLands } from './unknown-lands/known-terrain.js';
 
 /** Force des découpes d'une côte ordinaire, en cases : de combien le trait s'écarte au plus de la grille. */
 const COAST_ROUGHNESS = 0.16;
@@ -175,7 +176,8 @@ export const coastKey = () => (coastCache ? coastCache.key : '');
 export function coastLines(): Line[] {
   const W = appState.currentMap.w,
     H = appState.currentMap.h,
-    C = appState.currentMap.cells,
+    // la côte se perd sous le parchemin des terres inconnues, au lieu d'en faire le tour
+    C = terrainUnderUnknownLands(appState.currentMap.cells, W),
     CS = appState.cellSize;
   let key = W + 'x' + H + ':' + CS + ':';
   // empreinte légère de la répartition terre / eau

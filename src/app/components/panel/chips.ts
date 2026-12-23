@@ -35,7 +35,9 @@ import { seedIconRandom } from '../../drawing/watercolor.js';
 import { drawPaving } from '../../drawing/pavings/pavings.js';
 import { drawMarshSwatch } from '../../drawing/marshes/marsh-swatch.js';
 import { drawPackIceSwatch } from '../../drawing/pack-ice/pack-ice-swatch.js';
-import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh, isPackIce } from '../../models/terrain.model.js';
+import { drawUnknownLandsSwatch } from '../../drawing/unknown-lands/unknown-lands-swatch.js';
+import { DEFAULT_UNKNOWN_LANDS_EDGE, type UnknownLandsEdge } from '../../models/unknown-lands.model.js';
+import { CITY_TERRAINS, PAVING_LETTERS, UNKNOWN_LAND, WORLD_TERRAINS, isMarsh, isPackIce } from '../../models/terrain.model.js';
 
 export const swatchPreviewCache: Record<string, any> = {};
 
@@ -62,6 +64,7 @@ export function chipTerrain(kind, code) {
     x.fillRect(0, 0, 64, 44);
     if (isMarsh(code)) drawMarshSwatch(x, code, 4, 3);
     else if (isPackIce(code)) drawPackIceSwatch(x, code, 4, 3);
+    else if (code === UNKNOWN_LAND) drawUnknownLandsSwatch(x, DEFAULT_UNKNOWN_LANDS_EDGE, UNSEEN_EDGE);
     else
       drawWithSwatchLandmarks(() => {
         if (code === 'c') drawWorldFields(x, { firstX: -1, firstY: -1, lastX: 4, lastY: 3 }, () => true);
@@ -77,6 +80,26 @@ export function chipTerrain(kind, code) {
   }
   mono(c);
   return (swatchPreviewCache[key] = c.toDataURL());
+}
+
+/** Abscisse du bord du parchemin dans une vignette de 64 sur 44 : hors de l'image, puis au premier tiers. */
+const UNSEEN_EDGE = -40;
+const CHIP_EDGE = 25;
+
+/** Aperçu d'un bord des terres inconnues : la prairie à gauche, le parchemin à droite. */
+export function chipUnknownLands(edge: UnknownLandsEdge): string {
+  const key = sk() + 'u' + edge;
+  if (swatchPreviewCache[key]) return swatchPreviewCache[key];
+  const image = document.createElement('canvas');
+  image.width = 128;
+  image.height = 88;
+  const c = image.getContext('2d');
+  c.scale(2, 2);
+  c.fillStyle = worldTerrainColor('p', WORLD_TERRAINS.p.c);
+  c.fillRect(0, 0, 64, 44);
+  drawUnknownLandsSwatch(c, edge, CHIP_EDGE);
+  mono(image);
+  return (swatchPreviewCache[key] = image.toDataURL());
 }
 
 /** Aperçu d'un type de tracé ; `look` : la matière d'un quai, le modèle d'une rue ou d'une route maritime, ou le style d'une muraille. */

@@ -22,6 +22,7 @@ import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { ensureRealm, realmFill, realmLine } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
+import { eraseUnderNewUnknownLands } from '../../../services/unknown-lands/unknown-lands-eraser.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toWorld } from '../../../services/view.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -153,8 +154,10 @@ function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent
 /** Outil Peindre : seau (remplit d'un coup) ou pinceau. */
 function startPaintGesture(w: MapPoint) {
   pushUndo();
+  const cellsBefore = appState.currentMap.cells.slice();
   if (toolOptions.bucketFill) {
     if (fillZoneAt(w)) {
+      eraseUnderNewUnknownLands(cellsBefore);
       pruneRangeLabels();
       markMapModified();
     } else {
@@ -163,7 +166,7 @@ function startPaintGesture(w: MapPoint) {
     }
     appState.pointerGesture = null;
   } else {
-    appState.pointerGesture = { type: 'paint', last: w, hit: false };
+    appState.pointerGesture = { type: 'paint', last: w, hit: false, cellsBefore };
     paintLine(w, w);
   }
 }
