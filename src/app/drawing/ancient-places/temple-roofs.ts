@@ -1,56 +1,61 @@
 /**
  * temple-roofs
- * Les toits des temples : fronton à deux pans, coupole à côtes, cône de bardeaux et toit relevé de pagode.
+ * Les toits des temples : fronton et ses deux pans, coupole à côtes, cône de bardeaux et toit relevé de pagode.
  */
 import { drawPostOrnament } from '../border-posts/pieces/post-ornaments.js';
 import { drawCone, drawFinial } from '../settlements/buildings/round-towers.js';
 import { smoothCurve } from '../sea-waves/wave-brush.js';
 import type { SettlementPen } from '../settlements/tools/settlement-pen.js';
-import { DEPTH_SLOPE, ellipseArc } from '../settlements/tools/shapes.js';
+import { ellipseArc } from '../settlements/tools/shapes.js';
 import { drawRoofing, surfaceBetween } from '../settlements/tools/textures.js';
 import { interpolate, type Point, pointsAround } from '../ships/ship-surfaces.js';
 import type { AncientPlaceLook } from './ancient-place-looks.js';
-import { DISC_TILT, drawDisc, type Footprint } from './masonry.js';
+import { DISC_TILT, drawDisc } from './masonry.js';
 
 /** Débord d'un fronton de chaque côté. */
-const PEDIMENT_OVERHANG = 2.2;
+const PEDIMENT_OVERHANG = 2.6;
+const PEDIMENT_HEIGHT = 15;
+/** Hauteur de toit visible derrière le fronton, et resserrement de son bord arrière. */
+const ROOF_RISE = 7;
+const ROOF_TAPER = 2.4;
 /** Points d'une côte de coupole, et hauteur de la coupole en part de son rayon. */
 const RIB_STEPS = 8;
 const DOME_HEIGHT = 0.86;
 
-/** Toit à deux pans : fronton sculpté devant, pan de droite qui fuit vers le fond. */
-export function drawPediment(
-  pen: SettlementPen,
-  { x, y, width, depth }: Footprint,
-  height: number,
-  look: AncientPlaceLook,
-) {
-  const left: Point = [x - PEDIMENT_OVERHANG, y],
-    right: Point = [x + width + PEDIMENT_OVERHANG, y],
-    ridge: Point = [x + width / 2, y - height],
-    reach = depth + 1.5,
-    towardsBack = ([pointX, pointY]: Point): Point => [pointX + reach, pointY - reach * DEPTH_SLOPE],
-    slope = [ridge, towardsBack(ridge), towardsBack(right), right];
-  pen.outlinedFace(slope, look.roof, 1.2, {
-    dark: 0.15,
-    shade: 0.5,
-    drawTexture: () =>
-      drawRoofing(pen, look.roofing, surfaceBetween(slope[0], slope[1], slope[2], slope[3]), depth, height * 1.7),
-  });
-  pen.outlinedFace([left, ridge, right], look.roof, 1.25, { shade: 0.4 });
-  const middleX = ridge[0],
-    inner = [left, ridge, right].map(
-      ([pointX, pointY]): Point => [middleX + (pointX - middleX) * 0.76, y - 1.5 - (y - pointY) * 0.72],
-    );
-  pen.outlinedFace(inner, look.stone, 0.85, { shade: 0.6 });
-  drawSunCarving(pen, [middleX, y - 1.7], height * 0.36, look.accent);
-  for (const [corner, facing] of [
-    [towardsBack(ridge), 1],
-    [left, -1],
-    [right, 1],
-    [ridge, -1],
-  ] as [Point, 1 | -1][])
-    pen.drawAt(corner[0], corner[1] + 0.8, 0.62, () => drawPostOrnament(pen, look.ornament, 0, 0, facing));
+/** Fronton vu de face, ses deux pans de toit derrière lui ; (x, y) est le milieu de sa base. */
+export function drawPediment(pen: SettlementPen, [x, y]: Point, halfWidth: number, look: AncientPlaceLook) {
+  const at = (points: Point[]) => pointsAround([x, y], points),
+    half = halfWidth + PEDIMENT_OVERHANG;
+  for (const side of [-1, 1]) {
+    const slope = at([
+      [0, -PEDIMENT_HEIGHT - ROOF_RISE],
+      [side * (half - ROOF_TAPER), -ROOF_RISE],
+      [side * half, 0],
+      [0, -PEDIMENT_HEIGHT],
+    ]);
+    pen.outlinedFace(slope, look.roof, 1.2, {
+      dark: side > 0 ? 0.3 : 0,
+      shade: 0.4,
+      drawTexture: () =>
+        drawRoofing(pen, look.roofing, surfaceBetween(slope[0], slope[1], slope[2], slope[3]), half, ROOF_RISE * 1.2),
+    });
+  }
+  const gable = (share: number, base: number) =>
+    at([
+      [-half * share, base],
+      [0, base - PEDIMENT_HEIGHT * share],
+      [half * share, base],
+    ]);
+  pen.outlinedFace(gable(1, 0), look.roof, 1.25, { shade: 0.4 });
+  pen.outlinedFace(gable(0.76, -1.5), look.stone, 0.85, { shade: 0.6 });
+  drawSunCarving(pen, [x, y - 1.7], PEDIMENT_HEIGHT * 0.36, look.accent);
+  const corners: [Point, 1 | -1][] = [
+    [[-half, 0], -1],
+    [[half, 0], 1],
+    [[0, -PEDIMENT_HEIGHT - ROOF_RISE], 1],
+  ];
+  for (const [[cornerX, cornerY], facing] of corners)
+    pen.drawAt(x + cornerX, y + cornerY + 0.8, 0.62, () => drawPostOrnament(pen, look.ornament, 0, 0, facing));
 }
 
 /** Demi-soleil sculpté, posé sur sa base. */

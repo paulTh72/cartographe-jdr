@@ -14,7 +14,8 @@ import {
   drawBuriedColossus,
   drawRuinedAbbey,
 } from './ruins.js';
-import { drawColumnTemple, drawGreatIdol, drawPagoda, drawRotunda, drawStepPyramid } from './temples.js';
+import { drawColumnTemple } from './column-temple.js';
+import { drawGreatIdol, drawPagoda, drawRotunda, drawStepPyramid } from './temples.js';
 
 /** Le dessin d'un modèle, son pied posé en (0, 0). */
 type AncientPlaceDrawing = (pen: SettlementPen, look: AncientPlaceLook) => void;

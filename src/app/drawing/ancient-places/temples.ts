@@ -1,6 +1,6 @@
 /**
  * temples
- * Les cinq temples de la carte du monde : temple à colonnes, rotonde, pyramide à degrés, pagode et grande idole.
+ * Quatre des temples de la carte du monde : rotonde, pyramide à degrés, pagode et grande idole. Le temple à colonnes est dans `column-temple`.
  * Le pied de chaque dessin est en (0, 0).
  */
 import { drawBrazier } from '../border-posts/pieces/camp-pieces.js';
@@ -12,121 +12,15 @@ import { drawDrum, drawFinial } from '../settlements/buildings/round-towers.js';
 import { drawWindow } from '../settlements/tools/openings.js';
 import { SETTLEMENT_COLORS } from '../settlements/tools/settlement-colors.js';
 import type { SettlementPen } from '../settlements/tools/settlement-pen.js';
-import { DEPTH_SLOPE, rectangle } from '../settlements/tools/shapes.js';
+import { rectangle } from '../settlements/tools/shapes.js';
 import { interpolate, type Point, pointsAround } from '../ships/ship-surfaces.js';
 import { drawFlame } from '../wild-places/camp-props.js';
 import type { AncientPlaceLook } from './ancient-place-looks.js';
-import { archOpening, DISC_TILT, drawColumn, drawDisc, drawSteppedBase, drawStoneBox, drawStones } from './masonry.js';
-import { drawPediment, drawUpturnedRoof } from './temple-roofs.js';
+import { DISC_TILT, drawColumn, drawDisc, drawStoneBox, drawStones } from './masonry.js';
+import { drawDoorway, drawFrontStairs } from './temple-entrances.js';
+import { drawUpturnedRoof } from './temple-roofs.js';
 
-const DOORWAY = SETTLEMENT_COLORS.opening;
 const LAMP_LIGHT = '#ffd773';
-
-/** Colonnes de la façade et du côté du grand temple. */
-const FRONT_COLUMNS = 6;
-const SIDE_COLUMNS = 4;
-const COLUMN_HEIGHT = 23;
-
-/** Porte sombre, éclairée au ras du sol par une lampe. */
-function drawDoorway(pen: SettlementPen, x: number, y: number, width: number, height: number) {
-  const door = archOpening(x, y, width, height);
-  pen.fill(door, pen.color(DOORWAY));
-  pen.fill(door, pen.ink(0.35));
-  pen.clipTo(door, () => {
-    const glow = pen.context.createRadialGradient(x, y - 1, 0, x, y - 1, height * 0.6);
-    glow.addColorStop(0, pen.color(LAMP_LIGHT));
-    glow.addColorStop(1, 'rgba(255,215,115,0)');
-    pen.context.globalAlpha = 0.6;
-    pen.context.fillStyle = glow;
-    pen.context.fillRect(x - width, y - height, width * 2, height * 1.2);
-    pen.context.globalAlpha = 1;
-  });
-  pen.line([...door, door[0]], 0.95, 1, 1);
-}
-
-/** Escalier vu de face, qui s'élargit vers nous, entre deux rampes. */
-function drawFrontStairs(
-  pen: SettlementPen,
-  { foot, top, footHalf, topHalf }: { foot: Point; top: Point; footHalf: number; topHalf: number },
-  color: string,
-) {
-  const [footX, footY] = foot,
-    [topX, topY] = top,
-    count = Math.max(3, Math.round((footY - topY) / 2.3)),
-    levelAt = (share: number) => ({
-      x: interpolate(footX, topX, share),
-      y: interpolate(footY, topY, share),
-      half: interpolate(footHalf, topHalf, share),
-    });
-  const ramp: Point[] = [
-    [footX - footHalf, footY],
-    [topX - topHalf, topY],
-    [topX + topHalf, topY],
-    [footX + footHalf, footY],
-  ];
-  pen.outlinedFace(ramp, color, 1, { shade: 0.4 });
-  for (let i = 1; i < count; i++) {
-    const { x, y, half } = levelAt(i / count);
-    pen.fill(rectangle(x - half, y + 1.1, half * 2, 1.1), pen.shadeColor(0.75));
-    pen.segment([x - half, y], [x + half, y + 0.1], 0.6, 0.85);
-  }
-  for (const side of [-1, 1]) {
-    const rail: Point[] = [
-      [footX + side * footHalf, footY + 0.6],
-      [topX + side * topHalf, topY],
-      [topX + side * (topHalf + 1.5), topY],
-      [footX + side * (footHalf + 2.4), footY + 0.6],
-    ];
-    pen.outlinedFace(rail, color, 0.9, { dark: side > 0 ? 0.3 : 0, shade: 0.3 });
-  }
-}
-
-/** Temple entouré de colonnes, sur ses marches, un fronton sculpté devant. */
-export function drawColumnTemple(pen: SettlementPen, look: AncientPlaceLook) {
-  drawGroundShadow(pen, 2, 1, 50, 10);
-  look.drawTree(pen, -37, -5, 24);
-  look.drawTree(pen, 46, -11, 20);
-  drawPath(pen, '-7,2 -7,9 -9,17', 14);
-  const floor = drawSteppedBase(pen, { x: -35, y: 4, width: 52, depth: 25 }, 3, look.stone),
-    { x, y, width, depth } = floor,
-    stoneOfWalls = look.stone,
-    cella = { x: x + 9, y: y - 3, width: width - 12, depth: depth - 9 };
-  drawStoneBox(pen, cella, COLUMN_HEIGHT, stoneOfWalls);
-  pen.fill(rectangle(cella.x, cella.y, cella.width, COLUMN_HEIGHT), pen.shadeColor(0.95));
-  drawDoorway(pen, x + width / 2 + 1, cella.y, 8, 16);
-  const columnLook = { kind: look.column, color: look.stone },
-    inset = look.columnWidth / 2 + 1.2;
-  for (let i = SIDE_COLUMNS - 1; i > 0; i--) {
-    const reach = ((depth - 3) * i) / (SIDE_COLUMNS - 1);
-    drawColumn(
-      pen,
-      x + width - inset + reach,
-      y - reach * DEPTH_SLOPE - 0.4,
-      look.columnWidth * 0.92,
-      COLUMN_HEIGHT,
-      columnLook,
-    );
-  }
-  for (let i = 0; i < FRONT_COLUMNS; i++)
-    drawColumn(
-      pen,
-      interpolate(x + inset, x + width - inset, i / (FRONT_COLUMNS - 1)),
-      y - 0.4,
-      look.columnWidth,
-      COLUMN_HEIGHT,
-      columnLook,
-    );
-  const beam = { x: x - 0.8, y: y - COLUMN_HEIGHT, width: width + 1.6, depth: depth + 0.6 };
-  drawStoneBox(pen, beam, 4.6, look.stone, false);
-  pen.segment([beam.x, beam.y - 1.7], [beam.x + beam.width, beam.y - 1.7], 0.5, 0.7);
-  for (let i = 0; i < 12; i++) {
-    const notchX = beam.x + 2 + (i * (beam.width - 4)) / 11;
-    for (const dx of [-0.5, 0.5]) pen.segment([notchX + dx, beam.y - 2.2], [notchX + dx, beam.y - 4.1], 0.42, 0.7);
-  }
-  drawPediment(pen, { ...beam, y: beam.y - 4.6 }, 13, look);
-  drawBrazier(pen, -36, 10);
-  drawBrazier(pen, 19, 10);
-}
 
 /** Temple rond : anneau de colonnes et grande coupole. */
 export function drawRotunda(pen: SettlementPen, look: AncientPlaceLook) {
