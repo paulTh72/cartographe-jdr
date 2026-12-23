@@ -53,8 +53,9 @@ export function isUnderFog({ x, y }: MapPoint): boolean {
  * rectangle qui contient `points` avec `margin` autour. Renvoie true si quelque chose a changé.
  */
 function changeFog(points: number[][], margin: number, isInside: (x: number, y: number) => boolean): boolean {
-  const { fog } = appState.currentMap;
-  if (!fog) return false;
+  const { fog, forPlayers } = appState.currentMap;
+  // sur une carte de joueurs, il n'y a rien de vrai à découvrir
+  if (!fog || forPlayers) return false;
   const { columns, rows } = fogGridSize(appState.currentMap),
     value = toolOptions.fogLifts ? 1 : 0,
     first = (axis: number) =>

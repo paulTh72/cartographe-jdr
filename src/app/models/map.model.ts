@@ -212,6 +212,8 @@ export interface MapData {
   unknownLandsEdge?: UnknownLandsEdge;
   /** Brouillard qui cache la carte aux joueurs (voir fog.model) ; absent : tout se voit. */
   fog?: MapFog;
+  /** Carte donnée par le MJ à ses joueurs, sans ce qui est caché : son brouillard est opaque et ne se lève pas. */
+  forPlayers?: boolean;
   /** Hauteur des montagnes : selon la chaîne ('') ou uniforme ('plat'). */
   relief?: string;
   created: number;
@@ -272,6 +274,7 @@ export const toPlain = (m) => ({
   relief: m.relief || '',
   ...(m.unknownLandsEdge ? { unknownLandsEdge: m.unknownLandsEdge } : {}),
   ...(m.fog ? { fog: fogToPlain(m.fog) } : {}),
+  ...(m.forPlayers ? { forPlayers: true } : {}),
   ...(m.cityRelief ? { cityRelief: m.cityRelief } : {}),
   ...(m.blockRoofColor ? { blockRoofColor: m.blockRoofColor } : {}),
   ...(m.houseRoof ? { houseRoof: m.houseRoof } : {}),
@@ -370,6 +373,7 @@ export function fromPlain(d) {
     fog = readFog(d.fog, { w: W, h: H, cs });
   return {
     ...(fog ? { fog } : {}),
+    ...(d.forPlayers === true ? { forPlayers: true } : {}),
     ...(terrainUnderFields ? { terrainUnderFields } : {}),
     ...(terrainUnderWater ? { terrainUnderWater } : {}),
     ...(terrainUnderSquares ? { terrainUnderSquares } : {}),
