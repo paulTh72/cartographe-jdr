@@ -118,6 +118,8 @@ interface AppState {
   /** Nombre de royaumes d'un monde généré : '1' par défaut. */
   newWorldRealmCount: (() => string) | null;
   newWorldLandform: (() => WorldLandform) | null;
+  /** Quantité de montagnes d'un monde généré, en texte (voir MOUNTAIN_AMOUNT_CHOICES). */
+  newWorldMountainAmount: (() => string) | null;
   /** Forme des villes générées : 'hasard' par défaut, 'organique', 'ronde' ou un plan de city-layouts. */
   newCityShape: (() => CityShape) | null;
   /** Eau des villes générées : 'hasard', 'riviere', 'mer', 'lac' ou 'aucune'. */
@@ -189,6 +191,7 @@ export const appState: AppState = {
   newMapGenerate: null,
   newWorldRealmCount: null,
   newWorldLandform: null,
+  newWorldMountainAmount: null,
   newCityShape: null,
   newCityWater: null,
   newCityTerrain: null,

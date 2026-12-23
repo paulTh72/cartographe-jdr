@@ -7,6 +7,7 @@
  */
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { toolOptions } from '../../models/editor.model.js';
+import { DEFAULT_MOUNTAIN_AMOUNT } from '../../models/mountain-amount.model.js';
 import { isWater } from '../../models/terrain.model.js';
 
 interface ClimateInput {
@@ -34,8 +35,6 @@ interface ClimateInput {
  * Les collines suivent : elles restent une bande étroite au pied des montagnes.
  */
 const MOUNTAIN_SHIFT = [0.12, 0.09, 0.06, 0.04, 0.02, 0, -0.015, -0.03, -0.045, -0.06];
-/** Quantité de montagnes par défaut, si ni l'appel ni l'éditeur n'en donnent une. */
-const DEFAULT_MOUNTAIN_AMOUNT = 6;
 /**
  * Largeur de la bande de collines sous les montagnes : plus le nombre est grand, plus la bande
  * est étroite. À 0, les collines couvrent tous les piémonts ; vers 0,08, il n'en reste plus.
@@ -132,7 +131,7 @@ function moisture(I: ClimateInput, dw: Int16Array) {
   return M;
 }
 
-/** Seuils du relief, pour le réglage de montagnes par défaut (altitude de 0 à 1, crêtes de 0 à 1). */
+/** Seuils du relief, pour une quantité de montagnes de 6, sans décalage (altitude de 0 à 1, crêtes de 0 à 1). */
 const RELIEF_THRESHOLDS = {
   /** Pics : très haut et sur une crête. */
   peakElevation: 0.78,

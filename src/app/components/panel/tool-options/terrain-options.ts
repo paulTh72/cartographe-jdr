@@ -113,7 +113,7 @@ function automaticReliefHtml(): string {
   return (
     `<div class="btns"><button class="btn pri" data-act="auto">Remplir le relief</button></div>` +
     rangeHtml('mountains', 'Montagnes', 1, 10, 1, toolOptions.mountainAmount, '') +
-    `<p class="help">Peu de montagnes à gauche, beaucoup à droite. Vaut pour « Remplir le relief » et les prochaines cartes générées.</p>` +
+    `<p class="help">Peu de montagnes à gauche, beaucoup à droite. Vaut pour « Remplir le relief ». Pour un monde généré, le choix se fait dans la fenêtre « Nouvelle carte ».</p>` +
     `<div class="btns blk"><button class="btn" data-act="shallow">Ajouter des hauts-fonds</button><button class="btn" data-act="depths">Creuser haute mer et abysses</button><button class="btn" data-act="nameranges">Nommer les chaînes de montagnes</button></div>`
   );
 }

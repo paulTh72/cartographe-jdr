@@ -11,6 +11,7 @@ import type { QuayKind } from './quay.model.js';
 import type { CrossingKind } from './sea-crossing.model.js';
 import type { StreetKind } from './street-kind.model.js';
 import { INK } from '../core/constants.js';
+import { DEFAULT_MOUNTAIN_AMOUNT } from './mountain-amount.model.js';
 
 /** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
 export const RIVERS_STEP = 'rivieres';
@@ -46,7 +47,7 @@ interface EditorOptions {
   brushSize: number;
   /** Ne peindre que sur les terres, sans toucher la mer. */
   paintLandOnly: boolean;
-  /** Montagnes du relief généré (1 = très rares, 10 = partout ; 6 par défaut). */
+  /** Montagnes du relief généré (1 = très rares, 10 = partout ; voir mountain-amount.model). */
   mountainAmount: number;
 
   // --- Tracés (rivières, routes, rues…) ---
@@ -268,7 +269,7 @@ export const toolOptions: EditorOptions = {
   riverAmount: 3,
   riverWindiness: 3,
   riverLength: 3,
-  mountainAmount: 6,
+  mountainAmount: DEFAULT_MOUNTAIN_AMOUNT,
   mergeCloseRivers: true,
   roadWindiness: 3,
 };
