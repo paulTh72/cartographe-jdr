@@ -3,6 +3,7 @@
  * La maçonnerie des ponts du monde : mur percé d'arches, avant-becs des piles, tablier pavé et parapets.
  */
 import type { Point } from '../sea-waves/wave-brush.js';
+import { addDeckRoad } from './bridge-road.js';
 import { BridgeLayer, type BridgePoint, type BridgeScene, type DeckProfile } from './bridge-scene.js';
 import { BRIDGE_COLORS, inkEdge, outlineShape, paintFace, paintSolid, varyTone } from './bridge-surfaces.js';
 
@@ -51,6 +52,7 @@ export function addMasonry(scene: BridgeScene, masonry: Masonry) {
   addGroundShadow(scene, masonry.start, masonry.end, masonry.halfWidth);
   const middle = (masonry.start + masonry.end) / 2;
   scene.add(BridgeLayer.Deck, middle, 0, () => paintPavedDeck(scene, masonry));
+  addDeckRoad(scene, masonry.start, masonry.end, masonry.deck, masonry.halfWidth);
   scene.add(BridgeLayer.FarSide, middle, -masonry.halfWidth, () => paintParapet(scene, masonry, -1));
   scene.add(BridgeLayer.NearSide, middle, masonry.halfWidth, () => {
     paintArchedWall(scene, masonry);

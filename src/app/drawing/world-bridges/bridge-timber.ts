@@ -2,6 +2,7 @@
  * bridge-timber
  * Le bois des ponts du monde : planches posées une par une, pieux croisés, rambardes et cordes.
  */
+import { addDeckRoad } from './bridge-road.js';
 import { BridgeLayer, type BridgeScene, type DeckProfile } from './bridge-scene.js';
 import { BRIDGE_COLORS, outlineShape, varyTone } from './bridge-surfaces.js';
 
@@ -41,6 +42,7 @@ export function addPlanks(scene: BridgeScene, plankDeck: PlankDeck) {
       right = left + width - gap;
     scene.add(BridgeLayer.Deck, (left + right) / 2, 0, () => paintPlank(scene, left, right, deck, halfWidth, color));
   }
+  addDeckRoad(scene, start, end, deck, halfWidth);
 }
 
 function paintPlank(
