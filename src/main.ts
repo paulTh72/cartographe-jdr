@@ -9,12 +9,11 @@ import { loadLetteringFonts } from './app/core/map-fonts.js';
 import { LETTERINGS } from './app/models/lettering.model.js';
 import { STYLES } from './app/models/style.model.js';
 import { appState } from './app/core/state.js';
-import { genCity } from './app/services/generators/city-generator.service.js';
-import { genWorld } from './app/services/generators/world-generator.service.js';
 import { guardClosing } from './app/services/map-storage/closing-guard.js';
 import { loadStoredMaps, saveRecoveredMaps } from './app/services/map-storage/startup-maps.js';
 import { followOtherTabs } from './app/services/map-storage/tab-sync.js';
 import { openMap } from './app/services/maps.service.js';
+import { prepareSampleMaps } from './app/services/sample-maps.service.js';
 import { requestMapRedraw } from './app/services/scene.service.js';
 import { initRemote, updateSyncNote } from './app/services/storage.service.js';
 import { resize } from './app/services/view.service.js';
@@ -47,15 +46,7 @@ await loadStoredMaps();
 
 bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PlayersBarComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, CatalogueDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
 
-if (!appState.savedMaps.length) {
-  const w = genWorld(192, 128, 8);
-  w.name = 'Exemple : ' + w.name;
-  w.sample = true;
-  const c = genCity(72, 54);
-  c.name = 'Exemple : ' + c.name;
-  c.sample = true;
-  appState.savedMaps = [w, c];
-}
+prepareSampleMaps();
 let last = null;
 try {
   last = localStorage.getItem(STORAGE_KEY + '.last');

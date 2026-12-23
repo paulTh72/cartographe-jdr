@@ -45,6 +45,7 @@ import { drawFogZonePreview } from '../drawing/fog/fog-zone-preview.js';
 import { isFogBrushMode } from '../components/map-canvas/gestures/fog-gesture.js';
 import { syncPresentationFogButton } from '../components/map-canvas/presentation-fog-button.js';
 import { fogRadius } from './fog/fog-lifting.service.js';
+import { drawPartyCourse, drawPartyPawn } from './party/party-layer.service.js';
 import { drawFog } from './fog/fog-layer.service.js';
 import { mapCanvasFilter } from './map-canvas-filter.js';
 import { schedulePlayersRefresh } from './players-window/players-window.service.js';
@@ -320,6 +321,7 @@ export function drawScene(c, exp, vis) {
   }
   drawIcons(c, exp, items.filter(isItemOnParchment), inV);
   if (hasParchment) drawGesturePreview(c);
+  drawPartyCourse(c, exp);
   if (!toolOptions.hiddenLayers.lieux) {
     // les noms se rangent sur toute la carte, pas seulement à l'écran : ils ne bougent pas quand on la fait glisser
     const labelPositions = layOutPlaceLabels(c, kind, exp, !toolOptions.hiddenLayers.textes);
@@ -330,6 +332,7 @@ export function drawScene(c, exp, vis) {
   }
   if (!toolOptions.hiddenLayers.textes)
     for (const o of appState.currentMap.objs) if (o.t === 'text' && isNameShown(o)) drawText(c, o);
+  drawPartyPawn(c, exp);
   drawNotes(c, exp);
   if (appState.pointerGesture && appState.pointerGesture.type === 'annot' && appState.pointerGesture.pts.length > 1) drawNote(c, { t: toolOptions.annotationType, pts: appState.pointerGesture.pts, col: toolOptions.annotationColor });
   if (appState.pointerGesture && appState.pointerGesture.type === 'acirc' && appState.pointerGesture.r > 0)

@@ -14,6 +14,8 @@ import { autoRoads } from '../../../services/roads.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
+import { setPartyFogRadius, togglePartyFog } from './party-actions.js';
+import { renderOptionsPanel } from '../panel.component.js';
 import { editSelectedItem, setSelectedPathSinuosity } from './selection-actions.js';
 import { setShapePointCount } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -41,6 +43,13 @@ export function onPanelInput(e) {
       break;
     case 'fog-radius':
       toolOptions.fogRadius = n;
+      break;
+    case 'party-fog':
+      togglePartyFog(v);
+      renderOptionsPanel();
+      return requestMapRedraw();
+    case 'party-fog-radius':
+      setPartyFogRadius(n);
       break;
     case 'pw':
       toolOptions.pathWidth = n / 100;

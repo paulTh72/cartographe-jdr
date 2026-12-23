@@ -12,6 +12,30 @@ interface MapFile {
   linked?: unknown[];
 }
 
+/** Ce qui mène à d'autres cartes, sur une carte ou dans une de ses versions enregistrées. */
+interface MapLinks {
+  objs?: { link?: string }[];
+  zones?: { link: string }[];
+}
+
+/** Fait mener les lieux et les régions aux cartes importées ; le lien d'un lieu vers une carte absente du fichier est retiré. */
+function renewLinks({ objs, zones }: MapLinks, newIds: Map<string, string>) {
+  for (const item of objs ?? []) if (item.link) item.link = newIds.get(item.link) ?? '';
+  for (const zone of zones ?? []) zone.link = newIds.get(zone.link) ?? zone.link;
+}
+
+/** Le texte d'une version, avec ses liens refaits ; tel quel si la version est illisible. */
+function renewVersionLinks(versionText: string, newIds: Map<string, string>): string {
+  try {
+    const version: MapLinks = JSON.parse(versionText);
+    renewLinks(version, newIds);
+    return JSON.stringify(version);
+  } catch (_) {
+    // une version abîmée ne doit pas empêcher d'importer la carte
+    return versionText;
+  }
+}
+
 /** Donne aux cartes de nouveaux identifiants, pour n'écraser aucune carte existante, et refait les liens entre elles. */
 function renewIdentifiers(maps: MapData[]) {
   const newIds = new Map(maps.map((map) => [map.id, newMapId()]));
@@ -19,8 +43,8 @@ function renewIdentifiers(maps: MapData[]) {
   for (const map of maps) {
     map.id = newIds.get(map.id);
     map.parent = newIds.get(map.parent) ?? (isKnown(map.parent) ? map.parent : '');
-    for (const item of map.objs) item.link = newIds.get(item.link) ?? '';
-    for (const zone of map.zones) zone.link = newIds.get(zone.link) ?? zone.link;
+    renewLinks(map, newIds);
+    for (const version of map.versions) version.data = renewVersionLinks(version.data, newIds);
   }
 }
 

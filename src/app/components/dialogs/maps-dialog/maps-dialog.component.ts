@@ -18,19 +18,25 @@ import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layou
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { WORLD_LANDFORM_CHOICES } from '../../../services/generators/world/world-landforms.js';
 import { readMapFile } from '../../../services/map-import.service.js';
+import { setPresent } from '../../header/header.component.js';
 import { openMap } from '../../../services/maps.service.js';
+import { isSampleCityOffered } from '../../../services/sample-maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { onMapListClick } from './map-list-actions.js';
+
+/** Ligne de la ville d'exemple pas encore créée : on peut seulement l'ouvrir, ce qui la crée, ou l'enlever. */
+const SAMPLE_CITY_ROW = `<div class="mi" data-sample-city><button class="mo" data-act="open"><b>Exemple : une ville</b><small>Plan de ville · générée quand vous l'ouvrez</small></button><button class="ib" data-act="del" title="Enlever de la liste"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`;
 
 /** Refait la liste de « Mes cartes », la plus récente en haut. */
 export function renderMapList() {
   if (!appState.currentMap) return;
   const L = [...appState.savedMaps].sort((a, b) => b.updated - a.updated);
-  $('#mapList').innerHTML = L.map(
+  const mapRows = L.map(
     (m) =>
       `<div class="mi${m === appState.currentMap ? ' cur' : ''}" data-id="${escapeHtml(m.id)}"><button class="mo" data-act="open"><b>${escapeHtml(m.name)}</b><small>${m.kind === 'world' ? 'Carte du monde' : 'Plan de ville'} · ${m.w}×${m.h}${m.sample ? ' · exemple généré' : ''} · ${new Date(m.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></button><button class="ib" data-act="ren" title="Renommer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="ib" data-act="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM4 16V4h12"/></svg></button><button class="ib" data-act="del" title="Supprimer"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`,
   ).join('');
+  $('#mapList').innerHTML = mapRows + (isSampleCityOffered() ? SAMPLE_CITY_ROW : '');
 }
 
 /**
@@ -201,6 +207,8 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
         maps.forEach(saveRemote);
         saveLocal();
         openMap(maps[0]);
+        // les joueurs veulent regarder la carte, pas la modifier
+        if (maps[0].forPlayers) setPresent(true);
         $('#dMaps').hidden = true;
         toast(maps.length > 1 ? `${maps.length} cartes chargées` : 'Carte chargée : ' + maps[0].name);
       } catch (_) {

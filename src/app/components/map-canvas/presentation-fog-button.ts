@@ -17,10 +17,10 @@ export const PRESENTATION_FOG_BUTTON_STYLES = `
 @media(max-width:480px){#presentationFog{top:64px;left:auto;right:12px}}
 `;
 
-/** Montre le bouton pendant la présentation d'une carte qui a du brouillard, allumé quand il est actif. */
+/** Montre le bouton pendant la présentation d'une carte dont on peut lever le brouillard, allumé quand il est actif. */
 export function syncPresentationFogButton() {
   const button = $('#presentationFog'),
-    isShown = appState.presentationMode && !!appState.currentMap?.fog;
+    isShown = appState.presentationMode && !!appState.currentMap?.fog && !appState.currentMap.forPlayers;
   if (!isShown) appState.liftsFogInPresentation = false;
   if (button.hidden === isShown) button.hidden = !isShown;
   button.setAttribute('aria-pressed', String(appState.liftsFogInPresentation));

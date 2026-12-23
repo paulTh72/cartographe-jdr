@@ -57,8 +57,13 @@ function fogGestureHtml(): string {
 /** Outil « Brouillard » : cacher la carte aux joueurs et la révéler au fil de la partie. */
 export function fogToolOptions(): ToolOptionsPanel {
   const title = 'Brouillard',
-    { fog } = appState.currentMap,
+    { fog, forPlayers } = appState.currentMap,
     intro = `<p class="help">Cache la carte aux joueurs <b>sans rien effacer</b>. Vous la voyez en transparence ; en mode Présenter, les joueurs ne voient que ce qui est levé.</p>`;
+  if (fog && forPlayers)
+    return {
+      title,
+      html: `<p class="help">Cette carte vient de votre MJ. Ce qui est sous le brouillard <b>n’est pas dans le fichier</b> : demandez-lui une nouvelle carte quand vous aurez exploré plus loin.</p>`,
+    };
   if (!fog)
     return {
       title,

@@ -12,7 +12,8 @@
     "typecheck": "tsc -p . --noEmit",
     "test:rendu": "node tests/non-regression/verifier.mjs",
     "test:sauvegarde": "node tests/sauvegarde/verifier.mjs",
-    "test:hors-connexion": "node tests/hors-connexion/verifier.mjs"
+    "test:hors-connexion": "node tests/hors-connexion/verifier.mjs",
+    "test:edition": "node tests/edition/verifier.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

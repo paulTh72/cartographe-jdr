@@ -5,7 +5,7 @@
  *         npm run test:sauvegarde -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'un navigateur neuf : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets,
- * navigateur plein, base illisible, export et import de toutes les cartes.
+ * navigateur plein, base illisible, export et import de toutes les cartes, ville d'exemple, fichier des joueurs.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -108,7 +108,113 @@ const breakWrites = (page, broken) =>
 
 const twoMaps = () => [plainMap('a', 'Alba', 100), plainMap('b', 'Brume', 200)];
 
+/** Colonne où commence le brouillard de `foggyMap`, en cases : tout est dégagé avant. */
+const FOG_COLUMN = 12;
+/** Colonne où plus rien ne se devine à travers le bord du brouillard. */
+const HIDDEN_COLUMN = 15;
+
+/** Une carte dégagée à gauche, et à droite, sous le brouillard, ce qu'on lui donne. */
+function foggyMap({ letter, roadEnd, secretName }) {
+  // la grille du brouillard a deux points par case ; ses suites commencent par les points cachés, d'où le « 0 »
+  const halfRow = (FOG_COLUMN * 2).toString(36);
+  const lifted = ['0', ...Array(16 * 2 * 2).fill(halfRow)].join(' ');
+  return plainMap('m', 'Royaume', 100, {
+    cells: ('p'.repeat(HIDDEN_COLUMN) + letter.repeat(24 - HIDDEN_COLUMN)).repeat(16),
+    realm: ('A'.repeat(HIDDEN_COLUMN) + 'B'.repeat(24 - HIDDEN_COLUMN)).repeat(16),
+    realms: [
+      { c: 'A', name: "Royaume d'Albe", col: '#aa3333', cul: 'generique' },
+      { c: 'B', name: secretName, col: '#3333aa', cul: 'generique' },
+    ],
+    objs: [
+      { id: 'v', t: 'village', x: 30, y: 60, label: 'Clairval', note: secretName, link: 'plan' },
+      { id: 'c', t: 'chateau', x: 160, y: 60, label: secretName },
+      { id: 'n', t: 'text', x: 96, y: 100, text: secretName, size: 12 },
+    ],
+    paths: [{ id: 'r', t: 'route', pts: [[10, 60], [60, 60], [90, 62], [140, 60], roadEnd], auto: true }],
+    party: { token: 'cavalier', trail: 'pas', transport: 'pied', liftsFog: true, course: [[20, 90, 1], [...roadEnd, 1], [30, 60, 1], [60, 60, 1]] },
+    notes: [{ t: 'note', x: 20, y: 20, text: secretName, col: '#aa3333' }],
+    lay: { cart: false, title: secretName, legendHidden: ['place:chateau'] },
+    versions: [{ id: 'w', name: secretName, at: 1, data: secretName }],
+    fog: { look: 'brume', lifted },
+  });
+}
+
+/** Télécharge le fichier des joueurs de la carte ouverte ; renvoie son chemin et son texte. */
+async function downloadPlayersFile(page) {
+  await page.click('#moreBtn');
+  const download = page.waitForEvent('download');
+  await page.click('#exPlayers');
+  const filePath = await (await download).path();
+  return { filePath, text: fs.readFileSync(filePath, 'utf8') };
+}
+
 const SCENARIOS = {
+  'fichier des joueurs : rien de caché, et la carte s’ouvre en présentation': async () => {
+    const contexts = await Promise.all([
+      newContext([foggyMap({ letter: 'm', roadEnd: [180, 10], secretName: 'Repaire Secret' })]),
+      newContext([foggyMap({ letter: 'o', roadEnd: [180, 120], secretName: 'Tombeau Maudit' })]),
+    ]);
+    const pages = await Promise.all(contexts.map(openApp));
+    const files = await Promise.all(pages.map(downloadPlayersFile));
+    // deux cartes qui ne diffèrent que sous le brouillard et dans les notes donnent le même fichier
+    const withoutIdentity = ({ text }) =>
+      JSON.parse(text, (key, value) => (['id', 'created', 'updated'].includes(key) ? undefined : value));
+    assert.deepEqual(withoutIdentity(files[0]), withoutIdentity(files[1]));
+    assert.doesNotMatch(files[0].text, /secret|chateau/i);
+    const playersMap = JSON.parse(files[0].text);
+    assert.deepEqual(playersMap.objs.map(({ label }) => label), ['Clairval']);
+    assert.ok(Math.max(...playersMap.paths[0].pts.map(([x]) => x)) < HIDDEN_COLUMN * 8);
+
+    // le groupe est passé sous le brouillard : seul le chemin d'après part avec lui
+    assert.deepEqual(playersMap.party.course, [[30, 60, 1], [60, 60, 1]]);
+
+    const [, page] = pages;
+    await page.setInputFiles('#impFile', files[0].filePath);
+    await page.waitForFunction(() => document.body.classList.contains('present'));
+    assert.equal(await page.isVisible('#presentationFog'), false);
+    await contexts[0].close();
+    return contexts[1];
+  },
+
+  "ville d'exemple : créée seulement à l'ouverture, puis gardée": async () => {
+    const context = await newContext();
+    const page = await openApp(context);
+    assert.equal((await shownNames(page)).length, 1, 'seul le monde est créé au démarrage');
+    await edit(page, 'Mon monde');
+    await savePause(page);
+    await page.reload();
+    await appReady(page);
+    await page.click('#mapBtn');
+    await page.click('[data-sample-city] [data-act="open"]');
+    assert.equal(await page.textContent('#mapKind'), 'Ville');
+    await savePause(page);
+    const names = await storedNames(page);
+    assert.equal(names.length, 2);
+    assert.ok(names.some((name) => name.startsWith('Exemple : ')) && names.includes('Mon monde'));
+    await page.reload();
+    await appReady(page);
+    assert.deepEqual(await shownNames(page), names);
+    await page.click('#mapBtn');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0, 'la ville ne se propose plus');
+    return context;
+  },
+
+  "ville d'exemple enlevée de la liste : elle ne revient pas": async () => {
+    const context = await newContext();
+    const page = await openApp(context);
+    await page.click('#mapBtn');
+    await page.click('[data-sample-city] [data-act="del"]');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0);
+    await edit(page, 'Mon monde');
+    await savePause(page);
+    await page.reload();
+    await appReady(page);
+    await page.click('#mapBtn');
+    assert.equal(await page.locator('[data-sample-city]').count(), 0);
+    assert.deepEqual(await shownNames(page), ['Mon monde']);
+    return context;
+  },
+
   'reprise des anciennes cartes, sans rien perdre ni doubler': async () => {
     const legacyMaps = [...twoMaps(), { id: 'x', kind: 'inconnu', name: 'Illisible' }];
     const context = await newContext(legacyMaps);

@@ -6,12 +6,46 @@ import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, serializeForHistory } from '../models/map.model.js';
+import type { MapData } from '../models/map.model.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { changedTerrain } from './terrain-changes.js';
 import { repaintTerrain } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 import { reopenShapeEditAfterRestore } from './path-shape/path-shape-mode.service.js';
+
+/** Ce que remet « Annuler » : tout champ qu'une action peut changer doit être ici, sinon l'annuler ne le ramène pas. */
+const RESTORED_FIELDS = [
+  'cells',
+  'terrainUnderFields',
+  'terrainUnderWater',
+  'cityRelief',
+  'blockRoofColor',
+  'houseRoof',
+  'districtRoofs',
+  'terrainUnderSquares',
+  'automaticDistricts',
+  'cityCenter',
+  'dist',
+  'deco',
+  'objs',
+  'paths',
+  'realm',
+  'realms',
+  'name',
+  'style',
+  'lettering',
+  'icons',
+  'relief',
+  'unknownLandsEdge',
+  'lay',
+  'fog',
+  'party',
+  'notes',
+  'zones',
+  'culture',
+  'shade',
+];
 
 export function updateUndoButtons() {
   const u = !appState.undoStack.length,
@@ -44,42 +78,19 @@ function keepUnchanged<T>(current: T[], currentAsRestored: T[], restored: T[]): 
   });
 }
 
+/** Remet la carte ouverte dans un état de l'historique. */
 export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
   if (!d) return;
   const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
   // la carte ouverte relue de la même façon : sinon un réglage absent et un réglage vide paraîtraient différents
   const current = fromPlain(JSON.parse(serializeForHistory(appState.currentMap)));
-  const restored = {
-    cells: d.cells,
-    terrainUnderFields: d.terrainUnderFields,
-    terrainUnderWater: d.terrainUnderWater,
-    cityRelief: d.cityRelief,
-    blockRoofColor: d.blockRoofColor,
-    houseRoof: d.houseRoof,
-    districtRoofs: d.districtRoofs,
-    terrainUnderSquares: d.terrainUnderSquares,
-    automaticDistricts: d.automaticDistricts,
-    cityCenter: d.cityCenter,
-    dist: d.dist,
-    deco: d.deco,
-    objs: d.objs,
-    paths: d.paths,
-    realm: d.realm,
-    realms: d.realms,
-    name: d.name,
-    style: d.style,
-    lettering: d.lettering,
-    icons: d.icons,
-    relief: d.relief,
-    unknownLandsEdge: d.unknownLandsEdge,
-    lay: d.lay,
-    fog: d.fog,
-  };
+  const restored: Partial<MapData> = Object.fromEntries(RESTORED_FIELDS.map((field) => [field, d[field]]));
   const changed = changedTerrain(current, restored);
   restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, d.objs);
   restored.paths = keepUnchanged(appState.currentMap.paths, current.paths, d.paths);
   Object.assign(appState.currentMap, restored);
+  $('#mapName').textContent = appState.currentMap.name;
   appState.selectedItem = null;
   // en mode « Modifier la forme », on reste sur le même tracé
   if (shapeEdit) reopenShapeEditAfterRestore(shapeEdit);

@@ -10,6 +10,7 @@ import type { MapData } from '../../../models/map.model.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { deleteLocal, markMapChanged } from '../../../services/map-storage/map-saver.js';
+import { createSampleCity, isSampleCityOffered, offerSampleCity } from '../../../services/sample-maps.service.js';
 import { saveLocal, saveRemote } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderMapList } from './maps-dialog.component.js';
@@ -23,6 +24,10 @@ export function onMapListClick(e: MouseEvent) {
     button = target.closest<HTMLElement>('[data-act]'),
     row = target.closest<HTMLElement>('.mi');
   if (!button || !row) return;
+  if (row.dataset.sampleCity !== undefined) {
+    onSampleCityClick(button.dataset.act);
+    return;
+  }
   const map = appState.savedMaps.find((x) => x.id === row.dataset.id);
   if (!map) return;
   switch (button.dataset.act) {
@@ -40,6 +45,19 @@ export function onMapListClick(e: MouseEvent) {
       deleteMapAfterConfirm(map, button);
       break;
   }
+}
+
+/** Ligne de la ville d'exemple pas encore créée : l'ouvrir la crée ; l'enlever ne perd rien, donc sans confirmation. */
+function onSampleCityClick(action: string) {
+  if (action === 'open') {
+    openMap(createSampleCity());
+    // la ligne n'est plus proposée : sans enregistrement, la ville manquerait à la prochaine visite
+    saveLocal();
+    $('#dMaps').hidden = true;
+    return;
+  }
+  offerSampleCity(false);
+  renderMapList();
 }
 
 /** Remplace le nom de la carte par un champ texte ; Entrée valide, Échap annule. */
@@ -108,7 +126,10 @@ function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
       .delete()
       .catch(() => {});
   // il reste toujours au moins une carte à afficher
-  if (!appState.savedMaps.length) appState.savedMaps.push(genWorld(192, 128, 8));
+  if (!appState.savedMaps.length) {
+    if (isSampleCityOffered()) createSampleCity();
+    else appState.savedMaps.push(genWorld(192, 128, 8));
+  }
   if (map === appState.currentMap) openMap(appState.savedMaps[0]);
   deleteLocal(map.id);
   saveLocal();
