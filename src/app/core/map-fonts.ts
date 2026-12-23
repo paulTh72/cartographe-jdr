@@ -2,8 +2,8 @@
  * map-fonts
  * Polices des écritures des noms (models/lettering.model.ts). Elles sont livrées avec le site
  * (src/assets/fonts, licence SIL OFL) pour que les cartes gardent leur écriture hors ligne.
- * Cinzel et IM Fell English (écriture « classique ») et Alegreya Sans (interface) viennent encore
- * de Google Fonts, chargées par index.html.
+ * Cinzel et IM Fell English (écriture « classique ») et Alegreya Sans (interface) sont à part, dans
+ * interface-fonts.css, parce que la page en a besoin dès l'ouverture.
  * Une police n'est téléchargée que quand une écriture qui s'en sert est utilisée.
  */
 import type { Lettering } from '../models/lettering.model.js';

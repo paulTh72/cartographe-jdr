@@ -46,7 +46,8 @@ npm install && npm run build && npm start
 **Version en ligne (GitHub Pages)** : le workflow `.github/workflows/pages.yml` compile et publie
 l'app à chaque `git push` sur `main`. Avant de publier, `npm run build:site` regroupe le code en un seul fichier avec esbuild :
 le site s'ouvre bien plus vite qu'avec un millier de petits fichiers. Pour essayer cette version chez vous :
-`npm run build && npm run build:site`, puis servez le dossier `_site/`. À activer une seule fois dans le dépôt :
+`npm run build && npm run build:site`, puis servez le dossier `_site/`. Cette étape rend aussi le site utilisable
+sans internet (voir [Hors connexion](#hors-connexion)). À activer une seule fois dans le dépôt :
 *Settings → Pages → Source : GitHub Actions*. L'adresse est
 <https://paulth72.github.io/cartographe-jdr/> (sur un fork : `https://<votre-compte>.github.io/cartographe-jdr/`),
 utilisable depuis un téléphone.
@@ -58,11 +59,14 @@ Pour passer une carte d'une version à l'autre (artefact Claude → votre site),
 
 ```
 index.html               page hôte : <app-root> + dist/main.js
+manifest.webmanifest     nom, icône et couleurs de l'application installée
 scripts/build-site.mjs   prépare le site publié dans _site/ (code regroupé en un seul fichier)
+scripts/offline/         garde le site publié dans le navigateur, pour l'ouvrir sans internet
 src/
   main.ts                point d'entrée : bootstrap des composants puis démarrage
   styles.css             styles globaux
-  assets/fonts/          polices des noms propres à chaque style (licence SIL OFL)
+  assets/fonts/          polices de l'interface et des noms de chaque style (licence SIL OFL)
+  assets/app-icon/       icône de l'application : le dessin (app-icon.svg) et les images qui en sont tirées
   types/globals.d.ts     API de l'hôte (window.claude), facultative
   app/
     app.component.ts     composant racine, assemble la mise en page
@@ -189,7 +193,7 @@ npm run test:rendu
 
 Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
 
-Il se lance à la main avant de proposer une pull request : il n'y a pas de vérification automatique sur GitHub (seul le déploiement du site, `.github/workflows/pages.yml`, est automatique). La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
+Il se lance à la main avant de proposer une pull request. GitHub ne le lance pas, car il signale aussi les dessins changés exprès. La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
 
 ```bash
 npm run test:sauvegarde
@@ -198,10 +202,29 @@ npm run test:sauvegarde
 Ce test ouvre l'application dans un navigateur et vérifie qu'aucune carte ne se perd : reprise de l'ancienne sauvegarde, fermeture rapide, deux onglets, navigateur plein, export et import. À lancer quand on touche à la sauvegarde ; il prend environ 30 secondes.
 
 ```bash
+npm run test:hors-connexion
+```
+
+Ce test prépare le site publié et vérifie qu'il s'ouvre sans internet, qu'il peut s'installer, et qu'une nouvelle version se voit dès qu'on recharge la page. À lancer quand on touche à `scripts/` ou à `index.html` ; il prend environ 45 secondes.
+
+```bash
 npm run test:edition
 ```
 
 Ce test vérifie des actions courantes dans un navigateur : annuler et rétablir, créer une carte de région, importer une carte avec ses versions. À compléter quand on corrige un bug d'édition.
+
+```bash
+npm run test:cartes
+```
+
+Ce test génère et dessine les cartes de `tests/non-regression/cas.js` avec la version actuelle seule, et vérifie qu'aucune ne provoque d'erreur. Il ne compare pas les pixels.
+
+**Sur GitHub**, `test:cartes`, `test:sauvegarde` et `test:edition` se lancent tout seuls sur chaque pull request, puis avant chaque mise en ligne (`.github/workflows/verifier.yml`, appelé par `pages.yml`). Si l'un d'eux échoue, le site n'est pas publié et la version précédente reste en ligne.
+
+Pour publier quand même **sans les tests**, au choix :
+
+- commencer le titre du commit de fusion par `[sans tests]` ;
+- sur GitHub, ouvrir Actions → « Publier sur GitHub Pages » → « Run workflow », et cocher « Publier sans lancer les tests ».
 
 ### Conventions de nommage
 
@@ -232,6 +255,16 @@ Les cinq banquises (`g`, `K`, `Q`, `X`, `F`) sont de l'eau gelée : on peut y ma
 Les terres inconnues (`I`) se peignent seulement à la main : le générateur n'en pose jamais, et n'y met rien.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
+
+## Hors connexion
+
+Seul le site publié s'ouvre sans internet : en local, rien n'est gardé, pour toujours voir son dernier code. À la première visite, un *service worker* (`scripts/offline/service-worker.js`) garde tous les fichiers du site dans le navigateur. Ensuite :
+
+- la page est toujours demandée au site d'abord, donc **recharger montre la dernière version publiée** ;
+- si le site ne répond pas en 4 secondes, ou est en panne, la version gardée s'ouvre ;
+- le code et les styles ont leur version dans leur adresse (`main.js?v=…`), ajoutée par `scripts/offline/build-offline.mjs` : l'ancien et le nouveau code ne se mélangent pas.
+
+L'application ne doit donc rien charger d'un autre site. Un nouveau fichier de `src/assets/` est gardé sans rien faire de plus.
 
 ## Thèmes de carte
 

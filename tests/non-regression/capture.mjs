@@ -46,6 +46,8 @@ export async function capturer(racine, dossierImages) {
     });
     await page.goto(adresse + '/index.html', { waitUntil: 'load' });
     await page.waitForFunction(() => document.querySelector('canvas'));
+    // Polices livrées avec le site : toutes chargées avant de dessiner, sinon les premières cartes auraient celle de secours.
+    await page.evaluate(() => Promise.allSettled([...document.fonts].map((font) => font.load())));
     await page.evaluate(() => document.fonts.ready);
 
     const resultats = {};
