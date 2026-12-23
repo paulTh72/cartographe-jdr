@@ -41,6 +41,13 @@ import { drawZones } from './region.service.js';
 import { drawSceneFromSnapshot, forgetSceneSnapshot } from './scene-snapshot.service.js';
 import { terrainMipmapFor } from './terrain-render.service.js';
 import { drawWaterLayer } from './water-layer.service.js';
+import {
+  drawUnknownLands,
+  hasUnknownLands,
+  isItemOnParchment,
+  pathsOnParchment,
+  unknownLandsOutline,
+} from './unknown-lands/unknown-lands-layer.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
 import type { RiverMooring } from './river-mooring.service.js';
@@ -177,28 +184,11 @@ function drawPathLayer(
   }
 }
 
-export function drawScene(c, exp, vis) {
-  useStyle(appState.currentMap.style);
-  const Wu = appState.currentMap.w * appState.cellSize,
-    Hu = appState.currentMap.h * appState.cellSize,
-    kind = appState.currentMap.kind;
-  if (!exp) {
-    c.fillStyle = 'rgba(0,0,0,.4)';
-    c.fillRect(5, 7, Wu, Hu);
-  }
-  c.imageSmoothingEnabled = true;
-  c.drawImage(exp ? appState.terrainCanvas : terrainMipmapFor((appState.viewport.s * appState.pixelRatio) / appState.terrainScale), 0, 0, Wu, Hu);
-  paperNight(c, Wu, Hu);
-  if (activeMapStyle.current.vignette) vignette(c, Wu, Hu);
-  if (activeMapStyle.current.grain && kind === 'world') paperGrain(c, Wu, Hu);
-  if (activeMapStyle.current.ships && kind === 'world' && !toolOptions.hiddenLayers.lieux) drawShips(c, 1);
-  fillHatching(c, Wu, Hu);
-  c.save();
-  c.beginPath();
-  c.rect(0, 0, Wu, Hu);
-  c.clip();
-  const ps = appState.currentMap.paths.filter(visPath).sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
-  const groundUnderRoads = toolOptions.hiddenLayers.lieux ? null : groundOutsideBridges(appState.currentMap, Wu, Hu);
+/** Dessine les tracés, couche par couche ; `keepsWaterImage` : à l'écran, l'eau des rivières est gardée en image. */
+function drawPaths(c: CanvasRenderingContext2D, exp: boolean, paths: MapPath[], keepsWaterImage = true) {
+  const { kind, w, h } = appState.currentMap;
+  const ps = paths.sort((a, b) => (PATH_LAYER[a.t] || 0) - (PATH_LAYER[b.t] || 0));
+  const groundUnderRoads = toolOptions.hiddenLayers.lieux ? null : groundOutsideBridges(appState.currentMap, w * appState.cellSize, h * appState.cellSize);
   // par couche : tous les dessous (berges, bas-côtés), puis tous les dessus, puis l'eau
   // profonde des rivières, bande par bande, pour des raccords propres
   for (let i = 0; i < ps.length; ) {
@@ -207,13 +197,51 @@ export function drawScene(c, exp, vis) {
     const drawLayerPaths = (context, paths: MapPath[], firstPass = 0, lastPass = PATH_PASS_COUNT - 1) =>
       drawPathLayer(context, paths, kind, firstPass, lastPass, groundUnderRoads);
     // à l'écran, l'eau est gardée en image : la redessiner à chaque fois ferait saccader les gestes
-    if (!exp && !PATH_LAYER[ps[i].t]) drawWaterLayer(c, ps.slice(i, j), drawLayerPaths);
+    if (keepsWaterImage && !exp && !PATH_LAYER[ps[i].t]) drawWaterLayer(c, ps.slice(i, j), drawLayerPaths);
     else drawLayerPaths(c, ps.slice(i, j));
     i = j;
   }
-  // les escaliers descendent la falaise par-dessus les chemins qui y mènent
-  drawCliffStairs(c, appState.currentMap);
-  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth, quayKind: toolOptions.quayKinds[currentPathType()], crossingKind: toolOptions.crossingKind }, kind);
+}
+
+/** Dessine les icônes, dans l'ordre donné ; `inV` dit si une icône de ce rayon se voit à l'écran. */
+function drawIcons(c: CanvasRenderingContext2D, exp: boolean, items: MapItem[], inV: (o: MapItem, r: number) => boolean) {
+  const { kind } = appState.currentMap;
+  if (toolOptions.hiddenLayers.lieux) return;
+  for (const o of items) {
+    // les marques du papier se dessinent avec le papier, par-dessus les noms et le cadre
+    if (o.t === 'text' || isPaperMark(o.t)) continue;
+    const d = assetDefinition(o.t);
+    if (!d) continue;
+    const s = iconScale(o, d, exp);
+    seedIconRandom(o);
+    if (!inV(o, d.r * s * 1.6 * Math.max(1, o.span || 1) + 30)) continue;
+    c.save();
+    c.translate(o.x, o.y);
+    c.rotate(o.r || 0);
+    c.scale(s, s);
+    const town = kind === 'world' && SETTLE.includes(o.t),
+      hb = town ? harborOf(o, d.r) : null;
+    const hasArms = kind === 'world' && hasCoatOfArms(o.t);
+    if (appState.currentMap.icons === 'blason' && hasArms) {
+      drawCoatOfArms(c, o, realmColorAt(o), town ? { hasPort: !!hb, role: o.role } : undefined);
+      c.restore();
+      continue;
+    }
+    if (town) drawSettlement(c, o, d, hb, s);
+    else if (kind === 'world' && o.t === PORT_TYPE)
+      drawPortOnMap(c, o, waterAroundIcon(o, s), riverFromIcon(o, harborOf(o, d.r)?.river, s)?.ship ?? null);
+    else drawItemIcon(c, o, () => d.d(c, o));
+    if (kind === 'city' && o.trade) drawTradeLogo(c, o);
+    // le grand navire d'un port à droite ou derrière la ville mouille à droite : la bannière passe à gauche
+    const bannerSide = hb && hb.side > 0 ? -1 : 1;
+    if (hasArms) drawPlaceBanner(c, o, d.r, bannerSide, realmColorAt(o));
+    c.restore();
+  }
+}
+
+/** Le tracé ou le lasso en cours sous le doigt. */
+function drawGesturePreview(c: CanvasRenderingContext2D) {
+  if (appState.pointerGesture && appState.pointerGesture.type === 'trace' && appState.pointerGesture.pts.length > 1) drawPath(c, { t: currentPathType(), pts: appState.pointerGesture.pts, w: toolOptions.pathWidth, quayKind: toolOptions.quayKinds[currentPathType()], crossingKind: toolOptions.crossingKind }, appState.currentMap.kind);
   if (appState.pointerGesture && (appState.pointerGesture.type === 'lasso' || appState.pointerGesture.type === 'flasso') && appState.pointerGesture.pts.length > 1) {
     const p = appState.pointerGesture.pts;
     c.beginPath();
@@ -240,39 +268,49 @@ export function drawScene(c, exp, vis) {
     c.stroke();
     c.setLineDash([]);
   }
+}
+
+export function drawScene(c, exp, vis) {
+  useStyle(appState.currentMap.style);
+  const Wu = appState.currentMap.w * appState.cellSize,
+    Hu = appState.currentMap.h * appState.cellSize,
+    kind = appState.currentMap.kind;
+  if (!exp) {
+    c.fillStyle = 'rgba(0,0,0,.4)';
+    c.fillRect(5, 7, Wu, Hu);
+  }
+  c.imageSmoothingEnabled = true;
+  c.drawImage(exp ? appState.terrainCanvas : terrainMipmapFor((appState.viewport.s * appState.pixelRatio) / appState.terrainScale), 0, 0, Wu, Hu);
+  paperNight(c, Wu, Hu);
+  if (activeMapStyle.current.vignette) vignette(c, Wu, Hu);
+  if (activeMapStyle.current.grain && kind === 'world') paperGrain(c, Wu, Hu);
+  if (activeMapStyle.current.ships && kind === 'world' && !toolOptions.hiddenLayers.lieux) drawShips(c, 1);
+  fillHatching(c, Wu, Hu);
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, Wu, Hu);
+  c.clip();
+  const paths = appState.currentMap.paths.filter(visPath),
+    drawnOnParchment = pathsOnParchment(paths),
+    items = orderIconsForDrawing(appState.currentMap.objs, (o) => portTownOf(o, kind)),
+    hasParchment = hasUnknownLands();
+  drawPaths(c, exp, paths);
+  // les escaliers descendent la falaise par-dessus les chemins qui y mènent
+  drawCliffStairs(c, appState.currentMap);
+  if (!hasParchment) drawGesturePreview(c);
   const inV = (o, r) =>
     !vis || (o.x + r > vis[0] && o.x - r < vis[2] && o.y + r > vis[1] && o.y - r < vis[3]);
-  if (!toolOptions.hiddenLayers.lieux)
-    for (const o of orderIconsForDrawing(appState.currentMap.objs, (o) => portTownOf(o, kind))) {
-      // les marques du papier se dessinent avec le papier, par-dessus les noms et le cadre
-      if (o.t === 'text' || isPaperMark(o.t)) continue;
-      const d = assetDefinition(o.t);
-      if (!d) continue;
-      const s = iconScale(o, d, exp);
-      seedIconRandom(o);
-      if (!inV(o, d.r * s * 1.6 * Math.max(1, o.span || 1) + 30)) continue;
-      c.save();
-      c.translate(o.x, o.y);
-      c.rotate(o.r || 0);
-      c.scale(s, s);
-      const town = kind === 'world' && SETTLE.includes(o.t),
-        hb = town ? harborOf(o, d.r) : null;
-      const hasArms = kind === 'world' && hasCoatOfArms(o.t);
-      if (appState.currentMap.icons === 'blason' && hasArms) {
-        drawCoatOfArms(c, o, realmColorAt(o), town ? { hasPort: !!hb, role: o.role } : undefined);
-        c.restore();
-        continue;
-      }
-      if (town) drawSettlement(c, o, d, hb, s);
-      else if (kind === 'world' && o.t === PORT_TYPE)
-        drawPortOnMap(c, o, waterAroundIcon(o, s), riverFromIcon(o, harborOf(o, d.r)?.river, s)?.ship ?? null);
-      else drawItemIcon(c, o, () => d.d(c, o));
-      if (kind === 'city' && o.trade) drawTradeLogo(c, o);
-      // le grand navire d'un port à droite ou derrière la ville mouille à droite : la bannière passe à gauche
-      const bannerSide = hb && hb.side > 0 ? -1 : 1;
-      if (hasArms) drawPlaceBanner(c, o, d.r, bannerSide, realmColorAt(o));
-      c.restore();
-    }
+  drawIcons(c, exp, items.filter((item) => !isItemOnParchment(item)), inV);
+  drawUnknownLands(c);
+  // ce qu'on a posé exprès sur les terres inconnues passe par-dessus le parchemin
+  if (drawnOnParchment.size) {
+    c.save();
+    c.clip(unknownLandsOutline());
+    drawPaths(c, exp, [...drawnOnParchment], false);
+    c.restore();
+  }
+  drawIcons(c, exp, items.filter(isItemOnParchment), inV);
+  if (hasParchment) drawGesturePreview(c);
   if (!toolOptions.hiddenLayers.lieux) {
     // les noms se rangent sur toute la carte, pas seulement à l'écran : ils ne bougent pas quand on la fait glisser
     const labelPositions = layOutPlaceLabels(c, kind, exp, !toolOptions.hiddenLayers.textes);

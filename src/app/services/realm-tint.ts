@@ -9,7 +9,7 @@ import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import type { MapData } from '../models/map.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { isKnownLand } from '../models/terrain.model.js';
 
 /** Opacité d'une couleur pleine, dans les pixels d'une image. */
 const OPAQUE = 255;
@@ -52,7 +52,7 @@ export function paintRealmTint(): HTMLCanvasElement | null {
   let hasTint = false;
   realmCodes.forEach((code, cell) => {
     const color = colors.get(code);
-    if (!color || isWater(worldMap.cells[cell])) return;
+    if (!color || !isKnownLand(worldMap.cells[cell])) return;
     hasTint = true;
     image.data.set(
       [...color, touchesOtherRealm(worldMap, realmCodes, cell) ? edgeAlpha : insideAlpha],
@@ -68,7 +68,7 @@ function touchesOtherRealm(worldMap: MapData, realmCodes: string[], cell: number
   const { w: width, h: height, cells } = worldMap,
     x = cell % width,
     y = Math.floor(cell / width),
-    isOtherLand = (neighbor: number) => realmCodes[neighbor] !== realmCodes[cell] && !isWater(cells[neighbor]);
+    isOtherLand = (neighbor: number) => realmCodes[neighbor] !== realmCodes[cell] && isKnownLand(cells[neighbor]);
   return (
     (x + 1 < width && isOtherLand(cell + 1)) ||
     (x > 0 && isOtherLand(cell - 1)) ||

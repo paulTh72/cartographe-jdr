@@ -72,6 +72,7 @@ export function restoreFromHistory(str) {
     lettering: d.lettering,
     icons: d.icons,
     relief: d.relief,
+    unknownLandsEdge: d.unknownLandsEdge,
     lay: d.lay,
   };
   const changed = changedTerrain(current, restored);

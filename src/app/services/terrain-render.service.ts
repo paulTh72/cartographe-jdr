@@ -26,6 +26,8 @@ import { rememberPaintedRoads, terrainAroundChangedRoads } from './decor-roads.j
 import { unionOfBoxes } from './terrain-changes.js';
 import { type CellBox, includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
+import { withTerrainUnderUnknownLands } from './unknown-lands/known-terrain.js';
+import { repaintUnknownLands } from './unknown-lands/unknown-lands-layer.service.js';
 import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
 import { type MarshLetter, TERRAIN_HEIGHT, NEIGHBORS_8, isMarsh, isWater } from '../models/terrain.model.js';
@@ -286,6 +288,14 @@ export function renderRegion(x0, y0, x1, y1) {
   y1 = Math.min(H - 1, y1);
   if (x1 < x0 || y1 < y0) return;
   if (x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1) rememberPaintedRoads();
+  withTerrainUnderUnknownLands(() => paintTerrainBox({ x0, y0, x1, y1 }, decorBlocks));
+  repaintUnknownLands(x0, y0, x1, y1);
+}
+
+/** Peint le terrain de la carte ouverte sur les cases de `box`. */
+function paintTerrainBox({ x0, y0, x1, y1 }: CellBox, decorBlocks: ReturnType<typeof readDecorBlocks> | null) {
+  const W = appState.currentMap.w,
+    H = appState.currentMap.h;
   appState.terrainCtx.save();
   appState.terrainCtx.setTransform(appState.terrainScale, 0, 0, appState.terrainScale, 0, 0);
   appState.terrainCtx.beginPath();

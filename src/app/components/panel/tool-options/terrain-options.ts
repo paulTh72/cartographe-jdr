@@ -2,11 +2,16 @@
  * terrain-options
  * Réglages des outils qui changent le sol : forme, peinture et gomme.
  */
-import { chipTerrain } from '../chips.js';
+import { chipTerrain, chipUnknownLands } from '../chips.js';
 import { automaticBlockHtml, blockHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
-import { DISTRICTS, CITY_TERRAINS, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
+import { DISTRICTS, CITY_TERRAINS, UNKNOWN_LAND, WORLD_TERRAINS, WORLD_TERRAIN_GROUPS } from '../../../models/terrain.model.js';
+import {
+  DEFAULT_UNKNOWN_LANDS_EDGE,
+  UNKNOWN_LANDS_EDGES,
+  type UnknownLandsEdge,
+} from '../../../models/unknown-lands.model.js';
 import { currentCityStep } from '../../../services/city-step.service.js';
 import { automaticCityGroundHtml } from './city-ground-options.js';
 import { automaticCityDistrictsHtml } from './city-districts-options.js';
@@ -64,10 +69,32 @@ export function paintToolOptions(world: boolean): ToolOptionsPanel {
         `<div class="grid">${terrains.map((terrain) => swatchHtml('terr', terrain, toolOptions.worldTerrain === terrain, `<img src="${chipTerrain('world', terrain)}" alt="">`, WORLD_TERRAINS[terrain].n)).join('')}</div>`,
       ),
     ).join('') +
+    unknownLandsHtml() +
     reliefSettingsHtml() +
     automaticBlockHtml('paint', automaticReliefHtml()) +
     nextStepHtml(RIVERS_STEP, 'Relief terminé : étape 3');
   return { title: 'Étape 2 · Relief', html };
+}
+
+/** Terres inconnues choisies : ce qu'elles effacent, et le choix de leur bord, le même pour toute la carte. */
+function unknownLandsHtml(): string {
+  if (toolOptions.worldTerrain !== UNKNOWN_LAND) return '';
+  const chosenEdge = appState.currentMap.unknownLandsEdge ?? DEFAULT_UNKNOWN_LANDS_EDGE;
+  return blockHtml(
+    'Bord des terres inconnues',
+    `<p class="help">Sous le pinceau, la carte redevient vierge, terre et mer : <b>lieux, noms, décors et royaumes sont effacés</b>, rivières et routes sont coupées au bord. « Annuler » ramène tout.</p>` +
+      `<div class="grid">${Object.entries(UNKNOWN_LANDS_EDGES)
+        .map(([edge, name]) =>
+          swatchHtml(
+            'unknown-edge',
+            edge,
+            edge === chosenEdge,
+            `<img src="${chipUnknownLands(edge as UnknownLandsEdge)}" alt="">`,
+            name,
+          ),
+        )
+        .join('')}</div>`,
+  );
 }
 
 /** Pinceau ou remplissage, taille du pinceau et protection de la côte. */

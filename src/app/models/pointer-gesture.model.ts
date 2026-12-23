@@ -49,6 +49,8 @@ export type PointerGestureType =
 
 export interface PointerGesture {
   type: PointerGestureType;
+  /** paint : le terrain de chaque case avant le geste, pour savoir ce que les terres inconnues viennent de couvrir. */
+  cellsBefore?: string[];
   /** pan : position de départ à l'écran. */
   sx?: number;
   sy?: number;

@@ -9,7 +9,7 @@ import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { toolOptions } from '../models/editor.model.js';
 import type { MapData, MapItem, Realm } from '../models/map.model.js';
 import { RCODES, REALM_COLORS } from '../models/realm.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { isKnownLand } from '../models/terrain.model.js';
 import { brushLine } from './editing.service.js';
 import { cultureName, nameWithDe } from './names.service.js';
 import { NAME_BY_TYPE, generateInfrastructure } from './placement.service.js';
@@ -78,7 +78,7 @@ export function realmLine(a, b) {
     toolOptions.brushSize,
     appState.currentMap.realm,
     (o) => v,
-    (k) => !isWater(appState.currentMap.cells[k]),
+    (k) => isKnownLand(appState.currentMap.cells[k]),
   );
 }
 
@@ -89,7 +89,7 @@ export function realmFill(w) {
     H = appState.currentMap.h,
     x = Math.floor(w.x / appState.cellSize),
     y = Math.floor(w.y / appState.cellSize);
-  if (!v || x < 0 || y < 0 || x >= W || y >= H || isWater(appState.currentMap.cells[y * W + x])) return false;
+  if (!v || x < 0 || y < 0 || x >= W || y >= H || !isKnownLand(appState.currentMap.cells[y * W + x])) return false;
   const R = appState.currentMap.realm,
     realmBefore = R.slice(),
     from = R[y * W + x];
@@ -110,7 +110,7 @@ export function realmFill(w) {
         ny = cy + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
-      if (R[j] === from && !isWater(appState.currentMap.cells[j])) {
+      if (R[j] === from && isKnownLand(appState.currentMap.cells[j])) {
         R[j] = v;
         stack.push(j);
       }
@@ -156,7 +156,7 @@ export function writeRealmNames(): number {
   const worldMap: MapData = appState.currentMap,
     names = worldMap.realms.flatMap((realm) => {
       const cells = worldMap.realm.flatMap((code, cell) =>
-        code === realm.c && !isWater(worldMap.cells[cell]) ? [cell] : [],
+        code === realm.c && isKnownLand(worldMap.cells[cell]) ? [cell] : [],
       );
       return cells.length ? [realmNameItem(realm, cells)] : [];
     });

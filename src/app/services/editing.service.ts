@@ -8,7 +8,7 @@ import { densify, distToPolyline, fractalNoise, randomAt, pointInPolygon, newUni
 import { assetDefinition, iconScale } from '../drawing/assets.js';
 import { RIVERS_STEP, toolOptions } from '../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../models/path.model.js';
-import { isWater } from '../models/terrain.model.js';
+import { UNKNOWN_LAND, isWater } from '../models/terrain.model.js';
 import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
@@ -17,6 +17,7 @@ import { isNameShown } from '../drawing/name-groups.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { eraseDecorationsAt } from './decoration-brush.service.js';
+import { withUnknownLandsProtected } from './unknown-lands/unknown-lands-eraser.service.js';
 import { toast } from '../shared/toast.service.js';
 import { SEA_PATHS, TERRAIN_PATH_TYPES, WATER_PATHS } from '../models/path.model.js';
 
@@ -77,9 +78,12 @@ export function brushLine(a, b, size, arr, f, okc?) {
   }
 }
 
+/** Avec « Ne peindre que sur les terres », ce terrain laisse-t-il la mer ? L'inconnu, lui, couvre tout. */
+export const protectsSea = (terrain: string) => !isWater(terrain) && terrain !== UNKNOWN_LAND;
+
 function paintF() {
   const v = chosenPaintCode();
-  return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && !isWater(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
+  return appState.currentMap.kind === 'world' && toolOptions.paintLandOnly && protectsSea(v) ? (o) => (isWater(o) ? undefined : v) : () => v;
 }
 
 export const shapeBrushEffect = () => (toolOptions.landShapeAdds ? (o) => (isWater(o) ? 'p' : undefined) : (o) => (isWater(o) ? undefined : 'o'));
@@ -273,9 +277,13 @@ export function generateTerrain() {
   return any;
 }
 
-export function editMapWithUndo(fn, msg) {
+/**
+ * Change la carte avec `fn`, en gardant une étape d'annulation, puis affiche `msg`. Les terres inconnues restent
+ * vierges, sauf si `startsOver` est vrai (la carte est refaite depuis le début).
+ */
+export function editMapWithUndo(fn, msg, startsOver = false) {
   pushUndo();
-  const ch = fn();
+  const ch = startsOver ? fn() : withUnknownLandsProtected(fn);
   if (ch === false) {
     appState.undoStack.pop();
     updateUndoButtons();
