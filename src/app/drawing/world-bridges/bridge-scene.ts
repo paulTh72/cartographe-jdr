@@ -7,6 +7,7 @@
  */
 import type { Point } from '../sea-waves/wave-brush.js';
 import type { ShipPen } from '../ships/ship-pen.js';
+import type { DeckRoad } from './bridge-road.js';
 
 /** Un point du pont : le long de la route, en travers, en hauteur. */
 export type BridgePoint = [number, number, number];
@@ -19,6 +20,7 @@ export enum BridgeLayer {
   Ground,
   Under,
   Deck,
+  Road,
   FarSide,
   NearSide,
   Above,
@@ -47,9 +49,14 @@ export class BridgeScene {
     readonly pen: ShipPen,
     angle: number,
     readonly halfLength: number,
+    /** Route à peindre sur le tablier. */
+    readonly road: DeckRoad | null = null,
+    /** Mode miroir : les deux bouts du pont sont échangés. */
+    readonly isReversed = false,
   ) {
-    this.cosine = Math.cos(angle);
-    this.sine = Math.sin(angle);
+    const direction = isReversed ? angle + Math.PI : angle;
+    this.cosine = Math.cos(direction);
+    this.sine = Math.sin(direction);
     this.nearSide = this.cosine >= 0 ? 1 : -1;
   }
 
