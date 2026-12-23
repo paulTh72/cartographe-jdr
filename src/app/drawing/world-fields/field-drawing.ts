@@ -8,6 +8,7 @@ import { randomAt } from '../../core/utils/math.util.js';
 import { FieldParcel, ParcelCorner, listBlockParcels } from './field-parcel-shapes.js';
 import { BLOCK_UNITS, FieldRoad, indexRoadSegments } from './field-roads.js';
 import { FieldTones, fieldTonesForCurrentStyle, furrowColor } from './field-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Un peu du sol se voit à travers les cultures, pour qu'elles tiennent à la carte. */
 const CROP_OPACITY = 0.88;
@@ -177,7 +178,7 @@ function drawOnLayer(c: CanvasRenderingContext2D, box: FieldBlockBox, draw: (lay
     right = Math.min(c.canvas.width, Math.ceil(toPixelX(box.lastX + 1 + PARCEL_OVERFLOW))),
     bottom = Math.min(c.canvas.height, Math.ceil(toPixelY(box.lastY + 1 + PARCEL_OVERFLOW)));
   if (right <= left || bottom <= top) return;
-  const layerCanvas = document.createElement('canvas');
+  const layerCanvas = createMemoryCanvas();
   layerCanvas.width = right - left;
   layerCanvas.height = bottom - top;
   const layer = layerCanvas.getContext('2d');

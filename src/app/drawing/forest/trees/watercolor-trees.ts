@@ -9,6 +9,7 @@ import { type Point, smoothCurve } from '../../sea-waves/wave-brush.js';
 import { leafTone, type LeafTones, type TreePen } from './tree-pen.js';
 import { drawBirchMarks, drawLimb, drawTrunk, drawTwig } from './tree-trunks.js';
 import { createTuft, drawFallenLeaf, scatterDabs, traceRoundTuft, type Scallop, type TuftSpot } from './tree-tufts.js';
+import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
 
 const OAK_TONES: LeafTones = { light: '#b9d07f', mid: '#7fa65a', dark: '#4f7a41' };
 const PINE_TONES: LeafTones = { light: '#86b096', mid: '#54857a', dark: '#315f5c' };
@@ -111,7 +112,7 @@ function pierceWash(pen: TreePen, spots: TuftSpot[], count: number) {
 function paintWetEdge(pen: TreePen, tufts: Scallop[][], color: string) {
   const context = pen.context;
   fillTufts(context, tufts, color);
-  const silhouette = document.createElement('canvas');
+  const silhouette = createMemoryCanvas();
   silhouette.width = context.canvas.width;
   silhouette.height = context.canvas.height;
   const silhouetteContext = silhouette.getContext('2d');

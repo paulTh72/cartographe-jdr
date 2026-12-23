@@ -20,6 +20,7 @@ import { BLOCK_DRAWING_SCALE, BlockPen } from './block-pen.js';
 import { drawCourtyardBlock } from './courtyard-block.js';
 import { drawEngravedBlock } from './engraved-block.js';
 import { drawRoofBlock } from './roof-block.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 const BLOCK_DRAWINGS: Record<CityBlockKind, (pen: BlockPen, outline: Point[]) => void> = {
   toits: drawRoofBlock,
@@ -98,7 +99,7 @@ function forgetOldestImages() {
 function drawBlockImage(outline: number[][], { kind, roofColor, variant }: BlockLook, resolution: number): BlockImage {
   const [left, right] = extentAlong(outline, [1, 0]),
     [top, bottom] = extentAlong(outline, [0, 1]),
-    canvas = document.createElement('canvas'),
+    canvas = createMemoryCanvas(),
     context = canvas.getContext('2d'),
     frame = { canvas, left: left - IMAGE_MARGIN, top: top - IMAGE_MARGIN };
   canvas.width = Math.ceil((right - left + 2 * IMAGE_MARGIN) * resolution);

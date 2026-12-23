@@ -5,6 +5,7 @@
  */
 import { boundsOf, ShipPen } from '../../ships/ship-pen.js';
 import { interpolate, type Point, pointBetween, type PointList, readPoints } from '../../ships/ship-surfaces.js';
+import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
 
 /** Un dessin fait avec la plume, dans le repère du lieu. */
 export type SettlementDrawing = (pen: SettlementPen) => void;
@@ -88,7 +89,7 @@ export class SettlementPen extends ShipPen {
   /** Dessine à part, puis efface en douceur ce que couvre le fondu (bas d'une butte, bouts d'une rivière). */
   drawFaded(draw: () => void, { from, to, stops }: FadeMask) {
     const target = this.context,
-      layer = document.createElement('canvas');
+      layer = createMemoryCanvas();
     layer.width = target.canvas.width;
     layer.height = target.canvas.height;
     this.context = layer.getContext('2d');
@@ -109,7 +110,7 @@ export class SettlementPen extends ShipPen {
   /** Dessine à part, puis perce des ouvertures à travers lesquelles on voit la carte. */
   drawPierced(draw: () => void, eraseOpenings: () => void) {
     const target = this.context,
-      layer = document.createElement('canvas');
+      layer = createMemoryCanvas();
     layer.width = target.canvas.width;
     layer.height = target.canvas.height;
     this.context = layer.getContext('2d');

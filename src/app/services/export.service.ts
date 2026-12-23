@@ -13,6 +13,7 @@ import { createPlayersMap } from './players-file/players-map.js';
 import { drawScene } from './scene/map-scene.js';
 import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
+import { createTerrainCanvas } from '../core/utils/canvas.util.js';
 
 const getDownloadsApi = () => {
   if (!appState.downloadsApi)
@@ -83,7 +84,7 @@ export function renderMapCanvas(S: number, withLegend: boolean | null = null): H
     soc = appState.terrainCtx,
     sK = appState.terrainScale;
   if (S > appState.terrainScale + 0.01) {
-    appState.terrainCanvas = document.createElement('canvas');
+    appState.terrainCanvas = createTerrainCanvas();
     appState.terrainCanvas.width = Math.round(Wu * S);
     appState.terrainCanvas.height = Math.round(Hu * S);
     appState.terrainCtx = appState.terrainCanvas.getContext('2d');

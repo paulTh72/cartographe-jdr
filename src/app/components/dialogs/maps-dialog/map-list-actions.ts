@@ -13,6 +13,7 @@ import { openMap } from '../../../services/maps.service.js';
 import { deleteLocal, markMapChanged } from '../../../services/map-storage/map-saver.js';
 import { createSampleCity, isSampleCityOffered, offerSampleCity } from '../../../services/sample-maps.service.js';
 import { saveLocal } from '../../../services/storage.service.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderMapList } from './maps-dialog.component.js';
 
@@ -33,8 +34,10 @@ export function onMapListClick(e: MouseEvent) {
   if (!map) return;
   switch (button.dataset.act) {
     case 'open':
-      openMap(map);
-      $('#dMaps').hidden = true;
+      runBehindLoadingScreen('Ouverture de la carte…', () => {
+        openMap(map);
+        $('#dMaps').hidden = true;
+      });
       break;
     case 'ren':
       startRenaming(map, row);
@@ -51,10 +54,12 @@ export function onMapListClick(e: MouseEvent) {
 /** Ligne de la ville d'exemple pas encore créée : l'ouvrir la crée ; l'enlever ne perd rien, donc sans confirmation. */
 function onSampleCityClick(action: string) {
   if (action === 'open') {
-    openMap(createSampleCity());
-    // la ligne n'est plus proposée : sans enregistrement, la ville manquerait à la prochaine visite
-    saveLocal();
-    $('#dMaps').hidden = true;
+    runBehindLoadingScreen('Génération de la ville…', () => {
+      openMap(createSampleCity());
+      // la ligne n'est plus proposée : sans enregistrement, la ville manquerait à la prochaine visite
+      saveLocal();
+      $('#dMaps').hidden = true;
+    });
     return;
   }
   offerSampleCity(false);

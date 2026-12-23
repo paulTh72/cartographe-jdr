@@ -8,6 +8,7 @@ import { appState } from '../../core/state.js';
 import { toRGB } from '../../core/render-style.js';
 import { DISTRICTS } from '../../models/terrain.model.js';
 import { DistrictGrid, computeDistrictGrid } from './city-district-areas.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Opacité de la teinte d'un quartier sur le terrain. */
 const DISTRICT_OPACITY = 0.26;
@@ -20,7 +21,7 @@ let cachedWash: { key: string; canvas: HTMLCanvasElement } | null = null;
 
 /** Le lavis de toute la carte, un pixel par point de la grille fine. */
 function paintDistrictWash(grid: DistrictGrid): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
+  const canvas = createMemoryCanvas();
   canvas.width = grid.width;
   canvas.height = grid.height;
   const context = canvas.getContext('2d')!,

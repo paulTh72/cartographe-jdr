@@ -16,6 +16,7 @@ import { fillRiverOutline, fillRiverWater } from './river-edges.js';
 import { keptMouthWater } from './mouth-water-cache.js';
 import { fadedWaterStyle } from './river-mouth-fade.js';
 import { MapPath } from '../../models/map.model.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Peinture de l'eau de chaque segment du tracé (elle change là où la rivière se fond dans l'eau). */
 type SegmentStyle = (segment: number) => CanvasPattern | string;
@@ -200,7 +201,7 @@ function paintLandMask(mask: CanvasRenderingContext2D, coastBand: number) {
 /** Image de l'eau peinte par `paintWater` dans le rectangle `box`, gardée seulement sur la terre et le trait de côte. */
 function paintMouthLayer(box: MapBox, scaleX: number, scaleY: number, coastBand: number, paintWater: (target) => void) {
   const makeLayer = () => {
-    const canvas = document.createElement('canvas');
+    const canvas = createMemoryCanvas();
     canvas.width = Math.ceil((box.right - box.left) * scaleX) + 2;
     canvas.height = Math.ceil((box.bottom - box.top) * scaleY) + 2;
     const layer = canvas.getContext('2d')!;

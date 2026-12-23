@@ -5,6 +5,7 @@
  */
 import { randomAt } from '../../core/utils/math.util.js';
 import type { PaperColor } from '../worn-paper/worn-paper-tones.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Taille du carré, en unités de dessin : assez grande pour qu'on ne voie pas la répétition. */
 export const FOG_TILE_WIDTH = 640;
@@ -61,7 +62,7 @@ export function twistedNoise(x: number, y: number, columns: number, rows: number
 
 /** Peint le fond du carré, `colorAt` donnant la couleur de chaque point. */
 export function paintFogGround(c: CanvasRenderingContext2D, colorAt: (x: number, y: number) => PaperColor) {
-  const ground = document.createElement('canvas');
+  const ground = createMemoryCanvas();
   ground.width = FOG_TILE_WIDTH * GROUND_SCALE;
   ground.height = FOG_TILE_HEIGHT * GROUND_SCALE;
   const context = ground.getContext('2d')!,

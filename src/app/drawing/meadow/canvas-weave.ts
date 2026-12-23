@@ -6,6 +6,7 @@
  */
 import { appState } from '../../core/state.js';
 import { randomAt } from '../../core/utils/math.util.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Largeur d'un fil, en unités de carte. */
 const THREAD_WIDTH = 2.2;
@@ -22,8 +23,8 @@ const WEAVE_OPACITY = 0.9;
 const MASK_SOFTNESS = 0.5;
 const WEAVE_SEED = 407;
 
-const weaveCanvas = document.createElement('canvas'),
-  meadowMask = document.createElement('canvas');
+const weaveCanvas = createMemoryCanvas(),
+  meadowMask = createMemoryCanvas();
 
 /** Le flou du bord du masque lit les cases voisines : on prend ces cases en plus autour de la zone. */
 const MASK_MARGIN_CELLS = 2;
@@ -117,7 +118,7 @@ function drawMeadowMask(isMeadow: (terrain: string) => boolean) {
 /** Carreau de toile : fils horizontaux et verticaux qui passent l'un sur l'autre en damier. */
 function weaveTile(thread: number) {
   const size = thread * THREADS_PER_TILE,
-    tile = document.createElement('canvas');
+    tile = createMemoryCanvas();
   tile.width = tile.height = size;
   const tileContext = tile.getContext('2d') as CanvasRenderingContext2D,
     image = tileContext.createImageData(size, size);

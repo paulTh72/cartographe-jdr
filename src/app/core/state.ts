@@ -7,6 +7,7 @@ import type { CityTerrainChoice } from '../models/city-relief.model.js';
 import type { WorldLandform } from '../services/generators/world/world-landforms.js';
 import type { SinuosityEdit } from '../services/path-sinuosity.service.js';
 import type { PathShapeEdit } from '../services/path-shape/path-shape-edit.service.js';
+import { createTerrainCanvas } from './utils/canvas.util.js';
 
 /** Partie de la carte affichée : déplacement (x, y) et zoom (s). */
 export interface Viewport {
@@ -169,7 +170,7 @@ export const appState: AppState = {
   canvas: null,
   canvasCtx: null,
   canvasContainer: null,
-  terrainCanvas: document.createElement('canvas'),
+  terrainCanvas: createTerrainCanvas(),
   terrainCtx: null,
   terrainScale: 2,
   terrainMipmaps: [],

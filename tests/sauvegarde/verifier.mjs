@@ -186,6 +186,7 @@ const SCENARIOS = {
     await appReady(page);
     await page.click('#mapBtn');
     await page.click('[data-sample-city] [data-act="open"]');
+    await page.waitForFunction(() => !document.getElementById('loadingScreen'));
     assert.equal(await page.textContent('#mapKind'), 'Ville');
     await savePause(page);
     const names = await storedNames(page);

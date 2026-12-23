@@ -12,7 +12,7 @@ import {
   leaveShapeMode,
   resetShapeToEntry,
 } from '../../../services/path-shape/path-shape-mode.service.js';
-import { cityMapOf } from '../../../services/region.service.js';
+import { createCityMapOf } from '../../../services/region.service.js';
 import { chooseAspect, toggleAspectGallery } from '../tool-options/aspect-gallery.js';
 import { chooseBanner, chooseEmblem, toggleHeraldryGallery } from '../tool-options/heraldry-options.js';
 import { type PanelButtonFamily, type PanelButtonTable, runPanelButton } from './panel-button.js';
@@ -112,7 +112,7 @@ const SELECTION_BUTTONS: PanelButtonFamily = {
     'o-emblem': (emblem) => editSelectedItem((place) => chooseEmblem(place, emblem)),
     'o-banner': (banner) => editSelectedItem((place) => chooseBanner(place, banner)),
     'o-aspect': (aspect) => editSelectedItem((item) => chooseAspect(item, +aspect)),
-    'o-mk': () => cityMapOf(appState.selectedItem.item),
+    'o-mk': () => createCityMapOf(appState.selectedItem.item),
     'o-open': () => openLinkedMap(),
     'edit-last': () => editLastPlacedItem(),
   },

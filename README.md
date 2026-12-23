@@ -96,7 +96,7 @@ src/
       panel/             panneau d'options : tool-options/ (contenu par outil),
                          panel-actions/ (réactions aux boutons et curseurs)
       dialogs/           maps, places, export, layout, output
-    shared/              toast
+    shared/              toast, écran de chargement
 ```
 
 ### Les composants

@@ -10,6 +10,7 @@ import { drawMapLegend } from './legend/legend.drawing.js';
 import { drawScaleBar } from './cartouche/scale-bar.js';
 import { drawTitleCartouche } from './cartouche/title-cartouche.js';
 import { drawMapFrame, mapFrameWidth } from './map-frames/map-frame.js';
+import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 export function paperNight(c, Wu, Hu) {
   if (currentMapLayout().paper !== 'nuit') return;
@@ -239,7 +240,7 @@ export function stylePixels(cv2, styleName) {
 export function fillHatching(c, Wu, Hu) {
   if (currentMapLayout().style !== 'gravure') return;
   if (!appState.hatchPattern) {
-    const p = document.createElement('canvas');
+    const p = createMemoryCanvas();
     p.width = p.height = 10;
     const x = p.getContext('2d');
     x.strokeStyle = 'rgba(40,30,20,.55)';

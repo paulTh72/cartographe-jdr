@@ -8,6 +8,7 @@ import { type FogTones, fogTonesFor } from './fog-tones.js';
 import { paintMistSea } from './mist-sea.js';
 import { paintSmokeScrolls } from './smoke-scrolls.js';
 import { paintStarryNight } from './starry-night.js';
+import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Pixels par unité de dessin : assez pour rester net quand on zoome sur la carte. */
 const TEXTURE_SCALE = 2;
@@ -25,7 +26,7 @@ export function fogTexture(look: FogLook, styleId: string): HTMLCanvasElement {
   const key = `${look} ${styleId}`,
     known = textures.get(key);
   if (known) return known;
-  const texture = document.createElement('canvas');
+  const texture = createMemoryCanvas();
   texture.width = FOG_TILE_WIDTH * TEXTURE_SCALE;
   texture.height = FOG_TILE_HEIGHT * TEXTURE_SCALE;
   const c = texture.getContext('2d')!;

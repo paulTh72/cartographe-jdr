@@ -9,6 +9,7 @@ import { loadLetteringFonts } from './app/core/map-fonts.js';
 import { LETTERINGS } from './app/models/lettering.model.js';
 import { STYLES } from './app/models/style.model.js';
 import { appState } from './app/core/state.js';
+import { redrawAfterGraphicsLoss } from './app/services/graphics-loss.service.js';
 import { guardClosing } from './app/services/map-storage/closing-guard.js';
 import { loadStoredMaps, saveRecoveredMaps } from './app/services/map-storage/startup-maps.js';
 import { followOtherTabs } from './app/services/map-storage/tab-sync.js';
@@ -37,6 +38,7 @@ import { PrintDialogComponent } from './app/components/dialogs/print-dialog/prin
 import { StyleDialogComponent } from './app/components/dialogs/style-dialog/style-dialog.component.js';
 import { PlayersBarComponent } from './app/components/players-bar/players-bar.component.js';
 import { SaveAlertComponent } from './app/components/save-alert/save-alert.component.js';
+import { hideLoadingScreen } from './app/shared/loading-screen.service.js';
 import { bootstrap } from './app/core/component.js';
 import { AppComponent } from './app/app.component.js';
 
@@ -52,9 +54,7 @@ try {
 } catch (_) {}
 resize();
 openMap(appState.savedMaps.find((m) => m.id === last) || appState.savedMaps[0]);
-// openMap a demandé le dessin pour la prochaine image ; l'écran de chargement part à la suivante, une fois la carte à
-// l'écran : l'enlever dans la même laisserait voir un cadre vide sur un téléphone lent
-requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('loadingScreen')?.remove()));
+hideLoadingScreen();
 // les écritures par défaut des styles se chargent avant que document.fonts.ready ne redessine la carte
 const mapFontsLoaded = loadLetteringFonts(Object.values(STYLES).map((style) => LETTERINGS[style.lettering]));
 if (document.fonts && document.fonts.ready)
@@ -63,6 +63,7 @@ if (document.fonts && document.fonts.ready)
     renderOptionsPanel();
     requestMapRedraw();
   });
+redrawAfterGraphicsLoss();
 guardClosing();
 followOtherTabs();
 saveRecoveredMaps();

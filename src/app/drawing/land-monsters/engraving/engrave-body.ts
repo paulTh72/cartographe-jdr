@@ -12,6 +12,7 @@ import { CELL_SIZE } from './outline-depth.js';
 import { computeRelief, darknessAt, NO_VOLUME, Relief } from './relief.js';
 import { drawFur, drawHatches, drawScales, strokeWithWidths } from './skin-textures.js';
 import { reliefOutline, Tube, tubePoint, tubeSide, Volume } from './volumes.js';
+import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
 
 /** Réglages d'un groupe de volumes, tous facultatifs. */
 export interface EngravingSettings {
@@ -102,7 +103,7 @@ function strokeOutline(pen: BeastPen, volume: Volume, width: number) {
 export function paintWash(pen: BeastPen, relief: Relief, wash: { shade: number; glow: number }) {
   const { left, top, columns, rows } = relief.area,
     { shade, glow } = pen.tones,
-    canvas = document.createElement('canvas');
+    canvas = createMemoryCanvas();
   canvas.width = columns;
   canvas.height = rows;
   const canvasContext = canvas.getContext('2d'),

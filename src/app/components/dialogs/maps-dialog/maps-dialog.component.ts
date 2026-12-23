@@ -5,17 +5,11 @@
 import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
-import { toolOptions } from '../../../models/editor.model.js';
 import { DEFAULT_MOUNTAIN_AMOUNT, MOUNTAIN_AMOUNT_CHOICES } from '../../../models/mountain-amount.model.js';
-import { type MapData, newMap } from '../../../models/map.model.js';
-import { genCity } from '../../../services/generators/city-generator.service.js';
-import { generateRealms } from '../../../services/generators/realm-generator.service.js';
-import { withTemporaryMap } from '../../../services/rivers.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
 import { CITY_FABRIC_CHOICES } from '../../../models/city-block.model.js';
 import { CITY_TERRAIN_CHOICES } from '../../../models/city-relief.model.js';
 import { CITY_SHAPE_CHOICES } from '../../../services/generators/city/city-layouts.js';
-import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { WORLD_LANDFORM_CHOICES } from '../../../services/generators/world/world-landforms.js';
 import { readMapFile } from '../../../services/map-import.service.js';
 import { setPresent } from '../../header/header.component.js';
@@ -24,6 +18,7 @@ import { isSampleCityOffered } from '../../../services/sample-maps.service.js';
 import { saveLocal } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { onMapListClick } from './map-list-actions.js';
+import { createRequestedMap } from './new-map.js';
 
 /** Ligne de la ville d'exemple pas encore créée : on peut seulement l'ouvrir, ce qui la crée, ou l'enlever. */
 const SAMPLE_CITY_ROW = `<div class="mi" data-sample-city><button class="mo" data-act="open"><b>Exemple : une ville</b><small>Plan de ville · générée quand vous l'ouvrez</small></button><button class="ib" data-act="del" title="Enlever de la liste"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`;
@@ -154,47 +149,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
         if (e.target === o || (e.target as any).closest('[data-close]')) (o as any).hidden = true;
       }),
     );
-    $('#nCreate').onclick = () => {
-      const kind = appState.newMapKind() as MapData['kind'],
-        sz = +appState.newMapSize(),
-        gen = appState.newMapGenerate() === '1';
-      const D =
-        kind === 'world'
-          ? [
-              [128, 88],
-              [192, 128],
-              [256, 176],
-            ]
-          : [
-              [48, 36],
-              [72, 54],
-              [96, 72],
-            ];
-      const [W, H] = D[sz];
-      const realmCount = +appState.newWorldRealmCount();
-      // le curseur « Montagnes » de l'étape Relief suit, pour que « Remplir le relief » garde la même quantité
-      if (gen && kind === 'world') toolOptions.mountainAmount = +appState.newWorldMountainAmount();
-      const m = gen
-        ? kind === 'world'
-          ? genWorld(W, H, 8, appState.newWorldLandform(), realmCount > 0)
-          : genCity(W, H, undefined, {
-              shape: appState.newCityShape(),
-              water: appState.newCityWater(),
-              population: appState.newCityPopulation(),
-              fabric: appState.newCityFabric(),
-              terrain: appState.newCityTerrain(),
-            })
-        : newMap(kind, W, H, kind === 'world' ? 'Nouveau monde' : 'Nouvelle ville', 8);
-      if (gen && kind === 'world' && realmCount > 1) withTemporaryMap(m, () => generateRealms(realmCount));
-      const nm = $('#nName').value.trim();
-      if (nm) m.name = nm.slice(0, 80);
-      appState.savedMaps.push(m);
-      openMap(m);
-      saveLocal();
-      $('#nName').value = '';
-      $('#dMaps').hidden = true;
-      toast(gen ? 'Carte générée : retouchez-la à votre goût' : 'Carte vierge créée');
-    };
+    $('#nCreate').onclick = createRequestedMap;
     $('#impBtn').onclick = () => $('#impFile').click();
     $('#impFile').onchange = async (e) => {
       const f = e.target.files[0];
