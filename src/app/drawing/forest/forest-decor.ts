@@ -5,11 +5,12 @@
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
  * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
- * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant. Chaque style de carte a ses
- * propres arbres, en forêt comme dans la jungle (`trees/`).
+ * placement des arbres, choix de l'essence de chacun, dessin du fond vers l'avant, sauf des arbres sur lesquels
+ * passerait une route. Chaque style de carte a ses propres arbres, en forêt comme dans la jungle (`trees/`).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { randomAt } from '../../core/utils/math.util.js';
+import type { RoadPointsIn } from '../biomes/biome-landmarks.js';
 import type { ForestSpecies, JungleSpecies, TreeSpecies } from './trees/tree-designs.js';
 import { drawTree } from './trees/tree-image.js';
 import { BIRCH_GROVE, OAK_GROVE, PINE_GROVE, POPLAR_GROVE } from '../../models/terrain.model.js';
@@ -61,6 +62,18 @@ const JITTER_Y = 5;
 const FOREST_TREE_SIZE = 6.9;
 const JUNGLE_TREE_SIZE = 7.2;
 const TREE_SIZE_SPREAD = 2.4;
+/** Demi-largeur d'un arbre de chaque essence, en part de sa taille : plus grand, les routes ouvrent une clairière plus large. */
+const HALF_WIDTHS: Record<TreeSpecies, number> = {
+  oak: 1.4,
+  pine: 0.9,
+  birch: 0.9,
+  poplar: 0.55,
+  broadleaf: 1.5,
+  palm: 1.6,
+  treeFern: 1.35,
+};
+/** Hauteur d'un arbre, en part de sa taille. */
+const TREE_HEIGHT = 2.9;
 /** Style peint au lavis, le seul qui pose un voile vert sous le bois. */
 const WASH_STYLE = 'aquarelle';
 
@@ -77,19 +90,36 @@ export function isWoodedTerrain(terrain: string) {
   return terrain === 'f' || terrain === 'j' || terrain === TAIGA || Object.hasOwn(SINGLE_SPECIES, terrain);
 }
 
-/** Dessine les arbres du bloc de décor (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle. */
-export function drawForestDecor(context: CanvasRenderingContext2D, terrain: string, x: number, y: number) {
+/**
+ * Dessine les arbres du bloc de décor (x, y) d'une forêt, d'une forêt d'une seule essence, de la taïga ou d'une jungle.
+ * Un arbre sur lequel passerait une route n'est pas dessiné.
+ */
+export function drawForestDecor(
+  context: CanvasRenderingContext2D,
+  terrain: string,
+  x: number,
+  y: number,
+  roadPointsIn?: RoadPointsIn,
+) {
   const isJungle = terrain === 'j';
   if (activeMapStyle.current.id === WASH_STYLE) washUnderTrees(context, x, y, isJungle);
   // Le décor suivant hérite sinon des réglages du pinceau (bouts de trait, couleurs) laissés par les arbres.
   context.save();
   for (const tree of placeTrees(x, y, isJungle, terrain === TAIGA ? TAIGA_MISSING_TREE_CHANCE : MISSING_TREE_CHANCE)) {
-    drawTree(context, speciesOf(terrain, x, y, tree.slot), tree.x, tree.y, tree.size, {
+    const species = speciesOf(terrain, x, y, tree.slot);
+    if (roadPointsIn && isTreeOnRoad(roadPointsIn, species, tree)) continue;
+    drawTree(context, species, tree.x, tree.y, tree.size, {
       designChoice: randomAt(x, y, 140 + tree.slot),
       mirrorChoice: randomAt(x, y, 150 + tree.slot),
     });
   }
   context.restore();
+}
+
+/** Une route passerait-elle sur l'arbre ? */
+function isTreeOnRoad(roadPointsIn: RoadPointsIn, species: TreeSpecies, { x, y, size }: PlacedTree) {
+  const halfWidth = HALF_WIDTHS[species] * size;
+  return roadPointsIn({ left: x - halfWidth, right: x + halfWidth, top: y - TREE_HEIGHT * size, bottom: y }).length > 0;
 }
 
 /** Essence d'un arbre du bloc (x, y) selon le terrain. */

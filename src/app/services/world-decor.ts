@@ -2,13 +2,14 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * puis dessiner les blocs du fond vers l'avant.
+ * puis dessiner les blocs du fond vers l'avant. Rien de haut n'est dessiné sous une route (decor-roads).
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { readRoadPoints } from './decor-roads.js';
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
@@ -94,6 +95,7 @@ export function readDecorBlocks(): DecorBlocks {
     terrainAt: (blockX, blockY) => decorBlockTerrain(blockX, blockY, cellsPerBlock),
     hasRiver: (blockX, blockY) => rivers.has(blockY * (columns + 2) + blockX),
     hasPlace: (blockX, blockY) => placeBlocks.has(blockY * columns + blockX),
+    roadPointsIn: readRoadPoints(blockSize),
   };
 }
 
@@ -139,7 +141,7 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
       if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
-      drawWorldCellDecor(c, terrain, blockX, blockY);
+      drawWorldCellDecor(c, terrain, blockX, blockY, blocks.roadPointsIn);
     }
   c.restore();
 }
