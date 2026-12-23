@@ -31,6 +31,7 @@ import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.m
 import type { MapItem } from '../../../models/map.model.js';
 import type { ScreenPoint } from './pointers.js';
 import { startRealmWireGesture } from './realm-wire-gesture.js';
+import { finishFogGesture, startFogGesture } from './fog-gesture.js';
 import { startShapePointGesture } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -48,6 +49,8 @@ export function startPointerGesture(e: PointerEvent) {
   if (activePointers.size === 2) return startPinch();
   if (activePointers.size > 2) return;
   const w = toWorld(screen.x, screen.y);
+  const isHandWanted = e.button !== 0 || keyboardHand.spaceHeld;
+  if (appState.presentationMode && appState.liftsFogInPresentation && !isHandWanted) return startFogOrPan(w, screen);
   if (appState.presentationMode || e.button === 1 || e.button === 2 || appState.handMode || keyboardHand.spaceHeld) {
     appState.pointerGesture = {
       type: 'pan',
@@ -91,6 +94,7 @@ function startPinch() {
     // pendant le geste, seule la partie repeinte était redessinée : le reste s'accorde maintenant au terrain
     requestMapRedraw();
   }
+  if (gesture && gesture.type === 'fog') finishFogGesture(gesture, false);
   if (gesture && gesture.type === 'pathsmooth' && gesture.hit) markMapModified();
   if (gesture && gesture.type === 'shapepoint' && gesture.pushed) markMapModified();
   if (gesture && (gesture.type === 'erase' || gesture.type === 'pathsmooth') && !gesture.hit) {
@@ -223,6 +227,11 @@ function startAnnotationGesture(w: MapPoint, screen: ScreenPoint) {
   appState.pointerGesture = { type: 'annot', pts: [[round1(w.x), round1(w.y)]] };
 }
 
+/** Outil Brouillard : pinceau ou zone ; pour un lieu ou une route, un toucher (glisser déplace la vue). */
+function startFogOrPan(w: MapPoint, screen: ScreenPoint) {
+  if (!startFogGesture(w)) startPan(screen, w, { tap: true, fogTap: true });
+}
+
 /** Outil Forme : lasso ou pinceau qui ajoute de la terre ou de la mer. */
 function startShapeGesture(w: MapPoint) {
   if (toolOptions.landShapeMode === 'lasso')
@@ -283,6 +292,7 @@ const TOOL_GESTURES: Record<string, (w: MapPoint, screen: ScreenPoint, e: Pointe
   realm: startRealmGesture,
   measure: (w, screen) => startPan(screen, w, { tap: true }),
   annot: startAnnotationGesture,
+  fog: startFogOrPan,
   shape: startShapeGesture,
   trace: startTraceGesture,
 };
