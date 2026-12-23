@@ -2,8 +2,7 @@
  * grass-placement
  * Herbes des prairies du monde, bloc de décor par bloc de décor : un bruit à grande échelle fait des zones
  * touffues et des zones nues ; près de l'eau (mer, lac, rivière) l'herbe est toujours là, avec des joncs.
- * Le réglage « Herbes des plaines » de la carte ne garde qu'une part des touffes,
- * dans les prairies comme dans les marais, où elles se posent entre les mares, avec quelques joncs.
+ * Le réglage « Herbes des plaines » de la carte ne garde qu'une part des touffes.
  * Chaque touffe choisit une variante figée, une taille et un sens (miroir), toujours les mêmes pour un bloc.
  */
 import { appState } from '../../core/state.js';
@@ -37,16 +36,6 @@ const WATER_REACH = 1;
 const REEDS_SHARE_NEAR_WATER = 0.15;
 const SEED_GRASS_SHARE = 0.1;
 const FLOWERING_SHARE = 0.12;
-/** Dans un marais : pieds des touffes entre les mares (en unités du bloc), écart permis autour, part des joncs. */
-const MARSH_TUFT_SPOTS: [number, number][] = [
-  [4, 13],
-  [11, 7],
-];
-const MARSH_SPOT_JITTER = 3;
-const REEDS_SHARE_IN_MARSH = 0.15;
-/** Sous le premier seuil du bruit, un bloc de marais n'a que ses mares ; sous le second, une touffe au lieu de deux. */
-const MARSH_BARE_THRESHOLD = 0.42;
-const MARSH_SPARSE_THRESHOLD = 0.55;
 /** Taille d'une touffe : la taille de la planche validée, puis de -15 % à +15 %. */
 const GRASS_SCALE = 1.1;
 const MIN_SIZE = 0.85;
@@ -171,28 +160,4 @@ export function drawMeadowGrass(c: CanvasRenderingContext2D, blockX: number, blo
     });
   }
   drawPlacedTufts(c, blockX, blockY, tufts);
-}
-
-/** Dessine les herbes d'un bloc de marais : aucune, une ou deux touffes entre les mares, parfois des joncs. */
-export function drawMarshGrass(c: CanvasRenderingContext2D, blockX: number, blockY: number) {
-  const keptShare = keptTuftsShare(),
-    clump = fractalNoise(blockX / CLUMP_NOISE_SCALE, blockY / CLUMP_NOISE_SCALE, CLUMP_NOISE_SEED),
-    spots = MARSH_TUFT_SPOTS.slice(0, clump < MARSH_BARE_THRESHOLD ? 0 : clump < MARSH_SPARSE_THRESHOLD ? 1 : 2),
-    tufts = spots.map(([spotX, spotY], tuft): PlacedTuft => {
-      const jitterX = (randomAt(blockX, blockY, PLACEMENT_SEEDS.x + tuft) - 0.5) * MARSH_SPOT_JITTER,
-        jitterY = (randomAt(blockX, blockY, PLACEMENT_SEEDS.y + tuft) - 0.5) * MARSH_SPOT_JITTER,
-        reeds = randomAt(blockX, blockY, PLACEMENT_SEEDS.motif + tuft) < REEDS_SHARE_IN_MARSH;
-      return {
-        tuft,
-        x: blockX * BLOCK_UNITS + spotX + jitterX,
-        y: blockY * BLOCK_UNITS + spotY + jitterY,
-        motif: reeds ? 'reeds' : 'lushTuft',
-      };
-    });
-  drawPlacedTufts(
-    c,
-    blockX,
-    blockY,
-    tufts.filter(({ tuft }) => isTuftKept(blockX, blockY, tuft, keptShare)),
-  );
 }

@@ -54,7 +54,7 @@
 - **Cadres dessinés** au choix dans la même fenêtre, en plus des cadres simples : frise lavée, filet et laurier, damier gradué, filet hachuré, gradué gravé, torsade, baguette de bois, rouge et or à fleurons, bords brûlés (la partie brûlée est transparente à l'export) et cordage.
 - **Papier qui a vécu**, en option (fenêtre *Apparence*, onglet *Cadre et papier*), en deux réglages. *État de la feuille* (neuve par défaut, pliée, usée, abîmée ou en lambeaux) : grain de fibres, plis de la carte pliée, plis fendus, bord roussi et rongé, déchirures, coin corné et coin arraché, chacun au coin choisi (transparents à l'export en image). *Taches et accidents* (aucune, quelques taches, tachée ou très tachée) : taches d'eau, piqûres de rouille, verre de vin, pâté d'encre, cire de bougie, brûlure, traces de doigts, moisissure, trous de vers et gouttes de sang. Le niveau les pose sur la carte comme des éléments : on les déplace, les tourne, les agrandit, en change l'aspect ou les supprime, et on en ajoute depuis la rubrique *Usure du papier* des éléments. Une feuille abîmée ou en lambeaux a aussi ses trous de punaise, déplaçables de la même façon. Changer de niveau remplace les marques qu'on n'a pas touchées et garde celles qu'on a déplacées. *Papier jauni* (aucun, un peu jauni ou très jauni) : toute la feuille jaunit et ses couleurs passent, un peu plus vers les bords. Les couleurs suivent le style de la carte, et une même carte s'use toujours de la même façon ; une carte faite avec l'ancienne usure légère ou forte garde son aspect.
 - **Rose des vents selon le style** : trois roses dessinées pour chaque style (lavée pour l'aquarelle, en damier pour la brigandine, gravée pour l'encre, bois et or pour le peint, portulan pour le pirate). La première est mise par défaut ; le bouton *Aspect* de la rose sélectionnée montre les trois.
-- **Herbes des plaines** (fenêtre *Apparence*, onglet *Style*) : un curseur de 0 (aucune herbe) à 10 (beaucoup), réglé sur 3 au départ et enregistré avec la carte. Il règle aussi les herbes des marais, au bord des rivières.
+- **Herbes des plaines** (fenêtre *Apparence*, onglet *Style*) : un curseur de 0 (aucune herbe) à 10 (beaucoup), réglé sur 3 au départ et enregistré avec la carte. Il règle aussi l'herbe rase des marais (pas leurs grandes plantes).
 - **Couleurs** (onglet *Couleurs* de la fenêtre *Apparence*) : teinte de toute la carte (naturelle, sépia ou vive), couleur des noms selon ce qu'ils désignent (mers et rivières, forêts, montagnes, royaumes, lieux d'intérêt) à la place de celle du style, couleur de chaque royaume, et transparence de ces couleurs (un curseur pour le fond des pays, un pour leur bord). Un nom recoloré un par un garde sa couleur.
 - **Légende** en bas à droite de la carte (onglet *Légende* de la fenêtre *Apparence*) : terrains, tracés et lieux présents, dessinés dans le style de la carte. On choisit ses lignes (une partie entière ou ligne par ligne) ; la rose des vents passe dans le coin bas gauche. À l'export en image et à l'impression, on choisit avec ou sans légende.
 
@@ -179,7 +179,8 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les rues et les ruelles des plans de ville (cinq modèles de chacune) | `drawing/streets/` (un modèle par constante, dans `main-streets.ts` et `alleys.ts` ; images par carreaux dans `street-tiles.ts`), `models/street-kind.model.ts` (noms), `services/generators/city/city-street-kinds.ts` (modèle selon le lieu) ; le dessin d'origine est dans `drawing/paths.drawing.ts` |
 | modifier les quais et les jetées (douze matières) | `drawing/quays/` (une matière par constante, dans `stone-quays.ts`, `rubble-quays.ts`, `plank-quays.ts` et `timber-quays.ts`), `models/quay.model.ts` (noms), `services/generators/city/city-quay-kinds.ts` (matière selon le lieu) |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` |
-| modifier les herbes des prairies et marais | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
+| modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
+| modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marshes.ts` (quel marais selon le lieu) |
 | modifier les dessins des lieux habités, du château et de la tour | `drawing/settlements/` : `cities/` (les villes dessinées une par une), `families/` (l'architecture des autres lieux), `layouts/` (leur disposition), `buildings/` (maisons, tours, murs…), `settlement-designs.ts` (choix du dessin) |
 | modifier les grottes, les mines et les campements | `drawing/wild-places/` : `caves.ts`, `mines.ts`, `camps.ts` (les modèles), `rocks.ts`, `tents.ts`, `mine-gear.ts`, `camp-props.ts` (leurs éléments), `wild-place-looks.ts` (ce qui change d'un style à l'autre) ; `models/wild-place.model.ts` (noms) |
 | modifier les postes-frontière (cinq modèles) | `drawing/border-posts/` : les modèles (`border-post-models.ts`), ce que chaque style y met (`border-post-looks.ts`) et les morceaux (`pieces/`) ; noms dans `models/border-post.model.ts` |
@@ -227,10 +228,13 @@ Il se lance à la main avant de proposer une pull request : il n'y a pas de vér
 | `b` plage | `p` prairie | `c` champs | `s` savane |
 | `u` toundra | `f` forêt | `t` taïga | `j` jungle |
 | `h` collines | `m` montagnes | `a` pics enneigés | `v` volcan |
-| `k` canyon | `d` désert | `n` neige | `w` marais |
+| `k` canyon | `d` désert | `n` neige | `w` roselière |
 | `C` chênaie | `P` pinède | `B` boulaie | `E` peupleraie |
+| `T` tourbière | `Y` marécage aux cyprès | `M` mangrove | |
 
-Les quatre forêts d'une seule essence (en majuscules, faute de minuscules libres) se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
+Les quatre forêts d'une seule essence se peignent à la main et se comportent comme la forêt `f` : le générateur ne pose que la forêt mélangée.
+
+Les quatre marais (`w`, `T`, `Y`, `M`) se comportent de la même façon pour les rivières, les routes et les royaumes. Le générateur choisit la sorte de chaque marais : tourbière au frais, mangrove sur les côtes chaudes, marécage aux cyprès à l'intérieur des pays chauds, roselière ailleurs.
 
 Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
 

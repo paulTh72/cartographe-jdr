@@ -10,11 +10,11 @@ import { appState } from '../core/state.js';
 import { CostQueue } from '../core/utils/cost-queue.util.js';
 import { newUniqueId, randomAt, round1 } from '../core/utils/math.util.js';
 import type { MapItem, MapPath } from '../models/map.model.js';
-import { NEIGHBORS_8, isWater, withSingleSpeciesForests } from '../models/terrain.model.js';
+import { NEIGHBORS_8, isWater, withTerrainVariants } from '../models/terrain.model.js';
 import { riverMask } from './generators/climate.js';
 
 /** Coût d'une case de route selon son terrain : plus il est fort, plus la route l'évite. */
-const COST_BY_TERRAIN: Record<string, number> = withSingleSpeciesForests({
+const COST_BY_TERRAIN: Record<string, number> = withTerrainVariants({
   o: 60,
   e: 60,
   l: 60,

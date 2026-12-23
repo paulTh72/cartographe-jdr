@@ -2,14 +2,17 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * puis dessiner les blocs du fond vers l'avant.
+ * peindre l'eau des marais, puis dessiner les blocs du fond vers l'avant.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
+import { drawMarshPlantsInRow, type MarshMap, paintMarshGrounds, updateMarshes } from '../drawing/marshes/marshes.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
 
+/** Taille d'un bloc de décor, en unités de dessin. */
+const BLOCK_UNITS = 16;
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
@@ -21,11 +24,16 @@ const BLOCKS_REDRAWN_ABOVE = 2;
 /** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs. */
 const BLOCKS_REDRAWN_BESIDE = 3;
 
+/** Finesse, en parts de bloc, à laquelle on cherche l'eau des rivières sous les plantes des marais. */
+const RIVER_SPOTS_PER_BLOCK = 4;
+/** Distance gardée de chaque côté d'une rivière, en part de bloc ou de petit carré. */
+const RIVER_MARGIN = 0.3;
+
 /**
- * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
- * sinon la rivière les coupe ou les cache à moitié.
+ * Carrés (de côté B pixels) traversés par une rivière. Dans ces blocs de décor, on ne dessine pas d'arbres,
+ * sinon la rivière les coupe ou les cache à moitié ; `clearance` ajoute des carrés sous la rivière.
  */
-function riverBlocks(B: number, nx: number) {
+function riverBlocks(B: number, nx: number, clearance = TREETOP_CLEARANCE) {
   const out = new Set<number>();
   for (const p of appState.currentMap.paths) {
     if (p.t !== 'riviere' || !p.pts || p.pts.length < 2) continue;
@@ -34,13 +42,13 @@ function riverBlocks(B: number, nx: number) {
     for (let i = 1; i < P.length; i++) {
       const a = P[i - 1],
         b = P[i],
-        half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + B * 0.3,
+        half = (wd ? wd[i] : 2.7 * (p.w || 1)) / 2 + B * RIVER_MARGIN,
         L = Math.hypot(b[0] - a[0], b[1] - a[1]),
         n = Math.max(1, Math.ceil(L / (B / 3)));
       for (let k = 0; k <= n; k++) {
         const x = a[0] + ((b[0] - a[0]) * k) / n,
           y = a[1] + ((b[1] - a[1]) * k) / n;
-        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half + B * TREETOP_CLEARANCE) / B); by++)
+        for (let by = Math.floor((y - half) / B); by <= Math.floor((y + half + B * clearance) / B); by++)
           for (let bx = Math.floor((x - half) / B); bx <= Math.floor((x + half) / B); bx++) out.add(by * nx + bx);
       }
     }
@@ -109,7 +117,24 @@ function findPlaceBlocks(blockSize: number, columns: number) {
   return placeBlocks;
 }
 
-/** Agrandit la zone à repeindre aux repères des biomes et aux montagnes qui viennent d'apparaître ou de disparaître. */
+/** Ce que les marais ont besoin de savoir de la carte courante. */
+function readMarshMap(blocks: DecorBlocks): MarshMap {
+  const { cells, w: width, h: height } = appState.currentMap,
+    cellsPerBlock = decorBlockSize(),
+    columns = (blocks.columns + 2) * RIVER_SPOTS_PER_BLOCK,
+    spotUnits = BLOCK_UNITS / RIVER_SPOTS_PER_BLOCK,
+    riverSpots = riverBlocks((cellsPerBlock * appState.cellSize) / RIVER_SPOTS_PER_BLOCK, columns, 0);
+  return {
+    cells,
+    width,
+    height,
+    cellsPerBlock,
+    hasRiverAt: (x, y) => riverSpots.has(Math.floor(y / spotUnits) * columns + Math.floor(x / spotUnits)),
+    hasPlaceAt: (x, y) => blocks.hasPlace(Math.floor(x / BLOCK_UNITS), Math.floor(y / BLOCK_UNITS)),
+  };
+}
+
+/** Agrandit la zone à repeindre aux repères des biomes, aux marais et aux montagnes qui ont changé. */
 export function includeChangedLandmarks(decorBlocks: DecorBlocks, box: CellBox): CellBox {
   const cellsPerBlock = decorBlockSize(),
     larger = { ...box };
@@ -118,6 +143,12 @@ export function includeChangedLandmarks(decorBlocks: DecorBlocks, box: CellBox):
     larger.y0 = Math.min(larger.y0, top * cellsPerBlock);
     larger.x1 = Math.max(larger.x1, (right + 1) * cellsPerBlock - 1);
     larger.y1 = Math.max(larger.y1, (bottom + 1) * cellsPerBlock - 1);
+  }
+  for (const { left, top, right, bottom } of updateMarshes(readMarshMap(decorBlocks))) {
+    larger.x0 = Math.min(larger.x0, left);
+    larger.y0 = Math.min(larger.y0, top);
+    larger.x1 = Math.max(larger.x1, right);
+    larger.y1 = Math.max(larger.y1, bottom);
   }
   return larger;
 }
@@ -132,14 +163,22 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     lastY = Math.min(blocks.rows - 1, Math.floor(box.y1 / cellsPerBlock) + BLOCKS_REDRAWN_BELOW);
   c.save();
   if (decorScale !== 1) {
-    const unitScale = (cellsPerBlock * appState.cellSize) / 16;
+    const unitScale = (cellsPerBlock * appState.cellSize) / BLOCK_UNITS;
     c.scale(unitScale, unitScale);
   }
-  for (let blockY = firstY; blockY <= lastY; blockY++)
+  paintMarshGrounds(c, {
+    left: firstX * BLOCK_UNITS,
+    top: firstY * BLOCK_UNITS,
+    right: (lastX + 1) * BLOCK_UNITS,
+    bottom: (lastY + 1) * BLOCK_UNITS,
+  });
+  for (let blockY = firstY; blockY <= lastY; blockY++) {
     for (let blockX = firstX; blockX <= lastX; blockX++) {
       const terrain = blocks.terrainAt(blockX, blockY);
       if (terrain === null || (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY))) continue;
       drawWorldCellDecor(c, terrain, blockX, blockY);
     }
+    drawMarshPlantsInRow(c, blockY, firstX * BLOCK_UNITS, (lastX + 1) * BLOCK_UNITS);
+  }
   c.restore();
 }

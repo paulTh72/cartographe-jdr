@@ -28,7 +28,8 @@ import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawin
 import { drawWithSwatchLandmarks } from '../../drawing/biomes/biome-landmarks.js';
 import { seedIconRandom } from '../../drawing/watercolor.js';
 import { drawPaving } from '../../drawing/pavings/pavings.js';
-import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS } from '../../models/terrain.model.js';
+import { drawMarshSwatch } from '../../drawing/marshes/marsh-swatch.js';
+import { CITY_TERRAINS, PAVING_LETTERS, WORLD_TERRAINS, isMarsh } from '../../models/terrain.model.js';
 
 export const swatchPreviewCache: Record<string, any> = {};
 
@@ -51,9 +52,11 @@ export function chipTerrain(kind, code) {
   if (kind === 'world') {
     x.fillStyle = worldTerrainColor(code, WORLD_TERRAINS[code].c);
     x.fillRect(0, 0, 64, 44);
-    drawWithSwatchLandmarks(() => {
-      for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
-    });
+    if (isMarsh(code)) drawMarshSwatch(x, code, 4, 3);
+    else
+      drawWithSwatchLandmarks(() => {
+        for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawWorldCellDecor(x, code, X, y);
+      });
   } else {
     x.translate(-640, -640);
     // Les champs se dessinent d'après les cases voisines de la carte : la vignette dessine ses propres parcelles.

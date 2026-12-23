@@ -203,7 +203,7 @@ export const StyleDialogComponent: ComponentDef = {
   <div id="grassSetting">
     <p class="lab" style="margin-top:14px">Herbes des plaines</p>
     <label class="rng"><span>Quantité</span><input type="range" id="grassAmount" min="0" max="${MAX_GRASS_AMOUNT}" step="1"><output id="grassAmountOutput"></output></label>
-    <p class="help">À 0, aucune herbe ; à 1, très peu ; à ${MAX_GRASS_AMOUNT}, beaucoup. Règle aussi les herbes des marais, au bord des rivières. Dans le style DnD peint, seuls les marais ont des herbes dessinées.</p>
+    <p class="help">À 0, aucune herbe ; à 1, très peu ; à ${MAX_GRASS_AMOUNT}, beaucoup. Règle aussi l’herbe rase des marais (pas leurs grandes plantes). Dans le style DnD peint, seuls les marais ont de l’herbe dessinée.</p>
   </div>
   <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
   <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>

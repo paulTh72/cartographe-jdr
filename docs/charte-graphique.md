@@ -97,6 +97,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - le décor de la toundra (`drawing/tundra/`) : laîche couchée, linaigrette, pierres à lichens et saule nain,
   rares et seulement sur le sol vert ; la neige est dans la couleur du sol, pas dans un dessin posé ;
 - les phares de mer et de terre (`drawing/lighthouses/`) : ombre qui tourne avec la tour, assises de pierre, lanterne vitrée ;
+- les marais (`drawing/marshes/`) : terre sombre en deux teintes, eau aux rives sinueuses avec un trait épais sous la
+  berge du haut, vase fondue autour, et **peu de plantes**, groupées en bouquets : la terre et l'eau se lisent d'abord ;
 - les arbres des forêts (`drawing/forest/trees/`) : chêne, pin, bouleau et peuplier ont un dessin **propre à chaque
   style**, reconnaissable d'un style à l'autre. Pin en petits coups de pinceau et bouleaux jaunes ou verts en aquarelle,
   épicéa étroit et bouleau nu en Brigandine, branches frangées d'aiguilles en DnD encre, sapin en jupes en DnD peint,

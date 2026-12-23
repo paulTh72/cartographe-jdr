@@ -56,7 +56,7 @@ export interface MapStyle {
    */
   meadow?: { dry: string; mid: string; lush: string };
   /** Décor de terrain propre au style. */
-  decor?: 'brigandine' | 'dnd';
+  decor?: 'dnd';
   /** Textes posés à la main en blanc cerné de noir. */
   textLight?: boolean;
   /** Frontières en pointillés blancs. */
@@ -119,7 +119,10 @@ export const STYLES: Record<string, MapStyle> = {
       k: '#878784',
       d: '#cfcfcb',
       n: '#d8d8d5',
-      w: '#93938f',
+      w: '#8a8a88',
+      T: '#777774',
+      Y: '#777775',
+      M: '#80807e',
     },
     city: {
       g: '#a8a8a4',
@@ -145,7 +148,6 @@ export const STYLES: Record<string, MapStyle> = {
     nameColors: SUBTLE_NAME_COLORS,
     swatch: ['#f4f4f2', '#a3a3a0', '#2a2a2a', '#ffffff'],
     mono: true,
-    decor: 'brigandine',
     textLight: true,
     dottedBorders: true,
     ribbon: true,
@@ -182,7 +184,10 @@ export const STYLES: Record<string, MapStyle> = {
       k: '#dfc098',
       d: '#f8e3ae',
       n: '#f3efe2',
-      w: '#dcd8bc',
+      w: '#b6a78c',
+      T: '#a6967c',
+      Y: '#a6977c',
+      M: '#ae9e82',
     },
     city: {
       g: '#ebdfbd',
@@ -241,7 +246,10 @@ export const STYLES: Record<string, MapStyle> = {
       k: '#c46c40',
       d: '#efd384',
       n: '#eef0ee',
-      w: '#8f9a5a',
+      w: '#727537',
+      T: '#6a4e2e',
+      Y: '#525c30',
+      M: '#6e5e39',
     },
     city: { g: '#c9b25e', e: '#4fb0bc', k: '#8aa54a', f: '#d9b866', s: '#e6cf8e', d: '#c9a26a' },
     coast: { halo: ['rgba(190,245,235,.7)', 9], line: ['#1f5f6a', 1.2] },
@@ -291,7 +299,10 @@ STYLES.pirate = {
     k: '#d3a26c',
     d: '#f3d282',
     n: '#ebe2c4',
-    w: '#cfc290',
+    w: '#bd9d68',
+    T: '#af8d59',
+    Y: '#af8d59',
+    M: '#b7935e',
   },
   city: {
     g: '#e0cd94',
