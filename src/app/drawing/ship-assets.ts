@@ -2,6 +2,7 @@
  * ship-assets
  * Navires qu'on pose à la main sur la carte du monde (outil Lieux, étape Détails) : dix modèles, de la barque de
  * pêche au vaisseau fantôme, aux couleurs du style de la carte. Chaque modèle a son fichier dans `ships/`.
+ * Les ports des villes en reprennent quelques-uns (`ships/port-ships.ts`).
  */
 import type { MapItem } from '../models/map.model.js';
 import { drawCaravel } from './ships/caravel.js';
@@ -22,10 +23,30 @@ interface ShipAsset {
   n: string;
   r: number;
   d(c: CanvasRenderingContext2D, item: Partial<MapItem>): void;
+  /** Dessine le navire à l'échelle `scale`, flottaison à y = 0, proue à droite (`facing` 1) ou à gauche (-1). */
+  drawAtWaterline(c: CanvasRenderingContext2D, scale: number, facing: 1 | -1): void;
 }
 
 /** Taille sur la carte : unités de carte pour une unité de dessin. */
 const DRAWING_SCALE = 0.5;
+
+/** Recopie l'image du navire, avec sa ligne de flottaison à `waterlineY` (en unités de dessin). */
+function drawShipImage(
+  c: CanvasRenderingContext2D,
+  model: ShipModel,
+  scale: number,
+  facing: 1 | -1,
+  waterlineY: number,
+) {
+  c.save();
+  c.scale(scale * facing, scale);
+  const { a, b } = c.getTransform(),
+    image = shipImage(model, Math.hypot(a, b));
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(image, SHIP_FRAME.left, SHIP_FRAME.top + waterlineY, SHIP_FRAME.width, SHIP_FRAME.height);
+  c.restore();
+}
 
 /** Fabrique l'icône d'un navire ; `height` est celle de son dessin, pour le centrer sur le point du lieu. */
 function shipAsset(name: string, radius: number, height: number, model: ShipModel): ShipAsset {
@@ -34,15 +55,10 @@ function shipAsset(name: string, radius: number, height: number, model: ShipMode
     r: radius,
     d(c, item) {
       seedIconRandom(item);
-      const facing = iconRandom() < 0.5 ? -1 : 1;
-      c.save();
-      c.scale(DRAWING_SCALE * facing, DRAWING_SCALE);
-      const { a, b } = c.getTransform(),
-        image = shipImage(model, Math.hypot(a, b));
-      c.imageSmoothingEnabled = true;
-      c.imageSmoothingQuality = 'high';
-      c.drawImage(image, SHIP_FRAME.left, SHIP_FRAME.top + height / 2, SHIP_FRAME.width, SHIP_FRAME.height);
-      c.restore();
+      drawShipImage(c, model, DRAWING_SCALE, iconRandom() < 0.5 ? -1 : 1, height / 2);
+    },
+    drawAtWaterline(c, scale, facing) {
+      drawShipImage(c, model, scale, facing, 0);
     },
   };
 }
