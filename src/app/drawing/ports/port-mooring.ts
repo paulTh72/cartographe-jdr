@@ -4,7 +4,7 @@
  * vers la droite puis vers la gauche, et on garde la meilleure : au bout de la jetée si possible, sinon tout près,
  * sans cacher les bâtiments ni le nom écrit dessous.
  */
-import type { PortWater } from '../city-roles.js';
+import type { PortWater } from '../city-roles/town-port-plan.js';
 import type { MooredShip, PortModel } from './port-models.js';
 
 /** Sens du port : 1, la jetée va vers la droite ; -1, vers la gauche. */

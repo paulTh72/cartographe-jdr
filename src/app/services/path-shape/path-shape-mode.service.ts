@@ -5,7 +5,7 @@
  */
 import { appState } from '../../core/state.js';
 import { toolOptions } from '../../models/editor.model.js';
-import { serializeForHistory } from '../../models/map.model.js';
+import { serializeForHistory } from '../../models/map-writing.js';
 import { pushUndo, restoreFromHistory } from '../history.service.js';
 import { toWorld } from '../view.service.js';
 import { controlPointAt, startShapeEdit } from './path-shape-edit.service.js';

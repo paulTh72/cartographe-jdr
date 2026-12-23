@@ -10,7 +10,9 @@ import { clearSaveFailure, showSaveFailure } from '../../components/save-alert/s
 import { STORAGE_KEY } from '../../core/constants.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
-import { fromPlain, newMapId, toPlain } from '../../models/map.model.js';
+import { fromPlain } from '../../models/map-reading.js';
+import { newMapId } from '../../models/map.model.js';
+import { toPlain } from '../../models/map-writing.js';
 import type { MapData } from '../../models/map.model.js';
 import { toast } from '../../shared/toast.service.js';
 import { undoHistoryByMap } from '../history.service.js';

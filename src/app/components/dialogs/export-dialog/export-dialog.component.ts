@@ -9,7 +9,7 @@ import { openVersions } from '../versions-dialog/versions-dialog.component.js';
 import { showOutputDialog } from '../output-dialog/output-dialog.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
-import { toPlain } from '../../../models/map.model.js';
+import { toPlain } from '../../../models/map-writing.js';
 import { exportAllMaps, exportMapForPlayers, exportPNG, exportFileName, saveFile } from '../../../services/export.service.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 

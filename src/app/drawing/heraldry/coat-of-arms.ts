@@ -7,7 +7,8 @@ import { activeMapStyle } from '../../core/render-style.js';
 import { TOWN_RANK } from '../../models/asset.model.js';
 import { bannerIndexOf, heraldryColorOf, shieldIndexOf } from '../../models/heraldry.model.js';
 import type { MapItem } from '../../models/map.model.js';
-import { type CityRole, roleGlyph } from '../city-roles.js';
+import { type CityRole } from '../city-roles/role-choices.js';
+import { roleGlyph } from '../city-roles/role-glyph.js';
 import { HERALDRY_FRAME, heraldryImage, type HeraldrySubject } from './heraldry-image.js';
 
 /** Port et vocation d'une ville, montrés en médaillons au flanc de l'écu. */

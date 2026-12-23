@@ -7,7 +7,6 @@ import { drawForestDecor, isWoodedTerrain } from './forest/forest-decor.js';
 import { activeMapStyle, cityTerrainColor } from '../core/render-style.js';
 import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
-import { lightenOrDarken } from '../core/utils/color.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { tuft } from './primitives.js';
 import { drawFlagstones } from './city-ground/city-flagstones.js';
@@ -87,21 +86,6 @@ function inkTree(c, x, y, R, fill = '#efe4c6', ink = '#241a12') {
   c.moveTo(x, y + r0);
   c.lineTo(x, y + R * 1.35);
   c.stroke();
-}
-
-export function wPine(c, x, y, h, col) {
-  fillShapeInMapStyle(c, polyPath(c, [x, y - h * 1.15, x - h * 0.62, y - h * 0.2, x + h * 0.62, y - h * 0.2]), col);
-  fillShapeInMapStyle(c, polyPath(c, [x, y - h * 1.7, x - h * 0.45, y - h * 0.75, x + h * 0.45, y - h * 0.75]), lightenOrDarken(col, 0.08));
-  c.globalAlpha = 0.18;
-  c.fillStyle = '#10201a';
-  c.beginPath();
-  c.moveTo(x, y - h * 1.7);
-  c.lineTo(x + h * 0.62, y - h * 0.2);
-  c.lineTo(x + h * 0.1, y - h * 0.2);
-  c.closePath();
-  c.fill();
-  c.globalAlpha = 1;
-  wline(c, '#5b4128', 0.8, 0.8, [[x, y - h * 0.2, x, y + 0.6]]);
 }
 
 /** Part des blocs de neige qui portent une marque (congère en aquarelle, trait ailleurs). */

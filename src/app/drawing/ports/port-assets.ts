@@ -5,7 +5,7 @@
  */
 import type { MapItem } from '../../models/map.model.js';
 import { portModelOf } from '../../models/port.model.js';
-import type { PortWater } from '../city-roles.js';
+import type { PortWater } from '../city-roles/town-port-plan.js';
 import { SHIP_ASSETS } from '../ship-assets.js';
 import type { Point } from '../ships/ship-surfaces.js';
 import { drawJetty } from './pieces/quay.js';

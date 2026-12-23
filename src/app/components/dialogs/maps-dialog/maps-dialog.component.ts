@@ -7,7 +7,7 @@ import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { DEFAULT_MOUNTAIN_AMOUNT, MOUNTAIN_AMOUNT_CHOICES } from '../../../models/mountain-amount.model.js';
-import { newMap } from '../../../models/map.model.js';
+import { type MapData, newMap } from '../../../models/map.model.js';
 import { genCity } from '../../../services/generators/city-generator.service.js';
 import { generateRealms } from '../../../services/generators/realm-generator.service.js';
 import { withTemporaryMap } from '../../../services/rivers.service.js';
@@ -155,7 +155,7 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
       }),
     );
     $('#nCreate').onclick = () => {
-      const kind = appState.newMapKind(),
+      const kind = appState.newMapKind() as MapData['kind'],
         sz = +appState.newMapSize(),
         gen = appState.newMapGenerate() === '1';
       const D =

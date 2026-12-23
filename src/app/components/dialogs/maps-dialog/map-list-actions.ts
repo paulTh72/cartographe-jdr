@@ -5,7 +5,8 @@
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
-import { fromPlain, toPlain } from '../../../models/map.model.js';
+import { fromPlain } from '../../../models/map-reading.js';
+import { toPlain } from '../../../models/map-writing.js';
 import type { MapData } from '../../../models/map.model.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
 import { openMap } from '../../../services/maps.service.js';

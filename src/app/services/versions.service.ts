@@ -7,7 +7,8 @@
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { appState } from '../core/state.js';
 import { newUniqueId } from '../core/utils/math.util.js';
-import { fromPlain, toPlain } from '../models/map.model.js';
+import { fromPlain } from '../models/map-reading.js';
+import { toPlain } from '../models/map-writing.js';
 import { pushUndo } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
