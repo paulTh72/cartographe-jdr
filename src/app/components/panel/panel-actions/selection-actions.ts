@@ -3,7 +3,7 @@
  * Boutons qui modifient l’élément, le tracé ou la zone sélectionnés.
  */
 import { type BlockRoofColor, blockRoofColorOf, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
-import { setTool } from '../../toolbar/toolbar.component.js';
+import { selectPlacedItem } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
@@ -376,11 +376,7 @@ export function selectionButtons(a: string, v: string): boolean | undefined {
     }
     case 'edit-last':
       if (appState.lastPlacedItem && appState.currentMap.objs.includes(appState.lastPlacedItem)) {
-        const o = appState.lastPlacedItem;
-        setTool('main');
-        appState.selectedItem = { kind: 'obj', item: o };
-        renderOptionsPanel();
-        requestMapRedraw();
+        selectPlacedItem(appState.lastPlacedItem);
         const li = appState.optionsPanelEl.querySelector('[data-act=o-label]');
         if (li) li.focus();
       } else toast("Posez d'abord un élément sur la carte");
