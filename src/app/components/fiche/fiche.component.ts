@@ -1,6 +1,6 @@
 /**
  * fiche.component
- * Composant d’interface.
+ * Fiche d'un lieu touché en mode Présenter. Les joueurs regardent l'écran : la note secrète du MJ n'y est jamais.
  */
 import { ComponentDef } from '../../core/component.js';
 import { setPresent } from '../header/header.component.js';
@@ -14,6 +14,7 @@ import { openMap } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView } from '../../services/view.service.js';
 
+/** Montre la fiche du lieu `o`, avec la note écrite pour les joueurs s'il en a une. */
 export function showFiche(o) {
   const d = assetDefinition(o.t);
   appState.ficheTarget = o;
@@ -21,8 +22,8 @@ export function showFiche(o) {
   $('#fName').textContent = o.label || d.n;
   $('#fType').textContent = d.n;
   const n = $('#fNote');
-  n.textContent = o.note || 'Pas encore de notes sur ce lieu.';
-  n.classList.toggle('empty', !o.note);
+  n.textContent = o.playerNote || '';
+  n.hidden = !o.playerNote;
   const lk = o.link && appState.savedMaps.find((x) => x.id === o.link);
   $('#fCity').hidden = !lk;
   $('#fiche').hidden = false;

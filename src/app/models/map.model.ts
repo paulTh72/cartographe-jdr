@@ -35,8 +35,11 @@ export interface MapItem {
   v?: number;
   /** Nom affiché. */
   label?: string;
-  /** Notes du MJ et lien vers une autre carte (plan de ville, région). */
+  /** Note secrète du MJ : jamais montrée aux joueurs. Les notes d'avant `playerNote` sont toutes ici. */
   note?: string;
+  /** Note que les joueurs lisent en touchant le lieu ; absente sur les cartes d'avant ce réglage. */
+  playerNote?: string;
+  /** Lien vers une autre carte (plan de ville, région). */
   link?: string;
   /** Texte, police, taille, couleur et courbure (éléments 'text'). */
   text?: string;

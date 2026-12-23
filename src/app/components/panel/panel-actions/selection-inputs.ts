@@ -21,6 +21,7 @@ export const SELECTION_INPUTS: PanelInputTable = {
   'o-label': ({ text }) => editSelectedItem((item) => (item.label = text.slice(0, MAX_LABEL_LENGTH))),
   'o-trade': ({ text }) => editSelectedItem((item) => (text ? (item.trade = text) : delete item.trade)),
   'o-note': ({ text }) => editSelectedItem((item) => (item.note = text.slice(0, MAX_NOTE_LENGTH))),
+  'o-player-note': ({ text }) => editSelectedItem((item) => (item.playerNote = text.slice(0, MAX_NOTE_LENGTH))),
   'o-size': ({ number }) => editSelectedItem((item) => (item.size = number)),
   'o-rot': ({ number }) => editSelectedItem((item) => (item.r = (number * Math.PI) / 180)),
   'o-sc': ({ number }) => editSelectedItem((item) => (item.s = number / 100)),

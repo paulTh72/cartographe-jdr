@@ -38,6 +38,7 @@ function renderPlaces() {
     norm(o.label).includes(q) ||
     norm(o.text).includes(q) ||
     norm(o.note).includes(q) ||
+    norm(o.playerNote).includes(q) ||
     (assetDefinition(o.t) && norm(assetDefinition(o.t).n).includes(q));
   for (const [lab, ks] of cats) {
     const L = appState.currentMap.objs
@@ -46,7 +47,7 @@ function renderPlaces() {
           ks.includes(o.t) &&
           o.t !== 'rose' &&
           !isPaperMark(o.t) &&
-          (world ? o.label || o.note || !SHIP_KEYS.includes(o.t) : o.label || o.note || KEYCITY.includes(o.t)) &&
+          (o.label || o.note || o.playerNote || (world ? !SHIP_KEYS.includes(o.t) : KEYCITY.includes(o.t))) &&
           ok(o),
       )
       .sort(
@@ -61,7 +62,8 @@ function renderPlaces() {
       L.map((o) => {
         const d = assetDefinition(o.t),
           bits = [d.n];
-        if (o.note) bits.push('notes');
+        if (o.playerNote) bits.push('note pour les joueurs');
+        if (o.note) bits.push('note secrète');
         if (o.link && appState.savedMaps.some((x) => x.id === o.link)) bits.push('plan de ville');
         return `<div class="plr"><button class="pl" data-id="${escapeHtml(o.id)}"><img src="${assetChipHtml(o.t)}" alt=""><span><b>${escapeHtml(o.label || d.n)}</b><small>${escapeHtml(bits.join(' · '))}</small></span></button>${DELB(o.id)}</div>`;
       }).join('');
