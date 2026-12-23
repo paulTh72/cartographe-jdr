@@ -2,13 +2,19 @@
  * item-aspect.service
  * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
  * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
- * architectures, un château, un port, un pont, un bâtiment de métier ou un puits ses modèles ; les autres éléments ont des
- * dessins tirés du nombre `v` enregistré avec eux.
+ * architectures, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits ou une grotte ses
+ * modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré avec eux.
  */
 import { appState } from '../core/state.js';
 import { nextCompassDesign, ROSES_PER_STYLE } from '../drawing/compass/compass-rose.js';
 import { SETTLEMENT_ASSETS } from '../drawing/settlements/settlement-assets.js';
 import { nextSettlementDesign, settlementDesignsOf } from '../drawing/settlements/settlement-designs.js';
+import {
+  BORDER_POST_MODEL_NAMES,
+  BORDER_POST_TYPE,
+  borderPostModelOf,
+  valueOfBorderPostModel,
+} from '../models/border-post.model.js';
 import { CASTLE_MODEL_NAMES, CASTLE_TYPE, castleModelOf, valueOfCastleModel } from '../models/castle.model.js';
 import {
   BRIDGE_TYPE,
@@ -30,6 +36,17 @@ import {
   tradeHouseModelOf,
   valueOfTradeHouseModel,
 } from '../models/trade-house.model.js';
+import {
+  isWildPlace,
+  valueOfWildPlaceModel,
+  WILD_PLACE_MODEL_NAMES,
+  wildPlaceModelOf,
+  type WildPlaceType,
+} from '../models/wild-place.model.js';
+
+/** Vrai pour une grotte, une mine ou un campement qui montre son dessin, et non un blason tiré avec `v`. */
+const showsWildPlaceModel = (type: string): type is WildPlaceType =>
+  appState.currentMap.kind === 'world' && appState.currentMap.icons !== 'blason' && isWildPlace(type);
 
 /** Aspects proposés pour un élément sans modèles nommés ; plus haut, la galerie est plus longue à dessiner. */
 const SAMPLED_ASPECT_COUNT = 12;
@@ -54,6 +71,10 @@ function hasSettlementDesigns(item: MapItem): boolean {
 /** Vrai pour un pont de plan de ville ; ceux de la carte du monde ont leurs propres sortes. */
 const isCityBridge = (item: MapItem): boolean => appState.currentMap.kind === 'city' && item.t === BRIDGE_TYPE;
 
+/** Vrai pour un poste-frontière dessiné ; sur une carte à blasons, c'est un écu tiré avec `v`. */
+const isDrawnBorderPost = (item: MapItem): boolean =>
+  item.t === BORDER_POST_TYPE && appState.currentMap.icons !== 'blason';
+
 /** Donne un autre aspect à l'élément `item` (sans effet sur un texte). */
 export function changeItemAspect(item: MapItem) {
   if (item.t === 'text') return;
@@ -62,10 +83,12 @@ export function changeItemAspect(item: MapItem) {
   else if (hasSettlementDesigns(item)) item.settlementDesign = nextSettlementDesign(item, appState.currentMap.style);
   else if (item.t === CASTLE_TYPE) item.v = valueOfCastleModel(castleModelOf(item.v) + 1);
   else if (item.t === PORT_TYPE) item.v = valueOfPortModel(portModelOf(item.v) + 1);
+  else if (isDrawnBorderPost(item)) item.v = valueOfBorderPostModel(borderPostModelOf(item.v) + 1);
   else if (isCityBridge(item)) item.v = valueOfCityBridgeModel(cityBridgeModelOf(item.v) + 1);
   else if (isTradeHouse(item.t)) item.v = valueOfTradeHouseModel(item.t, tradeHouseModelOf(item.t, item.v) + 1);
   else if (isStreetFurniture(item.t))
     item.v = valueOfStreetFurnitureModel(item.t, streetFurnitureModelOf(item.t, item.v) + 1);
+  else if (showsWildPlaceModel(item.t)) item.v = valueOfWildPlaceModel(item.t, wildPlaceModelOf(item.t, item.v) + 1);
   else item.v = Math.random();
 }
 
@@ -101,10 +124,13 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
     }));
   if (type === CASTLE_TYPE) return namedChoices(CASTLE_MODEL_NAMES, valueOfCastleModel);
   if (type === PORT_TYPE) return namedChoices(PORT_MODEL_NAMES, valueOfPortModel);
+  if (isDrawnBorderPost(item)) return namedChoices(BORDER_POST_MODEL_NAMES, valueOfBorderPostModel);
   if (isCityBridge(item)) return namedChoices(CITY_BRIDGE_MODEL_NAMES, valueOfCityBridgeModel);
   if (isTradeHouse(type))
     return namedChoices(TRADE_HOUSE_MODEL_NAMES[type], (model) => valueOfTradeHouseModel(type, model));
   if (isStreetFurniture(type))
     return namedChoices(STREET_FURNITURE_MODEL_NAMES[type], (model) => valueOfStreetFurnitureModel(type, model));
+  if (showsWildPlaceModel(type))
+    return namedChoices(WILD_PLACE_MODEL_NAMES[type], (model) => valueOfWildPlaceModel(type, model));
   return Array.from({ length: SAMPLED_ASPECT_COUNT }, (_, i) => ({ aspect: { v: (i + 0.5) / SAMPLED_ASPECT_COUNT } }));
 }
