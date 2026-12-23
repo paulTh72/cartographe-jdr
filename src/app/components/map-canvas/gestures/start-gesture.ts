@@ -87,6 +87,8 @@ function startPinch() {
   ) {
     if (gesture.type !== 'erase') pruneRangeLabels();
     markMapModified();
+    // pendant le geste, seule la partie repeinte était redessinée : le reste s'accorde maintenant au terrain
+    requestMapRedraw();
   }
   if (gesture && gesture.type === 'pathsmooth' && gesture.hit) markMapModified();
   if (gesture && gesture.type === 'shapepoint' && gesture.pushed) markMapModified();

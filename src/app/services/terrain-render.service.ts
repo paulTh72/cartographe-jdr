@@ -6,8 +6,6 @@ import { coastLines, realmLines, tracePath } from './contour.service.js';
 import { activeMapStyle, useStyle, worldTerrainColor } from '../core/render-style.js';
 import { WORLD_TERRAINS } from '../models/terrain.model.js';
 import { appState } from '../core/state.js';
-import { hexToRgb } from '../core/utils/color.util.js';
-import { randomAt } from '../core/utils/math.util.js';
 import { decorationReach, drawDeco } from '../drawing/deco.drawing.js';
 import type { PlacedDecoration } from '../models/deco.model.js';
 import { CORAL_DECORATION, LAGOON_RADIUS, drawCoralLagoon } from '../drawing/coral-cluster.js';
@@ -19,25 +17,22 @@ import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountainDepth } from '../drawing/mountains/mountain-depth.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
-import { seaUnderPackIce } from './pack-ice-ground.js';
-import { biomeGroundPainter, marshGroundPainter } from './biome-ground.js';
-import { BiomeLetter, isModeledBiome } from '../drawing/biomes/biome-models.js';
 import { rememberPaintedRoads, terrainAroundChangedRoads } from './decor-roads.js';
-import { unionOfBoxes } from './terrain-changes.js';
+import { growBox, unionOfBoxes, wholeMap } from './terrain-changes.js';
+import { MEADOW, paintGroundColors } from './terrain-ground.js';
+import { forgetTerrainMipmaps, refreshTerrainMipmaps } from './terrain-mipmaps.js';
+import { paintShade, smoothedHeights } from './terrain-shade.js';
 import { type CellBox, includeChangedLandmarks, paintWorldDecor, readDecorBlocks } from './world-decor.js';
 import { paintRealmTint } from './realm-tint.js';
-import { tundraGroundColor, updateTundraSnowCover } from './tundra-ground.js';
 import { toolOptions } from '../models/editor.model.js';
-import { type MarshLetter, TERRAIN_HEIGHT, NEIGHBORS_8, isMarsh, isWater } from '../models/terrain.model.js';
-import { distanceField } from './editing.service.js';
 import { paintPaintedWash } from '../drawing/painted-wash/painted-wash.js';
 import { meadowWetness } from '../drawing/meadow/meadow-wetness.js';
-import { MeadowColoring, mixMeadowTone, readMeadowTones } from '../drawing/meadow/meadow-tones.js';
+import { MeadowColoring, readMeadowTones } from '../drawing/meadow/meadow-tones.js';
 import { paintMeadowDabs } from '../drawing/meadow/meadow-dabs.js';
 import { paintCanvasWeave } from '../drawing/meadow/canvas-weave.js';
 
-const tiny = document.createElement('canvas'),
-  tc = tiny.getContext('2d');
+/** Le sol et l'ombrage sont flous : on les calcule jusqu'à ce nombre de cases autour de la partie repeinte. */
+const BLURRED_CELLS_MARGIN = 6;
 
 export function setupTerrainCanvas() {
   appState.terrainScale = Math.min(
@@ -46,95 +41,7 @@ export function setupTerrainCanvas() {
   );
   appState.terrainCanvas.width = Math.round(appState.currentMap.w * appState.cellSize * appState.terrainScale);
   appState.terrainCanvas.height = Math.round(appState.currentMap.h * appState.cellSize * appState.terrainScale);
-  tiny.width = appState.currentMap.w;
-  tiny.height = appState.currentMap.h;
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
-}
-
-/** Couleur RVB d'un terrain du monde dans le style courant. */
-function tcol(ch) {
-  const t = WORLD_TERRAINS[ch] || WORLD_TERRAINS.o;
-  return hexToRgb(worldTerrainColor(ch in WORLD_TERRAINS ? ch : 'o', t.c));
-}
-
-/** Terrains qui prennent le dégradé des prairies (la toundra a ses plaques de neige, voir tundra-ground). */
-const MEADOW = 'pc';
-/** Peint une case par pixel dans `tiny`. `meadow` : humidité et tons des prairies en dégradé (DnD peint). */
-function updateTiny(meadow: MeadowColoring | null) {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    id = tc.createImageData(W, H),
-    d = id.data,
-    // sous la banquise, on voit la mer qui l'entoure
-    C = seaUnderPackIce(appState.currentMap.cells, W),
-    DEEP = { o: tcol('o'), x: tcol('x'), z: tcol('z') },
-    // dans les styles à prairies en dégradé, la toundra verte reprend les verts de ces prairies
-    TUNDRA_TONES = meadow ? [meadow.tones.mid, meadow.tones.lush, tcol('n')] : [tcol('u'), tcol('p'), tcol('n')];
-  const biomeGrounds = new Map<BiomeLetter | MarshLetter, (cellX: number, cellY: number) => number[]>();
-  updateTundraSnowCover();
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x,
-        ch = C[i];
-      // sous les champs, le sol est celui de la prairie : les parcelles apportent la couleur
-      let col = tcol(ch === 'c' ? 'p' : ch);
-      if (meadow && MEADOW.includes(ch)) {
-        // dégradé sec → verdoyant selon l'eau et le relief (voir meadow-wetness)
-        col = mixMeadowTone(meadow.tones, meadow.wetness[i]);
-      }
-      if (isModeledBiome(ch)) {
-        if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, biomeGroundPainter(ch));
-        col = biomeGrounds.get(ch)(x, y);
-      }
-      if (isMarsh(ch)) {
-        if (!biomeGrounds.has(ch)) biomeGrounds.set(ch, marshGroundPainter(ch));
-        col = biomeGrounds.get(ch)(x, y);
-      }
-      if (ch === 'u') col = tundraGroundColor(i, TUNDRA_TONES[0], TUNDRA_TONES[1], TUNDRA_TONES[2]);
-      if (ch === 'o' || ch === 'x' || ch === 'z') {
-        // profondeurs fondues entre elles : moyenne des teintes du large alentour
-        let s0 = 0,
-          s1 = 0,
-          s2 = 0,
-          n = 0,
-          mixed = false;
-        for (let dy = -2; dy <= 2; dy++)
-          for (let dx = -2; dx <= 2; dx++) {
-            const nx = x + dx,
-              ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-            const v = C[ny * W + nx];
-            if (v !== 'o' && v !== 'x' && v !== 'z') continue;
-            if (v !== ch) mixed = true;
-            const w = 3 - Math.max(Math.abs(dx), Math.abs(dy)),
-              t = DEEP[v];
-            s0 += t[0] * w;
-            s1 += t[1] * w;
-            s2 += t[2] * w;
-            n += w;
-          }
-        if (mixed) col = [s0 / n, s1 / n, s2 / n];
-      }
-      if (ch === 'o') {
-        for (const [dx, dy] of NEIGHBORS_8) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          if (!isWater(C[ny * W + nx])) {
-            const e = tcol('e');
-            col = col.map((v, k) => v + (e[k] - v) * 0.55);
-            break;
-          }
-        }
-      }
-      const j = (randomAt(x, y, 5) - 0.5) * 9,
-        k = i * 4;
-      d[k] = col[0] + j;
-      d[k + 1] = col[1] + j;
-      d[k + 2] = col[2] + j;
-      d[k + 3] = 255;
-    }
-  tc.putImageData(id, 0, 0);
 }
 
 /**
@@ -207,40 +114,6 @@ export function paintCoast(c, x0, y0, x1, y1) {
   run(S.line[0], S.line[1]);
 }
 
-/** Gestes qui déplacent la vue sans toucher au terrain. */
-const VIEW_GESTURES = ['pan', 'pinch'];
-
-/** Le terrain peint, réduit d'avance pour l'échelle `scale` ; entier pendant un geste qui peut le repeindre. */
-export function terrainMipmapFor(scale: number): HTMLCanvasElement {
-  const gesture = appState.pointerGesture;
-  if (scale > 0.55 || (gesture && !VIEW_GESTURES.includes(gesture.type))) {
-    return appState.terrainCanvas;
-  }
-  if (appState.terrainMipmapsDirty) {
-    appState.terrainMipmaps = [];
-    appState.terrainMipmapsDirty = false;
-  }
-  let src = appState.terrainCanvas,
-    l = 0,
-    s2 = scale;
-  while (s2 <= 0.55 && l < 3) {
-    if (!appState.terrainMipmaps[l]) {
-      const m = document.createElement('canvas');
-      m.width = Math.max(1, src.width >> 1);
-      m.height = Math.max(1, src.height >> 1);
-      const mc = m.getContext('2d');
-      mc.imageSmoothingEnabled = true;
-      mc.imageSmoothingQuality = 'high';
-      mc.drawImage(src, 0, 0, m.width, m.height);
-      appState.terrainMipmaps[l] = m;
-    }
-    src = appState.terrainMipmaps[l];
-    l++;
-    s2 *= 2;
-  }
-  return src;
-}
-
 /**
  * Repeint le terrain sur les cases de `changed`, et autour des routes qui ont changé depuis la dernière fois.
  * Renvoie faux, sans rien peindre, s'il n'y a rien à refaire.
@@ -254,9 +127,9 @@ export function repaintTerrain(changed: CellBox | null): boolean {
   return true;
 }
 
-export function renderRegion(x0, y0, x1, y1) {
+/** Peint le terrain sur les cases de x0, y0 à x1, y1, et plus loin si un repère y a changé ; renvoie les cases peintes. */
+export function renderRegion(x0: number, y0: number, x1: number, y1: number): CellBox | null {
   useStyle(appState.currentMap.style);
-  appState.terrainMipmapsDirty = true;
   // les grandes vagues prennent la couleur de la mer peinte sous elles
   forgetWaveTones();
   // les herbes du bord de l'eau suivent les rivières, qui ont pu bouger
@@ -284,8 +157,10 @@ export function renderRegion(x0, y0, x1, y1) {
   y0 = Math.max(0, y0);
   x1 = Math.min(W - 1, x1);
   y1 = Math.min(H - 1, y1);
-  if (x1 < x0 || y1 < y0) return;
-  if (x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1) rememberPaintedRoads();
+  if (x1 < x0 || y1 < y0) return null;
+  const isWholeMap = x0 === 0 && y0 === 0 && x1 === W - 1 && y1 === H - 1,
+    nearbyCells = growBox({ x0, y0, x1, y1 }, BLURRED_CELLS_MARGIN);
+  if (isWholeMap) rememberPaintedRoads();
   appState.terrainCtx.save();
   appState.terrainCtx.setTransform(appState.terrainScale, 0, 0, appState.terrainScale, 0, 0);
   appState.terrainCtx.beginPath();
@@ -299,17 +174,17 @@ export function renderRegion(x0, y0, x1, y1) {
   if (appState.currentMap.kind === 'world') {
     const styleMeadow = activeMapStyle.current.meadow,
       meadow = styleMeadow ? { wetness: meadowWetness(), tones: readMeadowTones(styleMeadow) } : null;
-    updateTiny(meadow);
+    const ground = paintGroundColors(meadow, nearbyCells);
     appState.terrainCtx.imageSmoothingEnabled = true;
     appState.terrainCtx.imageSmoothingQuality = 'high';
-    appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
+    appState.terrainCtx.drawImage(ground, 0, 0, W * appState.cellSize, H * appState.cellSize);
     if ('filter' in appState.terrainCtx) {
       appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.4).toFixed(1)}px)`;
-      appState.terrainCtx.drawImage(tiny, 0, 0, W * appState.cellSize, H * appState.cellSize);
+      appState.terrainCtx.drawImage(ground, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.filter = 'none';
     }
     if (meadow) paintMeadowTexture(meadow, [x0, y0, x1, y1]);
-    const realmTint = toolOptions.hiddenLayers.royaumes ? null : paintRealmTint();
+    const realmTint = toolOptions.hiddenLayers.royaumes ? null : paintRealmTint(nearbyCells);
     if (realmTint) {
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
@@ -320,15 +195,15 @@ export function renderRegion(x0, y0, x1, y1) {
       appState.terrainCtx.restore();
     }
     if (appState.currentMap.shade !== false && activeMapStyle.current.paintedWash) {
-      paintPaintedWash(appState.terrainCtx, heightField(), paintedWashBox(x0, y0, x1, y1));
+      paintPaintedWash(appState.terrainCtx, smoothedHeights(wholeMap()), paintedWashBox(x0, y0, x1, y1));
     } else if (appState.currentMap.shade !== false) {
-      updateShade();
+      const shade = paintShade(nearbyCells);
       appState.terrainCtx.save();
       appState.terrainCtx.imageSmoothingEnabled = true;
       if ('filter' in appState.terrainCtx)
         appState.terrainCtx.filter = `blur(${(appState.cellSize * appState.terrainScale * 0.7).toFixed(1)}px)`;
       appState.terrainCtx.globalAlpha = activeMapStyle.current.shade;
-      appState.terrainCtx.drawImage(shadeC, 0, 0, W * appState.cellSize, H * appState.cellSize);
+      appState.terrainCtx.drawImage(shade, 0, 0, W * appState.cellSize, H * appState.cellSize);
       appState.terrainCtx.globalAlpha = 1;
       appState.terrainCtx.filter = 'none';
       appState.terrainCtx.restore();
@@ -343,6 +218,9 @@ export function renderRegion(x0, y0, x1, y1) {
   }
   renderDeco(appState.terrainCtx, x0, y0, x1, y1);
   appState.terrainCtx.restore();
+  if (isWholeMap) forgetTerrainMipmaps();
+  else refreshTerrainMipmaps({ x0, y0, x1, y1 });
+  return { x0, y0, x1, y1 };
 }
 
 /** Dessine les décors qui touchent les cases de x0, y0 à x1, y1, du fond vers l'avant. */
@@ -377,63 +255,11 @@ function coralClustersNear(x0: number, y0: number, x1: number, y1: number): [num
     .map((d): [number, number, number] => [d[1], d[2], d[3]]);
 }
 
-function heightField() {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    C = appState.currentMap.cells,
-    dw = distanceField(isWater),
-    f = 16 / appState.cellSize,
-    h = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) {
-    if (isWater(C[i])) {
-      h[i] = -1;
-      continue;
-    }
-    h[i] = Math.min(dw[i] / f, 10) * 0.35 + (TERRAIN_HEIGHT[C[i]] || 0) + randomAt(i, 0, 91) * 0.08;
-  }
-  const o = new Float32Array(W * H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      let s = 0,
-        n = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          s += h[ny * W + nx];
-          n++;
-        }
-      o[y * W + x] = s / n;
-    }
-  return boxSmooth(o, W, H);
-}
-
 /** Touches de pinceau puis grain de toile sur les prairies en dégradé (DnD peint). */
 function paintMeadowTexture(meadow: MeadowColoring, cellBox: number[]) {
   const isMeadow = (terrain: string) => MEADOW.includes(terrain);
   paintMeadowDabs(appState.terrainCtx, isMeadow, meadow.wetness, meadow.tones, cellBox);
   paintCanvasWeave(appState.terrainCtx, isMeadow, cellBox);
-}
-
-/** Second lissage 3×3 : adoucit les marches entre cases (ombrage moins « taché »). */
-function boxSmooth(h: Float32Array, W: number, H: number) {
-  const o = new Float32Array(W * H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      let s = 0,
-        n = 0;
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          s += h[ny * W + nx];
-          n++;
-        }
-      o[y * W + x] = s / n;
-    }
-  return o;
 }
 
 /** Les touches du lavis peint débordent de leur case : on peint un peu au-delà de la zone redessinée. */
@@ -448,38 +274,4 @@ function paintedWashBox(x0: number, y0: number, x1: number, y1: number) {
     (x1 + 1) * size + PAINTED_WASH_MARGIN,
     (y1 + 1) * size + PAINTED_WASH_MARGIN,
   ];
-}
-
-const shadeC = document.createElement('canvas'),
-  shc = shadeC.getContext('2d');
-
-function updateShade() {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h;
-  shadeC.width = W;
-  shadeC.height = H;
-  const id = shc.createImageData(W, H),
-    d = id.data,
-    h = heightField(),
-    f = 16 / appState.cellSize,
-    C = appState.currentMap.cells;
-  for (let y = 1; y < H - 1; y++)
-    for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      if (isWater(C[i])) continue;
-      const v = (h[i - W - 1] - h[i + W + 1]) * (1.6 / f),
-        k = i * 4;
-      if (v > 0) {
-        d[k] = 255;
-        d[k + 1] = 248;
-        d[k + 2] = 228;
-        d[k + 3] = Math.min(150, v * 55);
-      } else {
-        d[k] = 45;
-        d[k + 1] = 32;
-        d[k + 2] = 22;
-        d[k + 3] = Math.min(170, -v * 70);
-      }
-    }
-  shc.putImageData(id, 0, 0);
 }

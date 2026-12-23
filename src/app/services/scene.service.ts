@@ -38,8 +38,9 @@ import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { decorationBrushRadius } from './decoration-brush.service.js';
 import { brushRadius, currentPathType, eraseRadius, visPath } from './editing.service.js';
 import { drawZones } from './region.service.js';
-import { drawSceneFromSnapshot, forgetSceneSnapshot } from './scene-snapshot.service.js';
-import { terrainMipmapFor } from './terrain-render.service.js';
+import { drawSceneFromSnapshot, forgetSceneSnapshot, markSnapshotCells } from './scene-snapshot.service.js';
+import { terrainMipmapFor } from './terrain-mipmaps.js';
+import type { CellBox } from './world-decor.js';
 import { drawWaterLayer } from './water-layer.service.js';
 import { toWorld } from './view.service.js';
 import { harborOf, wetAt } from './harbor.service.js';
@@ -485,6 +486,12 @@ let hasMapChanged = true;
 export const requestMapRedraw = () => {
   hasMapChanged = true;
   forgetSceneSnapshot();
+  requestViewRedraw();
+};
+
+/** Redessine à la prochaine image la partie de la carte dont le terrain vient d'être repeint, sans toucher au reste. */
+export const requestTerrainRedraw = (box: CellBox | null) => {
+  if (box) markSnapshotCells(box);
   requestViewRedraw();
 };
 

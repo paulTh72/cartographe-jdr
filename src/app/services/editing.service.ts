@@ -12,7 +12,7 @@ import { isWater } from '../models/terrain.model.js';
 import { bridgeFrameOf, keepsTrueLength } from '../models/bridge.model.js';
 import { pushUndo, updateUndoButtons } from './history.service.js';
 import { eraseNotes } from './notes.service.js';
-import { requestMapRedraw, textBounds } from './scene.service.js';
+import { requestMapRedraw, requestTerrainRedraw, textBounds } from './scene.service.js';
 import { isNameShown } from '../drawing/name-groups.js';
 import { markMapModified } from './storage.service.js';
 import { renderRegion } from './terrain-render.service.js';
@@ -71,8 +71,7 @@ export function brushLine(a, b, size, arr, f, okc?) {
       }
   }
   if (ch) {
-    renderRegion(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2);
-    requestMapRedraw();
+    requestTerrainRedraw(renderRegion(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2));
     appState.pointerGesture && (appState.pointerGesture.hit = true);
   }
 }

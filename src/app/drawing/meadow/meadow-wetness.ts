@@ -40,16 +40,14 @@ export function meadowWetness() {
     waterDistance = distanceFromSources((i) => isWater(cells[i]) || isMarsh(cells[i]), riverCells()),
     woodsDistance = distanceFromSources((i) => WOODS.includes(cells[i])),
     upland = uplandHeight(cellsPerUnit),
+    noise = meadowNoise(width, height, cellsPerUnit),
     wetness = new Float32Array(width * height);
   for (let i = 0; i < width * height; i++) {
-    const x = i % width,
-      y = (i / width) | 0,
-      nearWater = closeness(waterDistance[i], WATER_REACH * cellsPerUnit),
+    const nearWater = closeness(waterDistance[i], WATER_REACH * cellsPerUnit),
       nearWoods = closeness(woodsDistance[i], WOODS_REACH * cellsPerUnit),
-      highland = Math.min(1, upland[i] / FULL_UPLAND_HEIGHT),
-      noise = noiseAt(x, y, WIDE_NOISE, cellsPerUnit) + noiseAt(x, y, FINE_NOISE, cellsPerUnit);
+      highland = Math.min(1, upland[i] / FULL_UPLAND_HEIGHT);
     const value =
-      BASE_WETNESS + nearWater * WATER_WETNESS + nearWoods * WOODS_WETNESS - highland * UPLAND_DRYNESS + noise;
+      BASE_WETNESS + nearWater * WATER_WETNESS + nearWoods * WOODS_WETNESS - highland * UPLAND_DRYNESS + noise[i];
     wetness[i] = Math.max(0, Math.min(1, value));
   }
   return wetness;
@@ -58,6 +56,20 @@ export function meadowWetness() {
 /** 1 sur la source, 0 à partir de la portée (et quand il n'y a aucune source). */
 function closeness(distance: number, reach: number) {
   return distance < 0 ? 0 : Math.max(0, 1 - distance / reach);
+}
+
+let knownNoise: { key: string; values: Float64Array } | null = null;
+
+/** Les deux bruits ajoutés, pour chaque case : ils ne dépendent que de la taille de la carte, on les garde. */
+function meadowNoise(width: number, height: number, cellsPerUnit: number): Float64Array {
+  const key = [width, height, cellsPerUnit].join();
+  if (knownNoise?.key === key) return knownNoise.values;
+  const values = new Float64Array(width * height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      values[y * width + x] = noiseAt(x, y, WIDE_NOISE, cellsPerUnit) + noiseAt(x, y, FINE_NOISE, cellsPerUnit);
+  knownNoise = { key, values };
+  return values;
 }
 
 /** Bruit fixe centré sur 0, à l'échelle de la carte. */

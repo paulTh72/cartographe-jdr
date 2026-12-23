@@ -118,11 +118,22 @@ export function readDecorBlocks(): DecorBlocks {
     rows = Math.ceil(appState.currentMap.h / cellsPerBlock),
     blockSize = cellsPerBlock * appState.cellSize,
     rivers = riverBlocks(blockSize, columns + 2),
-    placeBlocks = findPlaceBlocks(blockSize, columns);
+    placeBlocks = findPlaceBlocks(blockSize, columns),
+    // chaque bloc est relu des dizaines de fois : son terrain n'est cherché qu'une fois
+    knownTerrains = new Map<number, string | null>();
   return {
     columns,
     rows,
-    terrainAt: (blockX, blockY) => decorBlockTerrain(blockX, blockY, cellsPerBlock),
+    terrainAt: (blockX, blockY) => {
+      if (blockX < 0 || blockY < 0 || blockX >= columns || blockY >= rows) return null;
+      const block = blockY * columns + blockX;
+      let terrain = knownTerrains.get(block);
+      if (terrain === undefined) {
+        terrain = decorBlockTerrain(blockX, blockY, cellsPerBlock);
+        knownTerrains.set(block, terrain);
+      }
+      return terrain;
+    },
     hasRiver: (blockX, blockY) => rivers.has(blockY * (columns + 2) + blockX),
     hasPlace: (blockX, blockY) => placeBlocks.has(blockY * columns + blockX),
     roadPointsIn: readRoadPoints(blockSize),
@@ -220,7 +231,12 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
   // les champs d'abord : une parcelle déborde de son bloc, et recouvrirait le pied d'une montagne déjà dessinée
   drawWorldFields(
     c,
-    { firstX, firstY, lastX, lastY },
+    {
+      firstX: Math.floor(box.x0 / cellsPerBlock),
+      firstY: Math.floor(box.y0 / cellsPerBlock),
+      lastX: Math.floor(box.x1 / cellsPerBlock),
+      lastY: Math.floor(box.y1 / cellsPerBlock),
+    },
     (blockX, blockY) => blocks.terrainAt(blockX, blockY) === FIELDS,
     readFieldRoads(cellsPerBlock * appState.cellSize),
   );

@@ -8,9 +8,22 @@ import { appState } from '../core/state.js';
 /** Au-delà de cet écart (part de l'échelle), l'image n'est plus à l'échelle de la vue. */
 const SCALE_TOLERANCE = 1e-4;
 
+/** Pixels redessinés autour d'une partie qui a changé : un terrain réduit mélange des pixels voisins. */
+const EDGE_PIXELS = 3;
+
+/** Rectangle de la carte, en unités de carte. */
+export interface MapArea {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export class ViewImage {
   private readonly canvas = document.createElement('canvas');
   private readonly context = this.canvas.getContext('2d')!;
+  private readonly partCanvas = document.createElement('canvas');
+  private readonly partContext = this.partCanvas.getContext('2d')!;
   /** Pixels de l'image par unité de carte ; 0 tant que rien n'est dessiné, ou si l'image est oubliée. */
   private scale = 0;
   /** Place du coin haut gauche de la carte dans l'image, en pixels. */
@@ -37,6 +50,24 @@ export class ViewImage {
     this.originY = f + marginY;
     this.context.setTransform(scale, 0, 0, scale, this.originX, this.originY);
     draw(this.context);
+  }
+
+  /** Redessine seulement le rectangle `area` (en unités de carte) de l'image, à la même échelle. */
+  repaintPart(area: MapArea, draw: (context: CanvasRenderingContext2D) => void) {
+    // des pixels entiers : la partie redessinée se raccorde sans couture
+    const left = Math.max(0, Math.floor(area.left * this.scale + this.originX) - EDGE_PIXELS),
+      top = Math.max(0, Math.floor(area.top * this.scale + this.originY) - EDGE_PIXELS),
+      right = Math.min(this.canvas.width, Math.ceil(area.right * this.scale + this.originX) + EDGE_PIXELS),
+      bottom = Math.min(this.canvas.height, Math.ceil(area.bottom * this.scale + this.originY) + EDGE_PIXELS);
+    if (right <= left || bottom <= top) return;
+    // un petit canevas à part : tout ce qui tombe en dehors est ignoré, au lieu d'être dessiné puis coupé
+    this.partCanvas.width = right - left;
+    this.partCanvas.height = bottom - top;
+    this.partContext.setTransform(this.scale, 0, 0, this.scale, this.originX - left, this.originY - top);
+    draw(this.partContext);
+    this.context.setTransform(1, 0, 0, 1, 0, 0);
+    this.context.clearRect(left, top, right - left, bottom - top);
+    this.context.drawImage(this.partCanvas, left, top);
   }
 
   /** De combien l'image est agrandie pour aller sur `target` ; 0 si elle est oubliée. */
