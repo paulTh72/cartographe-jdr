@@ -2,13 +2,17 @@
  * world-decor
  * Pose le décor (arbres, montagnes, herbes, repères des biomes…) sur la carte du monde, bloc par bloc.
  * Étapes : lire le terrain de chaque bloc, agrandir la zone à repeindre aux repères de biome qui ont changé,
- * puis dessiner les champs, à plat sur le sol, et enfin les autres blocs du fond vers l'avant.
+ * puis dessiner les champs, à plat sur le sol, et enfin les autres blocs du fond vers l'avant. Rien de haut n'est
+ * dessiné sous une route (decor-roads) : les arbres et les repères se décalent.
  */
 import { appState } from '../core/state.js';
 import { DecorBlocks, updateBiomeLandmarks } from '../drawing/biomes/biome-landmarks.js';
+import { drawForestFloor, drawForestTrees, isWoodedTerrain } from '../drawing/forest/forest-decor.js';
+import { placeTreesOffRoads } from '../drawing/forest/roadside-trees.js';
 import { updateMountains } from '../drawing/mountains/mountain-placement.js';
 import { decorBlockSize, drawWorldCellDecor } from '../drawing/terrain-decor.js';
 import { SINGLE_SPECIES_FORESTS, isWater } from '../models/terrain.model.js';
+import { readRoadPoints } from './decor-roads.js';
 
 /** Terrains couverts d'arbres : pas d'arbre dessiné là où passe une rivière. */
 const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
@@ -16,12 +20,14 @@ const TREES = 'ftj' + SINGLE_SPECIES_FORESTS.join('');
 const FIELDS = 'c';
 /** Hauteur dégagée sous une rivière, en part de bloc : plus petit, l'eau coupe la cime des arbres de la rive sud. */
 const TREETOP_CLEARANCE = 1;
-/** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien. */
-const BLOCKS_REDRAWN_BELOW = 3;
-/** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs. */
-const BLOCKS_REDRAWN_ABOVE = 2;
-/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs. */
-const BLOCKS_REDRAWN_BESIDE = 3;
+/** Blocs redessinés sous la zone repeinte : le panache d'un volcan monte jusqu'à trois blocs au-dessus du sien,
+ * et une route peut le décaler de deux de plus. */
+const BLOCKS_REDRAWN_BELOW = 5;
+/** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs, un repère décalé
+ * par une route de trois. */
+const BLOCKS_REDRAWN_ABOVE = 3;
+/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs, un repère décalé de quatre. */
+const BLOCKS_REDRAWN_BESIDE = 4;
 
 /**
  * Blocs de décor (de côté B pixels) traversés par une rivière : on n'y dessine pas d'arbres,
@@ -96,6 +102,7 @@ export function readDecorBlocks(): DecorBlocks {
     terrainAt: (blockX, blockY) => decorBlockTerrain(blockX, blockY, cellsPerBlock),
     hasRiver: (blockX, blockY) => rivers.has(blockY * (columns + 2) + blockX),
     hasPlace: (blockX, blockY) => placeBlocks.has(blockY * columns + blockX),
+    roadPointsIn: readRoadPoints(blockSize),
   };
 }
 
@@ -137,13 +144,17 @@ export function paintWorldDecor(c: CanvasRenderingContext2D, blocks: DecorBlocks
     const unitScale = (cellsPerBlock * appState.cellSize) / 16;
     c.scale(unitScale, unitScale);
   }
+  const treesAt = placeTreesOffRoads(blocks, { left: firstX, top: firstY, right: lastX, bottom: lastY });
   const paintBlocks = (isInLayer: (terrain: string) => boolean) => {
     for (let blockY = firstY; blockY <= lastY; blockY++)
       for (let blockX = firstX; blockX <= lastX; blockX++) {
         const terrain = blocks.terrainAt(blockX, blockY);
         if (terrain === null || !isInLayer(terrain)) continue;
         if (TREES.includes(terrain) && blocks.hasRiver(blockX, blockY)) continue;
-        drawWorldCellDecor(c, terrain, blockX, blockY);
+        if (isWoodedTerrain(terrain)) drawForestFloor(c, terrain, blockX, blockY);
+        else drawWorldCellDecor(c, terrain, blockX, blockY);
+        // aussi hors des bois : une route a pu pousser un arbre jusqu'ici
+        drawForestTrees(c, treesAt(blockX, blockY));
       }
   };
   // une parcelle déborde de son bloc : dessinée après une montagne, elle lui recouvrirait le pied

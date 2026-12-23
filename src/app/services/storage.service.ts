@@ -8,6 +8,7 @@ import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { fromPlain, toPlain } from '../models/map.model.js';
 import { openMap } from './maps.service.js';
+import { scheduleRoadDecorRefresh } from './road-decor-refresh.service.js';
 import { toast } from '../shared/toast.service.js';
 
 const writing = {},
@@ -18,6 +19,7 @@ export function markMapModified() {
   const m = appState.currentMap;
   m.updated = Date.now();
   m.sample = false;
+  scheduleRoadDecorRefresh();
   clearTimeout(appState.saveTimer);
   appState.saveTimer = setTimeout(() => {
     saveLocal();

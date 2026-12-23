@@ -30,6 +30,21 @@ const MODEL_DRAWINGS: Record<BiomeLetter, { draw: ModelDrawing; ink: string }> =
   [DESERT]: { draw: drawDesert, ink: DESERT_INK },
 };
 
+/** Place que prend chaque modèle à la taille 1, en unités de dessin : [demi-largeur, hauteur], fumée des volcans comprise. */
+export const BIOME_MODEL_SIZES: Record<BiomeLetter, [number, number][]> = {
+  // prettier-ignore
+  [HILLS]: [[18, 9], [17, 11], [18, 11], [17, 9]],
+  // prettier-ignore
+  [VOLCANO]: [[15, 29], [17, 17], [16, 14], [12, 26]],
+  // prettier-ignore
+  [CANYON]: [[15, 12], [13, 16], [13, 14], [16, 14]],
+  // acacias, baobab, hautes herbes, termitière
+  // prettier-ignore
+  [SAVANNA]: [[11, 16], [11, 17], [11, 17], [10, 11], [7, 11]],
+  // prettier-ignore
+  [DESERT]: [[16, 8], [16, 9], [12, 17], [10, 11], [8, 11]],
+};
+
 /** Le terrain a-t-il ses propres modèles ? */
 export function isModeledBiome(terrain: string): terrain is BiomeLetter {
   return Object.hasOwn(MODEL_DRAWINGS, terrain);

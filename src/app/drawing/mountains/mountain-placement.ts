@@ -4,7 +4,8 @@
  * Étapes :
  *   1. une montagne source là où naît une rivière (mountain-river-sources) ;
  *   2. les grandes montagnes au cœur des chaînes, puis les moyennes, puis les petites dans les places qui restent ;
- *   3. pour chacune, un modèle de sa taille que ses voisines n'ont pas.
+ *   3. pour chacune, un modèle de sa taille que ses voisines n'ont pas ; si une route passerait dessus, la place reste
+ *      à une plus petite, ou vide.
  * Tout suit des tirages fixés par la position : une même carte se dessine toujours pareil.
  */
 import { appState } from '../../core/state.js';
@@ -16,6 +17,7 @@ import { drawMountainImage } from './models/mountain-image.js';
 import { MOUNTAIN_MODELS } from './models/mountain-models.js';
 import type { MountainSize } from './models/mountain-model.js';
 import { findRiverSources } from './mountain-river-sources.js';
+import { isMountainOnRoad } from './mountain-roads.js';
 import { MountainGrid, type PlacedMountain } from './mountain-grid.js';
 
 /** Règle de pose d'une taille de montagne. */
@@ -124,6 +126,7 @@ function placeMountain(
     };
   if (!placed.isFree(mountain)) return;
   mountain.modelIndex = chooseModel(placed, mountain);
+  if (isMountainOnRoad(blocks.roadPointsIn, mountain)) return;
   placed.add(mountain);
 }
 
