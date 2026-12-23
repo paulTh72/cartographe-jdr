@@ -19,8 +19,6 @@ export const BRIDGE_COLORS = {
   lightWood: '#c79c66',
   redTiles: '#b8523c',
   blueSlates: '#5f7b95',
-  thatch: '#d3b26c',
-  plaster: '#ead9b8',
   opening: '#2b211d',
   bone: '#efe6cf',
   leaves: '#6f8f4c',

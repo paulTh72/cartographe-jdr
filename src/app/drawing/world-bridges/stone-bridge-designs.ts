@@ -1,10 +1,10 @@
 /**
  * stone-bridge-designs
- * Les modèles en pierre des ponts du monde : dos d'âne, grandes arches, fortifié, habité, pont-levis et en ruine.
+ * Les modèles en pierre des ponts du monde : dos d'âne, grandes arches, fortifié, pont-levis et en ruine.
  */
 import { addCutwater, addGroundShadow, addMasonry, evenArches } from './bridge-masonry.js';
 import { BridgeLayer, type BridgeScene, type DeckProfile } from './bridge-scene.js';
-import { addTower, type Block, paintBlock, paintFlag, paintHouse } from './bridge-solids.js';
+import { addTower, type Block, paintBlock, paintFlag } from './bridge-solids.js';
 import { BRIDGE_COLORS } from './bridge-surfaces.js';
 import { addPlanks, paintBeam } from './bridge-timber.js';
 
@@ -39,7 +39,7 @@ function addArcade(scene: BridgeScene, height: number, color = BRIDGE_COLORS.sto
   return deck;
 }
 
-/** 1. Dos d'âne : une seule arche très haute. */
+/** Dos d'âne : une seule arche très haute. */
 export function buildHumpback(scene: BridgeScene) {
   const { halfLength } = scene,
     deck: DeckProfile = (u) => 1 + 10.5 * Math.cos((Math.PI * u) / (2 * halfLength)) ** 1.6;
@@ -53,7 +53,7 @@ export function buildHumpback(scene: BridgeScene) {
   });
 }
 
-/** 2. Grandes arches : piles à éperons, et une borne à chaque coin. */
+/** Grandes arches : piles à éperons, et une borne à chaque coin. */
 export function buildGreatArches(scene: BridgeScene) {
   const deck = addArcade(scene, 9.5, BRIDGE_COLORS.paleStone);
   for (const end of [-1, 1])
@@ -70,7 +70,7 @@ export function buildGreatArches(scene: BridgeScene) {
     }
 }
 
-/** 3. Fortifié : une tour crénelée et une tour au toit pointu, avec sa bannière. */
+/** Fortifié : une tour crénelée et une tour au toit pointu, avec sa bannière. */
 export function buildFortified(scene: BridgeScene) {
   const deck = addArcade(scene, 7.5),
     towerU = scene.halfLength * 0.52;
@@ -88,30 +88,7 @@ export function buildFortified(scene: BridgeScene) {
   scene.add(BridgeLayer.Above, towerU, 0.1, () => paintFlag(scene, towerU, 0, crenellated.top));
 }
 
-/** 4. Habité : des maisons serrées des deux côtés de la chaussée. */
-export function buildInhabited(scene: BridgeScene) {
-  const deck = addArcade(scene, 7.5),
-    { redTiles, blueSlates, thatch, plaster, lightWood } = BRIDGE_COLORS,
-    reach = scene.halfLength / 22;
-  const houses: [number, number, number, number, string, string][] = [
-    [-10.5, -1, 3.6, 7.5, plaster, redTiles],
-    [-3, -1, 3.3, 10, lightWood, blueSlates],
-    [4.4, -1, 3.5, 7, plaster, thatch],
-    [11.4, -1, 3, 9, plaster, redTiles],
-    [-8, 1, 3.4, 4.6, plaster, blueSlates],
-    [7.6, 1, 3.8, 5, lightWood, redTiles],
-  ];
-  for (const [position, side, halfLength, height, wall, roof] of houses) {
-    const u = position * reach,
-      v = side * (HALF_WIDTH + 0.2),
-      floor = deck(u);
-    scene.add(BridgeLayer.Above, u, v, () =>
-      paintHouse(scene, { u, v, halfLength, halfWidth: 2.5, bottom: floor, top: floor + height }, wall, roof, 3.6),
-    );
-  }
-}
-
-/** 5. Pont-levis : deux culées de pierre, leurs portiques, et les deux volets levés. */
+/** Pont-levis : deux culées de pierre, leurs portiques, et les deux volets levés. */
 export function buildDrawbridge(scene: BridgeScene) {
   const { halfLength } = scene,
     gateU = halfLength * 0.5,
@@ -150,7 +127,7 @@ function addLiftingGate(scene: BridgeScene, u: number, tip: number, tipHeight: n
   );
 }
 
-/** 6. En ruine : le milieu s'est effondré, quelques planches relient les deux morceaux. */
+/** En ruine : le milieu s'est effondré, quelques planches relient les deux morceaux. */
 export function buildRuin(scene: BridgeScene) {
   const { halfLength } = scene,
     gap = halfLength * 0.24,

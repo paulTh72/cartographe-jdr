@@ -11,7 +11,7 @@ import { addPlanks, addRailing, addTrestles, evenPositions, paintBeam } from './
 
 const HALF_WIDTH = 4.2;
 
-/** 7. Troncs : trois arbres couchés d'une rive à l'autre, liés par des cordes. */
+/** Troncs : trois arbres couchés d'une rive à l'autre, liés par des cordes. */
 export function buildLogs(scene: BridgeScene) {
   const { halfLength, pen } = scene;
   addGroundShadow(scene, -halfLength, halfLength, 3.6);
@@ -54,7 +54,7 @@ function paintBark(scene: BridgeScene, v: number, shift: number, width: number) 
   paintBeam(scene, [knot, v, 3], [knot + 1.2, v - 0.4, 5.4], 1);
 }
 
-/** 8. Chevalets : pieux croisés et rambardes. */
+/** Chevalets : pieux croisés et rambardes. */
 export function buildTrestle(scene: BridgeScene) {
   const { halfLength } = scene,
     deck: DeckProfile = (u) => 1.4 + 5.6 * Math.min(1, (halfLength - Math.abs(u)) / 5),
@@ -66,7 +66,7 @@ export function buildTrestle(scene: BridgeScene) {
   for (const side of [-1, 1]) addRailing(scene, railingPosts, deck, side * HALF_WIDTH, 3.6);
 }
 
-/** 9. Couvert : un long toit de tuiles sur des murs de planches, avec son lanternon. */
+/** Couvert : un long toit de tuiles sur des murs de planches, avec son lanternon. */
 export function buildCovered(scene: BridgeScene) {
   const { halfLength } = scene,
     deck: DeckProfile = () => 5,
@@ -114,7 +114,7 @@ function paintDoorway(scene: BridgeScene, roofed: number, wallTop: number) {
   );
 }
 
-/** 10. Suspendu : planches qui ploient entre quatre grands mâts, tenues par des cordes. */
+/** Suspendu : planches qui ploient entre quatre grands mâts, tenues par des cordes. */
 export function buildRope(scene: BridgeScene) {
   const { halfLength, pen } = scene,
     mast = halfLength - 3.5,
@@ -146,7 +146,7 @@ export function buildRope(scene: BridgeScene) {
   }
 }
 
-/** 11. Bateaux : des barques amarrées bord à bord portent les planches. */
+/** Bateaux : des barques amarrées bord à bord portent les planches. */
 export function buildPontoons(scene: BridgeScene) {
   const { halfLength } = scene;
   addPlanks(scene, {
@@ -192,7 +192,7 @@ function paintBarge(scene: BridgeScene, u: number) {
   for (const v of [-6, 6]) paintBeam(scene, [u - 2, v, 2.5], [u + 2, v, 2.5], 1.1, BRIDGE_COLORS.lightWood);
 }
 
-/** 12. Ossements : l'échine et les côtes d'un dragon, son crâne sur la rive. */
+/** Ossements : l'échine et les côtes d'un dragon, son crâne sur la rive. */
 export function buildBones(scene: BridgeScene) {
   const { halfLength } = scene,
     deck: DeckProfile = (u) => 1.6 + 5 * Math.cos((Math.PI * u) / (2 * halfLength));
@@ -237,69 +237,28 @@ function paintRib(scene: BridgeScene, u: number, side: number, base: number) {
   );
 }
 
+/** Les pièces du crâne, tourné vers la droite, depuis le bout du pont : corne, mâchoire, tête, orbite. */
+const SKULL = {
+  horn: '-2,-8 -6,-11.5 -10,-12.6 -6.5,-9.5 -3,-5.5',
+  jaw: '-3,-1.5 2,0.6 8,1.2 10.4,0 5,-1.6 0,-3.4',
+  head: '-4,-5 -1.5,-8.8 2.5,-8.2 6,-5.8 10.6,-5.2 11.6,-3 8,-2 3,-2.2 -1,-2',
+  socket: '0.4,-6.4 2.6,-6.2 2.2,-4.4 0.4,-4.6',
+};
+/** Place des dents le long de la mâchoire. */
+const TEETH = [4.4, 6.2, 8, 9.8];
+
 /** Crâne de dragon de profil, posé sur la rive et tourné vers l'extérieur du pont. */
 function paintDragonSkull(scene: BridgeScene, u: number) {
   const { pen } = scene,
     [x, y] = scene.at(u, 0, 0),
     direction = scene.pointsRight ? 1 : -1,
-    around = (points: Point[]): Point[] => points.map(([dx, dy]) => [x + dx * direction, y + dy]),
-    bone = BRIDGE_COLORS.bone;
-  pen.shape(
-    around([
-      [-2, -8],
-      [-6, -11.5],
-      [-10, -12.6],
-      [-6.5, -9.5],
-      [-3, -5.5],
-    ]),
-    bone,
-    { outline: 0.9 },
-  );
-  pen.shape(
-    around([
-      [-3, -1.5],
-      [2, 0.6],
-      [8, 1.2],
-      [10.4, 0],
-      [5, -1.6],
-      [0, -3.4],
-    ]),
-    bone,
-    { outline: 0.9 },
-  );
-  pen.shape(
-    around([
-      [-4, -5],
-      [-1.5, -8.8],
-      [2.5, -8.2],
-      [6, -5.8],
-      [10.6, -5.2],
-      [11.6, -3],
-      [8, -2],
-      [3, -2.2],
-      [-1, -2],
-    ]),
-    bone,
-  );
-  pen.shape(
-    around([
-      [0.4, -6.4],
-      [2.6, -6.2],
-      [2.2, -4.4],
-      [0.4, -4.6],
-    ]),
-    BRIDGE_COLORS.opening,
-    { outline: 0 },
-  );
-  pen.dot([x + 9.4 * direction, y - 4.2], 0.6);
-  for (const tooth of [4.4, 6.2, 8, 9.8])
-    pen.shape(
-      around([
-        [tooth - 0.6, -2.3],
-        [tooth + 0.6, -2.3],
-        [tooth + 0.1, -0.2],
-      ]),
-      bone,
-      { outline: 0.6, steps: 1 },
-    );
+    place = (dx: number, dy: number): Point => [x + dx * direction, y + dy],
+    { bone, opening } = BRIDGE_COLORS;
+  pen.shape(SKULL.horn, bone, { outline: 0.9, place });
+  pen.shape(SKULL.jaw, bone, { outline: 0.9, place });
+  pen.shape(SKULL.head, bone, { place });
+  pen.shape(SKULL.socket, opening, { outline: 0, place });
+  pen.dot(place(9.4, -4.2), 0.6);
+  for (const tooth of TEETH)
+    pen.shape(`${tooth - 0.6},-2.3 ${tooth + 0.6},-2.3 ${tooth + 0.1},-0.2`, bone, { outline: 0.6, steps: 1, place });
 }

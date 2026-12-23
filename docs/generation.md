@@ -248,6 +248,9 @@ Lancée par l'outil *Royaumes* ou, sur un monde qu'on vient de générer, par la
   Un pont franchit au plus 16 pixels d'eau environ (`MAX_BRIDGE_CELLS`, dans `road-tracing.service.ts`) : au-delà, les
   deux rives ne sont pas reliées. Un lieu dont toutes les liaisons sont ainsi abandonnées est relié à un autre lieu de la
   même terre (`services/roadless-settlements.service.ts`) ; seul sur son île, il reste sans route.
+- **Modèle des ponts** : `chooseBridgeKind` (`services/bridge-choice.service.ts`) prend un des onze modèles selon l'endroit
+  (sentier, montagne, forêt ou froid, grande rivière, grande ville proche) avec le nombre `v` du pont, sans autre tirage.
+  Un modèle déjà présent sur la carte a beaucoup moins de chances de revenir ; la ruine et les ossements sont rares.
 - **Peupler une carte** : `autoSettlements` (`services/settlements.service.ts`), villages et villes sur une carte existante.
   Avec l'option *Semer des champs autour*, `sowFieldsAround` (`services/settlement-fields.service.ts`) sème ensuite
   leurs champs, moulins et fermes avec la même étape `sowFarmland` que les mondes générés. Seuls les lieux posés

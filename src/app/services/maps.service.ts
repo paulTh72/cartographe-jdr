@@ -2,6 +2,7 @@
  * maps.service
  * Ouverture d’une carte.
  */
+import { modernizeWorldBridges } from '../models/bridge.model.js';
 import { loadLetteringFonts } from '../core/map-fonts.js';
 import { LETTERINGS } from '../models/lettering.model.js';
 import { hideFiche } from '../components/fiche/fiche.component.js';
@@ -22,6 +23,7 @@ import { keepCompassClearOfLegend } from './legend.service.js';
 export function openMap(m) {
   if (!m) return;
   if (appState.currentMap) undoHistoryByMap[appState.currentMap.id] = [appState.undoStack, appState.redoStack];
+  modernizeWorldBridges(m);
   appState.currentMap = m;
   appState.cellSize = m.cs || 16;
   hideFiche();
