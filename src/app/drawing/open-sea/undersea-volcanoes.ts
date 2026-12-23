@@ -18,6 +18,15 @@ const STEAM = '#f1f3f0';
 const SMOKE = '#b9b2ae';
 const ASH = '#7b7270';
 const WARM_WATER = '#d98a4c';
+/** Remous de l'eau qui bout : demi-largeur, demi-hauteur, puis début et fin de l'arc, en radians. */
+const BOIL_SWIRLS = [
+  [44, 18, 0.3, 2.7],
+  [44, 18, 3.5, 5.7],
+  [33, 13, -0.6, 1.3],
+  [33, 13, 2, 4.4],
+  [22, 8.4, 0.6, 2.8],
+  [22, 8.4, 3.6, 5.8],
+];
 
 /** Lueur fondue, à plat sur l'eau ou sur la roche. */
 function drawGlow(
@@ -229,14 +238,7 @@ export function drawBoilingSea(pen: SettlementPen) {
   drawGlow(pen, [0, -4], 40, 17, LAVA, 0.85);
   drawGlow(pen, [0, -4], 17, 7, HOT_LAVA, 0.9);
   const foam = cssColor(rgbOf(pen.style.foam), 0.9);
-  for (const [radiusX, radiusY, from, to] of [
-    [44, 18, 0.3, 2.7],
-    [44, 18, 3.5, 5.7],
-    [33, 13, -0.6, 1.3],
-    [33, 13, 2, 4.4],
-    [22, 8.4, 0.6, 2.8],
-    [22, 8.4, 3.6, 5.8],
-  ]) {
+  for (const [radiusX, radiusY, from, to] of BOIL_SWIRLS) {
     const swirl = ellipseArc([0, -4], [radiusX, radiusY], from, to, 19).map(
       ([x, y], i): Point => [x, y + 0.6 * Math.sin(i * 1.3)],
     );
