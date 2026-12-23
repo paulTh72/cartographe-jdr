@@ -1,6 +1,6 @@
 /**
  * small-boats
- * Barques du port (choisies par Paul sur la planche de #120), vues d'en haut, proue vers +x.
+ * Barques du port (choisies sur la planche de #120), vues d'en haut, proue vers +x.
  * Barques : 0 à rames, 1 de pêche avec son petit mât et son filet, 2 échouée sur le sable (ombre courte, pas de reflet).
  */
 import { type HarborPalette, harborPalette } from './harbor-palette.js';

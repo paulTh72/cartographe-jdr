@@ -1,6 +1,6 @@
 /**
  * ice-blocks
- * Les cinq blocs de glace dressés, validés par Paul : une face claire à gauche, une face à l'ombre à droite.
+ * Les cinq blocs de glace dressés, validés sur planche : une face claire à gauche, une face à l'ombre à droite.
  * Étapes : ombre portée, faces, lits de glace et stries, neige tassée au pied, arête, contour cassé, éclats tombés.
  */
 import { foldLine, inkLine } from '../biomes/biome-brush.js';

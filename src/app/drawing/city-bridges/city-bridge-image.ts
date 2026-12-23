@@ -39,7 +39,7 @@ const DESIGNS: ((bridge: CityBridgeBuilder) => void)[] = [
 const IMAGE_HALF_HEIGHT = 17;
 const IMAGE_MARGIN = 6;
 
-/** Première graine des modèles, et écart d'un modèle au suivant : ce sont celles des planches montrées à Paul. */
+/** Première graine des modèles, et écart d'un modèle au suivant : ce sont celles des planches de présentation. */
 const FIRST_SEED = 119;
 const SEED_STEP = 41;
 

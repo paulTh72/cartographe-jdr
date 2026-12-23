@@ -1,6 +1,6 @@
 /**
  * city-layouts
- * Génération d'une ville : le plan de la ville (#121), choisi parmi plusieurs (planche validée par Paul) :
+ * Génération d'une ville : le plan de la ville (#121), choisi parmi plusieurs (planche validée) :
  * la ville organique d'avant (une tache autour de la place), la ville-rue étirée le long de la grande route,
  * la ville des deux rives (de chaque côté de la rivière, le port et les commerces au bord de l'eau),
  * le croissant autour d'une baie ou d'un lac, et la ville qui a débordé de son ancienne muraille.

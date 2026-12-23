@@ -1,6 +1,6 @@
 /**
  * wall-towers
- * Tours et portes du rempart (choisies par Paul sur la planche de #119), dessinées autour de leur centre :
+ * Tours et portes du rempart (choisies sur la planche de #119), dessinées autour de leur centre :
  * tour ronde à couronne de créneaux et plateforme dallée ; porte faite d'un corps de garde,
  * d'un passage pavé avec sa herse et de deux tours rondes de part et d'autre.
  */

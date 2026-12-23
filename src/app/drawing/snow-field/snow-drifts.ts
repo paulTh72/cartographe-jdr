@@ -1,6 +1,6 @@
 /**
  * snow-drifts
- * Congères du style aquarelle, posées sur la neige au sol (validées par Paul sur la planche) :
+ * Congères du style aquarelle, posées sur la neige au sol (validées sur la planche) :
  * l'ombre bleutée sous la crête, la crête effilée, un rehaut blanc, les rides du vent et une queue de neige soufflée.
  * Trois formes dessinées une fois pour toutes ; un exemplaire n'en change que la taille et le sens.
  */

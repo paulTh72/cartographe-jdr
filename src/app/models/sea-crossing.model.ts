@@ -1,6 +1,6 @@
 /**
  * sea-crossing.model
- * Les quatre modèles de traversée en bateau de la carte du monde, choisis par Paul sur la planche.
+ * Les quatre modèles de traversée en bateau de la carte du monde, choisis sur la planche.
  * La clé est enregistrée dans les cartes (champ `crossingKind` d'une route maritime) : ne pas la renommer.
  * Une route maritime sans modèle, ou d'un modèle inconnu, garde l'ancien dessin : les cartes d'avant ne changent pas.
  * La génération automatique ne pose jamais de traversée : elles sont toujours tracées à la main.

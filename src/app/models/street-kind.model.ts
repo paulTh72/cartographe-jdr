@@ -1,6 +1,6 @@
 /**
  * street-kind.model
- * Les cinq modèles de rue et les cinq modèles de ruelle des plans de ville, choisis par Paul sur la planche de #170.
+ * Les cinq modèles de rue et les cinq modèles de ruelle des plans de ville, choisis sur la planche de #170.
  * La clé est enregistrée dans les cartes (champ `streetKind` d'un tracé 'rue' ou 'ruelle') : ne pas la renommer.
  * Une rue sans modèle, ou d'un modèle inconnu, garde l'ancien dessin : les cartes d'avant ne changent pas.
  */

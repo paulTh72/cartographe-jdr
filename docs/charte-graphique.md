@@ -1,8 +1,8 @@
 # Charte graphique — les dessins des cartes
 
-Règles pour dessiner un nouvel asset (motif, icône, décor, pinceau, style de trait…), définies avec Paul le
+Règles pour dessiner un nouvel asset (motif, icône, décor, pinceau, style de trait…), définies le
 11 décembre 2026. Le but : que chaque dessin ait l'air fait à la main par un illustrateur de cartes de jeu de rôle,
-et non tracé par un programme. Un dessin qui ne respecte pas ces règles n'est pas présenté à Paul.
+et non tracé par un programme. Un dessin qui ne respecte pas ces règles n'est pas présenté.
 
 ## 1. Le reproche à éviter : « trop simple, trop peu de traits »
 
@@ -46,7 +46,7 @@ réduire au seul contour.
 
 ### L'ombre douce
 
-Règle choisie par Paul le 21 décembre 2026 sur le dragon : les ombres étaient trop régulières et l'écart entre le
+Règle choisie le 21 décembre 2026 sur le dragon : les ombres étaient trop régulières et l'écart entre le
 clair et le foncé trop violent.
 
 - **Peu d'écart** : l'ombre fonce la couleur d'environ un quart, et le rehaut l'éclaircit d'environ un dixième.
@@ -59,7 +59,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 ## 4. Des variantes fixes, pas de dessin au hasard
 
 - Chaque motif existe en **3 à 5 variantes dessinées une fois pour toutes** (par exemple trois formes de touffe).
-  Ce sont elles que Paul valide sur la planche : ce qu'il voit est exactement ce qui apparaîtra sur la carte.
+  Ce sont elles qui sont validées sur la planche : ce qu'on y voit est exactement ce qui apparaîtra sur la carte.
 - Sur la carte, un exemplaire **choisit une variante**, et ne change que sa **taille** (légèrement) et son **sens**
   (dessin retourné en miroir). On ne redessine pas les brins, angles ou longueurs au hasard.
 - Le choix de la variante, de la taille et du miroir passe par le hasard de l'icône (`iconRandom`), pour qu'une
@@ -87,7 +87,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 
 ## 7. Références
 
-**Validés par Paul** (à prendre comme modèles de finesse) :
+**Dessins validés** (à prendre comme modèles de finesse) :
 
 - la vague gravée, la vague à volutes retravaillée et les deux vagues (`drawing/sea-waves/engraved-waves.ts`) :
   contour effilé, une vingtaine de hachures, creux plus serré ;
@@ -262,13 +262,13 @@ planche :
 - à sa vraie taille, en plusieurs exemplaires, sur le fond d'au moins deux styles (aquarelle et pirate).
 
 La planche montre les modèles seuls, sur un fond uni de la couleur du style : pas de carte générée, ni d'ancien
-dessin à côté. L'élément n'est placé sur une carte que si Paul le demande.
+dessin à côté. L'élément n'est placé sur une carte que si on le demande explicitement.
 
 Avant d'envoyer la planche, l'auteur vérifie chaque proposition avec les sections 1 à 6 ci-dessus.
 
 ## 8. Les styles de dessin des monstres
 
-Règles demandées par Paul le 22 décembre 2026 : une première encre de Chine des monstres terrestres reprenait le dessin
+Règles fixées le 22 décembre 2026 : une première encre de Chine des monstres terrestres reprenait le dessin
 détaillé avec un corps noir et des écailles blanches. Ce n'était pas une encre de Chine.
 
 ### Reprendre un style qui existe déjà

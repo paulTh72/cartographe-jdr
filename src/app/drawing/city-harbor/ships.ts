@@ -1,6 +1,6 @@
 /**
  * ships
- * Navires amarrés vus d'en haut (choisis par Paul sur la planche de #120), proue vers +x :
+ * Navires amarrés vus d'en haut (choisis sur la planche de #120), proue vers +x :
  * 0 cogue à un mât, 1 caravelle à deux mâts, 2 caraque à trois mâts.
  * Étapes du dessin : ombre et sillage, coque ombrée, pont de planches, gaillard et écoutilles, contour et rehaut,
  * gouvernail et beaupré, haubans, voiles carguées, pavillon.

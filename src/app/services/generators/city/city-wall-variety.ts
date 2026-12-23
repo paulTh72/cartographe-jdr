@@ -1,7 +1,7 @@
 /**
  * city-wall-variety
  * Génération d'une ville : toutes les villes n'ont pas une enceinte, et une enceinte n'est pas toujours entière
- * (demande de Paul sur #121). Une ville sans muraille garde son contour (les maisons s'y arrêtent), sans mur ni
+ * (demandé dans #121). Une ville sans muraille garde son contour (les maisons s'y arrêtent), sans mur ni
  * porte ; une muraille en ruine a quelques brèches, une tour de chaque côté, là où le mur s'est écroulé.
  * Une capitale a toujours son enceinte entière, une grande ville 9 fois sur 10 (sinon en ruine). Une petite ville
  * qui a débordé de sa vieille muraille n'a pas de seconde enceinte autour de la ville neuve : deux murailles en

@@ -1,6 +1,6 @@
 /**
  * relief-shading
- * Ombrage du relief sous un plan de ville (planche validée par Paul pour #125) : pentes claires du côté
+ * Ombrage du relief sous un plan de ville (planche validée pour #125) : pentes claires du côté
  * de la lumière (en haut à gauche), sombres de l'autre, et courbes de niveau légères. Peint sur le terrain,
  * sous les rues et les maisons. Les couleurs viennent du sol peint dessous : l'ombre l'assombrit, la lumière
  * l'éclaircit, les courbes le foncent ; l'eau n'est pas ombrée.

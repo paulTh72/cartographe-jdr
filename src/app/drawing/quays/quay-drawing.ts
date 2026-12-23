@@ -1,6 +1,6 @@
 /**
  * quay-drawing
- * Dessine un quai ou une jetée dans sa matière (choisies par Paul sur la planche de #177).
+ * Dessine un quai ou une jetée dans sa matière (choisies sur la planche de #177).
  * Ordre : l'ombre, les remous et le mur ou les pieux (dessous), puis le revêtement, son contour et ce qui est posé
  * dessus. Un quai compte des milliers de traits : son dessin est gardé en image, refaite quand le tracé, le style ou
  * le zoom changent.

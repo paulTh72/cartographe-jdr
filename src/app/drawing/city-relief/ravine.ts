@@ -1,6 +1,6 @@
 /**
  * ravine
- * Ravin au bord d'un plan de ville (planche validée par Paul pour #125) : largeur qui varie, rebords irréguliers,
+ * Ravin au bord d'un plan de ville (planche validée pour #125) : largeur qui varie, rebords irréguliers,
  * deux parois en pans de roche face à face, fond sombre, filet d'eau et blocs tombés.
  * Le ravin part du bord de la carte et se referme en pointe à son autre bout.
  * Étapes : fond sombre, puis dans le ravin la bande du milieu, les deux parois, le ruisseau et les blocs ;

@@ -1,6 +1,6 @@
 /**
  * tundra-plants
- * Les plantes de la toundra validées par Paul : laîche couchée par le vent, linaigrette et saule nain couché.
+ * Les plantes de la toundra validées sur planche : laîche couchée par le vent, linaigrette et saule nain couché.
  * Chaque dessin suit un tirage figé (`VariantRandom`) : une variante redessine toujours les mêmes brins.
  * Un motif fait environ 8 unités de large, pied en (x, y).
  */
