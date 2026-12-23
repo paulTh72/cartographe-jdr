@@ -11,6 +11,7 @@ import { markMapChanged, saveLocal, unsavedWork } from './map-storage/map-saver.
 import { openMap } from './maps.service.js';
 import { scheduleRoadDecorRefresh } from './road-decor-refresh.service.js';
 import { toast } from '../shared/toast.service.js';
+import { offerSampleCity } from './sample-maps.service.js';
 
 export { saveLocal };
 
@@ -82,8 +83,10 @@ export async function initRemote() {
     appState.remoteDb = d;
     appState.remoteUserId = id;
     const remote = snap.docs.map((s) => (s.exists ? fromPlain(s.data()) : null)).filter(Boolean);
-    if (remote.length)
+    if (remote.length) {
       appState.savedMaps = appState.savedMaps.filter((m) => !(m.sample && !remote.some((r) => r.id === m.id)));
+      offerSampleCity(false);
+    }
     for (const r of remote) {
       const i = appState.savedMaps.findIndex((m) => m.id === r.id);
       if (i < 0) appState.savedMaps.push(r);
