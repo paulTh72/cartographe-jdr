@@ -17,21 +17,22 @@ import {
   paintLine,
   shapeBrushEffect,
 } from '../../../services/editing.service.js';
-import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
+import { pushUndo } from '../../../services/history.service.js';
 import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { ensureRealm, realmFill, realmLine } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { eraseUnderNewUnknownLands } from '../../../services/unknown-lands/unknown-lands-eraser.service.js';
-import { markMapModified } from '../../../services/storage.service.js';
 import { toWorld } from '../../../services/view.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { activePointers, keyboardHand, pointerScreenPos } from './pointers.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
 import type { MapItem } from '../../../models/map.model.js';
 import type { ScreenPoint } from './pointers.js';
+import { keepUndoStepIfChanged } from './finish-gesture.js';
+import { startPinch } from './pinch-gesture.js';
 import { startRealmWireGesture } from './realm-wire-gesture.js';
-import { finishFogGesture, startFogGesture } from './fog-gesture.js';
+import { startFogGesture } from './fog-gesture.js';
 import { startShapePointGesture } from './shape-gesture.js';
 import { currentShapeEdit } from '../../../services/path-shape/path-shape-mode.service.js';
 
@@ -49,9 +50,9 @@ export function startPointerGesture(e: PointerEvent) {
   if (activePointers.size === 2) return startPinch();
   if (activePointers.size > 2) return;
   const w = toWorld(screen.x, screen.y);
-  const isHandWanted = e.button !== 0 || keyboardHand.spaceHeld;
-  if (appState.presentationMode && appState.liftsFogInPresentation && !isHandWanted) return startFogOrPan(w, screen);
-  if (appState.presentationMode || e.button === 1 || e.button === 2 || appState.handMode || keyboardHand.spaceHeld) {
+  const isHandWanted = e.button !== 0 || keyboardHand.spaceHeld,
+    liftsFogForPlayers = appState.presentationMode && appState.liftsFogInPresentation && !isHandWanted;
+  if (!liftsFogForPlayers && (appState.presentationMode || appState.handMode || isHandWanted)) {
     appState.pointerGesture = {
       type: 'pan',
       sx: screen.x,
@@ -64,8 +65,11 @@ export function startPointerGesture(e: PointerEvent) {
     };
     return;
   }
-  const startToolGesture = TOOL_GESTURES[appState.activeTool] || startPlaceGesture;
+  const startToolGesture = liftsFogForPlayers
+    ? startFogOrPan
+    : TOOL_GESTURES[appState.activeTool] || startPlaceGesture;
   startToolGesture(w, screen, e);
+  if (appState.pointerGesture) appState.pointerGesture.startedAt = performance.now();
 }
 
 /** Geste qui déplace la vue ; `tap` : s'il n'y a pas de glissé, c'est un toucher que l'outil utilise. */
@@ -78,36 +82,6 @@ function startPan(screen: ScreenPoint, w: MapPoint, extra: Partial<PointerGestur
     moved: false,
     w,
     ...extra,
-  };
-}
-
-/** Deuxième doigt posé : on termine proprement le coup de pinceau en cours, puis on zoome à deux doigts. */
-function startPinch() {
-  const gesture = appState.pointerGesture;
-  if (
-    gesture &&
-    (gesture.type === 'paint' || gesture.type === 'erase' || gesture.type === 'shapebrush') &&
-    gesture.hit
-  ) {
-    if (gesture.type !== 'erase') pruneRangeLabels();
-    markMapModified();
-    // pendant le geste, seule la partie repeinte était redessinée : le reste s'accorde maintenant au terrain
-    requestMapRedraw();
-  }
-  if (gesture && gesture.type === 'fog') finishFogGesture(gesture, false);
-  if (gesture && gesture.type === 'pathsmooth' && gesture.hit) markMapModified();
-  if (gesture && gesture.type === 'shapepoint' && gesture.pushed) markMapModified();
-  if (gesture && (gesture.type === 'erase' || gesture.type === 'pathsmooth') && !gesture.hit) {
-    appState.undoStack.pop();
-    updateUndoButtons();
-  }
-  const [a, b] = [...activePointers.values()];
-  appState.pointerGesture = {
-    type: 'pinch',
-    d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-    mx: (a.x + b.x) / 2,
-    my: (a.y + b.y) / 2,
-    v: { ...appState.viewport },
   };
 }
 
@@ -157,24 +131,24 @@ function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent
   } else startPan(screen, w);
 }
 
-/** Outil Peindre : seau (remplit d'un coup) ou pinceau. */
-function startPaintGesture(w: MapPoint) {
+/** Outil Peindre : seau (remplit au toucher) ou pinceau. */
+function startPaintGesture(w: MapPoint, screen: ScreenPoint) {
+  if (toolOptions.bucketFill) return startPan(screen, w, { fillOnTap: () => fillTerrainZone(w) });
   pushUndo();
-  const cellsBefore = appState.currentMap.cells.slice();
-  if (toolOptions.bucketFill) {
-    if (fillZoneAt(w)) {
-      eraseUnderNewUnknownLands(cellsBefore);
-      pruneRangeLabels();
-      markMapModified();
-    } else {
-      appState.undoStack.pop();
-      updateUndoButtons();
-    }
-    appState.pointerGesture = null;
-  } else {
-    appState.pointerGesture = { type: 'paint', last: w, hit: false, cellsBefore };
-    paintLine(w, w);
+  appState.pointerGesture = { type: 'paint', last: w, hit: false, cellsBefore: appState.currentMap.cells.slice() };
+  paintLine(w, w);
+}
+
+/** Seau de terrain : remplit la zone touchée, en une étape d'annulation. */
+function fillTerrainZone(w: MapPoint) {
+  pushUndo();
+  const cellsBefore = appState.currentMap.cells.slice(),
+    changed = fillZoneAt(w);
+  if (changed) {
+    eraseUnderNewUnknownLands(cellsBefore);
+    pruneRangeLabels();
   }
+  keepUndoStepIfChanged(changed);
 }
 
 /** Outil Gomme. */
@@ -202,19 +176,17 @@ function startRealmGesture(w: MapPoint, screen: ScreenPoint) {
     appState.pointerGesture = null;
     return;
   }
+  if (toolOptions.realmDrawMode === 'bucket') return startPan(screen, w, { fillOnTap: () => fillRealmZone(w) });
   pushUndo();
-  if (toolOptions.realmDrawMode === 'bucket') {
-    if (realmFill(w)) markMapModified();
-    else {
-      appState.undoStack.pop();
-      updateUndoButtons();
-    }
-    appState.pointerGesture = null;
-  } else {
-    ensureRealm();
-    appState.pointerGesture = { type: 'realm', last: w, hit: false, realmBefore: appState.currentMap.realm.slice() };
-    realmLine(w, w);
-  }
+  ensureRealm();
+  appState.pointerGesture = { type: 'realm', last: w, hit: false, realmBefore: appState.currentMap.realm.slice() };
+  realmLine(w, w);
+}
+
+/** Seau de royaume : donne la zone touchée au royaume choisi, en une étape d'annulation. */
+function fillRealmZone(w: MapPoint) {
+  pushUndo();
+  keepUndoStepIfChanged(realmFill(w));
 }
 
 /** Outil Annotations MJ : note (un toucher), cercle, ou trait à main levée. */

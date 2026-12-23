@@ -54,13 +54,9 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   if (gesture.type === 'pan' && !gesture.moved && !gesture.free && !cancel) {
     if (finishTap(gesture)) return;
   } else if (gesture.type === 'trace') finishTraceGesture(gesture, cancel);
-  else if (gesture.type === 'paint' || gesture.type === 'shapebrush') finishPaintStroke(gesture);
   else if (gesture.type === 'flasso') finishCityFillLasso(gesture, cancel);
   else if (gesture.type === 'lasso') finishShapeLasso(gesture, cancel);
-  else if (gesture.type === 'move' && gesture.pushed) {
-    if (SNAP_TO_PATHS[gesture.o.t]) snapItemToPath(gesture.o, true);
-    markMapModified();
-  } else if (gesture.type === 'gmove' && gesture.pushed) markMapModified();
+  else if (gesture.type === 'move' || gesture.type === 'gmove') finishItemMove(gesture);
   else if (gesture.type === 'shapepoint') finishShapePointGesture(gesture);
   else if (gesture.type === 'rbox') finishRegionBox(gesture, cancel);
   else if (gesture.type === 'box' && !cancel) finishSelectionBox(gesture);
@@ -68,14 +64,28 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'annot') finishAnnotationLine(gesture, cancel);
   else if (gesture.type === 'acirc') finishAnnotationCircle(gesture, cancel);
   else if (gesture.type === 'wirepoint' || gesture.type === 'borderpoint') finishRealmWireGesture(gesture, cancel);
-  else if (gesture.type === 'fog' || gesture.type === 'fogzone') finishFogGesture(gesture, cancel);
-  else if (gesture.type === 'realm') finishRealmStroke(gesture);
-  else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
-    finishEraseOrDecoration(gesture);
+  else if (gesture.type === 'fogzone') finishFogGesture(gesture, cancel);
+  else finishBrushStroke(gesture);
   appState.pointerGesture = null;
   // un simple déplacement de la vue n'a rien changé à la carte
   if (gesture.type === 'pan' && gesture.moved) requestViewRedraw();
   else requestMapRedraw();
+}
+
+/** Fin d'un coup de pinceau ou de gomme, quel que soit l'outil ; ne fait rien pour un autre geste. */
+export function finishBrushStroke(gesture: PointerGesture) {
+  if (gesture.type === 'paint' || gesture.type === 'shapebrush') finishPaintStroke(gesture);
+  else if (gesture.type === 'realm') finishRealmStroke(gesture);
+  else if (gesture.type === 'fog') finishFogGesture(gesture, false);
+  else if (gesture.type === 'erase' || gesture.type === 'deco' || gesture.type === 'pathsmooth')
+    finishEraseOrDecoration(gesture);
+}
+
+/** Fin du déplacement d'une icône ou de la sélection : un pont se cale sur son tracé, puis la carte est enregistrée. */
+export function finishItemMove(gesture: PointerGesture) {
+  if (!gesture.pushed) return;
+  if (gesture.type === 'move' && SNAP_TO_PATHS[gesture.o.t]) snapItemToPath(gesture.o, true);
+  markMapModified();
 }
 
 /**
@@ -83,6 +93,10 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
  * Selon l'outil : sélectionner l'icône touchée, ouvrir une région, afficher une fiche, poser un élément…
  */
 function finishTap(gesture: PointerGesture): boolean {
+  if (gesture.fillOnTap) {
+    gesture.fillOnTap();
+    return false;
+  }
   if (gesture.hold) {
     // toucher une icône avec l'outil Placer : on la sélectionne au lieu d'en poser une autre dessus
     appState.selectedItem = { kind: 'obj', item: gesture.hold };
@@ -128,7 +142,7 @@ function finishTap(gesture: PointerGesture): boolean {
 }
 
 /** Garde l'étape d'annulation si le geste a changé la carte, sinon la retire. */
-function keepUndoStepIfChanged(changed: boolean) {
+export function keepUndoStepIfChanged(changed: boolean) {
   if (changed) markMapModified();
   else {
     appState.undoStack.pop();
