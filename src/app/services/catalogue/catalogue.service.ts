@@ -53,6 +53,10 @@ export const familyEntries = (family: CatalogueFamily): CatalogueEntry[] =>
 /** Toutes les entrées de la carte ouverte. */
 export const allEntries = (): CatalogueEntry[] => CATALOGUE[openMapKind()].flatMap(familyEntries);
 
+/** Nombre d'entrées de cette sorte pour la carte ouverte. */
+export const countEntries = (kind: EntryKind): number =>
+  CATALOGUE[openMapKind()].filter((family) => family.kind === kind).reduce((count, { keys }) => count + keys.length, 0);
+
 /** L'entrée de cet identifiant ; rien si elle n'existe pas sur cette sorte de carte. */
 export const findEntry = (id: string): CatalogueEntry | undefined => allEntries().find((entry) => entry.id === id);
 

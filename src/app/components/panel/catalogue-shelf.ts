@@ -5,6 +5,7 @@
  */
 import { appState } from '../../core/state.js';
 import { escapeHtml } from '../../core/utils/dom.util.js';
+import { ENTRY_KIND_TITLES } from '../../models/catalogue.model.js';
 import type { DecorationType } from '../../models/deco.model.js';
 import {
   favoriteEntries,
@@ -12,7 +13,12 @@ import {
   recentEntries,
   suggestedEntries,
 } from '../../services/catalogue/catalogue-shelf.service.js';
-import { chosenEntry, openMapKind, type CatalogueEntry } from '../../services/catalogue/catalogue.service.js';
+import {
+  chosenEntry,
+  countEntries,
+  openMapKind,
+  type CatalogueEntry,
+} from '../../services/catalogue/catalogue.service.js';
 import { assetChipHtml, chipDeco, chipPath, chipTerrain } from './chips.js';
 import { swatchHtml } from './panel-ui.js';
 
@@ -50,12 +56,13 @@ function shelfRowHtml(title: string, entries: CatalogueEntry[]): string {
 
 /** Bouton du catalogue, puis les entrées récentes, favorites et suggérées (une seule rangée qui défile sur téléphone). */
 export function catalogueShelfHtml(): string {
+  const kind = chosenEntry(appState.activeTool)?.family.kind ?? 'asset';
   const shelf =
     shelfRowHtml('Récents', recentEntries()) +
     shelfRowHtml('Favoris', favoriteEntries()) +
     shelfRowHtml('Suggestions', suggestedEntries());
   return (
-    `<button class="btn pri open-catalogue" data-act="open-catalogue"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Chercher dans le catalogue</button>` +
+    `<button class="btn pri open-catalogue" data-act="open-catalogue"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Plus de choix (${countEntries(kind)} ${ENTRY_KIND_TITLES[kind].toLowerCase()})</button>` +
     `<div class="grid shelf blk">${shelf}</div>`
   );
 }
