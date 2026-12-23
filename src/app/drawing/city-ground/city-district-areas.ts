@@ -88,6 +88,17 @@ function roundDistrictCorners(grid: DistrictGrid): DistrictGrid {
   return { ...grid, codes: rounded };
 }
 
+let knownRounding: { key: string; codes: Uint8Array } | null = null;
+
+/** Les quartiers peints, coins arrondis ; l'arrondi est long, on le garde tant que les quartiers ne changent pas. */
+function roundedPaintedDistricts({ dist: districts, cells, w: width, h: height }: MapData): DistrictGrid {
+  const painted = readPaintedDistricts(districts!, cells, width, height),
+    key = width + '|' + districts!.join('');
+  if (knownRounding?.key !== key) knownRounding = { key, codes: roundDistrictCorners(painted).codes };
+  // une copie : les étapes suivantes changent les codes sur place
+  return { ...painted, codes: knownRounding.codes.slice() };
+}
+
 /** Le code qui a le plus de voix ; à égalité, `favorite` garde sa place. */
 function mostVoted(votes: ArrayLike<number>, favorite: number): number {
   let best = favorite;
@@ -266,7 +277,7 @@ function clipDistrictsToWalls(grid: DistrictGrid, cityMap: MapData, cellSize: nu
 
 /** Le quartier de chaque point du plan, sur la grille fine : coins arrondis, limites au milieu des rues et sur le mur. */
 export function computeDistrictGrid(cityMap: MapData, cellSize: number): DistrictGrid {
-  const grid = roundDistrictCorners(readPaintedDistricts(cityMap.dist!, cityMap.cells, cityMap.w, cityMap.h));
+  const grid = roundedPaintedDistricts(cityMap);
   const street = findStreetPoints(cityMap.paths, grid, cellSize);
   const { blockOf, blockSizes } = numberBlocks(grid, street);
   fillBlocksWithTheirDistrict(grid, blockOf, blockSizes);
