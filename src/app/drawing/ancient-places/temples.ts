@@ -136,6 +136,14 @@ function drawFireShrine(pen: SettlementPen, y: number, look: AncientPlaceLook) {
   pen.outlinedFace(bowl, look.accent, 1.05, { shade: 0.9 });
 }
 
+/** Étages de la pagode, du bas vers le haut : pied, demi-largeur et hauteur des murs, puis du toit. */
+const PAGODA_STOREYS = [
+  { y: -5.9, half: 18, height: 13, roofHalf: 29, roofHeight: 10 },
+  { y: -26, half: 13, height: 10, roofHalf: 22, roofHeight: 8.6 },
+  { y: -42, half: 8.6, height: 8.4, roofHalf: 16.5, roofHeight: 11 },
+];
+const SPIRE_Y = -59.5;
+
 /** Pagode de trois étages aux toits relevés, son escalier et ses lanternes. */
 export function drawPagoda(pen: SettlementPen, look: AncientPlaceLook) {
   drawGroundShadow(pen, 2, 1, 44, 9);
@@ -145,14 +153,9 @@ export function drawPagoda(pen: SettlementPen, look: AncientPlaceLook) {
   const base = rectangle(-27, 3, 54, 7);
   pen.outlinedFace(base, look.stone, 1.25, { shade: 0.7, drawTexture: () => drawStones(pen, base, 0.55) });
   pen.outlinedFace(rectangle(-28.4, -4, 56.8, 1.9), look.stone, 0.95, { shade: 0.5 });
-  const storeys = [
-    { y: -5.9, half: 18, height: 13, roofHalf: 29, roofHeight: 10 },
-    { y: -26, half: 13, height: 10, roofHalf: 22, roofHeight: 8.6 },
-    { y: -42, half: 8.6, height: 8.4, roofHalf: 16.5, roofHeight: 11 },
-  ];
-  storeys.forEach(({ y, half, height, roofHalf, roofHeight }, i) => {
+  PAGODA_STOREYS.forEach(({ y, half, height, roofHalf, roofHeight }, i) => {
     drawPagodaStorey(pen, { y, half, height, isGround: i === 0 }, look);
-    const nextHalf = storeys[i + 1]?.half ?? 0.6,
+    const nextHalf = PAGODA_STOREYS[i + 1]?.half ?? 0.6,
       eaveY = y - height + 1.6;
     drawUpturnedRoof(pen, [0, eaveY], { halfWidth: roofHalf, topHalfWidth: nextHalf + 0.9, height: roofHeight }, look);
     for (const side of [-1, 1] as const) {
@@ -162,7 +165,13 @@ export function drawPagoda(pen: SettlementPen, look: AncientPlaceLook) {
       else drawHangingLamp(pen, tip);
     }
   });
-  const spireY = -59.5;
+  drawPagodaSpire(pen, look);
+  drawFrontStairs(pen, { foot: [0, 6], top: [0, -5], footHalf: 8, topHalf: 6 }, look.stone);
+  for (const x of [-20, 20]) drawStoneLantern(pen, x, 8, look);
+}
+
+/** Flèche d'anneaux au sommet de la pagode. */
+function drawPagodaSpire(pen: SettlementPen, look: AncientPlaceLook) {
   for (const [dy, half] of [
     [0, 2.6],
     [-2.6, 2],
@@ -170,7 +179,7 @@ export function drawPagoda(pen: SettlementPen, look: AncientPlaceLook) {
   ])
     pen.outlinedFace(
       pointsAround(
-        [0, spireY + dy],
+        [0, SPIRE_Y + dy],
         [
           [-half, 0],
           [-half * 0.7, -1.7],
@@ -181,9 +190,7 @@ export function drawPagoda(pen: SettlementPen, look: AncientPlaceLook) {
       look.accent,
       0.75,
     );
-  drawFinial(pen, 0, spireY - 6.6);
-  drawFrontStairs(pen, { foot: [0, 6], top: [0, -5], footHalf: 8, topHalf: 6 }, look.stone);
-  for (const x of [-20, 20]) drawStoneLantern(pen, x, 8, look);
+  drawFinial(pen, 0, SPIRE_Y - 6.6);
 }
 
 /** Un étage : poteaux, panneaux, fenêtres éclairées et balustrade. */

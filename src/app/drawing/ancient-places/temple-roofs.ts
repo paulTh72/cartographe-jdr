@@ -112,13 +112,15 @@ export function drawShingledCone(pen: SettlementPen, [x, y]: Point, radius: numb
     pen.post([x - lean * 1, y - radius * 1.42], [x + lean * 3, y - radius * 1.78], 2, 1, color);
 }
 
-/** Toit relevé d'un étage de pagode, vu de face ; (x, y) est le milieu de son bord. */
-export function drawUpturnedRoof(
-  pen: SettlementPen,
-  [x, y]: Point,
-  { halfWidth, topHalfWidth, height }: { halfWidth: number; topHalfWidth: number; height: number },
-  look: AncientPlaceLook,
-) {
+/** Taille d'un toit relevé : demi-largeur au bord et au sommet, hauteur. */
+interface UpturnedRoofSize {
+  halfWidth: number;
+  topHalfWidth: number;
+  height: number;
+}
+
+/** Contour d'un toit relevé, et son bord du bas de droite à gauche. */
+function upturnedOutline([x, y]: Point, { halfWidth, topHalfWidth, height }: UpturnedRoofSize) {
   const side = (sign: number) =>
       smoothCurve(
         pointsAround(
@@ -144,8 +146,18 @@ export function drawUpturnedRoof(
         ],
       ),
       5,
-    ),
-    outline = [...side(-1).reverse(), ...side(1), ...eave];
+    );
+  return { eave, outline: [...side(-1).reverse(), ...side(1), ...eave] };
+}
+
+/** Toit relevé d'un étage de pagode, vu de face ; (x, y) est le milieu de son bord. */
+export function drawUpturnedRoof(
+  pen: SettlementPen,
+  [x, y]: Point,
+  { halfWidth, topHalfWidth, height }: UpturnedRoofSize,
+  look: AncientPlaceLook,
+) {
+  const { eave, outline } = upturnedOutline([x, y], { halfWidth, topHalfWidth, height });
   pen.face(outline, look.roof, {
     shadeStart: 0.4,
     shade: 0.9,

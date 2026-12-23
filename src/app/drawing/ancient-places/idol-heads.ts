@@ -160,16 +160,18 @@ export const drawGoldenMaskHead: IdolHeadDrawing = (pen, scale, _color, accent) 
   pen.dot([-0.6 * scale, -10 * scale], 0.6 * scale, pen.light(0.5));
 };
 
-/** Dieu-pieuvre aux yeux sombres, sa barbe de tentacules (pirate). */
-export const drawOctopusHead: IdolHeadDrawing = (pen, scale, color) => {
-  const tentacles = [
-    '-4,3 -7.6,6 -8.6,10.6 -11.4,11.6 -11.2,9.4',
-    '4,3 7.6,6 8.4,11 11.2,12 11.2,9.6',
-    '-2.6,4 -4.8,8.6 -4,13 -6.4,15.2 -7.4,13.2',
-    '2.6,4 4.8,8.6 4,13.4 6.4,15.4 7.4,13.2',
-    '0,4 0.8,9 -0.8,13 0.6,16.4 2.2,15',
-  ];
-  for (const points of tentacles) {
+/** Tentacules de la barbe, de la tête vers le bout enroulé. */
+const OCTOPUS_TENTACLES = [
+  '-4,3 -7.6,6 -8.6,10.6 -11.4,11.6 -11.2,9.4',
+  '4,3 7.6,6 8.4,11 11.2,12 11.2,9.6',
+  '-2.6,4 -4.8,8.6 -4,13 -6.4,15.2 -7.4,13.2',
+  '2.6,4 4.8,8.6 4,13.4 6.4,15.4 7.4,13.2',
+  '0,4 0.8,9 -0.8,13 0.6,16.4 2.2,15',
+];
+
+/** Barbe de tentacules à ventouses. */
+function drawTentacleBeard(pen: SettlementPen, scale: number, color: string) {
+  for (const points of OCTOPUS_TENTACLES) {
     const arm = pointsAround([0, 0], points, scale);
     pen.taperedLine(arm, 3.6 * scale + 1.5, pen.style.ink, 0.35, 8);
     pen.taperedLine(arm, 3.6 * scale, pen.color(color), 0.3, 8);
@@ -184,6 +186,11 @@ export const drawOctopusHead: IdolHeadDrawing = (pen, scale, color) => {
       if (i > 1 && i < 10) pen.dot([x - 0.6 * scale, y], 0.42 * scale, pen.ink(0.75));
     });
   }
+}
+
+/** Dieu-pieuvre aux yeux sombres, sa barbe de tentacules (pirate). */
+export const drawOctopusHead: IdolHeadDrawing = (pen, scale, color) => {
+  drawTentacleBeard(pen, scale, color);
   drawForm(
     pen,
     '-5.4,4 -6.4,-1 -8.6,-6 -7.4,-12 -3,-15.4 3,-15.6 7.6,-12 8.6,-6 6.4,-1 5.4,4 0,5.6 -5.4,4',
