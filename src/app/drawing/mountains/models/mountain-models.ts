@@ -2,15 +2,18 @@
  * mountain-models
  * Vingt-cinq modèles de montagnes, dans les cinq styles de carte : vingt montagnes, et cinq d'où naît un fleuve.
  * Pour chaque massif, du fond vers l'avant : versants et neige, traits à la plume, puis ce qui le rend unique.
- * Le style Pirate remplace ces massifs par des pains de sucre (sugarloaf-drawing).
+ * Trois styles remplacent ces massifs par les leurs : pains de sucre en Pirate (sugarloaf-drawing), encre de Chine en
+ * Brigandine (ink-wash-drawing) et gravure en DnD encre (engraved-drawing).
  */
 import type { TreePen } from '../../forest/trees/tree-pen.js';
+import { drawEngravedMountain } from './engraved-drawing.js';
+import { drawInkWashMountain } from './ink-wash-drawing.js';
 import { LARGE_MOUNTAINS } from './large-mountains.js';
 import { MEDIUM_MOUNTAINS } from './medium-mountains.js';
 import { paintFaces } from './mountain-faces.js';
 import { drawFeature } from './mountain-features.js';
 import { inkMountain, scatterPebbles } from './mountain-lines.js';
-import { type MountainLook, mountainLookOf } from './mountain-looks.js';
+import { type MountainLook, mountainLookOf, type OwnMountains } from './mountain-looks.js';
 import type { MountainMass, MountainModel } from './mountain-model.js';
 import { buildRelief } from './mountain-relief.js';
 import { buildSnowZones, isUnderSnow } from './mountain-snow.js';
@@ -26,6 +29,13 @@ export const MOUNTAIN_MODELS: MountainModel[] = [
   ...LARGE_MOUNTAINS,
   ...SPRING_MOUNTAINS,
 ];
+
+/** Le dessin des montagnes propres à un style. */
+const OWN_MOUNTAINS: Record<OwnMountains, typeof drawSugarloaves> = {
+  sugarloaves: drawSugarloaves,
+  'ink-wash': drawInkWashMountain,
+  engraving: drawEngravedMountain,
+};
 
 /** Ce qui change d'un exemplaire à l'autre d'un même modèle. */
 export interface MountainOptions {
@@ -44,7 +54,7 @@ export function drawMountainModel(
 ) {
   const look = mountainLookOf(styleId),
     { masses, rivers } = MOUNTAIN_MODELS[modelIndex];
-  if (look.sugarloaves) return drawSugarloaves(pen, look, modelIndex, { snowy, rivers, riverShare });
+  if (look.ownMountains) return OWN_MOUNTAINS[look.ownMountains](pen, look, modelIndex, { snowy, rivers, riverShare });
   const left = Math.min(...masses.map(({ crest }) => crest[0][0])),
     right = Math.max(...masses.map(({ crest }) => crest[crest.length - 1][0]));
   pen.groundShadow((right - left) * 0.47, look.ground, look.groundStrength);

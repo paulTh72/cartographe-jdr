@@ -110,7 +110,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   style par leurs couleurs et leurs traits : arêtes ramifiées, versant à l'ombre, neige en doigts ou posée sur tout un
   côté, grotte, cascade, glacier. Cinq montagnes sources en plus, d'où descend un ruisseau qui rejoint le fleuve.
   Les grandes sont au cœur des chaînes, les petites au bord, et un sommet dépasse parfois les autres.
-  En pirate, ce sont des groupes de pains de sucre au pinceau, un par modèle, de la même taille.
+  Trois styles ont leurs propres groupes de pics, un par modèle, de la même taille : pains de sucre au pinceau en pirate,
+  encre de Chine au pied perdu dans la brume en Brigandine, longs traits de gravure qui suivent la pente en DnD encre.
 - les champs de la carte du monde (`drawing/world-fields/`) : des parcelles **simples**, de formes variées, aux teintes
   proches de la prairie du style ; les routes et les chemins passent entre elles, sur une bande d'herbe.
 - les congères de l'aquarelle (`drawing/snow-field/`), sur la neige au sol.
@@ -262,6 +263,7 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour la taïga : les anciens sapins en simples triangles, propres à chaque style.
 - pour les arbres des forêts : le même pin dans tous les styles, le pin au tronc courbé, et le bouleau pirate en grappes.
 - pour la jungle : le fromager, haut tronc nu et feuillage en parasol.
+- pour les montagnes de Brigandine et de DnD encre : la roche taillée à facettes et les dalles redressées.
 - pour les montagnes : le massif arrondi (trop proche d'une colline), les aiguilles à trois dents,
   la petite table rocheuse et la corne crochue.
 - pour la cité des dômes : les minarets en simples colonnes, qui dépareillent avec la mosquée.

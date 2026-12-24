@@ -29,7 +29,7 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 - **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `fillShapeInMapStyle()`).
 - **Côtes :** trait d'encre et mer gravée : des traits horizontaux serrés contre la côte, qui se perdent vers le large (`drawing/coast/engraved-sea.ts`) ; en option, quatre lignes d'eau parallèles à la place.
 - **Frontières :** tirets noirs bordés de hachures d'un seul côté (`drawing/border-marks.ts`).
-- **Montagnes :** gravure ancienne (`mountains: 'engraving'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, seule la crête est encrée, des contreforts en descendent, hachures courtes et serrées côté ombre, pied ouvert.
+- **Montagnes :** gravure (`engraved-drawing.ts` dans `drawing/mountains/models/`) : pics pointus aux flancs évasés, longs traits serrés qui descendent du sommet côté ombre, quelques plis au soleil, arêtes secondaires avec leur paquet de traits, pied ouvert. La neige est laissée blanche, avec peu de traits.
 - **Forêts et jungles :** arbres de profil à la plume, dessinés pour ce style et regroupés en bosquets : vieux chênes tordus, pins frangés d'aiguilles, bouleaux aux feuilles une par une, peupliers ; en jungle, grands feuillus à lianes, cocotiers, fougères arborescentes.
 - **Routes et rivières :** à l'encre, rivières en double trait.
 - **Blasons :** rondache, pierre levée, bouclier long et peau tendue ; la couleur du royaume est une teinture passée, mêlée à l'encre.

@@ -8,8 +8,7 @@ import type { TreePen } from '../../forest/trees/tree-pen.js';
 import { fadeColor } from '../../plazas/plaza-colors.js';
 import { type Point, smoothCurve, taperedStroke } from '../../sea-waves/wave-brush.js';
 import type { MountainLook } from './mountain-looks.js';
-import type { WaterCourse } from './mountain-model.js';
-import { drawCave, drawRivers } from './mountain-springs.js';
+import { drawSpring, type SpringWater } from './mountain-springs.js';
 import { type RockFold, SUGARLOAF_GROUPS, type Sugarloaf } from './sugarloaf-models.js';
 
 const ROCK = '#ecd9a8';
@@ -35,8 +34,6 @@ const EDGE_HATCHES = 10;
 const SNOW_LINE = 0.52;
 const SNOW_FINGER_GAP = 5;
 const SNOW_FINGER_LENGTH = 11;
-/** Hauteur, au-dessus du sol de la grotte, où l'eau commence. */
-const WATER_ABOVE_CAVE_FLOOR = 5;
 /** Traits courts au sol, devant le pied. */
 const GROUND_STROKES = 6;
 
@@ -53,18 +50,14 @@ export function drawSugarloaves(
   pen: TreePen,
   look: MountainLook,
   modelIndex: number,
-  { snowy, rivers, riverShare }: { snowy: boolean; rivers?: WaterCourse[]; riverShare: number },
+  { snowy, ...water }: SpringWater & { snowy: boolean },
 ) {
   const { loaves, cave } = SUGARLOAF_GROUPS[modelIndex],
     reach = Math.max(...loaves.map(({ shape, x, scale }) => Math.abs(x) + shape.outline.at(-1)![0] * scale));
   pen.groundShadow(reach * 0.94, look.ground, look.groundStrength);
   for (const loaf of loaves) drawLoaf(pen, look, loaf, snowy);
   drawGroundStrokes(pen, look, reach);
-  if (cave) drawCave(pen, look, cave);
-  if (!rivers) return;
-  const waterTop = cave ? cave.foot + WATER_ABOVE_CAVE_FLOOR : Infinity,
-    visibleRivers = rivers.map((course) => course.filter(([, height]) => height <= waterTop));
-  drawRivers(pen, look, visibleRivers, riverShare);
+  drawSpring(pen, look, cave, water);
 }
 
 function drawLoaf(pen: TreePen, look: MountainLook, { shape, x, scale }: Sugarloaf, snowy: boolean) {
