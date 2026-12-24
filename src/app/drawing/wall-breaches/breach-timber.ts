@@ -7,8 +7,17 @@ import { polarPoint, polygonShape } from '../plazas/plaza-geometry.js';
 import type { Point } from '../sea-waves/wave-brush.js';
 import type { BreachScene } from './breach-scene.js';
 
+/** Contour d'une pièce de bois : il s'affine sur les plus minces, sinon le tas paraît noir. */
+const BEAM_OUTLINE = 0.5;
+const OUTLINE_SHARE = 0.26;
+/** Une pièce plus mince n'a pas de veines. */
+const THINNEST_WITH_GRAIN = 1.5;
 /** Veines d'une poutre : leur place en travers, de -1 à 1. */
 const BEAM_GRAINS = [-0.6, 0.15, 0.6];
+/** Un morceau de bois tombé, à côté de la pierre de même grosseur : plus long, plus mince. */
+const CHUNK_LENGTH_SHARE = 1.7;
+const CHUNK_WIDTH_SHARE = 0.75;
+const THINNEST_CHUNK = 0.9;
 /** Rayon d'un tronc, ce qu'il peut avoir en plus, et jour entre deux troncs : ils se touchent sans se couvrir. */
 const TRUNK_RADIUS = 1.6;
 const TRUNK_RADIUS_SPREAD = 0.45;
@@ -22,9 +31,24 @@ const SPIKE_SPACING = 2.1;
 
 /** Poutre équarrie d'un point à l'autre du repère de la brèche. */
 export function drawBeam(scene: BreachScene, from: Point, to: Point, width: number) {
+  drawTimber(scene, scene.at(...from), scene.at(...to), width);
+}
+
+/** Morceau de bois tombé, posé en travers de ce point du dessin, dans n'importe quel sens. */
+export function drawWoodChunk(scene: BreachScene, [x, y]: Point, radius: number) {
+  const angle = scene.pen.random() * TAU,
+    half = radius * CHUNK_LENGTH_SHARE;
+  drawTimber(
+    scene,
+    polarPoint(angle, half, x, y),
+    polarPoint(angle + Math.PI, half, x, y),
+    Math.max(THINNEST_CHUNK, radius * CHUNK_WIDTH_SHARE),
+  );
+}
+
+/** Pièce de bois d'un point du dessin à l'autre : ombre, aplat, veines et contour. */
+function drawTimber(scene: BreachScene, [startX, startY]: Point, [endX, endY]: Point, width: number) {
   const { palette, pen } = scene,
-    [startX, startY] = scene.at(...from),
-    [endX, endY] = scene.at(...to),
     length = Math.hypot(endX - startX, endY - startY) || 1,
     sideX = ((startY - endY) / length) * (width / 2),
     sideY = ((endX - startX) / length) * (width / 2),
@@ -37,17 +61,18 @@ export function drawBeam(scene: BreachScene, from: Point, to: Point, width: numb
     shape = polygonShape(outline);
   pen.castShadow(shape, 1.1);
   pen.fillShape(shape, palette.wood);
-  pen.inside(shape, () => {
-    for (const grain of BEAM_GRAINS)
-      pen.line(
-        [startX + sideX * grain, startY + sideY * grain],
-        [endX + sideX * grain, endY + sideY * grain],
-        0.32,
-        grain < 0 ? palette.woodLight : palette.woodDark,
-        0.01,
-      );
-  });
-  pen.outline(outline, 0.5);
+  if (width >= THINNEST_WITH_GRAIN)
+    pen.inside(shape, () => {
+      for (const grain of BEAM_GRAINS)
+        pen.line(
+          [startX + sideX * grain, startY + sideY * grain],
+          [endX + sideX * grain, endY + sideY * grain],
+          0.32,
+          grain < 0 ? palette.woodLight : palette.woodDark,
+          0.01,
+        );
+    });
+  pen.outline(outline, Math.min(BEAM_OUTLINE, width * OUTLINE_SHARE));
 }
 
 /** Planche clouée en trois points. */
@@ -74,7 +99,7 @@ export function drawTrunkRow(scene: BreachScene, from: number, to: number) {
 }
 
 /** Un tronc taillé en pointe : bois, pan éclairé, cerne, fente, contour et cœur. */
-function drawTrunk({ palette, pen }: BreachScene, center: Point, radius: number) {
+export function drawTrunk({ palette, pen }: BreachScene, center: Point, radius: number) {
   pen.fillDisc(...center, radius, palette.wood);
   pen.fillPolygon(
     [center, ...LIT_FACET.map((angle) => polarPoint(angle, radius * 0.94, ...center))],

@@ -9,7 +9,7 @@ import { handDrawnRound, polarPoint, polygonShape } from '../plazas/plaza-geomet
 import type { Point } from '../sea-waves/wave-brush.js';
 import { WALL_DESIGNS } from '../wall-styles/wall-designs.js';
 import type { BreachScene } from './breach-scene.js';
-import { drawBeam } from './breach-timber.js';
+import { drawBeam, drawTrunk } from './breach-timber.js';
 import { drawFallenStone, scatterStones } from './fallen-stones.js';
 
 /** Place de la tour le long du mur, rayon de son pied et de son creux. */
@@ -19,6 +19,8 @@ const HOLLOW_RADIUS = 7.2;
 /** Rayon du pan debout, et pierres de la couronne du pied. */
 const STANDING_RADIUS = 10;
 const BASE_STONES = 26;
+/** Rayon d'un poteau, quand la tour est en bois. */
+const BASE_POST_RADIUS = 1;
 /** Bord cassé du pan debout, autour du centre de la tour ; les deux premiers et le dernier points sont hors de la tour. */
 const BROKEN_EDGE: Point[] = [
   [-14, -14],
@@ -57,13 +59,11 @@ function drawTowerBase(scene: BreachScene) {
   pen.castShadow(base, 3);
   pen.fillShape(base, palette.stoneDark);
   pen.ring(...center, BASE_RADIUS, 1, palette.outline);
-  for (let i = 0; i < BASE_STONES; i++)
-    drawFallenStone(
-      scene,
-      polarPoint((i / BASE_STONES) * TAU, 8.9, ...center),
-      1.45,
-      i % 3 ? palette.stone : palette.merlon,
-    );
+  for (let i = 0; i < BASE_STONES; i++) {
+    const place = polarPoint((i / BASE_STONES) * TAU, 8.9, ...center);
+    if (scene.isWooden) drawTrunk(scene, place, BASE_POST_RADIUS);
+    else drawFallenStone(scene, place, 1.45, i % 3 ? palette.stone : palette.merlon);
+  }
   pen.fillDisc(...center, HOLLOW_RADIUS, pen.tones.opening);
   pen.fillDisc(center[0] + 0.8, center[1] + 0.9, HOLLOW_RADIUS - 0.9, fadeColor(palette.stoneDark, 0.55));
   pen.ring(...center, HOLLOW_RADIUS, 0.8, palette.outline);

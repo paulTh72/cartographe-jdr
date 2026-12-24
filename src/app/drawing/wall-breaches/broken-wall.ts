@@ -35,6 +35,8 @@ const FAR_BEYOND_WALL = 30;
 const CORE_HALF_DEPTH = 6.4;
 /** Écart entre deux moellons du remplage. */
 const CORE_STONE_SPACING = 2.5;
+/** Le même écart entre deux bouts de bois, plus longs. */
+const CORE_WOOD_SPACING = 3.3;
 /** Ombre que le mur debout jette sur ses assises basses. */
 const STANDING_WALL_SHADOW = 'rgba(25,18,10,.28)';
 /** Fissures : départ en travers du mur, sens, longueur. */
@@ -99,10 +101,11 @@ const wallBand = (scene: BreachScene, side: number, from: number, to: number) =>
 
 /** Remplage du mur : des moellons serrés, sur un fond sombre. */
 function drawCore(scene: BreachScene, { side, standing, footing }: BrokenEnd) {
-  const { palette, pen } = scene;
+  const { palette, pen } = scene,
+    spacing = scene.isWooden ? CORE_WOOD_SPACING : CORE_STONE_SPACING;
   pen.fillShape(wallBand(scene, side, -CORE_HALF_DEPTH, CORE_HALF_DEPTH), palette.stoneDark);
-  for (let along = Math.min(...footing) - 1; along < Math.max(...standing) + 3; along += CORE_STONE_SPACING)
-    for (let across = -5; across <= 5; across += CORE_STONE_SPACING)
+  for (let along = Math.min(...footing) - 1; along < Math.max(...standing) + 3; along += spacing)
+    for (let across = -5; across <= 5; across += spacing)
       drawFallenStone(
         scene,
         scene.at(side * (along + pen.jitter(1)), across + pen.jitter(0.9)),

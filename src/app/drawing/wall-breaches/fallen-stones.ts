@@ -8,6 +8,7 @@ import { fadeColor } from '../plazas/plaza-colors.js';
 import { handDrawnRound, polarPoint, polygonShape } from '../plazas/plaza-geometry.js';
 import type { Point } from '../sea-waves/wave-brush.js';
 import type { BreachScene } from './breach-scene.js';
+import { drawWoodChunk } from './breach-timber.js';
 
 /** Une pierre tombée : sa place dans le repère de la brèche, et sa grosseur de 0 (la plus petite) à 1. */
 export interface StoneSpot {
@@ -58,8 +59,12 @@ function stoneOutline({ pen }: BreachScene, x: number, y: number, radius: number
   });
 }
 
-/** Une pierre, en ce point du dessin : ombre portée, aplat, ombre propre, arête claire et contour. */
+/** Une pierre, en ce point du dessin : ombre portée, aplat, ombre propre, arête claire et contour. En bois, une bûche. */
 export function drawFallenStone(scene: BreachScene, [x, y]: Point, radius: number, color?: string) {
+  if (scene.isWooden) {
+    drawWoodChunk(scene, [x, y], radius);
+    return;
+  }
   const { palette, pen } = scene,
     outline = stoneOutline(scene, x, y, radius),
     shape = polygonShape(outline),

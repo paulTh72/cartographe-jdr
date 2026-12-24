@@ -26,6 +26,8 @@ const COLORED_STONES: Partial<Record<WallStyle, string[]>> = {
   brick: ['#a65740', '#b5654a', '#c27658'],
   mossy: ['#9ea08f', '#aea58e', '#b6b19c'],
 };
+/** Murailles de bois : leurs éboulis sont des bouts de troncs et de planches. */
+const WOODEN_STYLES: WallStyle[] = ['logs', 'ironwood', 'earthwork'];
 /** De combien le dessous d'une pierre de couleur est plus sombre. */
 const STONE_DARKENING = -0.3;
 
@@ -33,6 +35,10 @@ const STONE_DARKENING = -0.3;
 function paletteFor(pen: PlazaPen, wallStyle: WallStyle | null): WallPalette {
   const palette = wallPalette(),
     stones = COLORED_STONES[wallStyle];
+  if (WOODEN_STYLES.includes(wallStyle)) {
+    const { wood, woodLight, woodDark } = palette;
+    return { ...palette, stone: wood, merlon: woodLight, walkway: wood, stoneDark: woodDark };
+  }
   if (!stones || isInkStyle()) return palette;
   const [stone, merlon, walkway] = stones.map((color) => quayTone(pen.tones, color));
   return { ...palette, stone, merlon, walkway, stoneDark: shadeColor(stone, STONE_DARKENING) };
@@ -40,11 +46,14 @@ function paletteFor(pen: PlazaPen, wallStyle: WallStyle | null): WallPalette {
 
 export class BreachScene {
   readonly palette: WallPalette;
+  /** La muraille est-elle en bois ? */
+  readonly isWooden: boolean;
 
   constructor(
     readonly pen: PlazaPen,
     readonly setting: BreachSetting,
   ) {
+    this.isWooden = WOODEN_STYLES.includes(setting.wallStyle);
     this.palette = paletteFor(pen, setting.wallStyle);
   }
 

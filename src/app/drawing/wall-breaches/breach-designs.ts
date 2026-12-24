@@ -18,7 +18,7 @@ const RIGHT_END: BrokenEnd = { side: 1, standing: [23, 20.5, 25, 22, 26], footin
 /** Une plante : sa place dans le repère de la brèche, et sa taille. */
 type PlantSpot = [along: number, across: number, size: number];
 
-/** Buissons et lierre de la vieille brèche. */
+/** Buissons et lierre de la vieille brèche. Le lierre s'arrête au bord du dessin : plus loin, le mur peut tourner. */
 const OVERGROWN_BUSHES: PlantSpot[] = [
   [-12, -9, 4.6],
   [-17, -11, 3.2],
@@ -34,8 +34,6 @@ const IVY_STEMS: Point[][] = [
     [-20, 6],
     [-26, 1],
     [-33, -2],
-    [-41, -1],
-    [-47, 3],
   ],
   [
     [-22, -6],
@@ -46,12 +44,10 @@ const IVY_STEMS: Point[][] = [
     [19, 5],
     [25, 2],
     [30, -4],
-    [38, -3],
   ],
   [
     [24, 7],
     [33, 5],
-    [43, 6],
   ],
 ];
 
