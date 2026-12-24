@@ -30,6 +30,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 - **Côtes :** trait brun et trois lignes d'eau.
 - **Royaumes :** pas de couleur de fond ; une bande de lavis brun et des points bruns le long des frontières.
 - **Montagnes :** pains de sucre étroits et penchés des vieilles cartes marines (`sugarloaves` dans `drawing/mountains/models/mountain-looks.ts`, dessins dans `sugarloaf-models.ts` et `sugarloaf-drawing.ts`) : crête épaisse au pinceau, versant droit au lavis brun, plis hachurés. Ils existent aussi enneigés, et avec une grotte ou des ruisseaux là où naît une rivière.
+- **Monstres marins :** « bêtes de carte marine » (`drawing/sea-monsters/styles/sea-chart/`), comme les bois gravés des vieilles cartes : corps parchemin, contour épais au pinceau, hachures en bas à droite, crocs, épines et regard noir.
 - **Routes, chemins, routes maritimes :** pointillés rouges (`accent`).
 - **Bords :** vignette roussie et liseré brûlé (`vignette`).
 - **Noms :** écriture à la plume : titres et capitales en « Pirata One », lieux, mers et reliefs en « Fondamento » italique, encre brune pour tous, royaumes compris.
@@ -42,5 +43,4 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 ## Pistes
 
 - Croix « X » du trésor comme élément à placer.
-- Rose des vents et monstres marins dessinés à l'ancienne.
 - Bords déchirés et brûlés irréguliers au lieu d'une simple vignette.

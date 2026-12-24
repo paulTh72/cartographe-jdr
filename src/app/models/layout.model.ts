@@ -31,8 +31,11 @@ const DEFAULT_LAYOUT = {
   paperWear: 'aucune',
   /** Quantité d'herbes dessinées sur les plaines et d'herbe rase dans les marais, de 0 (aucune) à `MAX_GRASS_AMOUNT` (beaucoup). */
   grassAmount: 3,
-  /** Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `naif`, `detaille`… */
-  monsterStyle: 'naif',
+  /**
+   * Style de dessin des monstres marins (voir drawing/sea-monsters/monster-styles) : `carte` (celui qui va avec le
+   * style de la carte), `naif`, `detaille`…
+   */
+  monsterStyle: 'carte',
   /** Style de dessin des monstres terrestres (voir drawing/land-monsters/land-monster-styles) : `detaille`, `naif`… */
   landMonsterStyle: 'detaille',
   /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */

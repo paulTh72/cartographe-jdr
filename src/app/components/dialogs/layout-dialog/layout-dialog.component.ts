@@ -10,7 +10,7 @@ import { setLayoutOption } from '../../../services/layout.service.js';
 import { setPaperWearLevel } from '../../../services/paper-marks.service.js';
 import { MAP_FRAME_CHOICES } from '../../../drawing/map-frames/map-frame.js';
 import { LAND_MONSTER_STYLE_CHOICES } from '../../../drawing/land-monsters/land-monster-styles.js';
-import { MONSTER_STYLE_CHOICES } from '../../../drawing/sea-monsters/monster-styles.js';
+import { MONSTER_STYLE_CHOICES, MONSTER_STYLE_OF_MAP } from '../../../drawing/sea-monsters/monster-styles.js';
 import {
   BOTTOM_LEFT,
   BOTTOM_RIGHT,
@@ -105,8 +105,9 @@ function scaleRows(layout: ReturnType<typeof currentMapLayout>) {
 
 /** Style de dessin des monstres marins et des monstres terrestres de la carte. */
 function monsterRows(layout: ReturnType<typeof currentMapLayout>) {
-  const S = segmentButtons;
-  return `<p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S('monsterStyle', MONSTER_STYLE_CHOICES, layout.monsterStyle, 'seg wrap')}
+  const S = segmentButtons,
+    seaMonsterChoices: [string, string][] = [[MONSTER_STYLE_OF_MAP, 'Selon la carte'], ...MONSTER_STYLE_CHOICES];
+  return `<p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S('monsterStyle', seaMonsterChoices, layout.monsterStyle, 'seg wrap')}
  <p class="lab">Monstres terrestres (chacun peut en changer quand on le sélectionne)</p>${S('landMonsterStyle', LAND_MONSTER_STYLE_CHOICES, layout.landMonsterStyle, 'seg wrap')}`;
 }
 

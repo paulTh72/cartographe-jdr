@@ -1,7 +1,7 @@
 /**
  * style-brush
  * Outils communs aux styles de dessin des monstres marins (détaillé, encre de Chine, horrifique, enluminé,
- * ombre sous l'eau) : courbes décalées le long d'un corps, formes pleines, découpes, mélange de couleurs et
+ * ombre sous l'eau, aquarelle, carte marine) : courbes décalées le long d'un corps, formes pleines, découpes, mélange de couleurs et
  * suite de nombres fixes pour les détails dessinés une fois pour toutes.
  */
 import { TAU } from '../../../core/constants.js';
