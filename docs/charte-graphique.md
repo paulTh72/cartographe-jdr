@@ -114,6 +114,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   encre de Chine au pied perdu dans la brume en Brigandine, longs traits de gravure qui suivent la pente en DnD encre.
 - les champs de la carte du monde (`drawing/world-fields/`) : des parcelles **simples**, de formes variées, aux teintes
   proches de la prairie du style ; les routes et les chemins passent entre elles, sur une bande d'herbe.
+  Les parcelles ont la même forme partout, mais trois styles ont leur propre dessin : lavis d'encre et trait clair en
+  Brigandine, longues lanières gravées en DnD encre, sillons courbes et piquets en pirate.
 - les congères de l'aquarelle (`drawing/snow-field/`), sur la neige au sol.
 - les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
   dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
