@@ -5,9 +5,8 @@
  */
 import { drawPath } from '../../../drawing/paths.drawing.js';
 import { seedIconRandom } from '../../../drawing/watercolor.js';
-import { engravedSeaColor, strokeRipples, washLandEdge } from '../../../drawing/coast/coast-painter.js';
+import { engravedSeaColor, strokeRipples } from '../../../drawing/coast/coast-painter.js';
 import { engraveSea } from '../../../drawing/coast/engraved-sea.js';
-import { strokeWinds } from '../../../drawing/coast/rhumb-lines.js';
 import { filterStylePixels } from '../../../drawing/style-filter.js';
 import { vignette } from '../../../services/scene/map-scene.js';
 import { ComponentDef } from '../../../core/component.js';
@@ -67,11 +66,9 @@ function preview(cv: HTMLCanvasElement, id: string) {
   strokeRipples(c, traceLand);
   const engraving = engravedSeaColor();
   if (engraving) engravePreviewSea(c, land, engraving);
-  if (S.rhumbLines) strokeWinds(c, PREVIEW_ROSE, W + H, S.rhumbLines);
   land();
   c.fillStyle = S.meadow ? S.meadow.mid : worldTerrainColor('p', WORLD_TERRAINS.p.c);
   c.fill();
-  washLandEdge(c, traceLand);
   c.save();
   land();
   c.clip();
@@ -155,9 +152,6 @@ function engravePreviewSea(context: CanvasRenderingContext2D, land: () => void, 
   const previewMap = { columns, rows, cellSize: PREVIEW_SEA_CELL, isSea: (cell: number) => seaCells[cell] };
   engraveSea(context, previewMap, color, { top: 0, bottom: rows * PREVIEW_SEA_CELL });
 }
-
-/** Place de la rose des vents, au coin de l'aperçu, d'où partent les lignes de rhumb. */
-const PREVIEW_ROSE = { x: 26, y: 22 };
 
 /** Taille de l'échantillon écrit sur chaque bouton du choix de l'écriture. */
 const LETTERING_SAMPLE_SIZE = 19;

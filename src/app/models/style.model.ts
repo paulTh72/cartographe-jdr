@@ -45,8 +45,6 @@ export interface CoastStyle {
   optionalRipples?: Ripples;
   /** Mer gravée de traits horizontaux près des côtes : leur couleur. */
   engravedSea?: string;
-  /** Lavis au bord de la terre : couleur d'une couche, et largeur en unités de carte. */
-  landWash?: { color: string; width: number };
 }
 
 export interface MapStyle {
@@ -99,8 +97,6 @@ export interface MapStyle {
   dottedBorders?: boolean;
   /** Frontières à l'encre, tracées d'office entre les royaumes. */
   borderMark?: BorderMark;
-  /** Lignes de rhumb en mer, autour de la rose des vents : leur couleur. */
-  rhumbLines?: string;
   /** Cartouche en ruban, navires en mer, grain de papier. */
   ribbon?: boolean;
   ships?: boolean;
@@ -316,7 +312,7 @@ export const STYLES: Record<string, MapStyle> = {
 STYLES.pirate = {
   id: 'pirate',
   name: 'Carte de pirate',
-  desc: 'Portulan sur vieux parchemin aux bords brûlés : encre brune, lignes de rhumb, routes et trajets en pointillés rouges.',
+  desc: 'Vieux parchemin jauni aux bords brûlés, une seule encre brune, lignes d’eau, routes et trajets en pointillés rouges.',
   icon: 'ink',
   world: {
     o: '#dcc488',
@@ -361,14 +357,12 @@ STYLES.pirate = {
   coast: {
     halo: ['rgba(250,238,200,.35)', 2.4],
     line: ['#3a2414', 1.4],
-    optionalRipples: { n: 3, col: 'rgba(58,36,20,.3)', gap: 4.6 },
-    landWash: { color: 'rgba(112,64,24,.075)', width: 11 },
+    ripples: { n: 3, col: 'rgba(58,36,20,.42)', gap: 4.6 },
   },
   riverWater: '#d3b87a',
   realm: [0, 150],
   realmEdgeInk: '#70401a',
   borderMark: { kind: 'dots', color: '#3a2414' },
-  rhumbLines: 'rgba(70,40,18,.62)',
   shade: 0.35,
   label: {
     col: '#3a2414',

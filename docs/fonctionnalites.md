@@ -75,8 +75,8 @@ qu'un résumé : **une nouveauté se décrit ici**, dans son thème, et pas dans
 ## Apparence de la carte
 
 - **Plusieurs styles de carte** (aquarelle, brigandine, encre, atlas, pirate…), chacun avec sa propre écriture des noms, qu'on peut remplacer par une autre dans l'onglet *Écriture* de la fenêtre *Apparence* (bouton de la barre du haut) (13 écritures, polices livrées avec le site, utilisables hors ligne), **versions** d'une carte, **export** en image, en JSON et en version imprimable.
-- **Mer et frontières propres à l'encre et au pirate** : DnD encre a une mer gravée de traits horizontaux et des frontières à hachures ; le pirate a les lignes de rhumb des portulans, qui partent de la rose des vents, et des royaumes marqués seulement à l'encre brune.
-- **Lignes d'eau**, en option pour l'encre et le pirate (fenêtre *Apparence*, onglet *Couleurs*) : des traits parallèles aux côtes, comme sur les vieilles cartes.
+- **Mer et frontières propres à l'encre et au pirate** : DnD encre a une mer gravée de traits horizontaux et des frontières à hachures ; le pirate a des lignes d'eau le long des côtes, et des royaumes marqués seulement à l'encre brune.
+- **Lignes d'eau**, en option pour l'encre (fenêtre *Apparence*, onglet *Couleurs*) : des traits parallèles aux côtes, comme sur les vieilles cartes.
 - **Papier blanc pour DnD encre**, en option (fenêtre *Apparence*, onglet *Couleurs*) : toute la carte passe à l'encre noire sur blanc, à l'écran comme dans les images exportées.
 - **Cartouche de titre et échelle graduée** (fenêtre *Apparence*, onglet *Cadre et papier*), dessinés selon le style : rouleau lavé pour l'aquarelle, ruban pour la brigandine, cadre gravé pour l'encre, plaque de bois dorée pour le peint, parchemin roussi et règle au compas pour le pirate. Ils sont écrits dans l'écriture des noms de la carte.
 - **Cadres dessinés** au choix dans la même fenêtre, en plus des cadres simples : frise lavée, filet et laurier, damier gradué, filet hachuré, gradué gravé, torsade, baguette de bois, rouge et or à fleurons, bords brûlés (la partie brûlée est transparente à l'export) et cordage.

@@ -39,7 +39,7 @@ const DEFAULT_LAYOUT = {
   nameColors: {} as Partial<Record<NameKind, string>>,
   /** Papier blanc et encre noire, sans couleur, pour les styles qui le proposent (DnD encre). */
   whitePaper: false,
-  /** Lignes d'eau parallèles aux côtes, pour les styles qui les proposent (DnD encre et pirate). */
+  /** Lignes d'eau parallèles aux côtes, pour les styles qui les proposent (DnD encre). */
   waterLines: false,
   /**
    * Opacité de la couleur des royaumes, en pourcentage : `inside` pour le fond, `edge` pour le bord.

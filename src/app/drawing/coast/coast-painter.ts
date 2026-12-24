@@ -1,7 +1,7 @@
 /**
  * coast-painter
  * Les côtes de la carte du monde dans chaque style. Dans l'ordre : ce qui borde l'eau (lignes d'eau parallèles ou mer
- * gravée), ce qui borde la terre (lavis), puis le liseré clair et le trait de côte.
+ * gravée), puis le liseré clair et le trait de côte.
  */
 import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
@@ -13,8 +13,6 @@ import { terrainUnderUnknownLands } from '../../services/unknown-lands/known-ter
 import { isOnWhitePaper } from '../style-filter.js';
 import { engraveSea } from './engraved-sea.js';
 
-/** Couches du lavis au bord de la terre : plus nombreuses, passage plus doux. */
-const WASH_LAYERS = 7;
 /** Le rectangle qui entoure la carte dépasse d'autant : la mer continue au-delà du bord. */
 const OUTSIDE_MARGIN = 1e4;
 
@@ -32,7 +30,6 @@ export function paintCoast(context: CanvasRenderingContext2D, top: number, botto
     strokeRipples(context, traceLand);
     if (engraving) engraveSea(context, currentSeaMap(), engraving, { top, bottom });
   });
-  if (coast.landWash) washLandEdge(context, traceLand);
   strokeOutline(context, traceLand, ...coast.halo);
   strokeOutline(context, traceLand, ...coast.line);
 }
@@ -48,7 +45,7 @@ function strokeOutline(context: CanvasRenderingContext2D, traceLand: TraceLand, 
 }
 
 /** Limite un dessin à l'eau : tout ce qui entoure la terre, et les lacs. */
-export function insideSea(context: CanvasRenderingContext2D, traceLand: TraceLand, draw: () => void) {
+function insideSea(context: CanvasRenderingContext2D, traceLand: TraceLand, draw: () => void) {
   const { w, h } = appState.currentMap;
   context.save();
   context.beginPath();
@@ -86,19 +83,6 @@ export function strokeRipples(context: CanvasRenderingContext2D, traceLand: Trac
     strokeOutline(context, traceLand, ink, i * ripples.gap * 2 + 1);
     strokeOutline(context, traceLand, seaColor, i * ripples.gap * 2 - 0.4);
   }
-}
-
-/** Lavis au bord de la terre : des couches de plus en plus larges, donc plus foncé contre la côte. */
-export function washLandEdge(context: CanvasRenderingContext2D, traceLand: TraceLand) {
-  const { landWash } = activeMapStyle.current.coast;
-  if (!landWash) return;
-  context.save();
-  context.beginPath();
-  traceLand(context);
-  context.clip('evenodd');
-  for (let layer = 1; layer <= WASH_LAYERS; layer++)
-    strokeOutline(context, traceLand, landWash.color, (landWash.width * 2 * layer) / WASH_LAYERS);
-  context.restore();
 }
 
 /** La carte ouverte, vue par la mer gravée. */
