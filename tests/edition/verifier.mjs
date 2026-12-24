@@ -156,6 +156,34 @@ const SCENARIOS = {
     return page;
   },
 
+  'le cadre suit le style, sauf quand il a été choisi à la main': async () => {
+    const page = await openWith(plainWorld());
+    const frames = await page.evaluate(async () => {
+      const app = '/dist/app/',
+        { appState } = await import(app + 'core/state.js'),
+        { undo } = await import(app + 'services/history.service.js'),
+        { setLayoutOption } = await import(app + 'services/layout.service.js'),
+        { setStyle } = await import(app + 'services/style.service.js'),
+        frameNow = () => appState.currentMap.lay?.border,
+        saved = frameNow();
+      setStyle('pirate');
+      const pirate = frameNow();
+      undo();
+      const undone = frameNow();
+      setStyle('pirate');
+      setStyle('aquarelle');
+      const watercolor = frameNow();
+      setLayoutOption('border', 'cordage');
+      setStyle('brigandine');
+      return { saved, pirate, undone, watercolor, chosen: frameNow() };
+    });
+    assert.equal(frames.undone, frames.saved);
+    assert.equal(frames.pirate, 'brule');
+    assert.equal(frames.watercolor, 'filetLave');
+    assert.equal(frames.chosen, 'cordage');
+    return page;
+  },
+
   'une carte de région garde le décor peint du cadre': async () => {
     const page = await openWith(
       plainWorld({

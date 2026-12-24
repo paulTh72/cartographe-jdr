@@ -12,6 +12,8 @@ import { genWorld } from '../../../services/generators/world-generator.service.j
 import { openMap } from '../../../services/maps.service.js';
 import { withTemporaryMap } from '../../../services/rivers.service.js';
 import { saveLocal } from '../../../services/storage.service.js';
+import { styleOf } from '../../../services/style.service.js';
+import { frameNewMap } from '../../../services/style-frame.service.js';
 import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -62,6 +64,7 @@ function createMap(kind: MapData['kind'], isGenerated: boolean) {
       : newMap(kind, width, height, isWorld ? 'Nouveau monde' : 'Nouvelle ville', CELL_SIZE),
     chosenName = $('#nName').value.trim();
   if (chosenName) map.name = chosenName.slice(0, LONGEST_NAME);
+  frameNewMap(map, styleOf(map));
   appState.savedMaps.push(map);
   openMap(map);
   saveLocal();
