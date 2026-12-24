@@ -120,6 +120,12 @@ function deleteMapAfterConfirm(map: MapData, button: HTMLElement) {
     }, DELETE_CONFIRM_MS);
     return;
   }
+  // supprimer la carte affichée en ouvre une autre, ce qui peut bloquer la page plusieurs secondes
+  runBehindLoadingScreen('Suppression de la carte…', () => deleteMap(map));
+}
+
+/** Retire la carte de la liste et de la base ; si elle était ouverte, une autre s'ouvre à sa place. */
+function deleteMap(map: MapData) {
   appState.savedMaps = appState.savedMaps.filter((x) => x !== map);
   // il reste toujours au moins une carte à afficher
   if (!appState.savedMaps.length) {
