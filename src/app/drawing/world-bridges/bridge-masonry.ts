@@ -12,6 +12,8 @@ export interface Arch {
   center: number;
   halfWidth: number;
   rise: number;
+  /** En ogive : l'arche finit en pointe. */
+  isPointed?: boolean;
 }
 
 /** Un pont de pierre : où il commence et finit, la hauteur de son tablier, ses arches et sa pierre. */
@@ -22,6 +24,8 @@ export interface Masonry {
   halfWidth: number;
   arches: Arch[];
   color: string;
+  /** Pierre du tour des arches, si elle n'est pas celle du mur. */
+  archColor?: string;
   parapetHeight?: number;
 }
 
@@ -33,6 +37,8 @@ const PARAPET_WIDTH = 0.95;
 const PARAPET_HEIGHT = 1.7;
 /** Épaisseur de l'anneau de pierres autour d'une arche. */
 const ARCH_RING = 1.35;
+/** Rayon des deux arcs d'une ogive, en part de la demi-largeur de l'arche : plus grand, elle est plus aiguë. */
+const POINTED_ARC_RADIUS = 1.6;
 /** Avancée d'un avant-bec dans l'eau, et sa demi-largeur. */
 const CUTWATER_REACH = 2.8;
 const CUTWATER_HALF_WIDTH = 1.7;
@@ -119,16 +125,32 @@ function paintParapet(scene: BridgeScene, masonry: Masonry, side: 1 | -1) {
 }
 
 /** Le contour d'une arche, d'un pied à l'autre, grossi de `margin`. */
-function archCurve({ center, halfWidth, rise }: Arch, v: number, margin = 0): BridgePoint[] {
+function archCurve(arch: Arch, v: number, margin = 0): BridgePoint[] {
+  const { center, halfWidth, rise, isPointed } = arch;
+  if (isPointed) return pointedCurve(center, halfWidth + margin, rise + margin, v);
   return Array.from({ length: ARCH_STEPS + 1 }, (_, i) => {
     const angle = Math.PI * (1 - i / ARCH_STEPS);
     return [center + Math.cos(angle) * (halfWidth + margin), v, Math.sin(angle) * (rise + margin)];
   });
 }
 
+/** Une ogive : deux arcs de cercle qui se rejoignent en pointe, avec autant de points qu'une arche ronde. */
+function pointedCurve(center: number, halfWidth: number, rise: number, v: number): BridgePoint[] {
+  const radius = halfWidth * POINTED_ARC_RADIUS,
+    arcOffset = radius - halfWidth,
+    topAngle = Math.acos(arcOffset / radius),
+    stretch = rise / Math.sin(topAngle);
+  return Array.from({ length: ARCH_STEPS + 1 }, (_, i) => {
+    const fromMiddle = i - ARCH_STEPS / 2,
+      angle = topAngle * (1 - Math.abs(fromMiddle) / (ARCH_STEPS / 2)),
+      reach = Math.cos(angle) * radius - arcOffset;
+    return [center + Math.sign(fromMiddle) * reach, v, Math.sin(angle) * stretch];
+  });
+}
+
 /** Le long mur tourné vers nous, ses pierres, puis ses arches et leur anneau. */
 function paintArchedWall(scene: BridgeScene, masonry: Masonry) {
-  const { start, end, deck, halfWidth, arches, color, parapetHeight = PARAPET_HEIGHT } = masonry,
+  const { start, end, deck, halfWidth, arches, color, archColor = color, parapetHeight = PARAPET_HEIGHT } = masonry,
     topOf = (u: number) => deck(u) + parapetHeight,
     top = stepsAlong(start, end).map((u): BridgePoint => [u, halfWidth, topOf(u)]),
     highest = Math.max(...top.map((point) => point[2]));
@@ -146,7 +168,7 @@ function paintArchedWall(scene: BridgeScene, masonry: Masonry) {
     { place, length: end - start, height: highest },
     { color, texture: 'stone', shade: scene.nearSideShade, outline: 0.9 },
   );
-  for (const arch of arches) paintArchRing(scene, arch, halfWidth, color);
+  for (const arch of arches) paintArchRing(scene, arch, halfWidth, archColor);
 }
 
 /** Le dessous d'une arche : l'eau à l'ombre, plus noire en haut. */

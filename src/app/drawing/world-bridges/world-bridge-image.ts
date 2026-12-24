@@ -1,7 +1,8 @@
 /**
  * world-bridge-image
- * Les ponts de la carte du monde : quinze modèles, les mêmes dans tous les styles de carte. Chaque pont est dessiné une
- * fois pour son angle et sa longueur, puis gardé en mémoire comme les bâtiments des villes (building-images).
+ * Les ponts de la carte du monde : quinze modèles, les mêmes dans tous les styles de carte, sauf ceux qu'un style
+ * dessine à sa façon (style-bridge-designs). Chaque pont est dessiné une fois pour son angle et sa longueur, puis gardé
+ * en mémoire comme les bâtiments des villes (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { type BridgeKind, worldBridgeKindOf, worldBridgeLengthOf } from '../../models/bridge.model.js';
@@ -15,6 +16,7 @@ import type { DeckRoad } from './bridge-road.js';
 import { BridgeScene } from './bridge-scene.js';
 import { buildPebbleFord, buildSlabFord, buildStakedFord, buildSteppingStones } from './ford-designs.js';
 import { buildDrawbridge, buildFortified, buildGreatArches, buildHumpback, buildRuin } from './stone-bridge-designs.js';
+import { STYLE_BRIDGE_DESIGNS } from './style-bridge-designs.js';
 import { buildBones, buildCovered, buildLogs, buildPontoons, buildRope, buildTrestle } from './wood-bridge-designs.js';
 
 /** Un modèle : son dessin, et la graine de ses détails (celle des planches validées). */
@@ -100,7 +102,8 @@ export function drawWorldBridge(context: CanvasRenderingContext2D, bridge: Parti
       road,
       !!bridge.mirrored,
     );
-    build(scene);
+    const buildInStyle = STYLE_BRIDGE_DESIGNS[activeMapStyle.current.id]?.[kind] ?? build;
+    buildInStyle(scene);
     scene.draw();
   });
   context.restore();

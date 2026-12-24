@@ -14,7 +14,7 @@ const ARCH_LENGTH = 9.5;
 const BANK = 5;
 
 /** Un tablier plat à la hauteur `height`, qui descend en pente douce vers chaque rive. */
-const levelDeck =
+export const levelDeck =
   (halfLength: number, height: number, rampLength = 7): DeckProfile =>
   (u) => {
     const fromEnd = Math.min(1, Math.max(0, (halfLength - Math.abs(u)) / rampLength));
