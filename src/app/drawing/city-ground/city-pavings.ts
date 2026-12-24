@@ -72,6 +72,9 @@ function outlinePath(loops: number[][][]): Path2D {
   return path;
 }
 
+/** Les contours lisses des places pavées de la carte ouverte. */
+export const pavingOutlines = (): Path2D[] => [...pavedGround().outlines.values()];
+
 /** Les groupes de cases voisines pavées en rosace. */
 function findRosettes(cells: string[], width: number, height: number): RosetteSquare[] {
   const seen = new Set<number>(),

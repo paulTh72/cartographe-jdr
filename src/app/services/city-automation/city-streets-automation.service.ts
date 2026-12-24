@@ -29,6 +29,7 @@ import { cutStreetsAtSquares } from '../generators/city/city-square-streets.js';
 import { addSquares } from '../generators/city/city-squares.js';
 import { growSideStreets } from '../generators/city/city-street-network.js';
 import { buildRamparts, chooseMainAxes, traceStreets } from '../generators/city/city-streets.js';
+import { clearPlantsUnderWalls } from '../generators/city/city-pond-plants.js';
 import { breachesFrom, breakWalls } from '../generators/city/city-wall-variety.js';
 import { giveChosenStreetKinds, matchStreetKinds } from './automatic-street-kinds.js';
 import { type CityDraft, copyMapIntoDraft, groundRadiusOf, hasCentralPlaza, startCityDraft } from './city-draft.js';
@@ -167,6 +168,7 @@ function finishWall({ c }: CityDraft, wall: MapPath[]) {
   placeGatesAndTowers(c);
   if (toolOptions.cityWallRuined) c.breaches = breachesFrom([c.rand(), c.rand(), c.rand()]);
   breakWalls(c);
+  clearPlantsUnderWalls(c.cityMap, c.paths);
 }
 
 /** Marque les éléments que la dernière étape vient de poser. */

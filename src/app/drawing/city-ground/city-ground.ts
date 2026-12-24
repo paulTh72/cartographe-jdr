@@ -9,6 +9,7 @@
  * 5. le trait de la rive, le long du contour lisse de l'eau.
  * Les cases enregistrées ne changent pas : les cartes d'avant prennent aussi les rives lisses.
  */
+import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import { PAVING_LETTERS } from '../../models/terrain.model.js';
 import { drawCityCell } from '../terrain-decor.js';
@@ -35,6 +36,12 @@ const SMOOTHED_TERRAINS = new Set([...SMOOTHED_LAYERS.map((layer) => layer.terra
 /** Couleur et épaisseur du trait de la rive. */
 const SHORELINE_COLOR = '#4b7a8c';
 const SHORELINE_WIDTH = 1.2;
+
+/** Couleur du trait de la rive : l'encre des côtes dans les styles à l'encre, où un trait bleu jurerait. */
+function shorelineColor(): string {
+  const { icon, coast } = activeMapStyle.current;
+  return icon === 'ink' ? coast.line[0] : SHORELINE_COLOR;
+}
 
 let cachedOutlines: { key: string; paths: Map<string, Path2D> } | null = null;
 
@@ -101,7 +108,7 @@ export function paintCityGround(context: CanvasRenderingContext2D, x0: number, y
   paintCityPavings(context, { x0, y0, x1, y1 });
   const waterOutline = smoothedOutlines().get(WATER);
   if (!waterOutline) return;
-  context.strokeStyle = SHORELINE_COLOR;
+  context.strokeStyle = shorelineColor();
   context.lineWidth = SHORELINE_WIDTH;
   context.stroke(waterOutline);
 }

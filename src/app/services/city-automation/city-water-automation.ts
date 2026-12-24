@@ -17,6 +17,7 @@ import { toolOptions } from '../../models/editor.model.js';
 import type { MapData, MapItem, MapPath } from '../../models/map.model.js';
 import { WATER_AND_SAND } from '../../models/terrain.model.js';
 import type { CityGen } from '../generators/city/city-context.js';
+import { REEDS } from '../generators/city/city-pond-plants.js';
 import { BEACH_WIDTH, riverPoints, shapeWater } from '../generators/city/city-water.js';
 import { readCity, squarePoints } from './city-outline.js';
 import { readLakeDistance, readShoreDistance } from './city-surroundings.js';
@@ -48,8 +49,7 @@ const RIVER_OVERFLOW = 60;
 /** Un arbre ou une maison automatique à moins de cette distance de l'eau est ôté. */
 const DRY_DISTANCE = 6;
 
-/** Décor des rives, et sa plus grande distance à l'eau. */
-const REEDS = 'roseaux';
+/** Plus grande distance des quenouilles à l'eau. */
 const REED_REACH = 28;
 
 /** Une eau possible : ses distances, et les points et la largeur de la rivière. */

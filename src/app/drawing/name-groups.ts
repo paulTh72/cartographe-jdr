@@ -2,7 +2,8 @@
  * name-groups
  * Range chaque nom de la carte du monde dans sa famille (models/name-groups.model) et dit s'il est affiché,
  * selon les familles masquées dans la mise en page de la carte. Les textes posés à la main, sans famille,
- * restent toujours affichés ; sur un plan de ville, tous les noms le sont.
+ * restent toujours affichés ; sur un plan de ville, tous les noms le sont, sauf celui de la ville quand le cartouche
+ * de titre le montre déjà.
  */
 import { appState } from '../core/state.js';
 import { SETTLE } from '../models/asset.model.js';
@@ -11,6 +12,9 @@ import type { MapItem } from '../models/map.model.js';
 import type { NameKind } from '../models/name-colors.model.js';
 import type { NameGroup } from '../models/name-groups.model.js';
 import { textNameKind } from './name-colors.js';
+
+/** Écriture du nom de la ville sur son plan (valeur enregistrée dans les cartes). */
+const TITLE_FONT = 'titre';
 
 /** Famille des noms générés, selon ce qu'ils désignent. */
 const GROUP_BY_NAME_KIND: Record<NameKind, NameGroup> = {
@@ -47,8 +51,20 @@ export function nameGroupOf(item: MapItem): NameGroup | null {
   return item.t === 'text' ? textNameGroup(item) : placeNameGroup(item);
 }
 
+/**
+ * Vrai pour le nom de la ville écrit sur son plan quand le cartouche le montre déjà : il serait écrit deux fois.
+ * Il revient dès qu'on retire le cartouche.
+ */
+function repeatsCartoucheTitle(item: MapItem): boolean {
+  const { cart: hasCartouche, title } = currentMapLayout(),
+    { kind, name } = appState.currentMap;
+  if (kind !== 'city' || !hasCartouche || item.t !== 'text' || item.font !== TITLE_FONT) return false;
+  return !!item.text && item.text.trim().toUpperCase() === (title || name).trim().toUpperCase();
+}
+
 /** Vrai si le nom (texte libre ou nom de lieu) est affiché sur la carte ouverte. */
 export function isNameShown(item: MapItem): boolean {
+  if (repeatsCartoucheTitle(item)) return false;
   const hiddenNames: string[] = currentMapLayout().hiddenNames;
   if (!hiddenNames.length) return true;
   const group = nameGroupOf(item);

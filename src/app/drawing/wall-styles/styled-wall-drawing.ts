@@ -3,10 +3,10 @@
  * Dessine une muraille dans le style choisi (#171). L'ombre passe d'abord, pour ne pas assombrir un mur voisin ;
  * puis le mur, tronçon par tronçon : seuls les tronçons visibles sont peints, et leur image est gardée.
  */
-import { appState } from '../../core/state.js';
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapPath } from '../../models/map.model.js';
 import type { WallStyle } from '../../models/wall-style.model.js';
+import { gatesOnMap, wallPointsThroughGates } from '../city-walls/wall-through-gates.js';
 import { countrysideTonesForCurrentStyle } from '../countryside/countryside-tones.js';
 import { polygonShape } from '../plazas/plaza-geometry.js';
 import { PlazaPen } from '../plazas/plaza-pen.js';
@@ -34,7 +34,6 @@ const FRAME_STEP = 10;
 const PIECE_SCALE_RANGE = [0.4, 1.5];
 /** Pas de pique à moins de cette distance du centre d'une porte. */
 const GATEWAY_RADIUS = 8;
-const GATE_TYPES = ['porte', 'porte_palissade'];
 
 /** Un tronçon du mur, sa place et son image. */
 interface WallSection {
@@ -69,26 +68,20 @@ export function drawStyledWall(c: CanvasRenderingContext2D, wall: MapPath, style
 
 /** Les tronçons du mur, refaits si le mur, son style, ses portes ou le zoom ont changé. */
 function sectionsOf(wall: MapPath, style: WallStyle, resolution: number): DrawnWall {
-  const gates = gatePlaces()
+  const gates = gatesOnMap()
       .map((gate) => `${gate.x},${gate.y}`)
       .join(' '),
-    signature = [style, activeMapStyle.current.id, resolution, wall.t, wall.w || 1, wall.pts.join(' '), gates].join(
-      '|',
-    ),
+    points = wallPointsThroughGates(wall),
+    signature = [style, activeMapStyle.current.id, resolution, wall.t, wall.w || 1, points.join(' '), gates].join('|'),
     known = drawnWalls.get(wall);
   if (known?.signature === signature) return known;
   const margin = widthOf(wall) / 2 + IMAGE_MARGIN,
     drawn = {
       signature,
-      sections: wallSections(wall.pts).map((course) => ({ course, frame: frameOf(course, margin) })),
+      sections: wallSections(points).map((course) => ({ course, frame: frameOf(course, margin) })),
     };
   drawnWalls.set(wall, drawn);
   return drawn;
-}
-
-/** Les portes posées sur le plan. */
-function gatePlaces() {
-  return appState.currentMap?.objs.filter((item) => GATE_TYPES.includes(item.t)) ?? [];
 }
 
 /** Place d'un tronçon sur la carte, avec sa marge. */
@@ -120,7 +113,7 @@ function paintSection(
   const width = widthOf(wall),
     [smallest, largest] = PIECE_SCALE_RANGE,
     pieceScale = Math.max(smallest, Math.min(largest, width / WALL_WIDTH)),
-    gates = gatePlaces(),
+    gates = gatesOnMap(),
     isGateway = (x: number, y: number) => gates.some((gate) => Math.hypot(gate.x - x, gate.y - y) < GATEWAY_RADIUS);
   return paintWallImage(frame, resolution, seed, (pen) => {
     const strip = new QuayStrip(pen, course, width, false, '');
