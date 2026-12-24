@@ -1,10 +1,10 @@
 /**
  * sea-chart-swimmers
- * Le monstre à gueule ouverte, le dauphin et la dorade du style « bêtes de carte marine ». Pour chacun :
+ * Le monstre à gueule ouverte et la dorade du style « bêtes de carte marine ». Pour chacun :
  * nageoires et épines, corps écaillé, gueule à crocs, œil, puis les vagues. Tournés vers la droite, eau en y = 8.
  */
 import { drawAboveWater, fillEllipse, offsetPoint, smoothCenterline } from '../style-brush.js';
-import { closedOutline, drawnOnce, fillOutline, insideOutline, pointPairs, swellingLine } from '../outline-brush.js';
+import { closedOutline, drawnOnce, fillOutline, pointPairs, swellingLine } from '../outline-brush.js';
 import {
   ChartTones,
   INK,
@@ -94,51 +94,6 @@ function engraveGapingFace(c: CanvasRenderingContext2D) {
     swellingLine(c, pointPairs([x, y, x - 1.6, y + 4, x, y + 8 - Math.abs(hair - 3)]), 0.75, INK, 0.1);
   }
 }
-
-const DOLPHIN_BODY = closedOutline([
-  -31, -20, -33, -12, -29, -3, -21, 2, -13, 0, -7, -5, 0, -7, 6, -3, 9, 4, 10, 16, 31, 16, 33, 5, 30, -9, 22, -19, 9,
-  -25, -4, -24.5, -14, -19, -20, -12, -24, -11.5, -26.5, -15, -27, -21,
-]);
-const DOLPHIN_TAIL_FIN_TIPS = pointPairs([-42, -23, -42, -32, -35, -34, -30, -31, -24, -36, -17, -32, -19, -24]);
-const DOLPHIN_CREST = [
-  [-11, -20, -17, -29],
-  [-5, -23.5, -11, -34],
-  [2, -24.4, -3, -36.5],
-  [9, -24, 6, -36],
-  [16, -21.5, 15.5, -31],
-];
-const DOLPHIN_FLIPPER_TIPS = pointPairs([-4, 1, -5, 6.5, 0, 9.5, 5, 9]);
-const DOLPHIN_SNOUT = closedOutline([24, -7, 32, -8, 38, -4.5, 46, -3.4, 48, -0.6, 42, 1.4, 34, 1, 26, 3]);
-const DOLPHIN_JAW = closedOutline([25, 2, 33, 2.6, 40, 4.4, 42, 7, 36, 9, 26, 10]);
-
-/** Dauphin bossu à crête, du style « bêtes de carte marine ». */
-export const drawSeaChartDolphin = drawnOnce('carte-marine/dauphin', (c, waveTones) => {
-  const tones = chartTones(waveTones);
-  drawAboveWater(c, () => {
-    engraveFin(c, [-29, -18], DOLPHIN_TAIL_FIN_TIPS, tones.fin);
-    for (const [x, y, tipX, tipY] of DOLPHIN_CREST) engraveSpine(c, [x, y + 2], [tipX, tipY], tones.spine, 0.24);
-    // le museau d'abord : le front bombé passe devant sa racine
-    engraveShape(c, DOLPHIN_JAW, tones.body, { lineWidth: 0.85, shade: 0.2, hatchGap: 0.9 });
-    engraveShape(c, DOLPHIN_SNOUT, tones.body, { lineWidth: 0.95, shade: 0.2, hatchGap: 0.9 });
-    engraveShape(c, DOLPHIN_BODY, tones.body, { lineWidth: 1.1, shade: 0.14 });
-    engraveScaleRows(c, DOLPHIN_BODY, (x) => x < 9);
-    insideOutline(c, DOLPHIN_BODY, () => {
-      for (let gill = 0; gill < 3; gill++)
-        swellingLine(
-          c,
-          pointPairs([14 + gill * 2, -19 + gill, 11 + gill * 2.2, -8, 14 + gill * 2, 5]),
-          0.75 - gill * 0.1,
-          INK,
-          0.1,
-        );
-    });
-    engraveFin(c, [7, -4], DOLPHIN_FLIPPER_TIPS, tones.fin);
-    for (let tooth = 0; tooth < 4; tooth++) engraveFang(c, [34.5 + tooth * 2.2, 1.4 + tooth * 0.1], [-0.3, 2.4], 1.2);
-  });
-  engraveEye(c, [23.4, -9.6], 1.2);
-  fillEllipse(c, [44.4, -2.2], 0.9, 0.5, 0.2, INK);
-  engraveWaves(c, 2, 36, 121);
-});
 
 const DORADO_BODY = closedOutline([
   25, 0, 21, -4.6, 28.5, -9.6, 27, -17, 20, -23, 8, -24, -6, -19, -18, -10.5, -26, -5, -26, 0.5, -16, 1.5, -4, 5, 10,

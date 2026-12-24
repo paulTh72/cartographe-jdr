@@ -35,14 +35,11 @@ import { drawInkCrab, drawInkTurtle } from './styles/ink/ink-shells.js';
 import { drawInkDragon } from './styles/ink/ink-dragon.js';
 import { drawInkOctopus } from './styles/ink/ink-octopus.js';
 import { drawInkWhale } from './styles/ink/ink-whale.js';
+import { drawSeaChartDolphin } from './styles/sea-chart/sea-chart-dolphin.js';
 import { drawSeaChartOctopus } from './styles/sea-chart/sea-chart-octopus.js';
 import { drawSeaChartSerpent } from './styles/sea-chart/sea-chart-serpent.js';
 import { drawSeaChartCrab, drawSeaChartTurtle } from './styles/sea-chart/sea-chart-shells.js';
-import {
-  drawSeaChartDolphin,
-  drawSeaChartDorado,
-  drawSeaChartGapingMonster,
-} from './styles/sea-chart/sea-chart-swimmers.js';
+import { drawSeaChartDorado, drawSeaChartGapingMonster } from './styles/sea-chart/sea-chart-swimmers.js';
 import { drawSeaChartWhale } from './styles/sea-chart/sea-chart-whale.js';
 import {
   drawShadowCrab,
