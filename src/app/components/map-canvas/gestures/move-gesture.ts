@@ -63,7 +63,7 @@ function extendGesture(gesture: PointerGesture, screen: ScreenPoint, w: MapPoint
     case 'rbox':
     case 'portionbox':
       gesture.w1 = w;
-      return requestMapRedraw();
+      return requestViewRedraw();
     case 'gmove':
     case 'move':
       return dragItems(gesture, w);

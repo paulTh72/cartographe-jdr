@@ -53,6 +53,15 @@ function repaintSnapshotCells({ x0, y0, x1, y1 }: CellBox, drawMap: (context: Ca
   );
 }
 
+/** Dessine la carte qui vient de changer, et garde l'image : une sélection la reposera sans rien redessiner. */
+export function drawSceneInSnapshot(
+  context: CanvasRenderingContext2D,
+  drawMap: (context: CanvasRenderingContext2D) => void,
+) {
+  snapshot.paint(context, 0, drawMap);
+  snapshot.show(context);
+}
+
 /**
  * Montre la carte sur `context`, déjà placé sur la vue courante, avec l'image gardée. `drawMap` la dessine quand il
  * faut refaire l'image ; `redraw` redemande un dessin de la vue.
@@ -73,7 +82,8 @@ export function drawSceneFromSnapshot(
   repaintedCells = null;
   snapshot.show(context);
   clearTimeout(settleTimer);
-  if (isViewStill) return;
+  // la vue n'a pas bougé depuis le dessin (un élément a été choisi) : l'image convient, même sans marge
+  if (isViewStill || snapshot.isCenteredOn(context)) return;
   if (snapshot.stretchOn(context) === 1 && snapshot.covers(context, COMFORTABLE_MARGIN_SHARE)) return;
   settleTimer = setTimeout(() => {
     snapshot.forget();

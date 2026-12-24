@@ -72,9 +72,15 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
   else if (gesture.type === 'party') finishPartyDrag(gesture, cancel);
   else finishBrushStroke(gesture);
   appState.pointerGesture = null;
-  // un simple déplacement de la vue n'a rien changé à la carte
-  if (gesture.type === 'pan' && gesture.moved) requestViewRedraw();
+  if (leavesMapUnchanged(gesture)) requestViewRedraw();
   else requestMapRedraw();
+}
+
+/** Le geste a-t-il seulement déplacé la vue ou choisi un élément ? La carte n'est alors pas à redessiner. */
+function leavesMapUnchanged(gesture: PointerGesture): boolean {
+  if (gesture.type === 'pan') return !!gesture.moved;
+  if (gesture.type === 'move' || gesture.type === 'gmove') return !gesture.pushed;
+  return gesture.type === 'box' || gesture.type === 'portionbox';
 }
 
 /** Fin d'un coup de pinceau ou de gomme, quel que soit l'outil ; ne fait rien pour un autre geste. */
@@ -108,7 +114,7 @@ function finishTap(gesture: PointerGesture, isFinger: boolean): boolean {
     appState.selectedItem = { kind: 'obj', item: gesture.hold };
     appState.pointerGesture = null;
     renderOptionsPanel();
-    requestMapRedraw();
+    requestViewRedraw();
     return true;
   }
   if (gesture.fogTap) {
@@ -128,7 +134,11 @@ function finishTap(gesture: PointerGesture, isFinger: boolean): boolean {
   if (gesture.pres) showTappedFiche(gesture.w);
   else if (gesture.tap && isRealmWireMode()) tapRealmWire(gesture.w);
   else if (gesture.tap) handleMapTap(gesture.w);
-  else if (appState.activeTool === 'main') selectTappedElement(gesture.w, isFinger);
+  else if (appState.activeTool === 'main') {
+    selectTappedElement(gesture.w, isFinger);
+    appState.pointerGesture = null;
+    return true;
+  }
   return false;
 }
 

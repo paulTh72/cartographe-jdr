@@ -13,7 +13,7 @@ import { $ } from '../../core/utils/dom.util.js';
 import { toolOptions } from '../../models/editor.model.js';
 import { copyZone } from '../../services/clipboard.service.js';
 import { redo, undo } from '../../services/history.service.js';
-import { requestMapRedraw } from '../../services/scene.service.js';
+import { requestViewRedraw } from '../../services/scene.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { runWireShortcut } from './gestures/realm-wire-gesture.js';
 import { keyboardHand } from './gestures/pointers.js';
@@ -96,6 +96,6 @@ function closeOrUnselect() {
   else {
     appState.selectedItem = null;
     renderOptionsPanel();
-    requestMapRedraw();
+    requestViewRedraw();
   }
 }

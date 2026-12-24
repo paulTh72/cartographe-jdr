@@ -9,7 +9,7 @@ import { itemAt, pathAt, settlementNearFinger } from '../../../services/editing/
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
 import { openMap } from '../../../services/maps.service.js';
 import { zoneLabelHit } from '../../../services/region.service.js';
-import { requestMapRedraw } from '../../../services/scene.service.js';
+import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 
@@ -43,5 +43,5 @@ export function selectTappedElement(point: MapPoint, isFinger: boolean) {
   // toucher le tracé qu'on remodèle le laisse en mode « Modifier la forme »
   else if (!shapeEdit || shapeEdit.path !== path) appState.selectedItem = path ? { kind: 'path', path } : null;
   renderOptionsPanel();
-  requestMapRedraw();
+  requestViewRedraw();
 }
