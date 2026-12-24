@@ -28,6 +28,7 @@ import { drawItemIcon } from '../../drawing/mirror.drawing.js';
 import type { MapItem } from '../../models/map.model.js';
 import type { QuayKind } from '../../models/quay.model.js';
 import { drawPath } from '../../drawing/paths.drawing.js';
+import { drawGardenSwatch } from '../../drawing/city-gardens/city-gardens.js';
 import { drawCityCell, drawFieldParcels, drawWorldCellDecor } from '../../drawing/terrain-decor.js';
 import { drawWithSwatchLandmarks } from '../../drawing/biomes/biome-landmarks.js';
 import { drawWorldFields } from '../../drawing/world-fields/field-drawing.js';
@@ -77,7 +78,10 @@ export function chipTerrain(kind, code) {
     x.translate(-640, -640);
     // Les champs se dessinent d'après les cases voisines de la carte : la vignette dessine ses propres parcelles.
     if (code === 'f') drawFieldParcels(x, 40, 40, 4, 3);
-    else if (PAVING_LETTERS.includes(code))
+    else if (code === 'k') {
+      for (let y = 40; y < 43; y++) for (let X = 40; X < 44; X++) drawCityCell(x, 'g', X, y);
+      drawGardenSwatch(x, { x0: 40, y0: 40, x1: 43, y1: 42 });
+    } else if (PAVING_LETTERS.includes(code))
       drawPaving(x, code, { left: 640, top: 640, right: 704, bottom: 684 }, [672, 662]);
     else for (let y = 0; y < 3; y++) for (let X = 0; X < 4; X++) drawCityCell(x, code, X + 40, y + 40);
   }

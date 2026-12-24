@@ -91,7 +91,7 @@ function fieldVertex(i: number, j: number): [number, number] {
 }
 
 /** Les coins de la parcelle, son centre et, pour chaque coin, combien de parcelles cultivées le touchent. */
-interface ParcelShape {
+export interface ParcelShape {
   corners: [number, number][];
   rounded: number[][];
   touching: number[];
@@ -100,7 +100,7 @@ interface ParcelShape {
 }
 
 /** Calcule la forme d'une parcelle : en bordure de zone cultivée, ses coins rentrent pour casser l'escalier. */
-function parcelShape(column: number, row: number, isField: (i: number, j: number) => boolean): ParcelShape {
+export function parcelShape(column: number, row: number, isField: (i: number, j: number) => boolean): ParcelShape {
   const corners = [
     fieldVertex(column, row),
     fieldVertex(column + 1, row),
