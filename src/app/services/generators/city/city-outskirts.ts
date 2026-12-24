@@ -4,9 +4,8 @@
  */
 import { TAU } from '../../../core/constants.js';
 import { appState } from '../../../core/state.js';
-import { densify, distToPolyline, round1, newUniqueId, shuffle } from '../../../core/utils/math.util.js';
-import { distanceToRectangle } from './city-building-footprints.js';
-import { findFirstCrossing } from './city-street-crossings.js';
+import { densify, distToSegment, shuffle } from '../../../core/utils/math.util.js';
+import { traceFaubourgFootpaths } from './city-footpaths.js';
 import { distanceToPond } from './city-water.js';
 import type { CityGen } from './city-context.js';
 
@@ -78,7 +77,7 @@ export function buildFaubourgs(c: CityGen, wantedCount?: number) {
     if (!site) continue;
     faubourgs.push(site.faubourg);
     paintFaubourgGround(c, site);
-    traceFaubourgLanes(c, site);
+    traceFaubourgFootpaths(c, faubourgFrame(site.faubourg), site.contains);
     placeHovelsAndWell(c, site);
   }
 }
@@ -133,6 +132,15 @@ function fitsFaubourg(c: CityGen, f: Faubourg, faubourgs: Faubourg[]) {
   return !faubourgs.some((g) => Math.hypot(g.x - f.x, g.y - f.y) < g.r + f.r);
 }
 
+/** Un faubourg bosselé dépasse son rayon de cette part au plus (voir `isInFaubourg`). */
+const FAUBOURG_LARGEST_BUMP = 0.32;
+
+/** Cadre du faubourg, bosses comprises : gauche, haut, droite, bas. */
+function faubourgFrame({ x, y, r }: Faubourg): number[] {
+  const reach = r * (1 + FAUBOURG_LARGEST_BUMP);
+  return [x - reach, y - reach, x + reach, y + reach];
+}
+
 /** Le point est-il dans le contour bosselé du faubourg, hors des murs, de l'eau et du bord de la carte ? */
 function isInFaubourg(c: CityGen, f: Faubourg, x: number, y: number, margin: number) {
   const { heightPx, insideWalls, shoreDistance, widthPx } = c;
@@ -164,85 +172,26 @@ function paintFaubourgGround(c: CityGen, site: FaubourgSite) {
     }
 }
 
-/** Longueur d'un pas d'une venelle de faubourg, en unités de dessin. */
-const LANE_STEP = 18;
-/** Une venelle s'arrête à cette distance d'un toit (sa demi-largeur et un petit écart). */
-const LANE_CLEARANCE_FROM_ROOFS = 4.5;
-/** Écart entre deux points testés le long d'un pas de venelle. */
-const LANE_TEST_SPACING = 3;
+/** Écart au hasard d'une masure avec la direction du chemin voisin (radians) : elles sont bâties de travers. */
+const HOVEL_TILT = 0.35;
 
-/** Le pas de venelle de (x0, y0) à (x1, y1) passerait-il sur un bâtiment déjà posé (maison bâtie le long de la route) ? */
-function laneHitsBuilding(c: CityGen, x0: number, y0: number, x1: number, y1: number): boolean {
-  const tests = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / LANE_TEST_SPACING);
-  for (let i = 1; i <= tests; i++) {
-    const x = x0 + ((x1 - x0) * i) / tests,
-      y = y0 + ((y1 - y0) * i) / tests;
-    for (const rectangles of c.footprintRectangles)
-      if (rectangles?.some((rectangle) => distanceToRectangle(rectangle, x, y) < LANE_CLEARANCE_FROM_ROOFS))
-        return true;
-  }
-  return false;
-}
-
-/** Deux venelles d'un même faubourg restent à cette distance l'une de l'autre : sinon elles se rejoignent en V. */
-const LANE_MIN_SPACING = 26;
-
-/** Ce que devient une venelle au bout d'un pas : elle continue, s'arrête en T sur une rue, ou est abandonnée. */
-type LaneStep = { kind: 'continue' } | { kind: 'stop'; point?: number[] } | { kind: 'drop' };
-
-/** Venelles de terre qui partent de la route : elles s'arrêtent avant une maison, ou sur une rue qu'elles croisent. */
-function traceFaubourgLanes(c: CityGen, site: FaubourgSite) {
-  const { paths, rand } = c,
-    { road, exitIndex } = site,
-    roadAngle = site.faubourg.a,
-    faubourgLanes: number[][][] = [];
-  const laneCount = 3 + ((rand() * 3) | 0);
-  for (let l = 0; l < laneCount; l++) {
-    const start = road[Math.max(exitIndex + 2, Math.min(road.length - 1, exitIndex + 2 + ((rand() * 14) | 0)))],
-      side = rand() < 0.5 ? -1 : 1;
-    let heading = roadAngle + side * (Math.PI / 2 + (rand() - 0.5) * 0.7),
-      x = start[0],
-      y = start[1],
-      dropped = false;
-    const pts = [[round1(x), round1(y)]];
-    for (let step = 0; step < 8; step++) {
-      heading += (rand() - 0.5) * 0.5;
-      const nextX = x + Math.cos(heading) * LANE_STEP,
-        nextY = y + Math.sin(heading) * LANE_STEP,
-        laneStep = judgeLaneStep(c, site, [x, y], [nextX, nextY], faubourgLanes);
-      if (laneStep.kind === 'drop') dropped = true;
-      if (laneStep.kind === 'stop' && laneStep.point) pts.push([round1(laneStep.point[0]), round1(laneStep.point[1])]);
-      if (laneStep.kind !== 'continue') break;
-      x = nextX;
-      y = nextY;
-      pts.push([round1(x), round1(y)]);
+/** Direction (radians) du bout de chemin le plus proche : une masure se range le long de lui. */
+function directionOfNearestPath(c: CityGen, x: number, y: number): number {
+  let direction = 0,
+    nearest = Infinity;
+  for (const { pts } of c.streets)
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1],
+        [bx, by] = pts[i],
+        distance = distToSegment(x, y, ax, ay, bx, by);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      direction = Math.atan2(by - ay, bx - ax);
     }
-    if (dropped || pts.length <= 2) continue;
-    faubourgLanes.push(pts);
-    paths.push({ id: newUniqueId(), t: 'ruelle', pts, w: 0.75 });
-  }
+  return direction;
 }
 
-/**
- * Juge un pas de venelle : elle s'arrête au bord du faubourg ou avant une maison, en T sur une route ou une rue
- * qu'elle croise, et elle est abandonnée si elle coupe ou frôle une autre venelle du faubourg.
- */
-function judgeLaneStep(
-  c: CityGen,
-  site: FaubourgSite,
-  from: number[],
-  to: number[],
-  faubourgLanes: number[][][],
-): LaneStep {
-  const nearOtherLane = faubourgLanes.some((lane) => distToPolyline(to[0], to[1], lane) < LANE_MIN_SPACING);
-  if (nearOtherLane || findFirstCrossing(from, to, faubourgLanes)) return { kind: 'drop' };
-  if (!site.contains(to[0], to[1], 6) || laneHitsBuilding(c, from[0], from[1], to[0], to[1])) return { kind: 'stop' };
-  const streets = c.paths.map((path) => path.pts).filter((pts) => !faubourgLanes.includes(pts));
-  const crossing = findFirstCrossing(from, to, streets);
-  return crossing ? { kind: 'stop', point: crossing } : { kind: 'continue' };
-}
-
-/** Masures serrées, orientées au hasard autour de la route (plus nombreuses dans un grand faubourg), puis un puits. */
+/** Masures serrées, rangées le long du chemin voisin (plus nombreuses dans un grand faubourg), puis un puits. */
 function placeHovelsAndWell(c: CityGen, site: FaubourgSite) {
   const { addItem, isFree, rand, tryPlaceBuilding } = c,
     { faubourg: f, contains } = site;
@@ -259,7 +208,7 @@ function placeHovelsAndWell(c: CityGen, site: FaubourgSite) {
     const type = rand() < 0.8 ? 'masure' : 'maison',
       footprint = type === 'masure' ? 8 : 11;
     if (!isFree(x, y, footprint)) continue;
-    const rotation = f.a + (rand() < 0.5 ? 0 : Math.PI / 2) + (rand() - 0.5) * 0.6;
+    const rotation = directionOfNearestPath(c, x, y) + (rand() < 0.5 ? 0 : Math.PI / 2) + (rand() - 0.5) * HOVEL_TILT;
     if (tryPlaceBuilding(type, x, y, rotation, type === 'maison' ? 0.8 : 1, footprint)) n++;
   }
   for (let t = 0; t < 20; t++) {

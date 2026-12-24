@@ -40,12 +40,32 @@ export function findBlockGround(c: CityGen): BlockGround {
   const ground = startGround(c),
     roadside = markRoadsides(c, ground);
   keepBuildableCells(c, ground, roadside);
+  clearObstacles(c, ground);
+  return ground;
+}
+
+/** Le sol libre d'un faubourg, dans ce cadre (gauche, haut, droite, bas) et là où `contains` le dit. */
+export function findFaubourgGround(
+  c: CityGen,
+  frame: number[],
+  contains: (x: number, y: number) => boolean,
+): BlockGround {
+  const ground = groundInFrame(c, frame);
+  for (let cell = 0; cell < ground.free.length; cell++) {
+    const [x, y] = cellCenter(ground, cell);
+    if (contains(x, y) && isInBuildableArea(c, x, y, EDGE_GAP)) ground.free[cell] = 1;
+  }
+  clearObstacles(c, ground);
+  return ground;
+}
+
+/** Retire du sol la place des tracés et des éléments déjà posés. */
+function clearObstacles(c: CityGen, ground: BlockGround) {
   for (const path of c.paths) {
     if (path.t === 'riviere') continue;
     clearPath(ground, path);
   }
   c.footprints.forEach((_, i) => clearFootprint(c, ground, i));
-  return ground;
 }
 
 /** Milieu d'une case sur la carte. */
@@ -57,11 +77,16 @@ export const cellCenter = ({ columns, left, top }: BlockGround, cell: number): [
 /** Quadrillage vide autour de la ville, faubourgs des grandes routes compris. */
 function startGround(c: CityGen): BlockGround {
   const angles = Array.from({ length: DIRECTION_COUNT }, (_, i) => (i / DIRECTION_COUNT) * TAU),
-    reach = Math.max(...angles.map((angle) => Math.max(c.wallRadius(angle), c.outerRadius(angle)))),
-    left = Math.max(0, c.centerX - reach),
-    top = Math.max(0, c.centerY - reach),
-    columns = Math.ceil((Math.min(c.widthPx, c.centerX + reach) - left) / GROUND_STEP),
-    rows = Math.ceil((Math.min(c.heightPx, c.centerY + reach) - top) / GROUND_STEP);
+    reach = Math.max(...angles.map((angle) => Math.max(c.wallRadius(angle), c.outerRadius(angle))));
+  return groundInFrame(c, [c.centerX - reach, c.centerY - reach, c.centerX + reach, c.centerY + reach]);
+}
+
+/** Quadrillage vide sur ce cadre (gauche, haut, droite, bas), sans dépasser de la carte. */
+function groundInFrame(c: CityGen, [frameLeft, frameTop, frameRight, frameBottom]: number[]): BlockGround {
+  const left = Math.max(0, frameLeft),
+    top = Math.max(0, frameTop),
+    columns = Math.ceil((Math.min(c.widthPx, frameRight) - left) / GROUND_STEP),
+    rows = Math.ceil((Math.min(c.heightPx, frameBottom) - top) / GROUND_STEP);
   return { free: new Uint8Array(columns * rows), columns, rows, left, top };
 }
 
