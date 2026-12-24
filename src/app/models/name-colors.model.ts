@@ -35,6 +35,15 @@ export const SUBTLE_NAME_COLORS: NameColorPalette = {
   landmark: { dark: '#4f3b2c', light: '#ecd9c4' },
 };
 
+/** Une seule encre brune, à peine nuancée : sur une carte de pirate, le rouge est réservé aux trajets. */
+export const BROWN_INK_NAME_COLORS: NameColorPalette = {
+  water: { dark: '#3a2414', light: '#f0dba6' },
+  forest: { dark: '#44301a', light: '#ecd9a8' },
+  relief: { dark: '#4c3018', light: '#ecd9a8' },
+  kingdom: { dark: '#3a2414', light: '#f0dba6' },
+  landmark: { dark: '#54361c', light: '#ecd9a8' },
+};
+
 /**
  * Couleurs que les générateurs donnaient aux noms avant les palettes. Un nom généré qui les a encore
  * n'a pas été recoloré à la main : il prend la couleur du style, même dans une carte enregistrée avant.

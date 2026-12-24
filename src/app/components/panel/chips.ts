@@ -6,7 +6,7 @@ import { activeMapStyle, worldTerrainColor } from '../../core/render-style.js';
 import { drawCoatOfArms } from '../../drawing/heraldry/coat-of-arms.js';
 import { hasCoatOfArms } from '../../drawing/heraldry/signs/place-signs.js';
 import { LIGHTHOUSE_ASSETS } from '../../drawing/lighthouses/lighthouse-assets.js';
-import { stylePixels } from '../../drawing/layout.drawing.js';
+import { filterStylePixels, isOnWhitePaper } from '../../drawing/style-filter.js';
 import { isSeaPeril } from '../../models/sea-peril.model.js';
 import { isOpenSea } from '../../models/open-sea.model.js';
 import { isReef } from '../../models/reef.model.js';
@@ -43,13 +43,14 @@ import { CITY_TERRAINS, PAVING_LETTERS, UNKNOWN_LAND, WORLD_TERRAINS, isMarsh, i
 
 export const swatchPreviewCache: Record<string, any> = {};
 
-/** Les aperçus dépendent du style et du mode d'icônes de la carte. */
-const sk = () => activeMapStyle.current.id + (appState.currentMap && appState.currentMap.icons ? appState.currentMap.icons : '');
+/** Les aperçus dépendent du style, de son papier et du mode d'icônes de la carte. */
+const sk = () =>
+  activeMapStyle.current.id +
+  (isOnWhitePaper() ? 'blanc' : '') +
+  (appState.currentMap && appState.currentMap.icons ? appState.currentMap.icons : '');
 
-/** Noir et blanc : convertit l'aperçu en niveaux de gris. */
-const mono = (c) => {
-  if (activeMapStyle.current.mono) stylePixels(c, 'mono');
-};
+/** Donne à l'aperçu les couleurs du style : gris, ou encre noire. */
+const mono = (c) => filterStylePixels(c);
 
 export function chipTerrain(kind, code) {
   const key = sk() + 't' + kind + code;

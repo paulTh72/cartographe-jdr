@@ -7,6 +7,7 @@
 import { activeMapStyle } from '../core/render-style.js';
 import { appState } from '../core/state.js';
 import { hexToRgb } from '../core/utils/color.util.js';
+import { isOnWhitePaper } from '../drawing/style-filter.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import type { MapData } from '../models/map.model.js';
 import { isKnownLand } from '../models/terrain.model.js';
@@ -30,10 +31,10 @@ export interface RealmOpacity {
 const realmTintCanvas = createMemoryCanvas(),
   realmTintContext = realmTintCanvas.getContext('2d') as CanvasRenderingContext2D;
 
-/** Opacité du fond et du bord des royaumes : celle choisie pour la carte, sinon celle du style. */
+/** Opacité du fond et du bord des royaumes : celle choisie pour la carte, sinon celle du style (aucune sur papier blanc). */
 export function currentRealmOpacity(): RealmOpacity {
   const { realmOpacity } = currentMapLayout(),
-    [styleInside, styleEdge] = activeMapStyle.current.realm;
+    [styleInside, styleEdge] = isOnWhitePaper() ? [0, 0] : activeMapStyle.current.realm;
   return {
     inside: realmOpacity?.inside ?? (styleInside / OPAQUE) * MAX_REALM_OPACITY,
     edge: realmOpacity?.edge ?? (styleEdge / OPAQUE) * MAX_REALM_OPACITY,
@@ -50,6 +51,8 @@ export function paintRealmTint(box: CellBox): HTMLCanvasElement | null {
   const { x0, y0, x1, y1 } = growBox(box, 0),
     image = realmTintContext.createImageData(x1 - x0 + 1, y1 - y0 + 1),
     colors = new Map((worldMap.realms || []).map((realm) => [realm.c, hexToRgb(realm.col)])),
+    edgeInk = activeMapStyle.current.realmEdgeInk,
+    edgeColor = edgeInk ? hexToRgb(edgeInk) : null,
     opacity = currentRealmOpacity(),
     insideAlpha = Math.round((opacity.inside / MAX_REALM_OPACITY) * OPAQUE),
     edgeAlpha = Math.round((opacity.edge / MAX_REALM_OPACITY) * OPAQUE);
@@ -60,8 +63,9 @@ export function paintRealmTint(box: CellBox): HTMLCanvasElement | null {
         color = colors.get(realmCodes[cell]);
       if (!color || !isKnownLand(worldMap.cells[cell])) continue;
       hasTint = true;
+      const isEdge = touchesOtherRealm(worldMap, realmCodes, cell);
       image.data.set(
-        [...color, touchesOtherRealm(worldMap, realmCodes, cell) ? edgeAlpha : insideAlpha],
+        isEdge ? [...(edgeColor ?? color), edgeAlpha] : [...color, insideAlpha],
         ((y - y0) * image.width + x - x0) * CHANNELS_PER_PIXEL,
       );
     }

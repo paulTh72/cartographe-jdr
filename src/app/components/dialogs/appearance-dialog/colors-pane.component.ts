@@ -1,6 +1,7 @@
 /**
  * colors-pane.component
- * Onglet « Couleurs » de la fenêtre Apparence : la teinte de toute la carte, la couleur des noms
+ * Onglet « Couleurs » de la fenêtre Apparence : la teinte de toute la carte, le papier et le bord de mer
+ * (selon le style), la couleur des noms
  * selon ce qu'ils désignent (mers, forêts, montagnes…), la couleur de chaque royaume
  * et l'opacité de ces couleurs.
  * Une couleur de nom choisie ici remplace celle du style, pour cette carte seulement.
@@ -8,6 +9,7 @@
 import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
+import { styleNameColor } from '../../../drawing/name-colors.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import type { NameKind } from '../../../models/name-colors.model.js';
 import { STYLES } from '../../../models/style.model.js';
@@ -16,6 +18,8 @@ import {
   setLayoutOption,
   setNameKindColor,
   setRealmOpacity,
+  setWaterLines,
+  setWhitePaper,
 } from '../../../services/layout.service.js';
 import { currentRealmOpacity, MAX_REALM_OPACITY } from '../../../services/realm-tint.js';
 import type { RealmOpacity } from '../../../services/realm-tint.js';
@@ -47,19 +51,34 @@ function mapTintHtml(chosenTint: string): string {
   return `<p class="lab">Teinte de toute la carte</p><div class="seg">${buttons}</div>`;
 }
 
+/** Choix du papier, pour les styles qui existent aussi en noir sur blanc. */
+function paperChoiceHtml(isWhite: boolean): string {
+  if (!STYLES[styleOf()].offersWhitePaper) return '';
+  return `<p class="lab" style="margin-top:16px">Papier</p>
+  <div class="seg"><button data-white-paper="" class="${isWhite ? '' : 'on'}">Parchemin</button><button data-white-paper="1" class="${isWhite ? 'on' : ''}">Blanc</button></div>
+  <p class="help">Blanc : toute la carte passe à l'encre noire, sans couleur, comme une page imprimée.</p>`;
+}
+
+/** Choix du bord de mer, pour les styles qui proposent des lignes d'eau. */
+function waterLinesChoiceHtml(isShown: boolean): string {
+  if (appState.currentMap.kind !== 'world' || !STYLES[styleOf()].coast.optionalRipples) return '';
+  return `<p class="lab" style="margin-top:16px">Mer au bord des côtes</p>
+  <div class="seg"><button data-water-lines="" class="${isShown ? '' : 'on'}">Celle du style</button><button data-water-lines="1" class="${isShown ? 'on' : ''}">Lignes d'eau</button></div>
+  <p class="help">Lignes d'eau : des traits parallèles suivent la côte, comme sur les vieilles cartes.</p>`;
+}
+
 /** Une ligne par type de nom : sa couleur, et le retour à celle du style si elle a été changée. */
 function nameColorsHtml(chosenColors: Partial<Record<NameKind, string>>): string {
-  const palette = STYLES[styleOf()].nameColors;
   const rows = NAME_KIND_LABELS.map(([nameKind, label]) => {
     const chosenColor = chosenColors[nameKind],
-      color = chosenColor || palette?.[nameKind].dark || '#000000',
+      color = styleNameColor(nameKind, false) ?? '#000000',
       reset = chosenColor
         ? `<button class="btn colreset" data-reset-name-kind="${nameKind}">Celle du style</button>`
         : '<small>celle du style</small>';
     return `<label class="colrow"><input type="color" data-name-kind="${nameKind}" value="${color}"><span>${label}</span>${reset}</label>`;
   }).join('');
   return `<p class="lab" style="margin-top:16px">Couleur des noms</p>${rows}
-  <p class="help">Les noms des villes gardent l'encre du style, ceux des royaumes peints la couleur de leur royaume. Un nom recoloré un par un garde sa couleur.</p>`;
+  <p class="help">Les noms des villes gardent l'encre du style, ceux des royaumes peints la couleur de leur royaume (sauf en pirate et sur papier blanc : tout à la même encre). Un nom recoloré un par un garde sa couleur.</p>`;
 }
 
 /** Une ligne par royaume peint : sa couleur et son nom. */
@@ -98,7 +117,12 @@ function opacitySliderHtml(part: keyof RealmOpacity, label: string, opacity: num
 export function fillColorsPane(): void {
   const layout = currentMapLayout();
   $('#colorsBody').innerHTML =
-    mapTintHtml(layout.style) + nameColorsHtml(layout.nameColors) + realmColorsHtml() + realmOpacityHtml();
+    mapTintHtml(layout.style) +
+    paperChoiceHtml(layout.whitePaper) +
+    waterLinesChoiceHtml(layout.waterLines) +
+    nameColorsHtml(layout.nameColors) +
+    realmColorsHtml() +
+    realmOpacityHtml();
 }
 
 /** Applique le réglage changé dans l'onglet : une couleur choisie, ou un curseur de transparence relâché. */
@@ -141,10 +165,16 @@ export const ColorsPaneComponent: ComponentDef = {
     });
     body.addEventListener('click', (event: MouseEvent) => {
       const target = event.target as HTMLElement,
+        paperButton = target.closest<HTMLElement>('button[data-white-paper]'),
+        waterButton = target.closest<HTMLElement>('button[data-water-lines]'),
         tintButton = target.closest<HTMLElement>('button[data-tint]'),
         resetButton = target.closest<HTMLElement>('button[data-reset-name-kind]');
       if (target.closest('button[data-reset-realm-opacity]')) resetRealmOpacity();
-      else if (tintButton) setLayoutOption('style', tintButton.dataset.tint);
+      else if (waterButton) setWaterLines(!!waterButton.dataset.waterLines);
+      else if (paperButton) {
+        setWhitePaper(!!paperButton.dataset.whitePaper);
+        renderOptionsPanel();
+      } else if (tintButton) setLayoutOption('style', tintButton.dataset.tint);
       else if (resetButton) {
         // le bouton est dans le <label> du sélecteur : sans cela, le clic l'ouvrirait aussi
         event.preventDefault();

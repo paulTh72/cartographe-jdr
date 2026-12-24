@@ -37,6 +37,10 @@ const DEFAULT_LAYOUT = {
   landMonsterStyle: 'detaille',
   /** Couleur choisie pour tous les noms d'un type (mers, forêts…), à la place de celle du style. */
   nameColors: {} as Partial<Record<NameKind, string>>,
+  /** Papier blanc et encre noire, sans couleur, pour les styles qui le proposent (DnD encre). */
+  whitePaper: false,
+  /** Lignes d'eau parallèles aux côtes, pour les styles qui les proposent (DnD encre). */
+  waterLines: false,
   /**
    * Opacité de la couleur des royaumes, en pourcentage : `inside` pour le fond, `edge` pour le bord.
    * Ce qui manque suit le style de la carte.

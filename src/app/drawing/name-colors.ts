@@ -14,6 +14,10 @@ import {
   GENERATED_SEA_COLOR,
   type NameKind,
 } from '../models/name-colors.model.js';
+import { isOnWhitePaper } from './style-filter.js';
+
+/** Encre de tous les noms sur papier blanc. */
+const BLACK_INK = '#14110e';
 
 /** Lieux d'intérêt du monde : leur nom se distingue de celui des villes. */
 const LANDMARK_PLACES = ['chateau', 'tour', 'ruine', 'grotte', 'mine', 'temple', 'camp', 'bataille', 'repere'];
@@ -27,6 +31,8 @@ export function textNameKind(text: MapItem): NameKind | null {
   if (text.nameKind) return text.nameKind;
   if (text.auto === 'rivername' && text.col === GENERATED_RIVER_COLOR) return 'water';
   if (text.auto === 'range' && text.col === GENERATED_RANGE_COLOR) return 'relief';
+  // un style à une seule encre n'écrit pas les royaumes dans leur couleur
+  if (text.auto === 'realm' && (activeMapStyle.current.realmEdgeInk || isOnWhitePaper())) return 'kingdom';
   if (text.auto) return null;
   if (text.col === GENERATED_SEA_COLOR) return 'water';
   if (text.col === GENERATED_KINGDOM_COLOR && text.font === 'titre') return 'kingdom';
@@ -48,6 +54,8 @@ export function styleNameColor(nameKind: NameKind | null, light: boolean): strin
   if (!nameKind) return null;
   const chosenColor = appState.currentMap?.lay?.nameColors?.[nameKind];
   if (chosenColor) return chosenColor;
+  // une couleur devenue grise sur le papier blanc se lirait mal
+  if (isOnWhitePaper()) return light ? '#ffffff' : BLACK_INK;
   const palette = activeMapStyle.current.nameColors;
   if (!palette) return null;
   return light ? palette[nameKind].light : palette[nameKind].dark;

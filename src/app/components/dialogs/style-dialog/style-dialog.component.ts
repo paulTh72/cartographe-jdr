@@ -5,7 +5,9 @@
  */
 import { drawPath } from '../../../drawing/paths.drawing.js';
 import { seedIconRandom } from '../../../drawing/watercolor.js';
-import { stylePixels } from '../../../drawing/layout.drawing.js';
+import { engravedSeaColor, strokeRipples } from '../../../drawing/coast/coast-painter.js';
+import { engraveSea } from '../../../drawing/coast/engraved-sea.js';
+import { filterStylePixels } from '../../../drawing/style-filter.js';
 import { vignette } from '../../../services/scene/map-scene.js';
 import { ComponentDef } from '../../../core/component.js';
 import { activeMapStyle, useStyle, worldTerrainColor } from '../../../core/render-style.js';
@@ -50,27 +52,20 @@ function preview(cv: HTMLCanvasElement, id: string) {
   // mer et terre
   c.fillStyle = worldTerrainColor('o', WORLD_TERRAINS.o.c);
   c.fillRect(0, 0, W, H);
-  const land = () => {
-    c.beginPath();
+  const traceLand = () => {
     c.moveTo(30, H);
     c.bezierCurveTo(22, 64, 40, 34, 76, 24);
     c.bezierCurveTo(112, 14, 140, 10, W, 6);
     c.lineTo(W, H);
     c.closePath();
   };
-  if (S.coast.ripples) {
-    c.save();
-    for (let k = S.coast.ripples.n; k >= 1; k--) {
-      land();
-      c.strokeStyle = S.coast.ripples.col;
-      c.lineWidth = k * S.coast.ripples.gap * 2 + 1;
-      c.stroke();
-      c.strokeStyle = worldTerrainColor('o', WORLD_TERRAINS.o.c);
-      c.lineWidth = k * S.coast.ripples.gap * 2 - 0.4;
-      c.stroke();
-    }
-    c.restore();
-  }
+  const land = () => {
+    c.beginPath();
+    traceLand();
+  };
+  strokeRipples(c, traceLand);
+  const engraving = engravedSeaColor();
+  if (engraving) engravePreviewSea(c, land, engraving);
   land();
   c.fillStyle = S.meadow ? S.meadow.mid : worldTerrainColor('p', WORLD_TERRAINS.p.c);
   c.fill();
@@ -136,8 +131,26 @@ function preview(cv: HTMLCanvasElement, id: string) {
   c.restore();
   if (S.vignette) vignette(c, W, H);
   c.setTransform(1, 0, 0, 1, 0, 0);
-  if (S.mono) stylePixels(cv, 'mono');
+  filterStylePixels(cv);
   activeMapStyle.current = prev;
+}
+
+/** Taille des cases qui servent à graver la mer de l'aperçu. */
+const PREVIEW_SEA_CELL = 4;
+
+/** Grave la mer de l'aperçu autour de la terre tracée par `land`, qui est peinte ensuite par-dessus. */
+function engravePreviewSea(context: CanvasRenderingContext2D, land: () => void, color: string) {
+  const { a: pixelRatio } = context.getTransform(),
+    columns = context.canvas.width / pixelRatio / PREVIEW_SEA_CELL,
+    rows = context.canvas.height / pixelRatio / PREVIEW_SEA_CELL,
+    centerOf = (index: number) => (index + 0.5) * PREVIEW_SEA_CELL * pixelRatio;
+  land();
+  const seaCells = Array.from(
+    { length: columns * rows },
+    (_, cell) => !context.isPointInPath(centerOf(cell % columns), centerOf(Math.floor(cell / columns))),
+  );
+  const previewMap = { columns, rows, cellSize: PREVIEW_SEA_CELL, isSea: (cell: number) => seaCells[cell] };
+  engraveSea(context, previewMap, color, { top: 0, bottom: rows * PREVIEW_SEA_CELL });
 }
 
 /** Taille de l'échantillon écrit sur chaque bouton du choix de l'écriture. */

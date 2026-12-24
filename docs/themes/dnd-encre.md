@@ -8,7 +8,8 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 
 ## Ambiance
 
-- Parchemin clair, encre presque noire, pas d'autre couleur.
+- Parchemin clair, encre presque noire, et une teinte légère pour chaque royaume.
+- En option, papier blanc et encre noire, sans aucune couleur (*Apparence*, onglet *Couleurs*, *Papier*).
 - Ombres par hachures, jamais par aplats sombres.
 - Lisible même petite et en noir et blanc.
 
@@ -19,14 +20,15 @@ La carte d'un manuel du joueur ou d'un module d'aventure : encre noire sur parch
 | Mer | `#cfd2c4` |
 | Terres | `#ece0bf` (parchemin) et ses variantes |
 | Encre | `#241a12` |
-| Lignes d'eau | `rgba(36,26,18,.32)` |
+| Mer gravée | `#241a12` |
 
 ## Éléments
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : cadre gravé (bande hachurée entre deux filets, coins carrés, volutes et fronton), ombre hachurée ; échelle en damier gravé, le premier segment coupé en cinq.
 - **Rose des vents** (`drawing/compass/`) : seize pointes gravées, faces à l'ombre hachurées (par défaut), trente-deux pointes autour d'un soleil, ou fleur de lys dans une couronne hachurée. On en choisit une autre en sélectionnant la rose, bouton *Aspect*.
 - **Formes :** aplat parchemin, contour à l'encre (mode `ink` de `fillShapeInMapStyle()`).
-- **Côtes :** trait d'encre et quatre lignes d'eau parallèles côté mer.
+- **Côtes :** trait d'encre et mer gravée : des traits horizontaux serrés contre la côte, qui se perdent vers le large (`drawing/coast/engraved-sea.ts`) ; en option, quatre lignes d'eau parallèles à la place.
+- **Frontières :** tirets noirs bordés de hachures d'un seul côté (`drawing/border-marks.ts`).
 - **Montagnes :** gravure ancienne (`mountains: 'engraving'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, seule la crête est encrée, des contreforts en descendent, hachures courtes et serrées côté ombre, pied ouvert.
 - **Forêts et jungles :** arbres de profil à la plume, dessinés pour ce style et regroupés en bosquets : vieux chênes tordus, pins frangés d'aiguilles, bouleaux aux feuilles une par une, peupliers ; en jungle, grands feuillus à lianes, cocotiers, fougères arborescentes.
 - **Routes et rivières :** à l'encre, rivières en double trait.

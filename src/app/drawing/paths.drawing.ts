@@ -2,6 +2,7 @@
  * paths.drawing
  * Dessin des tracés (rivières évasées, routes…).
  */
+import { drawBorderMark } from './border-marks.js';
 import { activeMapStyle, pathColor } from '../core/render-style.js';
 import { RIVER_PASS_COUNT, drawEvenRiver, taperRiver } from './rivers/river-drawing.js';
 import { drawCityRiver } from './rivers/city-river.js';
@@ -201,7 +202,12 @@ export function drawPath(c, p, kind, pass?: number) {
         accentL(color, width * w, [dash * w, gap * w]);
         break;
       }
-      case 'frontiere':
+      case 'frontiere': {
+        const { borderMark } = activeMapStyle.current;
+        if (borderMark) {
+          drawBorderMark(c, pts, borderMark, w);
+          break;
+        }
         if (activeMapStyle.current.dottedBorders) {
           // pointillés blancs lumineux, comme sur les cartes de campagne
           c.strokeStyle = 'rgba(30,30,30,.28)';
@@ -219,6 +225,7 @@ export function drawPath(c, p, kind, pass?: number) {
         L('rgba(160,50,45,.25)', 5 * w);
         L('#9a3a33', 1.6 * w, [8 * w, 3.5 * w, 1.5 * w, 3.5 * w]);
         break;
+      }
     }
   else
     switch (p.t) {

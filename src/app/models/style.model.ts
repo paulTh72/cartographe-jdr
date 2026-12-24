@@ -12,9 +12,40 @@
  *  - cel   : jeu de stratégie (couleurs vives, aplat, contour épais) ;
  *  - paint : atlas peint (modelé ombre / lumière, contour fin).
  */
-import { BOLD_NAME_COLORS, SUBTLE_NAME_COLORS, type NameColorPalette } from './name-colors.model.js';
+import {
+  BOLD_NAME_COLORS,
+  BROWN_INK_NAME_COLORS,
+  SUBTLE_NAME_COLORS,
+  type NameColorPalette,
+} from './name-colors.model.js';
 
 export type IconMode = 'wash' | 'ink' | 'cel' | 'paint';
+
+/** Frontière d'un style à une seule encre : points, ou tirets bordés de hachures. */
+export interface BorderMark {
+  kind: 'dots' | 'hatches';
+  color: string;
+}
+
+/** Lignes d'eau : nombre (`n`), couleur (`col`) et écart en unités de carte (`gap`). */
+export interface Ripples {
+  n: number;
+  col: string;
+  gap: number;
+}
+
+/** Trait de côte et ce qui le borde. */
+export interface CoastStyle {
+  /** Liseré clair, puis trait : couleur et épaisseur. */
+  halo: [string, number];
+  line: [string, number];
+  /** Lignes d'eau parallèles à la côte : nombre, couleur et écart. */
+  ripples?: Ripples;
+  /** Les mêmes, seulement si la carte les demande (`lay.waterLines`) ; elles remplacent la mer gravée. */
+  optionalRipples?: Ripples;
+  /** Mer gravée de traits horizontaux près des côtes : leur couleur. */
+  engravedSea?: string;
+}
 
 export interface MapStyle {
   id: string;
@@ -25,10 +56,11 @@ export interface MapStyle {
   world: Record<string, string>;
   /** Couleurs des cases de ville, par lettre. */
   city: Record<string, string>;
-  /** Trait de côte : liseré clair, trait, et lignes d'eau parallèles (style des vieilles cartes). */
-  coast: { halo: [string, number]; line: [string, number]; ripples?: { n: number; col: string; gap: number } };
+  coast: CoastStyle;
   /** Opacité du lavis des royaumes (intérieur, bordure) sur 255. */
   realm: [number, number];
+  /** Encre du bord de tous les royaumes, au lieu de la couleur de chacun. */
+  realmEdgeInk?: string;
   /** Force de l'ombrage du relief (0 à 1). */
   shade: number;
   /** Étiquettes des lieux : couleur, halo et plaque. */
@@ -50,6 +82,8 @@ export interface MapStyle {
   vignette?: { col: string; size: number };
   /** Carte entièrement en niveaux de gris (écran et exports). */
   mono?: boolean;
+  /** Le style propose l'option « papier blanc » (`lay.whitePaper`) : tout à l'encre noire, sans couleur. */
+  offersWhitePaper?: boolean;
   /**
    * Prairies en dégradé : de la couleur sèche (ocre) à la couleur verdoyante,
    * plus verte près de l'eau et des forêts, avec de grandes nappes irrégulières.
@@ -61,6 +95,8 @@ export interface MapStyle {
   textLight?: boolean;
   /** Frontières en pointillés blancs. */
   dottedBorders?: boolean;
+  /** Frontières à l'encre, tracées d'office entre les royaumes. */
+  borderMark?: BorderMark;
   /** Cartouche en ruban, navires en mer, grain de papier. */
   ribbon?: boolean;
   ships?: boolean;
@@ -158,7 +194,7 @@ export const STYLES: Record<string, MapStyle> = {
   dnd_encre: {
     id: 'dnd_encre',
     name: 'DnD · encre',
-    desc: 'Carte de manuel du joueur : encre noire sur parchemin, montagnes hachurées, lignes d’eau.',
+    desc: 'Carte de manuel du joueur : encre noire sur parchemin, montagnes hachurées, mer gravée. Papier blanc en option.',
     icon: 'ink',
     world: {
       o: '#cfd2c4',
@@ -203,10 +239,13 @@ export const STYLES: Record<string, MapStyle> = {
     coast: {
       halo: ['rgba(255,250,235,.4)', 2.4],
       line: ['#241a12', 1.3],
-      ripples: { n: 4, col: 'rgba(36,26,18,.32)', gap: 4.2 },
+      engravedSea: '#241a12',
+      optionalRipples: { n: 4, col: 'rgba(36,26,18,.32)', gap: 4.2 },
     },
     riverWater: '#d0d3c5',
     realm: [26, 90],
+    borderMark: { kind: 'hatches', color: '#241a12' },
+    offersWhitePaper: true,
     shade: 0.3,
     label: {
       col: '#1e150e',
@@ -273,15 +312,15 @@ export const STYLES: Record<string, MapStyle> = {
 STYLES.pirate = {
   id: 'pirate',
   name: 'Carte de pirate',
-  desc: 'Vieux parchemin jauni aux bords brûlés, encre brune, routes et trajets en pointillés rouges.',
+  desc: 'Vieux parchemin jauni aux bords brûlés, une seule encre brune, lignes d’eau, routes et trajets en pointillés rouges.',
   icon: 'ink',
   world: {
-    o: '#c9bb8a',
-    e: '#d6c795',
-    x: '#bdae7e',
-    z: '#b0a172',
-    l: '#cfc28f',
-    r: '#cbbd88',
+    o: '#dcc488',
+    e: '#e2cb90',
+    x: '#d5bb7e',
+    z: '#cdb275',
+    l: '#d9c186',
+    r: '#d6bd82',
     g: '#e6dcb8',
     i: '#d8cb9c',
     b: '#e8d49a',
@@ -318,10 +357,12 @@ STYLES.pirate = {
   coast: {
     halo: ['rgba(250,238,200,.35)', 2.4],
     line: ['#3a2414', 1.4],
-    ripples: { n: 3, col: 'rgba(58,36,20,.3)', gap: 4.6 },
+    ripples: { n: 3, col: 'rgba(58,36,20,.42)', gap: 4.6 },
   },
-  riverWater: '#cabc8b',
-  realm: [24, 90],
+  riverWater: '#d3b87a',
+  realm: [0, 150],
+  realmEdgeInk: '#70401a',
+  borderMark: { kind: 'dots', color: '#3a2414' },
   shade: 0.35,
   label: {
     col: '#3a2414',
@@ -329,8 +370,8 @@ STYLES.pirate = {
     haloW: 3,
   },
   lettering: 'plume',
-  nameColors: SUBTLE_NAME_COLORS,
-  swatch: ['#c9bb8a', '#e2cf96', '#3a2414', '#a8322a'],
+  nameColors: BROWN_INK_NAME_COLORS,
+  swatch: ['#dcc488', '#e2cf96', '#3a2414', '#a8322a'],
   accent: '#a8322a',
   vignette: { col: 'rgba(92,52,18,', size: 0.16 },
 };

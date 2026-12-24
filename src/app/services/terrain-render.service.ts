@@ -2,9 +2,10 @@
  * terrain-render.service
  * Rendu hors-écran du terrain (couleurs, ombrage, royaumes, côtes, décor).
  */
-import { coastLines, realmLines, tracePath } from './contour.service.js';
-import { activeMapStyle, useStyle, worldTerrainColor } from '../core/render-style.js';
-import { WORLD_TERRAINS } from '../models/terrain.model.js';
+import { realmLines, tracePath } from './contour.service.js';
+import { activeMapStyle, useStyle } from '../core/render-style.js';
+import { drawBorderMark } from '../drawing/border-marks.js';
+import { paintCoast } from '../drawing/coast/coast-painter.js';
 import { appState } from '../core/state.js';
 import { decorationReach, drawDeco } from '../drawing/deco.drawing.js';
 import type { PlacedDecoration } from '../models/deco.model.js';
@@ -47,12 +48,13 @@ export function setupTerrainCanvas() {
 }
 
 /**
- * Frontières automatiques en pointillés blancs (style Brigandine) : elles suivent
- * les royaumes peints, tant qu'aucune frontière n'a été tracée à la main.
+ * Frontières automatiques des styles sans couleur de royaume : pointillés blancs de Brigandine, points ou hachures
+ * des styles à l'encre. Elles suivent les royaumes peints, tant qu'aucune frontière n'a été tracée.
  */
 function autoBorders(c) {
+  const { dottedBorders, borderMark } = activeMapStyle.current;
   if (
-    !activeMapStyle.current.dottedBorders ||
+    !(dottedBorders || borderMark) ||
     toolOptions.hiddenLayers.royaumes ||
     !appState.currentMap.realm ||
     appState.currentMap.paths.some((p) => p.t === 'frontiere')
@@ -60,6 +62,10 @@ function autoBorders(c) {
     return;
   const lines = realmLines();
   if (!lines.length) return;
+  if (borderMark) {
+    for (const { pts } of lines) drawBorderMark(c, pts, borderMark, 1);
+    return;
+  }
   c.save();
   c.lineCap = 'round';
   c.lineJoin = 'round';
@@ -75,45 +81,6 @@ function autoBorders(c) {
   tracePath(c, lines);
   c.stroke();
   c.restore();
-}
-
-/** Couleur (texte) d'un terrain du monde dans le style courant. */
-const worldColStr = (ch) => worldTerrainColor(ch, WORLD_TERRAINS[ch].c);
-
-export function paintCoast(c, x0, y0, x1, y1) {
-  // côtes lissées et découpées, calculées sur toute la carte (pas de raccord visible entre zones)
-  const lines = coastLines();
-  if (!lines.length) return;
-  const run = (col, lw) => {
-    c.strokeStyle = col;
-    c.lineWidth = lw;
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    c.beginPath();
-    tracePath(c, lines);
-    c.stroke();
-  };
-  const S = activeMapStyle.current.coast;
-  if (S.ripples) {
-    // lignes d'eau parallèles à la côte, côté mer seulement (la terre est retirée du masque)
-    c.save();
-    c.beginPath();
-    c.rect(
-      -1e4,
-      -1e4,
-      2e4 + appState.currentMap.w * appState.cellSize,
-      2e4 + appState.currentMap.h * appState.cellSize,
-    );
-    tracePath(c, lines);
-    c.clip('evenodd');
-    for (let k = S.ripples.n; k >= 1; k--) {
-      run(S.ripples.col, k * S.ripples.gap * 2 + 1);
-      run(worldColStr('o'), k * S.ripples.gap * 2 - 0.4);
-    }
-    c.restore();
-  }
-  run(S.halo[0], S.halo[1]);
-  run(S.line[0], S.line[1]);
 }
 
 /**
@@ -140,8 +107,9 @@ export function renderRegion(x0: number, y0: number, x1: number, y1: number): Ce
   forgetRiverShoreWater();
   if (appState.currentMap.kind === 'world') {
     updateMountainDepth();
-    // la hauteur d'une montagne dépend de ses voisines : on redessine un peu plus large
-    if (appState.currentMap.relief !== 'plat') {
+    // la hauteur d'une montagne dépend de ses voisines, et les traits de la mer gravée partent loin des côtes :
+    // on redessine un peu plus large
+    if (appState.currentMap.relief !== 'plat' || activeMapStyle.current.coast.engravedSea) {
       const g = Math.round(64 / appState.cellSize);
       x0 -= g;
       y0 -= g;
@@ -220,7 +188,7 @@ function paintTerrainBox({ x0, y0, x1, y1 }: CellBox, decorBlocks: ReturnType<ty
       appState.terrainCtx.filter = 'none';
       appState.terrainCtx.restore();
     }
-    paintCoast(appState.terrainCtx, x0 - 1, y0 - 1, x1, y1);
+    paintCoast(appState.terrainCtx, y0 * appState.cellSize, (y1 + 1) * appState.cellSize);
     autoBorders(appState.terrainCtx);
     paintWorldDecor(appState.terrainCtx, decorBlocks, { x0, y0, x1, y1 });
   } else {
