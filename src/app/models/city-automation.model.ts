@@ -81,8 +81,8 @@ export const WALL_PATHS = ['rempart', 'palissade'];
 export const STREET_PATHS = ['rue', 'ruelle'];
 /** Sente : petit chemin qui dessert les maisons à l'écart des rues. Automatique, elle est refaite et effacée avec elles. */
 export const FOOTPATH = 'sente';
-/** Tours et portes d'une enceinte. */
-export const WALL_ITEMS = ['tour', 'porte', 'tour_guet', 'porte_palissade'];
+/** Tours, portes et brèches d'une enceinte. */
+export const WALL_ITEMS = ['tour', 'porte', 'tour_guet', 'porte_palissade', 'breche'];
 
 /** Monuments qu'une rue ou un rempart contourne, même quand la génération les a posés. */
 const LANDMARKS = ['eglise', 'chateau', 'temple'];

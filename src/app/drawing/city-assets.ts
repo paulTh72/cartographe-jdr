@@ -15,6 +15,7 @@ import { PLAZA_ASSETS } from './plazas/plaza-assets.js';
 import { drawGate, drawRoundTower } from './city-walls/wall-towers.js';
 import { drawPalisadeGate, drawWatchtower } from './city-walls/palisade-towers.js';
 import { drawStyledWallItem } from './wall-styles/styled-wall-items.js';
+import { drawBreach } from './wall-breaches/breach-image.js';
 import { drawShip, shipVariantOf } from './city-harbor/ships.js';
 import { drawFreeStair } from './city-relief/stairs.js';
 import { BEACHED_BOAT, drawRowboat, rowboatVariantOf } from './city-harbor/small-boats.js';
@@ -63,6 +64,7 @@ export const CITY_ASSETS = {
       if (!drawStyledWallItem(c, gate)) drawPalisadeGate(c);
     },
   },
+  breche: { n: 'Brèche de muraille', r: 26, d: drawBreach },
   pont: { n: 'Pont', r: 18, d: drawCityBridge },
   puits: streetFurnitureAsset('Puits', 'puits', 7),
   fontaine: streetFurnitureAsset('Fontaine', 'fontaine', 11),
