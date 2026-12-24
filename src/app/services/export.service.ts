@@ -2,11 +2,11 @@
  * export.service
  * Export PNG/JSON.
  */
-import { activeMapStyle } from '../core/render-style.js';
 import { showOutputDialog } from '../components/dialogs/output-dialog/output-dialog.component.js';
 import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
 import { stylePixels } from '../drawing/layout.drawing.js';
+import { filterStylePixels } from '../drawing/style-filter.js';
 import { currentMapLayout } from '../models/layout.model.js';
 import { toPlain } from '../models/map-writing.js';
 import { createPlayersMap } from './players-file/players-map.js';
@@ -104,7 +104,7 @@ export function renderMapCanvas(S: number, withLegend: boolean | null = null): H
   try {
     drawScene(x, true, null);
     stylePixels(c, currentMapLayout().style);
-    if (activeMapStyle.current.mono) stylePixels(c, 'mono');
+    filterStylePixels(c);
   } finally {
     appState.selectedItem = s0;
     appState.viewport.s = pv;

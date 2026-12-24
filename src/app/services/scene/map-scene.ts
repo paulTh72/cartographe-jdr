@@ -8,6 +8,7 @@ import { appState } from '../../core/state.js';
 import { assetDefinition, iconScale } from '../../drawing/assets.js';
 import { drawShips, paperGrain } from '../../drawing/brigandine-extras.drawing.js';
 import { drawCliffStairs } from '../../drawing/city-relief/stairs.js';
+import { drawRhumbLines } from '../../drawing/coast/rhumb-lines.js';
 import { drawFogZonePreview } from '../../drawing/fog/fog-zone-preview.js';
 import { layOutPlaceLabels } from '../../drawing/labels/place-label-layout.js';
 import { drawLayout, fillHatching, paperNight, paperOld } from '../../drawing/layout.drawing.js';
@@ -108,6 +109,7 @@ function drawGround(c: CanvasRenderingContext2D, isExport: boolean, width: numbe
   c.imageSmoothingEnabled = true;
   const screenScale = (appState.viewport.s * appState.pixelRatio) / appState.terrainScale;
   c.drawImage(isExport ? appState.terrainCanvas : terrainMipmapFor(screenScale), 0, 0, width, height);
+  if (!toolOptions.hiddenLayers.lieux) drawRhumbLines(c);
   paperNight(c, width, height);
   if (style.vignette) vignette(c, width, height);
   if (style.grain && isWorld) paperGrain(c, width, height);

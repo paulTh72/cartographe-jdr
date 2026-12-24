@@ -30,6 +30,18 @@ function repaintTerrain(): void {
   renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
 }
 
+/** Passe la carte sur papier blanc à l'encre noire, ou lui rend le parchemin de son style. */
+export function setWhitePaper(isWhite: boolean): void {
+  setLayoutOption('whitePaper', isWhite);
+  repaintTerrain();
+}
+
+/** Remet les lignes d'eau parallèles aux côtes, ou rend à la mer le dessin de son style. */
+export function setWaterLines(isShown: boolean): void {
+  setLayoutOption('waterLines', isShown);
+  repaintTerrain();
+}
+
 /** Règle l'opacité du fond ou du bord des royaumes, en pourcentage. */
 export function setRealmOpacity(part: keyof RealmOpacity, opacity: number): void {
   setLayoutOption('realmOpacity', { ...currentMapLayout().realmOpacity, [part]: opacity });
