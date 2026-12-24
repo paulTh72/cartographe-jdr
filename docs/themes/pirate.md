@@ -29,7 +29,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 - **Formes :** encre brune sur parchemin (mode `ink`).
 - **Côtes :** trait brun et trois lignes d'eau.
 - **Royaumes :** pas de couleur de fond ; une bande de lavis brun et des points bruns le long des frontières.
-- **Montagnes :** crêtes dentelées (`mountains: 'jaggedCrests'`, dans `ink-mountains.ts`) : silhouettes variées (pic, double sommet, épaulée, dôme) à la crête crantée, contour fermé, versant à l'ombre teinté et hachuré le long de la pente.
+- **Montagnes :** pains de sucre étroits et penchés des vieilles cartes marines (`sugarloaves` dans `drawing/mountains/models/mountain-looks.ts`, dessins dans `sugarloaf-models.ts` et `sugarloaf-drawing.ts`) : crête épaisse au pinceau, versant droit au lavis brun, plis hachurés. Ils existent aussi enneigés, et avec une grotte ou des ruisseaux là où naît une rivière.
 - **Routes, chemins, routes maritimes :** pointillés rouges (`accent`).
 - **Bords :** vignette roussie et liseré brûlé (`vignette`).
 - **Noms :** écriture à la plume : titres et capitales en « Pirata One », lieux, mers et reliefs en « Fondamento » italique, encre brune pour tous, royaumes compris.

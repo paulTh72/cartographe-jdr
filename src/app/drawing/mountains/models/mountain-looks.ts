@@ -44,6 +44,8 @@ export interface MountainLook {
   engraved: boolean;
   /** Touches de pinceau larges dans les versants. */
   brushed: boolean;
+  /** Pains de sucre de sugarloaf-models, à la place des massifs. */
+  sugarloaves?: boolean;
 }
 
 const WATERCOLOR: OwnLook = {
@@ -134,6 +136,7 @@ const PIRATE: OwnLook = {
   hatchColor: 'rgba(58,36,20,.72)',
   engraved: false,
   brushed: false,
+  sugarloaves: true,
 };
 
 const LOOKS: Record<string, OwnLook> = {
