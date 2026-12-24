@@ -10,6 +10,7 @@ import type { MapData } from '../models/map.model.js';
 const FRAME_OF_STYLE: Record<string, string> = {
   aquarelle: 'filetLave',
   brigandine: 'damier',
+  dnd_encre: 'pierres',
   dnd_atlas: 'rouge',
   pirate: 'brule',
 };

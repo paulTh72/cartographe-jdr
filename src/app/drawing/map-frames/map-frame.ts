@@ -8,6 +8,7 @@ import { CABLE_FRAME_WIDTH, CHECKER_FRAME_WIDTH, GRADUATED_FRAME_WIDTH, HATCHED_
 import { drawCableFrame, drawCheckerFrame, drawGraduatedFrame, drawHatchedFrame } from './ink-frames.js';
 import { PAINTED_FRAME_WIDTH, drawRedAndGoldFrame, drawWoodMoldingFrame } from './painted-frames.js';
 import { BURNT_EDGE_WIDTH, ROPE_FRAME_WIDTH, drawBurntEdgeFrame, drawRopeFrame } from './pirate-frames.js';
+import { STONE_FRAME_WIDTH, drawStoneFrame } from './stone-frame.js';
 import { SCROLL_FRIEZE_WIDTH, WASHED_FILLET_WIDTH } from './watercolor-frames.js';
 import { drawScrollFriezeFrame, drawWashedFilletFrame } from './watercolor-frames.js';
 
@@ -26,6 +27,7 @@ const MAP_FRAMES: Record<string, MapFrameDrawing> = {
   hachure: { width: HATCHED_FRAME_WIDTH, lookStyle: 'brigandine', draw: drawHatchedFrame },
   gradue: { width: GRADUATED_FRAME_WIDTH, lookStyle: 'dnd_encre', draw: drawGraduatedFrame },
   torsade: { width: CABLE_FRAME_WIDTH, lookStyle: 'dnd_encre', draw: drawCableFrame },
+  pierres: { width: STONE_FRAME_WIDTH, lookStyle: 'dnd_encre', draw: drawStoneFrame },
   baguette: {
     width: PAINTED_FRAME_WIDTH,
     lookStyle: 'dnd_atlas',
@@ -48,6 +50,7 @@ export const MAP_FRAME_CHOICES: [string, string][] = [
   ['hachure', 'Filet hachuré'],
   ['gradue', 'Gradué gravé'],
   ['torsade', 'Torsade'],
+  ['pierres', 'Pierres et dés'],
   ['baguette', 'Baguette de bois'],
   ['rougeOr', 'Rouge et or à fleurons'],
   ['brule', 'Bords brûlés'],
