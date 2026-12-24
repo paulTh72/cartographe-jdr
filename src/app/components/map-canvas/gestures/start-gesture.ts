@@ -16,7 +16,7 @@ import { pushUndo } from '../../../services/history.service.js';
 import { smoothPathsAt } from '../../../services/path-smoothing-brush.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { ensureRealm, realmFill, realmLine } from '../../../services/realm.service.js';
-import { requestMapRedraw } from '../../../services/scene.service.js';
+import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { eraseUnderNewUnknownLands } from '../../../services/unknown-lands/unknown-lands-eraser.service.js';
 import { toWorld } from '../../../services/view.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -61,9 +61,7 @@ export function startPointerGesture(e: PointerEvent) {
     };
     return;
   }
-  const startToolGesture = liftsFogForPlayers
-    ? startFogOrPan
-    : TOOL_GESTURES[appState.activeTool] || startPlaceGesture;
+  const startToolGesture = liftsFogForPlayers ? startFogOrPan : TOOL_GESTURES[appState.activeTool] || startPlaceGesture;
   startToolGesture(w, screen, e);
   if (appState.pointerGesture) appState.pointerGesture.startedAt = performance.now();
 }
@@ -123,7 +121,7 @@ function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent
   if (item) {
     startMovingItem(item, w);
     renderOptionsPanel();
-    requestMapRedraw();
+    requestViewRedraw();
   } else startPan(screen, w);
 }
 
@@ -232,7 +230,7 @@ function startPlaceGesture(w: MapPoint, screen: ScreenPoint) {
   if (item && appState.activeTool === 'place') return startHoldOnItem(item, w, screen);
   if (item) {
     startMovingItem(item, w);
-    requestMapRedraw();
+    requestViewRedraw();
     return;
   }
   startPan(screen, w, { tap: true });
@@ -247,7 +245,7 @@ function startHoldOnItem(item: MapItem, w: MapPoint, screen: ScreenPoint) {
     startMovingItem(item, w);
     if (navigator.vibrate) navigator.vibrate(15);
     renderOptionsPanel();
-    requestMapRedraw();
+    requestViewRedraw();
   }, LONG_PRESS_MS);
 }
 

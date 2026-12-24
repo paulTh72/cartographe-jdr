@@ -17,7 +17,12 @@ import { mapCanvasFilter } from './map-canvas-filter.js';
 import { schedulePlayersRefresh } from './players-window/players-window.service.js';
 import { currentBorderGraph } from './realm-borders/border-graph.service.js';
 import { currentWire, wirePreview } from './realm-borders/realm-wire.service.js';
-import { drawSceneFromSnapshot, forgetSceneSnapshot, markSnapshotCells } from './scene-snapshot.service.js';
+import {
+  drawSceneFromSnapshot,
+  drawSceneInSnapshot,
+  forgetSceneSnapshot,
+  markSnapshotCells,
+} from './scene-snapshot.service.js';
 import { drawBoxPreview } from './scene/gesture-preview.js';
 import { drawVisibleScene } from './scene/map-scene.js';
 import { drawSelectionOutline } from './scene/selection-outline.js';
@@ -37,7 +42,9 @@ export function renderFrame() {
   c.save();
   c.translate(viewport.x, viewport.y);
   c.scale(viewport.s, viewport.s);
-  if (hasMapChanged) drawVisibleScene(c);
+  // pendant un geste, la carte change à chaque image : la garder ne servirait à rien
+  if (hasMapChanged && appState.pointerGesture) drawVisibleScene(c);
+  else if (hasMapChanged) drawSceneInSnapshot(c, drawVisibleScene);
   else drawSceneFromSnapshot(c, drawVisibleScene, requestViewRedraw);
   hasMapChanged = false;
   if (appState.activeTool === 'measure' || appState.travelSteps?.length) drawMeasure(c);
@@ -96,7 +103,7 @@ export const requestTerrainRedraw = (box: CellBox | null) => {
 
 /**
  * Redessine la vue à la prochaine image, sans redessiner la carte : pour un déplacement, un zoom, ou ce qui se
- * dessine par-dessus (cercle du pinceau, point survolé). Bien plus rapide que requestMapRedraw.
+ * dessine par-dessus (sélection, cercle du pinceau, point survolé). Bien plus rapide que requestMapRedraw.
  */
 export const requestViewRedraw = () => {
   if (!appState.redrawPending) {

@@ -99,6 +99,17 @@ export class ViewImage {
     );
   }
 
+  /** L'image a-t-elle été dessinée pour la vue que montre `target`, ni déplacée ni zoomée depuis ? */
+  isCenteredOn(target: CanvasRenderingContext2D): boolean {
+    const { e, f } = target.getTransform(),
+      { width, height } = target.canvas;
+    return (
+      this.stretchOn(target) === 1 &&
+      this.originX - e === (this.canvas.width - width) / 2 &&
+      this.originY - f === (this.canvas.height - height) / 2
+    );
+  }
+
   /** Pose l'image sur `target`, à sa place sur la carte. */
   show(target: CanvasRenderingContext2D) {
     const { e, f } = target.getTransform(),
