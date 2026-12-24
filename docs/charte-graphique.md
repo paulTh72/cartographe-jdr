@@ -119,7 +119,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les congères de l'aquarelle (`drawing/snow-field/`), sur la neige au sol.
 - les éléments de place vus du dessus (`drawing/plazas/`) : fontaines, monuments, tilleuls en bouquets de feuilles
   dentelés, halle, et chaque stand du marché séparé (comptoir devant, auvent derrière). Ombre portée douce, contour
-  effilé plus appuyé en bas à droite.
+  effilé plus appuyé en bas à droite. Les deux fontaines et les stands changent de forme en Brigandine, les deux fontaines
+  en pirate (voir `drawing/street-furniture/style-sets/`).
 - les quais et jetées vus du dessus (`drawing/quays/`) : douze matières, pierres et planches dessinées une par une, mur ou
   pieux dans l'eau, bittes, cordages et escaliers.
 - les trois jardins des plans de ville (`drawing/city-gardens/`) : parcelles fleuries sur le même maillage que les champs, jardin
@@ -186,6 +187,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   chacun, quatre pour les statues, tous dans les cinq styles. Pierres de margelle posées une par une, eau ridée à l'ombre
   de son bord, filets d'eau aux éclaboussures en petits arcs ; statues de bronze (de bois en pirate) au trait plus fin que
   les bâtiments, parce qu'elles sont petites ; étals garnis de marchandises reconnaissables.
+  Un style peut avoir ses propres pièces (`style-sets/`) : fontaines gothiques et étals à toit d'ardoise en Brigandine,
+  fontaines en coquille et au canon en pirate.
 - les églises et les temples des plans de ville (`drawing/sacred-buildings/`), vus du dessus, trois de chaque par style :
   toits de la même main que les maisons, clochers et flèches dont l'ombre finit en pointe et tombe sur la nef, absides à
   pans, coupoles à côtes, colonnades, brasiers. La silhouette suffit à reconnaître le style : redents et créneaux en
