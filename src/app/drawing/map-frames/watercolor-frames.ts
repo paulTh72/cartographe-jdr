@@ -6,7 +6,13 @@ import { randomAt } from '../../core/utils/math.util.js';
 import { fillClosedCurve, spiralPoints, taperedStroke, type Point } from '../sea-waves/wave-brush.js';
 import { penWidth } from '../cartouche/cartouche-ornaments.js';
 import type { CartoucheLook } from '../cartouche/cartouche-looks.js';
-import { drawInEachCorner, drawOnEachSide, strokeAlongSide, type FrameSide } from './frame-geometry.js';
+import {
+  drawInEachCorner,
+  drawOnEachSide,
+  strokeAlongSide,
+  traceMiteredSide,
+  type FrameSide,
+} from './frame-geometry.js';
 
 /** Largeur de la frise de rinceaux. */
 export const SCROLL_FRIEZE_WIDTH = 24;
@@ -168,7 +174,11 @@ export function drawWashedFilletFrame(c: CanvasRenderingContext2D, look: Cartouc
     across.addColorStop(0.7, look.paper);
     across.addColorStop(1, look.paperLight);
     c.fillStyle = across;
-    c.fillRect(0, 0, side.length, band);
+    traceMiteredSide(c, side.length, band);
+    c.fill();
+  });
+  // les filets passent après les quatre lavis, qui sinon les couvriraient dans les coins
+  drawOnEachSide(c, width, height, (side) => {
     strokeAlongSide(c, side.length, 0.8, 0.8, 1.5, look.ink);
     strokeAlongSide(c, side.length, band - 3.5, band - 3.5, 0.5, look.barInk);
     strokeAlongSide(c, side.length, band, band, 1.2, look.ink);

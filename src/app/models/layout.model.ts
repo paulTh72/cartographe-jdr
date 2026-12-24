@@ -8,7 +8,8 @@ import type { NameKind } from './name-colors.model.js';
 /** Réglage « Herbes des plaines » le plus fort ; à 0, les plaines n'ont aucune herbe. */
 export const MAX_GRASS_AMOUNT = 10;
 
-const DEFAULT_LAYOUT = {
+/** Mise en page d'une carte où rien n'a été choisi. */
+export const DEFAULT_LAYOUT = {
   style: 'aquarelle',
   border: 'simple',
   cart: false,
