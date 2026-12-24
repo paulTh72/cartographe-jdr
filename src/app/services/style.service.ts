@@ -8,6 +8,7 @@ import { loadLetteringFonts } from '../core/map-fonts.js';
 import { LETTERINGS } from '../models/lettering.model.js';
 import { STYLES } from '../models/style.model.js';
 import { pushUndo } from './history.service.js';
+import { matchCityDecorToStyle } from './pirate-city-decor.service.js';
 import { renderRegion } from './terrain-render.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
@@ -32,6 +33,7 @@ export function setIcons(v: string) {
 export function setStyle(id: string) {
   if (!appState.currentMap || !STYLES[id] || styleOf() === id) return;
   pushUndo();
+  matchCityDecorToStyle(appState.currentMap, styleOf(), id);
   appState.currentMap.style = id === 'aquarelle' ? '' : id;
   // le style Brigandine va avec son cadre en damier (modifiable dans la mise en page)
   if (id === 'brigandine') appState.currentMap.lay = { ...(appState.currentMap.lay || {}), border: 'damier', cart: true };

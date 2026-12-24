@@ -58,6 +58,49 @@ const openMapField = (page, field) =>
 const noteTexts = async (page) => (await openMapField(page, 'notes')).map((note) => note.text);
 
 const SCENARIOS = {
+  'une ville générée passe au bois en Pirate, et reprend son décor en changeant de style': async () => {
+    const page = await openWith(plainWorld());
+    const kinds = await page.evaluate(async () => {
+      const app = '/dist/app/',
+        { appState } = await import(app + 'core/state.js'),
+        { fromPlain } = await import(app + 'models/map-reading.js'),
+        { toPlain } = await import(app + 'models/map-writing.js'),
+        { genCity } = await import(app + 'services/generators/city-generator.service.js'),
+        { undo } = await import(app + 'services/history.service.js'),
+        { openMap } = await import(app + 'services/maps.service.js'),
+        { setStyle } = await import(app + 'services/style.service.js'),
+        // relue comme une carte enregistrée : le décor généré doit survivre à l'enregistrement
+        city = fromPlain(
+          JSON.parse(JSON.stringify(toPlain(genCity(72, 54, 'Port', { water: 'mer', settlement: 'capitale' })))),
+        );
+      openMap(city);
+      const kindsNow = () =>
+          appState.currentMap.paths.map((path) => [path.t, path.wallStyle ?? path.quayKind ?? path.streetKind ?? '']),
+        generated = kindsNow();
+      setStyle('pirate');
+      const pirate = kindsNow();
+      undo();
+      const undone = kindsNow();
+      setStyle('pirate');
+      const changedStreet = appState.currentMap.paths.findIndex((path) => path.t === 'rue');
+      appState.currentMap.paths[changedStreet].streetKind = 'brick';
+      setStyle('dnd_encre');
+      return { generated, pirate, undone, changedStreet, restored: kindsNow() };
+    });
+    const pirateKinds = { rempart: 'logs', quai: 'tarred', ponton: 'weathered', rue: 'rutted' };
+    for (const [type, kind] of Object.entries(pirateKinds)) {
+      const drawn = kinds.pirate.filter(([pathType]) => pathType === type);
+      assert.ok(drawn.length, type);
+      assert.ok(
+        drawn.every(([, drawnKind]) => drawnKind === kind),
+        type,
+      );
+    }
+    assert.deepEqual(kinds.undone, kinds.generated);
+    kinds.generated[kinds.changedStreet][1] = 'brick';
+    assert.deepEqual(kinds.restored, kinds.generated);
+    return page;
+  },
   'annuler ramène les annotations effacées, et enlève celle ajoutée': async () => {
     const note = { id: 'n', t: 'note', x: 60, y: 60, text: 'Embuscade', col: '#aa3333' };
     const page = await openWith(plainWorld({ notes: [note] }));
@@ -157,7 +200,9 @@ const SCENARIOS = {
 
   'la fiche montrée aux joueurs ne contient jamais la note secrète': async () => {
     const place = { id: 'v', t: 'village', x: 60, y: 60, label: 'Clairval', note: 'Le maire est un vampire' };
-    const page = await openWith(plainWorld({ objs: [place, { ...place, id: 'w', x: 200, playerNote: 'Un village calme' }] }));
+    const page = await openWith(
+      plainWorld({ objs: [place, { ...place, id: 'w', x: 200, playerNote: 'Un village calme' }] }),
+    );
     const ficheTexts = await page.evaluate(async () => {
       const { appState } = await import('/dist/app/core/state.js');
       const { showFiche } = await import('/dist/app/components/fiche/fiche.component.js');

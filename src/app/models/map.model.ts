@@ -178,6 +178,11 @@ export interface MapData {
   automaticDistricts?: string[];
   /** Plan de ville : centre de la ville générée [x, y], d'où partent ses grandes rues. */
   cityCenter?: number[];
+  /**
+   * Plan de ville généré : dessin que la génération a donné à chaque rempart, quai et rue (id du tracé, puis clé du
+   * dessin, '' = celui d'origine). Le décor du style Pirate le remplace, et on le retrouve en changeant de style.
+   */
+  generatedKinds?: Record<string, string>;
   /** Culture des noms de la carte (clé de CULTURES). */
   culture?: string;
   /** Carte dont celle-ci est une région détaillée. */
