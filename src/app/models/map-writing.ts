@@ -6,8 +6,13 @@ import { fogToPlain } from './fog.model.js';
 import type { MapData } from './map.model.js';
 
 /** Champs écrits seulement quand la carte s'en sert : l'absence d'un champ veut dire « comme avant qu'il existe ». */
-const OPTIONAL_LETTER_FIELDS = ['terrainUnderWater', 'terrainUnderSquares', 'automaticDistricts'] as const;
-const OPTIONAL_CITY_FIELDS = ['cityRelief', 'blockRoofColor', 'houseRoof', 'districtRoofs'] as const;
+const OPTIONAL_LETTER_FIELDS = [
+  'terrainUnderWater',
+  'terrainUnderSquares',
+  'automaticDistricts',
+  'generatedPavings',
+] as const;
+const OPTIONAL_CITY_FIELDS = ['cityRelief', 'blockRoofColor', 'houseRoof', 'districtRoofs', 'generatedKinds'] as const;
 
 /** Les champs de cette liste que la carte a. */
 const presentFields = <Field extends keyof MapData>(map: MapData, fields: readonly Field[]) =>
