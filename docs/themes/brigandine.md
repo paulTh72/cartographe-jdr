@@ -35,6 +35,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, dessinés pour ce style : chênes trapus, épicéas étroits, bouleaux sans feuilles, peupliers en flamme ; en jungle, banians, palmiers à éventails, fougères arborescentes.
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
 - **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* les montre toutes.
+- **Fontaines et étals :** gothiques (`drawing/street-furniture/style-sets/`) : bassin en rosace d'église autour d'une flèche, petite fontaine à six pans et contreforts, étals à toit d'ardoise entre deux pignons à redents.
 - **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
 - **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.

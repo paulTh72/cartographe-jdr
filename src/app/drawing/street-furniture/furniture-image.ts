@@ -1,17 +1,14 @@
 /**
  * furniture-image
  * Les puits, les fontaines, les statues et les étals des plans de ville : les mêmes modèles dans tous les styles de
- * carte. Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme celui des maisons
+ * carte, sauf ceux qu'un style dessine à sa façon (style-sets/). Le modèle suit la variante de l'élément, et son dessin est gardé en mémoire comme celui des maisons
  * (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapItem } from '../../models/map.model.js';
 import { type StreetFurnitureType, streetFurnitureModelOf } from '../../models/street-furniture.model.js';
 import { drawBuildingImage, type ImageBox } from '../city-houses/building-images.js';
-import { HOUSE_LOOKS } from '../city-houses/house-looks.js';
-import { SACRED_ACCENTS, SacredPen } from '../sacred-buildings/sacred-pen.js';
 import { fixedSequence } from '../sea-monsters/styles/style-brush.js';
-import { TradeHouseScene } from '../trade-houses/trade-house-scene.js';
 import {
   buildFishFountain,
   buildFourLionFountain,
@@ -29,7 +26,8 @@ import {
 import { buildHorsemanStatue, buildKnightStatue, buildLionStatue, buildWizardStatue } from './designs/statues.js';
 import { buildLogWell, buildMossyWell, buildRoofedWell, buildSweepWell, buildWinchWell } from './designs/wells.js';
 import { FURNITURE_LOOKS } from './furniture-looks.js';
-import type { FurnitureScene } from './furniture-scene.js';
+import { createFurnitureScene, type FurnitureScene } from './furniture-scene.js';
+import { styledDesignOf } from './style-sets/style-furniture.js';
 
 /** Les modèles, dans l'ordre de leurs noms (STREET_FURNITURE_MODEL_NAMES). */
 const DESIGNS: Record<StreetFurnitureType, ((scene: FurnitureScene) => void)[]> = {
@@ -61,9 +59,9 @@ function drawStreetFurniture(context: CanvasRenderingContext2D, type: StreetFurn
   drawBuildingImage(context, `${type}/${model}`, IMAGE_BOXES[type], (imageContext, light) => {
     // la même graine pour tous les styles et tous les éclairages : l'élément garde ses détails
     const random = fixedSequence(type.charCodeAt(0) + model * 41 + 7),
-      pen = new SacredPen(imageContext, HOUSE_LOOKS[styleId], SACRED_ACCENTS[styleId], random, light),
-      scene: FurnitureScene = new TradeHouseScene(pen, FURNITURE_LOOKS[styleId]);
-    DESIGNS[type][model](scene);
+      scene = createFurnitureScene(imageContext, styleId, random, light),
+      build = styledDesignOf(styleId, type, model) || DESIGNS[type][model];
+    build(scene);
     scene.draw();
   });
 }

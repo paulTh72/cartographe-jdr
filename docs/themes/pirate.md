@@ -31,6 +31,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 - **Royaumes :** pas de couleur de fond ; une bande de lavis brun et des points bruns le long des frontières.
 - **Montagnes :** pains de sucre étroits et penchés des vieilles cartes marines (`sugarloaves` dans `drawing/mountains/models/mountain-looks.ts`, dessins dans `sugarloaf-models.ts` et `sugarloaf-drawing.ts`) : crête épaisse au pinceau, versant droit au lavis brun, plis hachurés. Ils existent aussi enneigés, et avec une grotte ou des ruisseaux là où naît une rivière.
 - **Champs :** sillons courbes à la plume sur un papier taché (`drawing/world-fields/roped-fields.ts`), dans une clôture de piquets reliés par une corde.
+- **Fontaines :** une coquille Saint-Jacques où un poulpe sculpté crache l'eau, et un vieux canon sur son affût (`drawing/street-furniture/style-sets/`). Les étals gardent le dessin commun.
 - **Monstres marins :** « bêtes de carte marine » (`drawing/sea-monsters/styles/sea-chart/`), comme les bois gravés des vieilles cartes : corps parchemin, contour épais au pinceau, hachures en bas à droite, crocs, épines et regard noir.
 - **Routes, chemins, routes maritimes :** pointillés rouges (`accent`).
 - **Bords :** vignette roussie et liseré brûlé (`vignette`).

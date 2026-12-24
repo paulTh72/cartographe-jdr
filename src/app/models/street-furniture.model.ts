@@ -10,9 +10,9 @@ export type StreetFurnitureType = 'puits' | 'fontaine' | 'statue' | 'marche';
 /** Noms des modèles. L'ordre ne doit pas changer : c'est lui que retrouve le nombre `v` des cartes enregistrées. */
 export const STREET_FURNITURE_MODEL_NAMES: Record<StreetFurnitureType, string[]> = {
   puits: ['Au treuil', 'À auvent', 'À balancier', 'De rondins', 'Vieux puits moussu'],
-  fontaine: ['À deux vasques', 'Aux quatre gueules', 'Au poisson', 'Abreuvoir', 'De rocaille'],
+  fontaine: ['À deux vasques', 'À jets d’eau', 'Au poisson', 'Abreuvoir', 'De rocaille'],
   statue: ['Chevalier', 'Cavalier', 'Mage', 'Lion'],
-  marche: ['Auvents rayés', 'Parasols', 'Charrettes', 'Tentes pointues', 'Tapis'],
+  marche: ['Étals couverts', 'Parasols', 'Charrettes', 'Tentes pointues', 'Tapis'],
 };
 
 /** Vrai si un élément de ce type est l'un de ceux-là. */

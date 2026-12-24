@@ -4,7 +4,8 @@
  * stand par stand.
  *
  * Un dessin demande beaucoup de traits : il est fait une seule fois par élément et par style, dans une image gardée en
- * mémoire, puis recopié sur la carte.
+ * mémoire, puis recopié sur la carte. Une fontaine ou un stand peut avoir un dessin propre à un style
+ * (voir `styled-plaza-pieces.ts`).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { countrysideTonesForCurrentStyle } from '../countryside/countryside-tones.js';
@@ -21,8 +22,10 @@ import { PlazaPen } from './plaza-pen.js';
 import { drawScaffold } from './scaffold.js';
 import { drawClothRolls, drawFishes, drawFruitTrays, drawLoaves, drawPots, drawWeapons } from './stall-goods.js';
 import { drawStandingStones } from './standing-stones.js';
+import { drawStyledPlazaPiece, type StyledPlazaPiece } from './styled-plaza-pieces.js';
 import { drawSundial } from './sundial.js';
 import { drawCoveredWell, drawReflectingPool } from './water-basins.js';
+import type { MarketGoods } from '../street-furniture/pieces/market-goods.js';
 import { createMemoryCanvas } from '../../core/utils/canvas.util.js';
 
 /** Finesses possibles des images gardées, en pixels par unité de plan : au-delà, le zoom est un peu flou. */
@@ -45,14 +48,17 @@ interface PlazaModel {
   halfHeight: number;
   seed: number;
   draw: (pen: PlazaPen) => void;
+  /** La pièce que certains styles dessinent à leur façon. */
+  styledPiece?: StyledPlazaPiece;
 }
 
 /** Une image par élément et par style, remplacée quand il en faut une plus fine. */
 const plazaImages = new Map<string, PlazaImage>();
 
 /** L'image d'un élément dans le style courant, au moins aussi fine que demandé (dans la limite du possible). */
-function plazaImage({ name, halfWidth, halfHeight, seed, draw }: PlazaModel, neededResolution: number) {
-  const key = name + '/' + activeMapStyle.current.id,
+function plazaImage(model: PlazaModel, neededResolution: number) {
+  const { name, halfWidth, halfHeight } = model,
+    key = name + '/' + activeMapStyle.current.id,
     finest = IMAGE_RESOLUTIONS[IMAGE_RESOLUTIONS.length - 1],
     resolution = IMAGE_RESOLUTIONS.find((candidate) => candidate >= neededResolution) || finest,
     known = plazaImages.get(key);
@@ -63,9 +69,16 @@ function plazaImage({ name, halfWidth, halfHeight, seed, draw }: PlazaModel, nee
   const context = canvas.getContext('2d');
   context.scale(resolution, resolution);
   context.translate(halfWidth + SHADOW_MARGIN, halfHeight + SHADOW_MARGIN);
-  draw(new PlazaPen(context, countrysideTonesForCurrentStyle(), fixedSequence(seed)));
+  paintPlazaModel(context, model);
   plazaImages.set(key, { canvas, resolution });
   return canvas;
+}
+
+/** Dessine un élément au centre du repère, à la façon du style courant s'il en a une. */
+function paintPlazaModel(context: CanvasRenderingContext2D, { seed, draw, styledPiece }: PlazaModel) {
+  const styleId = activeMapStyle.current.id;
+  if (styledPiece && drawStyledPlazaPiece(context, styleId, styledPiece, fixedSequence(seed))) return;
+  draw(new PlazaPen(context, countrysideTonesForCurrentStyle(), fixedSequence(seed)));
 }
 
 /** Un élément à poser, qui recopie l'image de son modèle. */
@@ -88,17 +101,29 @@ function plazaAsset(model: PlazaModel) {
 }
 
 /** Un élément à peu près aussi large que haut. */
-const roundAsset = (name: string, radius: number, seed: number, draw: (pen: PlazaPen) => void) =>
-  plazaAsset({ name, halfWidth: radius, halfHeight: radius, seed, draw });
+const roundAsset = (
+  name: string,
+  radius: number,
+  seed: number,
+  draw: (pen: PlazaPen) => void,
+  styledPiece?: StyledPlazaPiece,
+) => plazaAsset({ name, halfWidth: radius, halfHeight: radius, seed, draw, styledPiece });
 
-/** Un stand du marché. */
-const stallAsset = (name: string, seed: number, stall: StallModel) =>
-  plazaAsset({ name, halfWidth: 11, halfHeight: 10, seed, draw: (pen) => drawMarketStall(pen, stall) });
+/** Un stand du marché ; `styledGoods` nomme ses marchandises dans les styles qui ont leur propre étal. */
+const stallAsset = (name: string, seed: number, styledGoods: MarketGoods, stall: StallModel) =>
+  plazaAsset({
+    name,
+    halfWidth: 11,
+    halfHeight: 10,
+    seed,
+    draw: (pen) => drawMarketStall(pen, stall),
+    styledPiece: styledGoods,
+  });
 
 /** Fontaines, monuments, jardin et tilleuls ; leurs clés sont enregistrées dans les cartes et ne changent plus. */
 const SQUARE_ASSETS = {
-  grandefontaine: roundAsset('Grande fontaine', 19, 1, drawGrandFountain),
-  fontainelobes: roundAsset('Fontaine à quatre lobes', 17, 2, drawLobedFountain),
+  grandefontaine: roundAsset('Grande fontaine', 19, 1, drawGrandFountain, 'grandFountain'),
+  fontainelobes: roundAsset('Fontaine de place', 17, 2, drawLobedFountain, 'smallFountain'),
   miroirdeau: plazaAsset({ name: "Miroir d'eau", halfWidth: 27, halfHeight: 10, seed: 8, draw: drawReflectingPool }),
   puitscouvert: roundAsset('Puits couvert', 14, 13, drawCoveredWell),
   obelisque: roundAsset('Obélisque', 18, 3, drawObelisk),
@@ -114,32 +139,32 @@ const SQUARE_ASSETS = {
 
 /** Le marché, stand par stand ; leurs clés sont enregistrées dans les cartes et ne changent plus. */
 const MARKET_ASSETS = {
-  standfruits: stallAsset('Stand de fruits', 41, {
+  standfruits: stallAsset('Stand de fruits', 41, 'fruits', {
     awning: 'scalloped',
     cloth: [CREAM, '#b5543f'],
     drawGoods: drawFruitTrays,
   }),
-  standpoisson: stallAsset('Stand de poisson', 42, {
+  standpoisson: stallAsset('Stand de poisson', 42, 'fish', {
     awning: 'pointed',
     cloth: [CREAM, '#4f7a8c'],
     drawGoods: drawFishes,
   }),
-  standetoffes: stallAsset("Stand d'étoffes", 43, {
+  standetoffes: stallAsset("Stand d'étoffes", 43, 'fabrics', {
     awning: 'scalloped',
     cloth: [CREAM, '#8a6a9a'],
     drawGoods: drawClothRolls,
   }),
-  standpain: stallAsset('Stand de pain', 44, {
+  standpain: stallAsset('Stand de pain', 44, 'breads', {
     awning: 'pointed',
     cloth: [CREAM, '#d0963f'],
     drawGoods: drawLoaves,
   }),
-  standpoterie: stallAsset('Stand de poteries', 45, {
+  standpoterie: stallAsset('Stand de poteries', 45, 'pots', {
     awning: 'patched',
     cloth: ['#e6cfa4', '#b58a5c'],
     drawGoods: drawPots,
   }),
-  standarmes: stallAsset("Stand d'armes", 46, {
+  standarmes: stallAsset("Stand d'armes", 46, 'weapons', {
     awning: 'patched',
     cloth: ['#a5aeb0', '#6f7c80'],
     drawGoods: drawWeapons,
