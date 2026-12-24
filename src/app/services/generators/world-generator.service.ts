@@ -15,13 +15,13 @@
  *  9–13. noms du royaume (sauf dans un monde sans royaume), de la mer, des montagnes, de la forêt, rose des vents
  * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
  * 15. addSeaDepths           fonds marins
- * 16. addSeaWaves            grandes vagues au large, d'une seule famille
- * 17. addSeaMonsters         monstres marins gravés, si les vagues sont gravées
- * 18. writeWaterNames        une seconde mer, les golfes, les détroits et les grands lacs (world-water-names)
- * 19. sowFarmland            champs cultivés autour des lieux habités selon leur population, et fermes (world-farmland)
- * 20. settleMarshes       tourbières au frais, mangroves sur les côtes chaudes, cyprès au chaud (world-marshes)
- * 21. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
- * 22. spreadPackIce          la banquise des mers du nord, dans un monde sur deux (world-pack-ice, sans tirage)
+ * 16. writeWaterNames        une seconde mer, les golfes, les détroits et les grands lacs (world-water-names)
+ * 17. sowFarmland            champs cultivés autour des lieux habités selon leur population, et fermes (world-farmland)
+ * 18. settleMarshes       tourbières au frais, mangroves sur les côtes chaudes, cyprès au chaud (world-marshes)
+ * 19. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
+ * 20. spreadPackIce          la banquise des mers du nord, dans un monde sur deux (world-pack-ice, sans tirage)
+ *
+ * Aucune grande vague ni aucun monstre n'est posé : on les ajoute à la main, avec l'outil Placer.
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */
@@ -33,9 +33,7 @@ import { addCompassRose, writeForestName, writeKingdomName, writeMountainRangeNa
 import { writeSeaName, writeWaterNames } from './world/world-water-names.js';
 import { listLandCells, placeCapital, placeLandmarks, placeTownsAndVillages } from './world/world-places.js';
 import { applyFirstClimate, fillInlandWaters, raiseLand } from './world/world-terrain.js';
-import { addSeaWaves } from './world/world-waves.js';
 import { sinkSingleCellIslets } from './world/world-coast.js';
-import { addSeaMonsters } from './world/world-monsters.js';
 import { sowFarmland } from './world/world-farmland.js';
 import { settleMarshes } from './world/world-marshes.js';
 import { spreadPackIce } from './world/world-pack-ice.js';
@@ -82,8 +80,6 @@ export function genWorld(
   addCompassRose(c);
   addRiversAndRoads(c);
   addSeaDepths(c);
-  addSeaWaves(c);
-  addSeaMonsters(c);
   writeWaterNames(c);
   sowFarmland(c);
   settleMarshes(c);
