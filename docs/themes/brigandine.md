@@ -30,7 +30,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Monstres marins :** encre de Chine (`drawing/sea-monsters/styles/ink/`) : grands coups de lavis gris où l'on voit les poils du pinceau, noir rare.
 - **Relief des terres :** lavis peint (`drawing/painted-wash/`) au lieu de l'ombrage flou : flaques de gris par paliers, au bord irrégulier et plus foncé là où le lavis a séché, puis touches de pinceau légères qui suivent les courbes du relief (grises à l'ombre, blanches au soleil, lumière en haut à gauche).
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
-- **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
+- **Montagnes :** encre de Chine (`ink-wash-drawing.ts` dans `drawing/mountains/models/`) : pics pointus, papier blanc au soleil, grands coups de lavis gris à l'ombre où l'on voit les poils du pinceau, crête au pinceau chargé, pied perdu dans la brume. Sur un pic enneigé, le haut reste blanc. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, dessinés pour ce style : chênes trapus, épicéas étroits, bouleaux sans feuilles, peupliers en flamme ; en jungle, banians, palmiers à éventails, fougères arborescentes.
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
 - **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* les montre toutes.

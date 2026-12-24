@@ -16,6 +16,9 @@ export interface FaceTones {
   highlight: string;
 }
 
+/** Pains de sucre au pinceau, pics à l'encre de Chine ou pics gravés. */
+export type OwnMountains = 'sugarloaves' | 'ink-wash' | 'engraving';
+
 /** Ce qui est propre aux montagnes ; l'eau et ses rives viennent du style de la carte. */
 type OwnLook = Omit<MountainLook, 'water' | 'bank'>;
 
@@ -40,12 +43,10 @@ export interface MountainLook {
   /** Longueur des hachures, en part de la largeur de l'ombre. */
   hatchLength: number;
   hatchColor: string;
-  /** Hachures supplémentaires tombant de la crête, comme sur les cartes gravées. */
-  engraved: boolean;
   /** Touches de pinceau larges dans les versants. */
   brushed: boolean;
-  /** Pains de sucre de sugarloaf-models, à la place des massifs. */
-  sugarloaves?: boolean;
+  /** Montagnes propres au style, à la place des massifs. */
+  ownMountains?: OwnMountains;
 }
 
 const WATERCOLOR: OwnLook = {
@@ -62,7 +63,6 @@ const WATERCOLOR: OwnLook = {
   hatchGap: 3.4,
   hatchLength: 0.6,
   hatchColor: 'rgba(84,62,42,.48)',
-  engraved: false,
   brushed: true,
 };
 
@@ -80,8 +80,8 @@ const BRIGANDINE: OwnLook = {
   hatchGap: 2.5,
   hatchLength: 0.72,
   hatchColor: 'rgba(24,24,24,.72)',
-  engraved: false,
   brushed: false,
+  ownMountains: 'ink-wash',
 };
 
 const ENGRAVED_INK: OwnLook = {
@@ -98,8 +98,8 @@ const ENGRAVED_INK: OwnLook = {
   hatchGap: 2.1,
   hatchLength: 0.8,
   hatchColor: 'rgba(36,26,18,.82)',
-  engraved: true,
   brushed: false,
+  ownMountains: 'engraving',
 };
 
 const PAINTED: OwnLook = {
@@ -116,7 +116,6 @@ const PAINTED: OwnLook = {
   hatchGap: 4.6,
   hatchLength: 0.7,
   hatchColor: 'rgba(74,32,16,.42)',
-  engraved: false,
   brushed: true,
 };
 
@@ -134,9 +133,8 @@ const PIRATE: OwnLook = {
   hatchGap: 3.6,
   hatchLength: 0.62,
   hatchColor: 'rgba(58,36,20,.72)',
-  engraved: false,
   brushed: false,
-  sugarloaves: true,
+  ownMountains: 'sugarloaves',
 };
 
 const LOOKS: Record<string, OwnLook> = {

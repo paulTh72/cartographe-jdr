@@ -32,7 +32,6 @@ export function inkMountain(
   pen.traceOutline(relief.outline);
   pen.context.clip();
   for (const lines of relief.ridges) hatchShade(pen, look, lines, isSnow);
-  if (look.engraved) hatchUnderCrest(pen, look, relief, isSnow);
   drawRibs(pen, look, relief, isSnow);
   for (const lines of relief.ridges) drawSpurs(pen, look, lines, isSnow);
   for (const { ridge } of relief.ridges) {
@@ -44,7 +43,7 @@ export function inkMountain(
 }
 
 /** Trait qui garde les angles de la roche au lieu de les arrondir. */
-function inkRock(pen: TreePen, points: Point[], widthAt: (t: number) => number, color: string) {
+export function inkRock(pen: TreePen, points: Point[], widthAt: (t: number) => number, color: string) {
   const { context } = pen;
   context.strokeStyle = color;
   context.lineCap = 'round';
@@ -99,25 +98,6 @@ function drawSpurs(pen: TreePen, look: MountainLook, { ridge }: RidgeLines, isSn
     for (let i = 1; i < 4; i++) {
       const hatch = slopeStroke(pointAlong(spur, i / 4), down * 0.08, down * (0.18 + pen.random() * 0.16));
       pen.ribbon(hatch, (t) => look.hatchWidth * (1.1 - t), look.hatchColor);
-    }
-  }
-}
-
-/** Gravure : hachures courtes qui tombent de la crête, du côté à l'ombre. */
-function hatchUnderCrest(
-  pen: TreePen,
-  look: MountainLook,
-  { crest }: MountainRelief,
-  isSnow: (point: Point) => boolean,
-) {
-  for (let i = 1; i < crest.length - 1; i++) {
-    const [x, y] = crest[i],
-      isFalling = crest[i + 1][1] > y;
-    if (!isFalling || isSnow([x, y + 4])) continue;
-    for (const share of [0.2, 0.7]) {
-      const start: Point = [x + (crest[i + 1][0] - x) * share, y + (crest[i + 1][1] - y) * share],
-        down = -start[1] * (0.12 + pen.random() * 0.22);
-      pen.ribbon(slopeStroke(start, down * 0.2, down), (t) => look.hatchWidth * (1.1 - t), look.hatchColor);
     }
   }
 }

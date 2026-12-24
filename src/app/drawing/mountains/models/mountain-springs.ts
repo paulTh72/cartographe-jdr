@@ -20,6 +20,15 @@ const RIPPLE_GAP = 3;
 /** Traits de reflet sur un lac. */
 const LAKE_GLINTS = 5;
 
+/** Hauteur, au-dessus du sol de la grotte, où l'eau commence. */
+const WATER_ABOVE_CAVE_FLOOR = 5;
+
+/** Cours d'eau d'une montagne source, et part de leur pleine largeur. */
+export interface SpringWater {
+  rivers?: WaterCourse[];
+  riverShare: number;
+}
+
 /** Le milieu d'un cours d'eau et sa demi-largeur en chaque point. */
 interface SmoothCourse {
   center: Point[];
@@ -48,6 +57,20 @@ export function drawRivers(pen: TreePen, look: MountainLook, courses: WaterCours
   for (const river of rivers) fillCourse(pen, river, look.ridgeWidth, look.bank);
   for (const river of rivers) fillCourse(pen, river, 0, look.water);
   for (const river of rivers) drawCurrent(pen, look, river);
+}
+
+/** Grotte d'une montagne propre à un style, s'il y en a une, et l'eau qui en sort : rien au-dessus de son seuil. */
+export function drawSpring(
+  pen: TreePen,
+  look: MountainLook,
+  cave: CaveFeature | undefined,
+  { rivers, riverShare }: SpringWater,
+) {
+  if (cave) drawCave(pen, look, cave);
+  if (!rivers) return;
+  const waterTop = cave ? cave.foot + WATER_ABOVE_CAVE_FLOOR : Infinity,
+    visibleRivers = rivers.map((course) => course.filter(([, height]) => height <= waterTop));
+  drawRivers(pen, look, visibleRivers, riverShare);
 }
 
 /** Remplit le cours d'eau, élargi au plus de `margin` de chaque côté : un filet d'eau garde des rives fines. */
