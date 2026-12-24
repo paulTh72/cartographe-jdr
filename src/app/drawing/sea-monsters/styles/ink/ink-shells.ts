@@ -1,216 +1,250 @@
 /**
  * ink-shells
- * La tortue et le crabe du style « encre de Chine », au trait noir franc comme le dragon. La tortue : carapace
- * noire aux écailles cernées de blanc, bordure blanche, tête et nageoire noires. Le crabe : carapace noire semée
- * de grains blancs, pattes noires aux jointures blanches, pinces noires rehaussées de blanc, yeux en réserve.
- * Ligne d'eau en y = 8.
+ * La tortue et le crabe du style « encre de Chine », au pinceau comme la baleine. La carapace de la tortue est faite
+ * d'arcs posés l'un sous l'autre ; celle du crabe, de trois coups, à la manière des peintres chinois. Ligne d'eau
+ * en y = 8.
  */
-import { Point, fillClosedCurve, thinLine } from '../../../sea-waves/wave-brush.js';
-import type { WaveTones } from '../../../sea-waves/wave-tones.js';
-import { flickLine, tubeOutline } from '../../engraving-brush.js';
-import {
-  CRAB_ARM,
-  CRAB_BITING_FINGER,
-  CRAB_CARAPACE,
-  CRAB_CLAW_HAND,
-  CRAB_EYE_STALK,
-  CRAB_FIXED_FINGER,
-  CRAB_LEGS,
-  TURTLE_HEAD,
-  TURTLE_NECK,
-  TURTLE_SHELL,
-  mirroredPoints,
-} from '../beast-poses.js';
-import { drawInside, fillDisc, fixedSequence } from '../style-brush.js';
-import { InkTones, inkTones } from './ink-brush.js';
-import { drawReservedEye } from './ink-beasts.js';
-import { drawSeaLines, drawStripedFin } from './ink-line-brush.js';
-import {
-  CRAB_CARAPACE_RIM,
-  CRAB_CLAW_SHINE,
-  CRAB_MOUTH,
-  TURTLE_BEAK,
-  TURTLE_HEAD_PLATE_SPOTS,
-} from './ink-beast-shapes.js';
+import { drawAboveWater, fillDisc } from '../style-brush.js';
+import { drawnOnce } from '../outline-brush.js';
+import { InkTones, drawBrushSea, drawSplatter, inkTones } from './ink-brush.js';
+import { drawBristleStroke, drawInkEye, drawInkStroke, drawLoadedStroke, flickInk } from './ink-bristle-brush.js';
 
-/** Séparations des écailles de la carapace : entre la rangée du haut et celle du milieu, puis avec la bordure. */
-const UPPER_SEAM = (x: number) => -1.5 + 0.011 * x * x;
-const LOWER_SEAM = (x: number) => 5.2 + 0.006 * x * x;
-/** Limites en x des écailles du haut et de celles du milieu. */
-const UPPER_SCUTES = [-15, -5.5, 5.5, 15];
-const MIDDLE_SCUTES = [-21, -11, 0, 11, 21];
-/** Les écailles sont recopiées en plus petit à l'intérieur : un filet blanc, comme sur une gravure. */
-const INNER_RING = 0.62;
-/** Une plaque de la bordure tous les tant d'unités. */
-const RIM_PLATE_SPACING = 3;
-/** Nageoire de devant levée et nageoire de derrière. */
-const FRONT_FLIPPER_TIPS: Point[] = [
-  [23, 7],
-  [30.5, 9],
-  [28, 11.5],
-  [20, 11],
+const TURTLE_NECK = [14, 8, 24, 3, 32, -6, 41, -9];
+const TURTLE_SHELL = [-25, 10, -20, -5, -2, -12.5, 15, -6, 22, 10];
+/** Traits noirs qui séparent les écailles, puis petits traits du bord. */
+const TURTLE_SCUTE_LINES = [
+  [-13, -15, -11, -8, -15, -1],
+  [-1, -19, -1, -11, -1, -3],
+  [11, -14.6, 10, -8, 13.6, -1],
 ];
-const BACK_FLIPPER_TIPS: Point[] = [
-  [-25, 5],
-  [-30, 8],
-  [-25, 10],
+const TURTLE_RIM_LINES = [
+  [-16, 3.4, -17, 8],
+  [-9, 2, -9.6, 8],
+  [-3.4, 0.6, -3.6, 8],
+  [3, 0.6, 3.2, 8],
+  [9, 2, 10, 8],
+  [15, 3.6, 16.6, 8],
 ];
 
-/** La carapace noire pavée d'écailles à bord blanc, et les petites plaques du rebord. */
-function drawPavedShell(c: CanvasRenderingContext2D, ink: InkTones) {
-  fillClosedCurve(c, TURTLE_SHELL, ink.black);
-  drawInside(c, TURTLE_SHELL, () => {
-    for (let i = 1; i < UPPER_SCUTES.length; i++)
-      drawScute(
-        c,
-        ink,
-        scuteShape(UPPER_SCUTES[i - 1], UPPER_SCUTES[i], (x) => -9.5 + 0.022 * x * x, UPPER_SEAM),
-      );
-    for (let i = 1; i < MIDDLE_SCUTES.length; i++)
-      drawScute(c, ink, scuteShape(MIDDLE_SCUTES[i - 1], MIDDLE_SCUTES[i], UPPER_SEAM, LOWER_SEAM));
-    for (let x = -22; x < 22; x += RIM_PLATE_SPACING)
-      flickLine(
-        c,
-        [
-          [x, LOWER_SEAM(x) + 0.4],
-          [x * 1.04, 10.5],
+/** Tortue géante à l'encre de Chine. */
+export const drawInkTurtle = drawnOnce(
+  'encre/tortue',
+  (c, tones) => {
+    const ink = inkTones(tones);
+    drawBrushSea(c, ink, 42, 291);
+    drawAboveWater(c, () => {
+      const backFlipper = [-20, 5, -31, 3, -42, 9],
+        backWidths = [
+          [0, 6],
+          [0.5, 7],
+          [1, 1],
         ],
-        0.35,
-        ink.paper,
-      );
+        neckWidths = [
+          [0, 10],
+          [0.45, 8],
+          [0.72, 10.6],
+          [1, 9],
+        ],
+        neck = { points: TURTLE_NECK, widths: neckWidths, tone: ink.middle, seed: 293, hairs: 12, roundEnd: 0.12 };
+      drawBristleStroke(c, ink, { points: backFlipper, widths: backWidths, tone: ink.middle, seed: 292, hairs: 8 });
+      drawBristleStroke(c, ink, neck);
+      drawTurtleShell(c, ink);
+    });
+    drawBristleStroke(c, ink, {
+      points: [13, 4, 24, 6, 34, 13],
+      widths: [
+        [0, 6],
+        [0.4, 8],
+        [1, 0.8],
+      ],
+      tone: ink.dark,
+      seed: 297,
+      hairs: 9,
+      covers: true,
+      roundStart: 0.25,
+    });
+    drawInkEye(c, ink, [36.6, -10.6], 0.85);
+    flickInk(c, [43, -7.6, 38, -6, 34, -6.4], 0.9, ink.black);
+    for (const fold of [
+      [28, -2, 30, 1.6],
+      [25.4, 0.6, 27, 3.6],
+    ])
+      flickInk(c, fold, 0.6, ink.dark);
+  },
+  true,
+);
+
+/** Arc pâle du bord, grand arc du dos, puis les traits des écailles. */
+function drawTurtleShell(c: CanvasRenderingContext2D, ink: InkTones) {
+  drawBristleStroke(c, ink, {
+    points: [-15, 10, -10, -1, 0, -4, 10, -1, 14, 10],
+    widths: [
+      [0, 11],
+      [0.5, 14],
+      [1, 11],
+    ],
+    tone: ink.pale,
+    seed: 294,
+    hairs: 10,
   });
-}
-
-/** Tortue à l'encre noire : carapace pavée d'écailles cernées de blanc, nageoires striées. */
-export function drawInkTurtle(c: CanvasRenderingContext2D, tones: WaveTones) {
-  const ink = inkTones(tones);
-  drawStripedFin(c, ink, [-19, 6], BACK_FLIPPER_TIPS, 5);
-  fillClosedCurve(
-    c,
-    tubeOutline(TURTLE_NECK, () => 5.5),
-    ink.black,
-  );
-  for (let fold = 0; fold < 3; fold++)
-    flickLine(
-      c,
-      [
-        [19 + fold * 2.5, 1.5],
-        [18.5 + fold * 2.5, 5.5],
-      ],
-      0.3,
-      ink.paper,
-    );
-  drawTurtleHead(c, ink);
-  drawPavedShell(c, ink);
-  drawStripedFin(c, ink, [16, 6.5], FRONT_FLIPPER_TIPS, 7);
-  drawSeaLines(c, ink, 36);
-}
-
-/** Une écaille : entre deux bords donnés en fonction de x, de `left` à `right`. */
-function scuteShape(left: number, right: number, upper: (x: number) => number, lower: (x: number) => number) {
-  const top: Point[] = [],
-    bottom: Point[] = [];
-  for (let step = 0; step <= 8; step++) {
-    const x = left + ((right - left) * step) / 8;
-    top.push([x, upper(x)]);
-    bottom.push([x, lower(x)]);
-  }
-  return [...top, ...bottom.reverse()];
-}
-
-/** Une écaille en réserve : un bord blanc, un filet blanc plus fin à l'intérieur, un point au centre. */
-function drawScute(c: CanvasRenderingContext2D, ink: InkTones, scute: Point[]) {
-  const centerX = scute.reduce((sum, [x]) => sum + x, 0) / scute.length,
-    centerY = scute.reduce((sum, [, y]) => sum + y, 0) / scute.length,
-    inner = scute.map(([x, y]): Point => [centerX + (x - centerX) * INNER_RING, centerY + (y - centerY) * INNER_RING]);
-  thinLine(c, [...scute, scute[0]], 0.4, ink.paper, 1);
-  thinLine(c, [...inner, inner[0]], 0.2, ink.paper, 1);
-  fillDisc(c, centerX, centerY, 0.35, ink.paper);
-}
-
-/** Tête noire : plaques du crâne en réserve, bec crochu, œil. */
-function drawTurtleHead(c: CanvasRenderingContext2D, ink: InkTones) {
-  fillClosedCurve(c, TURTLE_HEAD, ink.black);
-  for (const [x, y] of TURTLE_HEAD_PLATE_SPOTS as Point[])
-    thinLine(
-      c,
-      [
-        [x - 1.1, y + 0.4],
-        [x, y - 0.5],
-        [x + 1.1, y + 0.4],
-        [x, y + 1],
-        [x - 1.1, y + 0.4],
-      ],
-      0.2,
-      ink.paper,
-      1,
-    );
-  flickLine(c, TURTLE_BEAK, 0.4, ink.paper);
-  drawReservedEye(c, ink, [30.5, -0.9], 0.6);
-}
-
-/** Grains blancs de la carapace du crabe. */
-const CARAPACE_GRAINS = 40;
-
-/** Crabe à l'encre noire. */
-export function drawInkCrab(c: CanvasRenderingContext2D, tones: WaveTones) {
-  const ink = inkTones(tones);
-  c.save();
-  // Le crabe est un peu enfoncé : le bout de ses pattes trempe.
-  c.translate(0, 1.5);
-  for (const leg of CRAB_LEGS)
-    for (const side of [leg, mirroredPoints(leg)]) drawBlackLeg(c, ink, side, (t) => 2.6 * (1 - t) + 0.5);
-  for (const side of [1, -1]) drawBlackClaw(c, ink, side);
-  for (const stalk of [CRAB_EYE_STALK, mirroredPoints(CRAB_EYE_STALK)]) drawBlackLeg(c, ink, stalk, () => 1.2);
-  fillClosedCurve(c, CRAB_CARAPACE, ink.black);
-  const grains = fixedSequence(81);
-  drawInside(c, CRAB_CARAPACE, () => {
-    for (let grain = 0; grain < CARAPACE_GRAINS; grain++)
-      fillDisc(c, -14 + grains() * 28, -6 + grains() * 9, 0.15 + grains() * 0.25, ink.paper);
-    thinLine(c, CRAB_CARAPACE_RIM, 0.3, ink.paper);
+  const back = drawBristleStroke(c, ink, {
+    points: TURTLE_SHELL,
+    widths: [
+      [0, 8],
+      [0.35, 14],
+      [0.6, 14],
+      [1, 7],
+    ],
+    tone: ink.middle,
+    seed: 295,
+    hairs: 24,
+    covers: true,
   });
-  flickLine(c, CRAB_MOUTH, 0.4, ink.paper);
-  for (const x of [-4, 4]) {
-    fillDisc(c, x, -12.5, 1.3, ink.paper);
-    fillDisc(c, x, -12.4, 0.65, ink.black);
-  }
-  c.restore();
-  drawSeaLines(c, ink, 34);
+  drawLoadedStroke(c, ink, back, { side: -0.62, from: 0.06, to: 0.9, width: 5, seed: 296 });
+  for (const line of TURTLE_SCUTE_LINES) drawInkStroke(c, line, 1.5, ink.black, 0.12);
+  drawInkStroke(c, [-24, 2, -14, -1, -1, -2.6, 12, -1, 21, 2.4], 1.3, ink.black, 0.08);
+  for (const line of TURTLE_RIM_LINES) drawInkStroke(c, line, 0.9, ink.dark, 0.1);
 }
 
-/** Patte noire, une marque blanche à chaque jointure. */
-function drawBlackLeg(c: CanvasRenderingContext2D, ink: InkTones, points: Point[], widthAt: (t: number) => number) {
-  fillClosedCurve(c, tubeOutline(points, widthAt), ink.black);
-  for (const [x, y] of points.slice(1, -1))
-    flickLine(
-      c,
-      [
-        [x - 1, y - 0.5],
-        [x + 1, y + 0.4],
+/** Un coup d'une patte ou d'une pince du côté droit ; le gauche en est le reflet. */
+interface CrabStroke {
+  points: number[];
+  widths: number[][];
+  tone: 'black' | 'dark' | 'middle';
+  hairs: number;
+}
+
+const LEG_WIDTHS = [
+  [0, 1.6],
+  [0.3, 4.4],
+  [0.85, 3.4],
+  [1, 1],
+];
+const LEG_TIP_WIDTHS = [
+  [0, 2.4],
+  [0.3, 2.4],
+  [1, 0.2],
+];
+/** Trois pattes : un segment au lavis, puis la pointe plus foncée. */
+const CRAB_LEGS: CrabStroke[] = [
+  { points: [15, -3, 24, -9, 32, -8], widths: LEG_WIDTHS, tone: 'middle', hairs: 5 },
+  { points: [33, -7.4, 40, -3, 45, 9], widths: LEG_TIP_WIDTHS, tone: 'dark', hairs: 3 },
+  { points: [15, 1, 23, -3, 30, -1], widths: LEG_WIDTHS, tone: 'middle', hairs: 5 },
+  { points: [31, -0.4, 36, 4, 38, 11], widths: LEG_TIP_WIDTHS, tone: 'dark', hairs: 3 },
+  { points: [13, 4, 19, 2, 24, 4], widths: LEG_WIDTHS, tone: 'middle', hairs: 5 },
+  { points: [25, 4.6, 28, 8, 29, 12], widths: LEG_TIP_WIDTHS, tone: 'dark', hairs: 3 },
+];
+/** Bras, main, grand doigt et petit doigt de la pince. */
+const CRAB_CLAW: CrabStroke[] = [
+  {
+    points: [12, -6, 22, -14.6, 31, -19],
+    widths: [
+      [0, 5],
+      [0.5, 6.4],
+      [1, 5.4],
+    ],
+    tone: 'middle',
+    hairs: 7,
+  },
+  {
+    points: [29.6, -17, 35, -24, 33, -32],
+    widths: [
+      [0, 5],
+      [0.4, 11],
+      [0.8, 9],
+      [1, 5],
+    ],
+    tone: 'dark',
+    hairs: 12,
+  },
+  {
+    points: [35, -29, 37, -38, 29, -46],
+    widths: [
+      [0, 7],
+      [0.4, 5.4],
+      [1, 0.5],
+    ],
+    tone: 'black',
+    hairs: 5,
+  },
+  {
+    points: [30, -30, 26, -36, 27.6, -43],
+    widths: [
+      [0, 5],
+      [0.5, 3.6],
+      [1, 0.4],
+    ],
+    tone: 'black',
+    hairs: 4,
+  },
+];
+
+/** Les points d'un trait du côté droit (1) ou retournés à gauche (-1). */
+const onSide = (points: number[], side: number) =>
+  points.map((coordinate, i) => (i % 2 ? coordinate : coordinate * side));
+
+/** Crabe géant à l'encre de Chine, vu de face. */
+export const drawInkCrab = drawnOnce(
+  'encre/crabe',
+  (c, tones) => {
+    const ink = inkTones(tones);
+    drawBrushSea(c, ink, 44, 301);
+    drawCrabLimbs(c, ink, -1, 311);
+    drawCrabLimbs(c, ink, 1, 331);
+    drawAboveWater(c, () => drawCarapace(c, ink));
+    drawInkStroke(c, [-7, -11, -4.6, -15, 0, -16, 4.6, -15, 7, -11], 1.8, ink.black, 0.06);
+    for (const side of [-1, 1]) drawInkStroke(c, onSide([8, -9, 9.4, -1, 7, 7], side), 1, ink.black, 0.08);
+    drawSplatter(c, ink, [0, -2], 16, 16, 360);
+  },
+  true,
+);
+
+/** Pattes, pince et œil d'un côté. */
+function drawCrabLimbs(c: CanvasRenderingContext2D, ink: InkTones, side: number, seed: number) {
+  const drawLimb = ({ points, widths, tone, hairs }: CrabStroke, index: number) =>
+    drawBristleStroke(c, ink, {
+      points: onSide(points, side),
+      widths,
+      tone: ink[tone],
+      seed: seed + index,
+      hairs,
+      covers: true,
+      roundStart: 0.16,
+    });
+  drawAboveWater(c, () => CRAB_LEGS.forEach(drawLimb));
+  CRAB_CLAW.forEach((stroke, index) => drawLimb(stroke, CRAB_LEGS.length + index));
+  drawInkStroke(c, onSide([4, -13, 4.8, -16.6, 5.6, -19], side), 1.3, ink.black, 0.2);
+  fillDisc(c, 5.8 * side, -19.6, 1.1, ink.black);
+}
+
+/** Carapace en trois coups : les deux flancs, puis le milieu par-dessus. */
+function drawCarapace(c: CanvasRenderingContext2D, ink: InkTones) {
+  for (const side of [-1, 1]) {
+    const flank = drawBristleStroke(c, ink, {
+      points: onSide([2, -6, 10, -7.4, 16, -3, 14, 4, 8, 12], side),
+      widths: [
+        [0, 15],
+        [0.4, 17.5],
+        [1, 17],
       ],
-      0.3,
-      ink.paper,
-    );
-}
-
-/** Pince noire : bras, main et doigts, avec un reflet blanc et des dents en réserve. */
-function drawBlackClaw(c: CanvasRenderingContext2D, ink: InkTones, side: number) {
-  const place = (points: Point[]) => (side === 1 ? points : mirroredPoints(points));
-  drawBlackLeg(c, ink, place(CRAB_ARM), (t) => 5 - t * 1.5);
-  fillClosedCurve(
-    c,
-    tubeOutline(place(CRAB_FIXED_FINGER), (t) => 3.4 * (1 - t) + 0.4),
-    ink.black,
-  );
-  fillClosedCurve(
-    c,
-    tubeOutline(place(CRAB_BITING_FINGER), (t) => 3 * (1 - t) + 0.4),
-    ink.black,
-  );
-  fillClosedCurve(c, place(CRAB_CLAW_HAND), ink.black);
-  flickLine(c, place(CRAB_CLAW_SHINE), 0.45, ink.paper);
-  for (let tooth = 0; tooth < 3; tooth++) {
-    const [x, y] = place([[-22.6 + tooth * 0.1, -25 - tooth * 2]])[0];
-    fillDisc(c, x + side * 0.9, y, 0.3, ink.paper);
+      tone: ink.middle,
+      seed: 351 + side,
+      hairs: 18,
+      covers: true,
+    });
+    drawLoadedStroke(c, ink, flank, { side: -0.6 * side, from: 0.12, to: 0.7, width: 3.6, seed: 361 + side });
   }
+  drawBristleStroke(c, ink, {
+    points: [0, -16.4, 0, -4, 0, 12],
+    widths: [
+      [0, 11],
+      [0.4, 16],
+      [1, 13],
+    ],
+    tone: ink.middle,
+    seed: 353,
+    hairs: 18,
+    covers: true,
+    roundStart: 0.16,
+  });
 }

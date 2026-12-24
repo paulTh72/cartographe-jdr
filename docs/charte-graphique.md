@@ -297,7 +297,7 @@ détaillé avec un corps noir et des écailles blanches. Ce n'était pas une enc
 
 ### Encre de Chine : le modèle est la baleine
 
-Référence : `drawing/sea-monsters/styles/ink/ink-whale.ts`. Pour les bêtes terrestres : `drawing/land-monsters/ink-wash/`.
+Référence : `drawing/sea-monsters/styles/ink/ink-whale.ts`. Pour les bêtes terrestres : `drawing/land-monsters/ink-wash/`. Les autres monstres marins ont les mêmes coups, avec les poils du pinceau visibles : `ink-bristle-brush.ts`, à côté.
 
 - **Peu de grands coups de pinceau** : un seul fait la queue, le dos et le cou ; un par patte, un par corne.
 - **Du lavis gris et transparent**, qui laisse voir la carte. Un second coup plus chargé suit le dos. Jamais un corps noir plein.
