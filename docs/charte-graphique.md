@@ -119,6 +119,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   effilé plus appuyé en bas à droite.
 - les quais et jetées vus du dessus (`drawing/quays/`) : douze matières, pierres et planches dessinées une par une, mur ou
   pieux dans l'eau, bittes, cordages et escaliers.
+- les trois jardins des plans de ville (`drawing/city-gardens/`) : parcelles fleuries sur le même maillage que les champs, jardin
+  clos à la haie irrégulière, pré fleuri sans bord ; des fleurs dessinées une par une, avec feuilles, pétales et cœur ;
 - les quatre brèches d'une muraille en ruine (`drawing/wall-breaches/`) : mur écroulé, tour éventrée, vieille brèche envahie par le
   lierre, brèche barricadée ; bouts de mur dans le style de la muraille, remplage, pierres tombées une par une et poussière ;
 - les neuf styles de muraille (`drawing/wall-styles/`) : mur, tour et porte de la même matière, créneaux posés un par un avec

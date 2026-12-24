@@ -2,6 +2,7 @@
  * terrain-render.service
  * Rendu hors-écran du terrain (couleurs, ombrage, royaumes, côtes, décor).
  */
+import { includeWholeGardens } from '../drawing/city-gardens/city-gardens.js';
 import { realmLines, tracePath } from './contour.service.js';
 import { activeMapStyle, useStyle } from '../core/render-style.js';
 import { drawBorderMark } from '../drawing/border-marks.js';
@@ -121,8 +122,9 @@ export function renderRegion(x0: number, y0: number, x1: number, y1: number): Ce
     H = appState.currentMap.h,
     decorBlocks = appState.currentMap.kind === 'world' ? readDecorBlocks() : null;
   if (decorBlocks) ({ x0, y0, x1, y1 } = includeChangedLandmarks(decorBlocks, { x0, y0, x1, y1 }));
-  // une rosace est centrée sur sa place : dès que la place change, on la redessine en entier
-  if (appState.currentMap.kind === 'city') ({ x0, y0, x1, y1 } = includeWholeRosettes({ x0, y0, x1, y1 }));
+  // une rosace est centrée sur sa place : dès que la place change, on la redessine en entier ; un jardin aussi
+  if (appState.currentMap.kind === 'city')
+    ({ x0, y0, x1, y1 } = includeWholeGardens(includeWholeRosettes({ x0, y0, x1, y1 })));
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(W - 1, x1);

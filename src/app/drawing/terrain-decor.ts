@@ -16,7 +16,7 @@ import { drawMeadowGrass } from './grass/grass-placement.js';
 import { drawTundraDecor } from './tundra/tundra-placement.js';
 import { drawFieldParcel } from './field-parcels.js';
 import { circPath, polyPath, fillShapeInMapStyle, wline } from './watercolor.js';
-import { CITY_TERRAINS, isMarsh, isPackIce } from '../models/terrain.model.js';
+import { CITY_TERRAINS, CROPS, isMarsh, isPackIce } from '../models/terrain.model.js';
 import { MOUNTAIN_TERRAINS } from './mountains/mountain-depth.js';
 import { drawMountainAt } from './mountains/mountain-placement.js';
 import { drawCoralPatch } from './reefs/coral-patches.js';
@@ -197,10 +197,10 @@ export function drawCityCell(c, ch, x, y) {
     Y = y * CS,
     r = randomAt(x, y, 1),
     q = randomAt(x, y, 2),
-    // sous les champs : de l'herbe, les parcelles apportent leurs propres couleurs
-    T = ch === 'f' ? CITY_TERRAINS.g : CITY_TERRAINS[ch] || CITY_TERRAINS.g;
+    // sous les champs et les jardins : de l'herbe, leurs dessins apportent leurs propres couleurs
+    ground = CROPS.includes(ch) || !(ch in CITY_TERRAINS) ? 'g' : ch;
   // une teinte unie, la même pour toutes les cases d'un terrain : les nuances viennent du lavis (city-grass-wash)
-  c.fillStyle = cityTerrainColor(ch === 'f' ? 'g' : ch in CITY_TERRAINS ? ch : 'g', T.c);
+  c.fillStyle = cityTerrainColor(ground, CITY_TERRAINS[ground].c);
   c.fillRect(X, Y, CS + 0.4, CS + 0.4);
   c.lineWidth = 0.6;
   switch (ch) {
@@ -235,14 +235,6 @@ export function drawCityCell(c, ch, x, y) {
       c.restore();
       break;
     }
-    case 'k':
-      for (let k = 0; k < 3; k++) {
-        c.fillStyle = ['#e8d36a', '#e07a8a', '#f2efe6'][k];
-        c.beginPath();
-        c.arc(X + 2 + randomAt(x, y, 10 + k) * 12, Y + 2 + randomAt(x, y, 20 + k) * 12, 1, 0, TAU);
-        c.fill();
-      }
-      break;
     case 'd':
     case 's':
       c.fillStyle = ch === 'd' ? 'rgba(110,85,50,.35)' : 'rgba(170,140,80,.35)';
