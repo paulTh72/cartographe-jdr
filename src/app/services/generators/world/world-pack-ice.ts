@@ -1,7 +1,7 @@
 /**
  * world-pack-ice
  * Génération du monde, la banquise. Certains mondes, et pas tous, ont de la glace sur leurs mers du nord.
- *  1. listFrozenCells   les mers du bord nord, sur une largeur qui ondule, loin des navires, des noms et des vagues
+ *  1. listFrozenCells   les mers du bord nord, sur une largeur qui ondule, loin des navires et des noms
  *  2. chaque banquise assez grande prend sa sorte, parmi les cinq
  * Sans tirage au hasard, et après tout le reste : le reste du monde ne change pas.
  */
@@ -42,7 +42,7 @@ interface KeptClear {
   radiusY: number;
 }
 
-/** 22. Banquise des mers du nord. */
+/** 20. Banquise des mers du nord. */
 export function spreadPackIce(c: WorldGen) {
   if (randomAt(c.seed, 0, SEEDS.world) >= ICY_WORLD_SHARE) return;
   const { cells, width, scale, seed } = c,
@@ -80,7 +80,7 @@ function isTooClose({ x: placeX, y: placeY, radiusX, radiusY }: KeptClear, x: nu
   return Math.hypot(acrossShare, Math.min(0, downShare)) < 1;
 }
 
-/** Ce qui ne doit pas se retrouver sur la glace : navires, vagues, monstres, noms écrits et routes maritimes. */
+/** Ce qui ne doit pas se retrouver sur la glace : navires, noms écrits et routes maritimes. */
 function listKeptClear({ worldMap }: WorldGen): KeptClear[] {
   // Les étapes précédentes ont pu remplacer la liste des éléments de la carte : on prend la liste actuelle.
   const places = worldMap.objs.map(clearanceOf);

@@ -1,8 +1,7 @@
 /**
  * wave-assets
  * Les grandes vagues de la carte du monde, comme éléments à poser : gravées ou peintes, elles prennent
- * la couleur de la mer sous elles. La génération d'un monde en pose quelques-unes au large
- * (voir `services/generators/world/world-waves.ts`).
+ * la couleur de la mer sous elles. On les pose à la main : la génération d'un monde n'en met aucune.
  */
 import { drawEngravedWave, drawScrollWave, drawTwinWaves } from './engraved-waves.js';
 import { drawPaintedWave, drawPaintedWaveGroup } from './painted-waves.js';
@@ -42,9 +41,3 @@ export const WAVE_ASSETS = {
 
 /** Clés des types de vagues, dans l'ordre du panneau. */
 export const WAVE_KEYS = Object.keys(WAVE_ASSETS);
-
-/** Les deux familles de vagues : un même dessinateur n'en mélange pas deux sur une carte. */
-export const WAVE_FAMILIES = [
-  ['vague', 'vaguevolutes', 'deuxvagues'],
-  ['vaguespeintes', 'vaguepeinte'],
-];

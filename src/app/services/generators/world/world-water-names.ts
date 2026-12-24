@@ -2,10 +2,10 @@
  * world-water-names
  * Génération du monde, les noms de l'eau :
  *  11. writeSeaName       le nom de la mer, au point d'eau le plus loin de la terre
- *  18. writeWaterNames    ce nom passe au large, à mi-chemin entre la terre et le bord de la carte ;
+ *  16. writeWaterNames    ce nom passe au large, à mi-chemin entre la terre et le bord de la carte ;
  *                         un second nom de mer s'il reste une grande étendue loin de la première,
  *                         puis les détroits et les golfes ou baies, en lettres espacées
- * Les noms de l'étape 18 sont tirés après tout le reste : ils ne changent pas les autres tirages de la génération.
+ * Les noms de l'étape 16 sont tirés après tout le reste : ils ne changent pas les autres tirages de la génération.
  * Les mesures de l'eau (golfes, détroits, place d'un nom) sont dans world-water-shapes.
  */
 import type { MapItem } from '../../../models/map.model.js';
@@ -71,8 +71,7 @@ interface WaterNaming {
 }
 
 /**
- * 11. Le nom de la mer, d'abord au point d'eau le plus loin de toute terre. Cette place compte pour les monstres
- * marins, qui s'en écartent : l'étape 18 ne déplace le nom au large qu'après eux, sans changer leurs tirages.
+ * 11. Le nom de la mer, d'abord au point d'eau le plus loin de toute terre. L'étape 16 le déplace au milieu du large.
  */
 export function writeSeaName(c: WorldGen) {
   const { width, height, scale, cells } = c,
@@ -135,7 +134,7 @@ function isNear(c: WorldGen, i: number, others: number[], distance: number): boo
   return others.some((other) => Math.hypot((other % c.width) - x, ((other / c.width) | 0) - y) < distance);
 }
 
-/** 18. Les autres noms de l'eau : une seconde mer, les détroits et les golfes. */
+/** 16. Les autres noms de l'eau : une seconde mer, les détroits et les golfes. */
 export function writeWaterNames(c: WorldGen) {
   const distanceToLand = measureDistanceToLand(c);
   moveSeaNameOffshore(c, distanceToLand);

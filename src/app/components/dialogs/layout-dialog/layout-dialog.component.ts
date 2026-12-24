@@ -107,8 +107,8 @@ function scaleRows(layout: ReturnType<typeof currentMapLayout>) {
 function monsterRows(layout: ReturnType<typeof currentMapLayout>) {
   const S = segmentButtons,
     seaMonsterChoices: [string, string][] = [[MONSTER_STYLE_OF_MAP, 'Selon la carte'], ...MONSTER_STYLE_CHOICES];
-  return `<p class="lab">Monstres marins (chacun peut en changer quand on le sélectionne)</p>${S('monsterStyle', seaMonsterChoices, layout.monsterStyle, 'seg wrap')}
- <p class="lab">Monstres terrestres (chacun peut en changer quand on le sélectionne)</p>${S('landMonsterStyle', LAND_MONSTER_STYLE_CHOICES, layout.landMonsterStyle, 'seg wrap')}`;
+  return `<p class="lab">Monstres marins (chacun peut en changer avec le bouton « Aspect »)</p>${S('monsterStyle', seaMonsterChoices, layout.monsterStyle, 'seg wrap')}
+ <p class="lab">Monstres terrestres (chacun peut en changer avec le bouton « Aspect »)</p>${S('landMonsterStyle', LAND_MONSTER_STYLE_CHOICES, layout.landMonsterStyle, 'seg wrap')}`;
 }
 
 /** Remplit l'onglet « Cadre et papier » selon la carte ouverte. */

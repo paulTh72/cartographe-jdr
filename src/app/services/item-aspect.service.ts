@@ -2,7 +2,7 @@
  * item-aspect.service
  * Les aspects d'un élément posé : la liste de ceux qu'il peut prendre (la galerie du bouton « Aspect »), et le passage
  * à un autre aspect pour toute une sélection. Une rose des vents a les roses de son style, un lieu habité ses
- * architectures, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits, une grotte,
+ * architectures, un monstre ses styles de dessin, un château, un port, un poste-frontière, un pont, un bâtiment de métier, un puits, une grotte,
  * une bouée, un iceberg ou une épave ses modèles ; les autres éléments ont des dessins tirés du nombre `v` enregistré
  * avec eux.
  */
@@ -56,6 +56,7 @@ import {
   wildPlaceModelOf,
   type WildPlaceType,
 } from '../models/wild-place.model.js';
+import { isMonster, monsterStyleAspects, nextMonsterStyle } from './monster-aspect.service.js';
 import { spanForKind } from './bridge-fitting.service.js';
 
 /** Vrai pour une grotte, une mine ou un campement qui montre son dessin, et non un blason tiré avec `v`. */
@@ -70,7 +71,10 @@ const showsAncientPlaceModel = (type: string): type is AncientPlaceType =>
 const SAMPLED_ASPECT_COUNT = 12;
 
 /** Les champs enregistrés qui décident de l'aspect d'un élément. */
-export type ItemAspect = Pick<MapItem, 'v' | 'settlementDesign' | 'compassDesign' | 'bridgeKind' | 'span'>;
+export type ItemAspect = Pick<
+  MapItem,
+  'v' | 'settlementDesign' | 'compassDesign' | 'bridgeKind' | 'span' | 'monsterStyle'
+>;
 
 /** Un aspect proposé ; sans nom quand le modèle n'en a pas. */
 export interface AspectChoice {
@@ -111,6 +115,7 @@ export function changeItemAspect(item: MapItem) {
   // roses et architectures sont des dessins fixes : on les fait défiler dans l'ordre pour être sûr d'en changer
   if (item.t === 'rose') item.compassDesign = nextCompassDesign(item.compassDesign);
   else if (hasSettlementDesigns(item)) item.settlementDesign = nextSettlementDesign(item, appState.currentMap.style);
+  else if (isMonster(item)) item.monsterStyle = nextMonsterStyle(item);
   else if (item.t === CASTLE_TYPE) item.v = valueOfCastleModel(castleModelOf(item.v) + 1);
   else if (item.t === PORT_TYPE) item.v = valueOfPortModel(portModelOf(item.v) + 1);
   else if (isDrawnBorderPost(item)) item.v = valueOfBorderPostModel(borderPostModelOf(item.v) + 1);
@@ -130,8 +135,8 @@ export function changeItemAspect(item: MapItem) {
 }
 
 /** L'aspect actuel d'un élément. */
-export function aspectOf({ v, settlementDesign, compassDesign, bridgeKind, span }: MapItem): ItemAspect {
-  return { v, settlementDesign, compassDesign, bridgeKind, span };
+export function aspectOf({ v, settlementDesign, compassDesign, bridgeKind, span, monsterStyle }: MapItem): ItemAspect {
+  return { v, settlementDesign, compassDesign, bridgeKind, span, monsterStyle };
 }
 
 /** Donne cet aspect à l'élément `item`. */
@@ -159,6 +164,7 @@ export function aspectChoicesOf(item: MapItem): AspectChoice[] {
     return settlementDesignsOf(appState.currentMap.style).map((_, settlementDesign) => ({
       aspect: { v: item.v, settlementDesign },
     }));
+  if (isMonster(item)) return monsterStyleAspects(item);
   if (type === CASTLE_TYPE) return namedChoices(CASTLE_MODEL_NAMES, valueOfCastleModel);
   if (type === PORT_TYPE) return namedChoices(PORT_MODEL_NAMES, valueOfPortModel);
   if (isDrawnBorderPost(item)) return namedChoices(BORDER_POST_MODEL_NAMES, valueOfBorderPostModel);

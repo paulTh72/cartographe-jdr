@@ -83,7 +83,7 @@ interface FarmlandGen {
 const RIVER_SIDE = 1;
 const ROAD_SIDE = 2;
 
-/** 19. Champs cultivés autour des lieux habités (`settlements`, tous par défaut), puis moulins et fermes dans ces champs. */
+/** 17. Champs cultivés autour des lieux habités (`settlements`, tous par défaut), puis moulins et fermes dans ces champs. */
 export function sowFarmland(c: FarmlandMap, settlements: MapItem[] = c.worldMap.objs) {
   const towns = settlements
     .filter((item) => item.t in TOWN_RANK)

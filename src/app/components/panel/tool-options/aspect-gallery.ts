@@ -8,6 +8,7 @@ import type { MapItem } from '../../../models/map.model.js';
 import { applyItemAspect, aspectChoicesOf, aspectOf, type ItemAspect } from '../../../services/item-aspect.service.js';
 import { itemPreviewUrl } from '../chips.js';
 import { blockHtml, swatchHtml } from '../panel-ui.js';
+import { refreshMoodVisibility } from './monster-options.js';
 
 /** Un aspect et sa vignette. */
 interface AspectThumbnail {
@@ -66,4 +67,5 @@ export function chooseAspect(item: MapItem, index: number) {
   // le panneau n'est pas redessiné : sur téléphone, la rangée de vignettes reviendrait à son début
   for (const button of appState.optionsPanelEl.querySelectorAll('[data-act=o-aspect]'))
     button.classList.toggle('on', button.dataset.v === String(index));
+  refreshMoodVisibility(item);
 }

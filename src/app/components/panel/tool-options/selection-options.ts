@@ -18,13 +18,9 @@ import { ROOFED_HOUSE_TYPES } from '../../../models/house-roof.model.js';
 import { TRADE_CHOICES, canCarryTradeLogo } from '../../../drawing/trade-logos.js';
 import { canBeMirrored } from '../../../drawing/mirror.drawing.js';
 import { hasCoatOfArms } from '../../../drawing/heraldry/signs/place-signs.js';
+import { isMonster } from '../../../services/monster-aspect.service.js';
 import { harborOf } from '../../../services/harbor.service.js';
 import { POPULATION_CHOICES } from '../../../services/generators/city/city-population.js';
-import { LAND_MONSTER_ASSETS } from '../../../drawing/land-monsters/land-monster-assets.js';
-import { LAND_MONSTER_STYLE_CHOICES } from '../../../drawing/land-monsters/land-monster-styles.js';
-import { MONSTER_ASSETS, monsterStyleOfItem } from '../../../drawing/sea-monsters/monster-assets.js';
-import { MOOD_CHOICES } from '../../../drawing/sea-monsters/moods.js';
-import { MONSTER_STYLE_CHOICES, hasStyledDrawings } from '../../../drawing/sea-monsters/monster-styles.js';
 import type { MapItem } from '../../../models/map.model.js';
 import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { SEA_ROUTE } from '../../../models/sea-crossing.model.js';
@@ -38,33 +34,11 @@ import { quaySelectionHtml } from './quay-options.js';
 import { crossingSelectionHtml } from './sea-crossing-options.js';
 import { streetSelectionHtml } from './street-options.js';
 import { wallStyleHtml } from './wall-options.js';
-import { monsterColorHtml } from './monster-color-options.js';
+import { monsterOptionsHtml } from './monster-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
 import type { PathShapeEdit } from '../../../services/path-shape/path-shape-edit.service.js';
-
-/** Choix du style de dessin d'un monstre ; le premier choix suit celui de la carte. */
-function monsterStyleHtml(monster: MapItem, styles: [string, string][]): string {
-  const choices: [string, string][] = [['', 'Comme la carte'], ...styles];
-  return blockHtml(
-    'Style',
-    segmentedHtml('o-monster-style', choices, monster.monsterStyle || '').replace('class="seg"', 'class="seg wrap"'),
-  );
-}
-
-/**
- * Réglages d'un monstre marin : son style de dessin, puis son humeur,
- * qui ne se voit que sur le dessin naïf.
- */
-function monsterOptionsHtml(monster: MapItem) {
-  const styleHtml = hasStyledDrawings(monster.t) ? monsterStyleHtml(monster, MONSTER_STYLE_CHOICES) : '',
-    moodHtml =
-      monsterStyleOfItem(monster) === 'naif' || !hasStyledDrawings(monster.t)
-        ? blockHtml('Humeur', segmentedHtml('o-mood', MOOD_CHOICES, monster.mood || ''))
-        : '';
-  return styleHtml + moodHtml;
-}
 
 /** Ce que la détection d'eau a trouvé autour d'une ville. */
 function portHelp(o, d) {
@@ -286,9 +260,7 @@ function iconSelectionHtml(item: MapItem, world: boolean): string {
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
-    (item.t in MONSTER_ASSETS ? monsterOptionsHtml(item) : '') +
-    (item.t in LAND_MONSTER_ASSETS ? monsterStyleHtml(item, LAND_MONSTER_STYLE_CHOICES) : '') +
-    (item.t in MONSTER_ASSETS || item.t in LAND_MONSTER_ASSETS ? monsterColorHtml(item) : '') +
+    (isMonster(item) ? monsterOptionsHtml(item) : '') +
     notesHtml(item) +
     (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
   );

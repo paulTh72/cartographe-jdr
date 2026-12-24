@@ -33,7 +33,7 @@ const BEACH = 'b';
 /** Terrain d'un marais asséché qui ne touche aucune terre basse. */
 const PLAINS = 'p';
 
-/** 20. Marais du monde. */
+/** 18. Marais du monde. */
 export function settleMarshes(c: WorldGen) {
   drainThinMarshes(c);
   growRiverMarshes(c);
