@@ -8,6 +8,7 @@ import { assetDefinition, iconScale } from '../../drawing/assets.js';
 import { isNameShown } from '../../drawing/name-groups.js';
 import { bridgeFrameOf, keepsTrueLength } from '../../models/bridge.model.js';
 import { toolOptions } from '../../models/editor.model.js';
+import { SETTLE } from '../../models/asset.model.js';
 import type { MapItem, MapPath } from '../../models/map.model.js';
 import { CITY_PATH_TYPES, SEA_PATHS, WATER_PATHS, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import type { MapPoint } from '../../models/pointer-gesture.model.js';
@@ -19,6 +20,12 @@ const BRIDGE_SIDE_PIXELS = 6;
 const ICON_PIXELS = 6;
 /** Une icône se prend au moins à cette distance de son centre, en pixels à l'écran : assez pour un doigt. */
 const MIN_ICON_PIXELS = 16;
+/**
+ * Un toucher du doigt prend encore une ville à cette distance de son dessin, et au moins à cette distance de son
+ * centre, en pixels à l'écran. Plus grand, les routes deviennent difficiles à prendre près des villes.
+ */
+const FINGER_MARGIN_PIXELS = 16;
+const MIN_FINGER_REACH_PIXELS = 28;
 
 /** L'icône ou le texte est-il affiché ? Un nom d'une famille masquée (bouton « Noms ») ne se sélectionne plus. */
 export const isItemVisible = (item: MapItem) =>
@@ -73,6 +80,25 @@ function isOnIcon(item: MapItem, point: MapPoint): boolean {
     MIN_ICON_PIXELS / screenScale,
   );
   return Math.hypot(point.x - item.x, point.y - item.y) < reach;
+}
+
+/** La ville (ou le village…) visible la plus proche d'un toucher du doigt, si elle est à sa portée, ou null. */
+export function settlementNearFinger(point: MapPoint): MapItem | null {
+  const screenScale = appState.viewport.s;
+  let nearest: MapItem | null = null,
+    nearestDistance = Infinity;
+  for (const item of appState.currentMap.objs) {
+    if (!SETTLE.includes(item.t) || !isItemVisible(item)) continue;
+    const definition = assetDefinition(item.t),
+      drawnRadius = definition.r * iconScale(item, definition, false) * screenScale,
+      reach = Math.max(drawnRadius + FINGER_MARGIN_PIXELS, MIN_FINGER_REACH_PIXELS),
+      distance = Math.hypot(point.x - item.x, point.y - item.y) * screenScale;
+    if (distance < reach && distance < nearestDistance) {
+      nearest = item;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
 }
 
 /** Un tracé se prend à moins de cette distance à l'écran (pixels) : plus large au doigt, moins précis que la souris. */

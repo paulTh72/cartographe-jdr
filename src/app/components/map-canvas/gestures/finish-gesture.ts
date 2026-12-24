@@ -9,7 +9,7 @@ import { QUAY_PATH_TYPES } from '../../../models/quay.model.js';
 import { giveChosenStreetKinds } from '../../../services/city-automation/automatic-street-kinds.js';
 import { turnQuayTowardWater } from '../../../services/quay-side.service.js';
 import { finishTrace } from '../../../services/junctions.service.js';
-import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
+import { hideFiche } from '../../fiche/fiche.component.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { selectPathPortion } from '../../panel/panel-actions/selection-actions.js';
 import { appState } from '../../../core/state.js';
@@ -22,10 +22,9 @@ import { currentPathType } from '../../../services/editing/tool-choice.js';
 import { fillLasso } from '../../../services/editing/brush.service.js';
 import { itemAt, pathAt, isItemVisible } from '../../../services/editing/item-picking.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
-import { openMap } from '../../../services/maps.service.js';
 import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../../services/placement.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
-import { createRegion, zoneLabelHit } from '../../../services/region.service.js';
+import { createRegion } from '../../../services/region.service.js';
 import { eraseUnderNewUnknownLands } from '../../../services/unknown-lands/unknown-lands-eraser.service.js';
 import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -40,6 +39,7 @@ import { finishFogGesture, tapFog } from './fog-gesture.js';
 import { finishPartyDrag, tapParty } from './party-gesture.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
 import { finishShapePointGesture } from './shape-gesture.js';
+import { openTappedRegion, selectTappedElement, showTappedFiche } from './tap-gesture.js';
 import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 
 /** Un cadre plus petit que ce nombre de pixels à l'écran compte comme un simple toucher. */
@@ -56,7 +56,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
     return;
   }
   if (gesture.type === 'pan' && !gesture.moved && !gesture.free && !cancel) {
-    if (finishTap(gesture)) return;
+    if (finishTap(gesture, e.pointerType === 'touch')) return;
   } else if (gesture.type === 'trace') finishTraceGesture(gesture, cancel);
   else if (gesture.type === 'flasso') finishCityFillLasso(gesture, cancel);
   else if (gesture.type === 'lasso') finishShapeLasso(gesture, cancel);
@@ -96,8 +96,9 @@ export function finishItemMove(gesture: PointerGesture) {
 /**
  * Un toucher sans glisser. Renvoie true si le geste est déjà entièrement traité.
  * Selon l'outil : sélectionner l'icône touchée, ouvrir une région, afficher une fiche, poser un élément…
+ * `isFinger` : touché au doigt, moins précis que la souris.
  */
-function finishTap(gesture: PointerGesture): boolean {
+function finishTap(gesture: PointerGesture, isFinger: boolean): boolean {
   if (gesture.fillOnTap) {
     gesture.fillOnTap();
     return false;
@@ -123,30 +124,11 @@ function finishTap(gesture: PointerGesture): boolean {
     hideFiche();
     return false;
   }
-  const regionLabel = !gesture.tap && zoneLabelHit(gesture.w);
-  if (regionLabel) {
-    const regionMap = appState.savedMaps.find((m) => m.id === regionLabel.link);
-    if (regionMap) {
-      openMap(regionMap);
-      appState.pointerGesture = null;
-      requestMapRedraw();
-      return true;
-    }
-  }
-  if (gesture.pres) {
-    const item = itemAt(gesture.w);
-    if (item && item.t !== 'text' && !isUnderFog(item)) showFiche(item);
-    else hideFiche();
-  } else if (gesture.tap && isRealmWireMode()) tapRealmWire(gesture.w);
+  if (!gesture.tap && openTappedRegion(gesture.w)) return true;
+  if (gesture.pres) showTappedFiche(gesture.w);
+  else if (gesture.tap && isRealmWireMode()) tapRealmWire(gesture.w);
   else if (gesture.tap) handleMapTap(gesture.w);
-  else if (appState.activeTool === 'main') {
-    const path = pathAt(gesture.w),
-      shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
-    // toucher le tracé qu'on remodèle le laisse en mode « Modifier la forme »
-    if (!shapeEdit || shapeEdit.path !== path) appState.selectedItem = path ? { kind: 'path', path } : null;
-    renderOptionsPanel();
-    requestMapRedraw();
-  }
+  else if (appState.activeTool === 'main') selectTappedElement(gesture.w, isFinger);
   return false;
 }
 

@@ -5,7 +5,7 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
- * d'une carte avec ses versions, styles des monstres.
+ * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -36,9 +36,9 @@ const plainWorld = (extra = {}) => ({
   ...extra,
 });
 
-/** Ouvre l'application dans un navigateur neuf, et y importe `mapFile` comme le ferait « Charger un fichier ». */
-async function openWith(mapFile) {
-  const page = await browser.newPage();
+/** Ouvre l'application dans un navigateur neuf (`screen` : son écran), et y importe `mapFile` comme « Charger un fichier ». */
+async function openWith(mapFile, screen = {}) {
+  const page = await browser.newPage(screen);
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   await page.goto(address + '/index.html');
   await page.waitForFunction(() => (document.querySelector('#mapName')?.textContent ?? '…') !== '…');
@@ -319,7 +319,10 @@ const SCENARIOS = {
       pirate: 'Bêtes de carte marine',
     };
     for (const [style, drawing] of Object.entries(mapDrawings))
-      for (const [id, count, first] of [['mer', 8, drawing], ['terre', 6, 'Détaillé']]) {
+      for (const [id, count, first] of [
+        ['mer', 8, drawing],
+        ['terre', 6, 'Détaillé'],
+      ]) {
         await select(id, style);
         await page.click('[data-act=o-aspects]');
         const names = await galleryNames();
@@ -337,6 +340,45 @@ const SCENARIOS = {
     assert.equal(await page.locator('[data-act=o-mood]').first().isVisible(), true);
     await page.locator('[data-act=o-aspect]').first().click();
     assert.equal('monsterStyle' in (await openMapField(page, 'objs'))[0], false);
+    return page;
+  },
+
+  'au doigt, toucher juste à côté d’une ville prend la ville, pas la route': async () => {
+    const town = { id: 'v', t: 'ville', x: 256, y: 192, label: 'Bourgneuf' },
+      road = {
+        id: 'r',
+        t: 'route',
+        pts: [
+          [256, 192],
+          [500, 192],
+        ],
+      },
+      tablet = { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true },
+      page = await openWith(plainWorld({ objs: [town], paths: [road] }), tablet);
+    /** Touche ou clique la route à `margin` pixels du bord de la ville dessinée ; renvoie l'identifiant de ce qui est sélectionné. */
+    const selectAt = async (margin, pointer) => {
+      const point = await page.evaluate(async (margin) => {
+        const { appState } = await import('/dist/app/core/state.js'),
+          { assetDefinition, iconScale } = await import('/dist/app/drawing/assets.js'),
+          town = appState.currentMap.objs[0],
+          definition = assetDefinition(town.t),
+          { x, y, s: scale } = appState.viewport,
+          canvasBox = appState.canvas.getBoundingClientRect(),
+          townRadius = definition.r * iconScale(town, definition, false) * scale;
+        appState.selectedItem = null;
+        return [canvasBox.x + x + town.x * scale + townRadius + margin, canvasBox.y + y + town.y * scale];
+      }, margin);
+      await (pointer === 'finger' ? page.touchscreen.tap(...point) : page.mouse.click(...point));
+      return page.evaluate(async () => {
+        const { selectedItem } = (await import('/dist/app/core/state.js')).appState;
+        return (selectedItem?.item ?? selectedItem?.path)?.id;
+      });
+    };
+    assert.equal(await selectAt(11, 'finger'), 'v');
+    assert.ok(await page.locator('#panel [data-act=o-mk]').isVisible());
+    // plus loin sur la route, ou à la souris, la route se prend toujours
+    assert.equal(await selectAt(40, 'finger'), 'r');
+    assert.equal(await selectAt(11, 'mouse'), 'r');
     return page;
   },
 };
