@@ -242,6 +242,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - le pion du groupe et son chemin (`drawing/party/`) : cinq pions sur un socle rond au liseré de la couleur du groupe, qui dit que
   c'est un pion et pas un décor ; les coiffes font le style (heaume, casque à cornes, turban, tricorne). Cinq chemins aux marques
   cernées d'un voile clair, chacun avec son signe d'étape.
+- les enseignes de métier des plans de ville (`drawing/trade-signs/`) : vingt métiers, avec un support et un objet propres à
+  chaque style : médaillon doré, écu riveté, cadre de pierre à six pans, cadre d'or, planches clouées. Contours forts et un
+  seul objet bien connu, clair sur un fond foncé, pour qu'on le reconnaisse sur un toit.
 
 **Refusés** (à ne pas refaire) :
 
@@ -264,6 +267,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - pour les places : le tilleul en boule festonnée, et le marché dessiné d'un seul bloc.
 - pour les ponts de la carte du monde : le pont habité, réservé aux plans de ville.
 - pour les récifs : des coraux posés au-dessus de l'eau, sur un socle entouré d'écume.
+- pour les enseignes de métier en DnD encre : l'univers viking (runes, casque à cornes, corne à boire), une épée derrière
+  le cadre, et les objets à l'air occulte ; en DnD peint : les gemmes et les petites étoiles.
 - pour les statues des plans de ville : le dragon aux ailes ouvertes.
 - pour les collines, volcans et canyons : beaucoup de modèles à la suite ; pour le désert et la savane, un semis serré.
 - pour la neige au sol : les taches d'eau bleutées à bord sec (lavis par plaques).
