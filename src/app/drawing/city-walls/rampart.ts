@@ -42,9 +42,15 @@ const SAMPLE_SPACING = 1;
  * Dessine le rempart. `pass` 0 : son ombre seule ; 1 : le mur ; sans `pass` : les deux.
  * L'ombre passe d'abord pour tous les murs, pour ne pas assombrir un mur voisin.
  */
-export function drawRampart(c: CanvasRenderingContext2D, points: number[][], widthFactor: number, pass?: number) {
+export function drawRampart(
+  c: CanvasRenderingContext2D,
+  points: number[][],
+  widthFactor: number,
+  pass?: number,
+  townCenter?: number[],
+) {
   const palette = wallPalette(),
-    outwardSide = outwardSideOf(points),
+    outwardSide = outwardSideOf(points, townCenter),
     width = RAMPART_WIDTH * widthFactor,
     samples = sampleAlongWall(points, SAMPLE_SPACING, outwardSide);
   if (pass !== 1) drawRampartShadow(c, samples, width, palette);

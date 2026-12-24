@@ -9,6 +9,7 @@ import { drawCityRiver } from './rivers/city-river.js';
 import { drawRampart } from './city-walls/rampart.js';
 import { drawDirtFootpath } from './footpaths/dirt-footpath.js';
 import { drawPalisade } from './city-walls/palisade.js';
+import { townCenterOf } from './city-walls/wall-geometry.js';
 import { wallPointsThroughGates } from './city-walls/wall-through-gates.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
@@ -49,16 +50,12 @@ export function smoothPts(p) {
       b = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2];
     for (let t = 0.2; t <= 1.001; t += 0.2) {
       const u = 1 - t;
-      o.push([
-        u * u * a[0] + 2 * u * t * p[i][0] + t * t * b[0],
-        u * u * a[1] + 2 * u * t * p[i][1] + t * t * b[1],
-      ]);
+      o.push([u * u * a[0] + 2 * u * t * p[i][0] + t * t * b[0], u * u * a[1] + 2 * u * t * p[i][1] + t * t * b[1]]);
     }
   }
   o.push(p[p.length - 1]);
   return o;
 }
-
 
 /** Échantillonne un tracé lissé tous les `step` unités : [x, y, angle]. */
 function sampleAlong(pts, step) {
@@ -124,8 +121,18 @@ function arrowsAlong(c, pts, w) {
  * en deux passes, tous les dessous passent d'abord, puis tous les dessus : aux
  * confluences et aux carrefours, l'eau et les chaussées se rejoignent sans couture.
  */
-const UNDER: Record<string, number> = { riviere: 1, canal: 2, route: 1, rue: 1, ruelle: 1, sente: 1, rempart: 1, palissade: 1, quai: 1, ponton: 1 };
-
+const UNDER: Record<string, number> = {
+  riviere: 1,
+  canal: 2,
+  route: 1,
+  rue: 1,
+  ruelle: 1,
+  sente: 1,
+  rempart: 1,
+  palissade: 1,
+  quai: 1,
+  ponton: 1,
+};
 
 /** Dessine un tracé ; `pass` 0 ou 1 pour ne dessiner que ses dessous ou ses dessus (2 et plus : eau profonde des rivières, voir PATH_PASS_COUNT). */
 export function drawPath(c, p, kind, pass?: number) {
@@ -244,10 +251,10 @@ export function drawPath(c, p, kind, pass?: number) {
         L('#cfb48a', 7 * w);
         break;
       case 'rempart':
-        drawRampart(c, wallPointsThroughGates(p), w, pass);
+        drawRampart(c, wallPointsThroughGates(p), w, pass, townCenterOf(p));
         break;
       case 'palissade':
-        drawPalisade(c, wallPointsThroughGates(p), w, pass);
+        drawPalisade(c, wallPointsThroughGates(p), w, pass, townCenterOf(p));
         break;
       case 'quai':
         // Blocs de pierre : joints en traits plats (bouts carrés) en travers du quai.

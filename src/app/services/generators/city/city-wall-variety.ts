@@ -2,7 +2,7 @@
  * city-wall-variety
  * Génération d'une ville : toutes les villes n'ont pas une enceinte, et une enceinte n'est pas toujours entière
  * (demandé dans #121). Une ville sans muraille garde son contour (les maisons s'y arrêtent), sans mur ni
- * porte ; une muraille en ruine a quelques brèches, une tour de chaque côté, là où le mur s'est écroulé.
+ * porte ; une muraille en ruine a quelques brèches (celles d'un rempart de pierre sont dans `city-breaches.ts`).
  * Une capitale a toujours son enceinte entière, une grande ville 9 fois sur 10 (sinon en ruine). Une petite ville
  * qui a débordé de sa vieille muraille n'a pas de seconde enceinte autour de la ville neuve : deux murailles en
  * faisaient trop. Au bord de l'eau, seules les grandes villes et les capitales gardent leur muraille.
@@ -37,7 +37,7 @@ const WATERSIDE_WALL_DISTANCE = 70;
 const WALL_STEP = 4;
 
 /** Une brèche : direction (vue du centre) et demi-largeur (radians). */
-interface Breach {
+export interface Breach {
   angle: number;
   halfWidth: number;
 }
@@ -69,13 +69,14 @@ export function breachesFrom([countDraw, angleDraw, widthDraw]: number[]): Breac
 }
 
 /**
- * Ouvre l'enceinte là où elle tombe : aux brèches d'une enceinte en ruine (portes gardées), et au bord de l'eau
+ * Ouvre l'enceinte là où elle tombe : aux brèches d'une palissade en ruine (portes gardées), et au bord de l'eau
  * sauf pour une grande ville ou une capitale. Murs, tours et portes y sont ôtés, une tour ferme chaque bout du mur.
  */
 export function breakWalls(c: CityGen) {
   if (c.profile.walls === 'none') return;
   const fortification = FORTIFICATIONS[c.profile.walls],
-    breaches = breachesAwayFromGates(c, fortification.gate),
+    // un rempart est percé plus tard, là où le dessin d'une brèche tient (`openBreaches`)
+    breaches = c.profile.walls === 'palisade' ? breachesAwayFromGates(c, fortification.gate) : [],
     opensOnWater = !BIG_CITIES.includes(c.opts.settlement || 'ville');
   if (!breaches.length && !opensOnWater) return;
   const inGap = (x: number, y: number) =>

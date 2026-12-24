@@ -6,6 +6,7 @@
 import { activeMapStyle } from '../../core/render-style.js';
 import type { MapPath } from '../../models/map.model.js';
 import type { WallStyle } from '../../models/wall-style.model.js';
+import { townCenterOf } from '../city-walls/wall-geometry.js';
 import { gatesOnMap, wallPointsThroughGates } from '../city-walls/wall-through-gates.js';
 import { countrysideTonesForCurrentStyle } from '../countryside/countryside-tones.js';
 import { polygonShape } from '../plazas/plaza-geometry.js';
@@ -72,13 +73,23 @@ function sectionsOf(wall: MapPath, style: WallStyle, resolution: number): DrawnW
       .map((gate) => `${gate.x},${gate.y}`)
       .join(' '),
     points = wallPointsThroughGates(wall),
-    signature = [style, activeMapStyle.current.id, resolution, wall.t, wall.w || 1, points.join(' '), gates].join('|'),
+    townCenter = townCenterOf(wall),
+    signature = [
+      style,
+      activeMapStyle.current.id,
+      resolution,
+      wall.t,
+      wall.w || 1,
+      points.join(' '),
+      townCenter,
+      gates,
+    ].join('|'),
     known = drawnWalls.get(wall);
   if (known?.signature === signature) return known;
   const margin = widthOf(wall) / 2 + IMAGE_MARGIN,
     drawn = {
       signature,
-      sections: wallSections(points).map((course) => ({ course, frame: frameOf(course, margin) })),
+      sections: wallSections(points, townCenter).map((course) => ({ course, frame: frameOf(course, margin) })),
     };
   drawnWalls.set(wall, drawn);
   return drawn;

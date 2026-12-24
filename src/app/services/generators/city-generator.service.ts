@@ -35,6 +35,7 @@ import { chooseQuayKind } from './city/city-quay-kinds.js';
 import { chooseStreetKinds } from './city/city-street-kinds.js';
 import { chooseSides } from './city/city-layouts.js';
 import { buildOldWall } from './city/city-old-wall.js';
+import { openBreaches } from './city/city-breaches.js';
 import { breakWalls, chooseWallState } from './city/city-wall-variety.js';
 import { chooseRelief, finishRelief } from './city/city-relief.js';
 import { cutStreetsAtCliff } from './city/city-cliff-streets.js';
@@ -70,6 +71,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   placeGatesAndTowers(c);
   breakWalls(c);
   openWallAlongRavine(c);
+  openBreaches(c);
   thinPondPlants(c.cityMap, c.paths);
   addBridges(c);
   buildMarkedPart(c, CITY_MARKS.harbor, buildHarbor, addBoatsAndCrates);

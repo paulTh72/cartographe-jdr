@@ -32,9 +32,15 @@ function stakeVariation(index: number) {
 }
 
 /** Dessine la palissade. `pass` 0 : son ombre seule ; 1 : les pieux ; sans `pass` : les deux. */
-export function drawPalisade(c: CanvasRenderingContext2D, points: number[][], widthFactor: number, pass?: number) {
+export function drawPalisade(
+  c: CanvasRenderingContext2D,
+  points: number[][],
+  widthFactor: number,
+  pass?: number,
+  townCenter?: number[],
+) {
   const palette = wallPalette(),
-    outwardSide = outwardSideOf(points),
+    outwardSide = outwardSideOf(points, townCenter),
     gates = palisadeGates(),
     inGateway = (x: number, y: number) => gates.some((gate) => Math.hypot(x - gate.x, y - gate.y) < GATE_POST_DISTANCE),
     stretches = splitAtGateways(sampleAlongWall(points, 1, outwardSide), inGateway);

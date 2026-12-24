@@ -33,8 +33,8 @@ function startOnLongestSide(points: number[][]): number[][] {
 }
 
 /** Les tronçons d'une muraille, d'un bout à l'autre. */
-export function wallSections(points: number[][]): StripCourse[] {
-  const oriented = outwardSideOf(points) > 0 ? points : [...points].reverse(),
+export function wallSections(points: number[][], townCenter?: number[]): StripCourse[] {
+  const oriented = outwardSideOf(points, townCenter) > 0 ? points : [...points].reverse(),
     [first, last] = [oriented[0], oriented.at(-1)],
     isClosed = points.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) < CLOSED_DISTANCE,
     course = new QuayCourse(densify(isClosed ? startOnLongestSide(oriented) : oriented, POINT_SPACING)),

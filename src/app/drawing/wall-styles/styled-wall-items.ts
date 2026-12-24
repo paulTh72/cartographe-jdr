@@ -16,6 +16,9 @@ import { type WallImage, drawWallImage, imageResolutionFor, paintWallImage } fro
 
 /** Une tour ou une porte est sur un mur s'il passe à moins de cette distance de son centre. */
 const WALL_REACH = 24;
+/** Le mur s'arrête au bord d'une brèche : on le cherche plus loin. */
+const BREACH_TYPE = 'breche';
+const WALL_REACH_OF_BREACH = 45;
 /** Rayon d'une tour, et d'une tour de guet, plus petite. */
 const TOWER_RADIUS = 10;
 const WATCHTOWER_RADIUS = 7;
@@ -26,11 +29,11 @@ const DRAWING_SEED = 7;
 /** Images déjà peintes, par style de muraille, élément, style de carte et finesse. */
 const itemImages = new Map<string, WallImage>();
 
-/** La muraille où est posée une tour ou une porte, ou null. */
+/** La muraille où est posée une tour, une porte ou une brèche, ou null. */
 export function wallUnderItem(item: Pick<MapItem, 't' | 'x' | 'y'>): MapPath | null {
   if (!WALL_ITEMS.includes(item.t) || !appState.currentMap) return null;
   let nearest: MapPath | null = null,
-    nearestDistance = WALL_REACH;
+    nearestDistance = item.t === BREACH_TYPE ? WALL_REACH_OF_BREACH : WALL_REACH;
   for (const path of appState.currentMap.paths) {
     if (!WALL_PATHS.includes(path.t)) continue;
     const distance = distToPolyline(item.x, item.y, path.pts);
