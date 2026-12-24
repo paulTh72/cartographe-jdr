@@ -116,7 +116,17 @@ function readOptionalFields(plainMap: PlainMap, grid: MapGrid): Partial<MapData>
     blockRoofColor: isCity && isBlockRoofColor(plainMap.blockRoofColor) && plainMap.blockRoofColor,
     houseRoof: isCity && isHouseRoof(plainMap.houseRoof) && plainMap.houseRoof,
     districtRoofs: isCity && readDistrictRoofs(plainMap.districtRoofs),
+    generatedPavings: isCity && readTerrainUnder(plainMap.generatedPavings, grid),
+    generatedKinds: isCity && readGeneratedKinds(plainMap.generatedKinds),
   });
+}
+
+/** Le dessin donné à chaque tracé par la génération : seulement des textes, ou rien si le champ est abîmé. */
+function readGeneratedKinds(plainKinds: unknown): Record<string, string> | null {
+  if (!plainKinds || typeof plainKinds !== 'object' || Array.isArray(plainKinds)) return null;
+  return Object.fromEntries(
+    Object.entries(plainKinds).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+  );
 }
 
 /** Enlève les champs vides ou refusés. */

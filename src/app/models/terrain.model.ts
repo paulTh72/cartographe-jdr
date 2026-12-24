@@ -107,7 +107,7 @@ export const WORLD_TERRAIN_GROUPS: [string, string[]][] = [
   ['Pas encore exploré', [UNKNOWN_LAND]],
 ];
 
-/** Lettres enregistrées des six pavages de place, en plus des dalles en rangs (`q`). */
+/** Lettres enregistrées des neuf sols de place, six en pierre et trois en terre, en plus des dalles en rangs (`q`). */
 export const PAVINGS = {
   irregularFlagstones: 'D',
   fanCobbles: 'V',
@@ -115,9 +115,12 @@ export const PAVINGS = {
   lozengeCheckerboard: 'L',
   rosette: 'R',
   riverPebbles: 'G',
+  troddenEarth: 'T',
+  crackedEarth: 'S',
+  marketEarth: 'M',
 };
 
-/** Les lettres des six pavages, dans l'ordre où ils se peignent. */
+/** Les lettres des neuf sols de place, dans l'ordre où ils se peignent. */
 export const PAVING_LETTERS = Object.values(PAVINGS);
 
 /** Terre battue : le sol des faubourgs, et de quelques petites places. */
@@ -126,7 +129,7 @@ export const BEATEN_EARTH = 'd';
 export const WATER_AND_SAND = ['e', 's'];
 /** Champs et jardins autour d'une ville. */
 export const CROPS = ['f', 'k'];
-/** Ce terrain est-il le sol d'une place : dalles en rangs, ou l'un des six pavages ? */
+/** Ce terrain est-il le sol d'une place : dalles en rangs, ou l'un des neuf autres ? */
 export const isSquarePaving = (terrain: string) => terrain === 'q' || PAVING_LETTERS.includes(terrain);
 
 export const CITY_TERRAINS = {
@@ -140,6 +143,9 @@ export const CITY_TERRAINS = {
   [PAVINGS.lozengeCheckerboard]: { n: 'Damier de losanges', c: '#d0cabd' },
   [PAVINGS.rosette]: { n: 'Rosace', c: '#d9d0bd' },
   [PAVINGS.riverPebbles]: { n: 'Galets', c: '#cbbfa6' },
+  [PAVINGS.troddenEarth]: { n: 'Terre damée', c: '#cbb088' },
+  [PAVINGS.crackedEarth]: { n: 'Terre sèche', c: '#cbb088' },
+  [PAVINGS.marketEarth]: { n: 'Terre de marché', c: '#cbb088' },
   e: { n: 'Eau', c: '#6ea2b6' },
   s: { n: 'Sable', c: '#e6d6a5' },
   f: { n: 'Champs', c: '#d3bf70' },

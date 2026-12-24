@@ -1,12 +1,13 @@
 /**
  * street-kind.model
- * Les cinq modèles de rue et les cinq modèles de ruelle des plans de ville, choisis sur la planche de #170.
+ * Les six modèles de rue et les cinq modèles de ruelle des plans de ville, choisis sur la planche de #170
+ * (la terre à ornières des ruelles sert aussi aux rues).
  * La clé est enregistrée dans les cartes (champ `streetKind` d'un tracé 'rue' ou 'ruelle') : ne pas la renommer.
  * Une rue sans modèle, ou d'un modèle inconnu, garde l'ancien dessin : les cartes d'avant ne changent pas.
  */
 
 /** Modèle d'une rue. */
-export type MainStreetKind = 'arched' | 'flagged' | 'cobbled' | 'brick' | 'logs';
+export type MainStreetKind = 'arched' | 'flagged' | 'cobbled' | 'brick' | 'logs' | 'rutted';
 /** Modèle d'une ruelle. */
 export type AlleyKind = 'rutted' | 'gutter' | 'grassy' | 'gravel' | 'planks';
 export type StreetKind = MainStreetKind | AlleyKind;
@@ -19,6 +20,7 @@ export const STREET_KIND_NAMES: Record<string, Partial<Record<StreetKind, string
     cobbled: 'Galets et chapes',
     brick: 'Briques en chevrons',
     logs: 'Chaussée de rondins',
+    rutted: 'Terre à ornières',
   },
   ruelle: {
     rutted: 'Terre à ornières',
