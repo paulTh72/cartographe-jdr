@@ -84,6 +84,8 @@ export interface MapStyle {
   mono?: boolean;
   /** Le style propose l'option « papier blanc » (`lay.whitePaper`) : tout à l'encre noire, sans couleur. */
   offersWhitePaper?: boolean;
+  /** Quartiers de ville cernés d'un trait de couleur, au lieu d'être teintés en entier. */
+  outlinesDistricts?: boolean;
   /**
    * Prairies en dégradé : de la couleur sèche (ocre) à la couleur verdoyante,
    * plus verte près de l'eau et des forêts, avec de grandes nappes irrégulières.
@@ -246,6 +248,7 @@ export const STYLES: Record<string, MapStyle> = {
     realm: [26, 90],
     borderMark: { kind: 'hatches', color: '#241a12' },
     offersWhitePaper: true,
+    outlinesDistricts: true,
     shade: 0.3,
     label: {
       col: '#1e150e',
@@ -373,6 +376,7 @@ STYLES.pirate = {
   nameColors: BROWN_INK_NAME_COLORS,
   swatch: ['#dcc488', '#e2cf96', '#3a2414', '#a8322a'],
   accent: '#a8322a',
+  outlinesDistricts: true,
   vignette: { col: 'rgba(92,52,18,', size: 0.16 },
 };
 
