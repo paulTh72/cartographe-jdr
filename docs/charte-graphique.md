@@ -178,7 +178,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   silhouette : pieux et rambardes, parapets évasés et lanternes, maisons en surplomb, long toit, tours crénelées, chaînes
   du pont-levis. Deux sont délabrés : l'un de pierre, rompu et réparé de planches dépareillées ; l'autre de
   bois, avec des planches manquantes et une corde pour rambarde. Un pont allongé gagne des
-  piles, des maisons ou des lanternes : on ne l'étire pas.
+  piles, des maisons ou des lanternes : on ne l'étire pas. En Brigandine, le pont de pierre est gothique (flèches et
+  rosace de pavés) et le pont de bois est fortifié (palissades de pieux, cerclages de fer, croisillons sur les rives).
 - les cimetières des plans de ville (`drawing/graveyards/`) : cinq modèles, tous dans les cinq styles. Ce sont les stèles
   qui font le style : arrondies et croix latines en aquarelle, ogives et croix celtiques en Brigandine, runes en DnD encre,
   planches et têtes de mort en pirate. Elles sont dessinées de face, couchées vers le haut, pour qu'on les reconnaisse.
@@ -210,6 +211,8 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
 - les ponts de la carte du monde (`drawing/world-bridges/`) : onze modèles, tous dans les cinq styles, vus en 3/4 quel que soit
   l'angle de la route. La silhouette suffit à les distinguer, même petits : dos d'âne, tours, toit, cordes, barques, côtes
   de dragon. Un pont plus long gagne des arches, des pieux ou des barques : on ne l'étire pas.
+  En Brigandine, « Grandes arches » a des ogives et des flèches, et « Bois sur chevalets » un porche d'ardoise à chaque
+  bout (`style-bridge-designs.ts`).
   La route et ses pointillés passent sur le tablier, dans la suite de ceux du sol. Quatre gués s'y ajoutent : pierres brutes,
   dalles taillées, haut-fond de galets, et haut-fond entre deux rangs de piquets.
 - les grottes, les mines et les campements de la carte du monde (`drawing/wild-places/`) : cinq modèles de chacun, tous dans les

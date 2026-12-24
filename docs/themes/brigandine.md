@@ -36,6 +36,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Taïga :** sapins étagés · **Collines :** buttes hachurées.
 - **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* les montre toutes.
 - **Fontaines et étals :** gothiques (`drawing/street-furniture/style-sets/`) : bassin en rosace d'église autour d'une flèche, petite fontaine à six pans et contreforts, étals à toit d'ardoise entre deux pignons à redents.
+- **Ponts :** sur la carte du monde (`drawing/world-bridges/gothic-bridge-designs.ts`), arches en ogive entre des contreforts à flèche, et bois noir avec un porche d'ardoise à chaque bout ; sur les plans de ville (`drawing/city-bridges/`), pont de pierre à flèches et rosace de pavés, pont de bois fortifié entre deux palissades. Les autres ponts sont communs à tous les styles.
 - **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
 - **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.

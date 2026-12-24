@@ -1,7 +1,8 @@
 /**
  * city-bridge-image
- * Les ponts des plans de ville : huit modèles, les mêmes dans tous les styles de carte. Le modèle suit la variante du
- * pont, et son dessin est gardé en mémoire comme celui des maisons (building-images).
+ * Les ponts des plans de ville : huit modèles, les mêmes dans tous les styles de carte, sauf ceux qu'un style dessine à
+ * sa façon (STYLE_DESIGNS). Le modèle suit la variante du pont, et son dessin est gardé en mémoire comme celui des
+ * maisons (building-images).
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { cityBridgeModelOf, cityBridgeSpanOf } from '../../models/city-bridge.model.js';
@@ -21,6 +22,8 @@ import {
   buildStoneBridge,
   buildWoodenBridge,
 } from './city-bridge-designs.js';
+import { buildGothicStoneBridge } from './gothic-city-bridge.js';
+import { buildPalisadeBridge } from './palisade-city-bridge.js';
 import { buildRundownStoneBridge, buildRundownWoodenBridge } from './rundown-bridge-designs.js';
 
 /** Les modèles, dans l'ordre de leurs noms (CITY_BRIDGE_MODEL_NAMES). */
@@ -34,6 +37,11 @@ const DESIGNS: ((bridge: CityBridgeBuilder) => void)[] = [
   buildRundownStoneBridge,
   buildRundownWoodenBridge,
 ];
+
+/** Les modèles qu'un style dessine à sa façon : identifiant du style, puis rang du modèle. */
+const STYLE_DESIGNS: Record<string, Record<number, (bridge: CityBridgeBuilder) => void> | undefined> = {
+  brigandine: { 0: buildPalisadeBridge, 1: buildGothicStoneBridge },
+};
 
 /** Demi-hauteur de l'image, et ce dont elle dépasse chaque bout du pont : l'ombre portée y tient. */
 const IMAGE_HALF_HEIGHT = 17;
@@ -54,8 +62,9 @@ export function drawCityBridge(context: CanvasRenderingContext2D, bridge?: Parti
     // la même graine pour tous les styles et tous les éclairages : le pont garde ses détails
     const random = fixedSequence(FIRST_SEED + model * SEED_STEP),
       pen = new SacredPen(imageContext, HOUSE_LOOKS[styleId], SACRED_ACCENTS[styleId], random, light),
-      scene = new TradeHouseScene(pen, TRADE_HOUSE_LOOKS[styleId]);
-    DESIGNS[model](new CityBridgeBuilder(scene, halfLength));
+      scene = new TradeHouseScene(pen, TRADE_HOUSE_LOOKS[styleId]),
+      build = STYLE_DESIGNS[styleId]?.[model] ?? DESIGNS[model];
+    build(new CityBridgeBuilder(scene, halfLength));
     scene.draw();
   });
 }
