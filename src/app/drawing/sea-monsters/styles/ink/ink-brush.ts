@@ -1,8 +1,7 @@
 /**
  * ink-brush
- * Outils du style « encre de Chine ». Deux manières : le lavis au pinceau (baleine, pieuvre), fait de grands coups
- * gris où l'encre s'accumule sur les bords et où le pinceau sec laisse des traînées claires, et le trait noir franc
- * (dragon).
+ * Encres et lavis du style « encre de Chine » : grands coups de pinceau gris où l'encre s'accumule sur les bords et où
+ * le pinceau sec laisse des traînées claires, éclaboussures et mer au lavis.
  */
 import { Point, smoothCurve, taperedStroke } from '../../../sea-waves/wave-brush.js';
 import { lightnessOf } from '../../../../core/utils/color.util.js';

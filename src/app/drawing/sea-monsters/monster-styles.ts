@@ -30,10 +30,10 @@ import {
 import { drawIlluminatedOctopus } from './styles/illuminated/illuminated-octopus.js';
 import { drawIlluminatedSerpent } from './styles/illuminated/illuminated-serpent.js';
 import { drawIlluminatedWhale } from './styles/illuminated/illuminated-whale.js';
-import { drawInkDolphin, drawInkDorado, drawInkGapingMonster } from './styles/ink/ink-beasts.js';
-import { drawInkCrab, drawInkTurtle } from './styles/ink/ink-shells.js';
-import { drawInkDragon } from './styles/ink/ink-dragon.js';
 import { drawInkOctopus } from './styles/ink/ink-octopus.js';
+import { drawInkGapingMonster, drawInkSerpent } from './styles/ink/ink-serpents.js';
+import { drawInkCrab, drawInkTurtle } from './styles/ink/ink-shells.js';
+import { drawInkDolphin, drawInkDorado } from './styles/ink/ink-swimmers.js';
 import { drawInkWhale } from './styles/ink/ink-whale.js';
 import { drawSeaChartDolphin } from './styles/sea-chart/sea-chart-dolphin.js';
 import { drawSeaChartOctopus } from './styles/sea-chart/sea-chart-octopus.js';
@@ -102,7 +102,7 @@ const STYLED_DRAWINGS: Record<Exclude<MonsterStyle, 'naif'>, Record<string, Styl
     crabe: drawDetailedCrab,
   },
   encre: {
-    serpentanneaux: drawInkDragon,
+    serpentanneaux: drawInkSerpent,
     pieuvre: drawInkOctopus,
     baleinesouffle: drawInkWhale,
     monstregueule: drawInkGapingMonster,

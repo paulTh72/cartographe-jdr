@@ -27,6 +27,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 
 - **Cartouche et échelle** (`drawing/cartouche/`) : le ruban gris, qui ne se pose pas sur le coin de l'échelle ni sur celui de la légende ; échelle en damier noir et blanc sur deux lignes, dans un cadre noir épais.
 - **Rose des vents** (`drawing/compass/`) : huit branches grises dans une couronne en damier (par défaut), quatre branches sur un cercle gradué, ou disque à moitié hachuré. On en choisit une autre en sélectionnant la rose, bouton *Aspect*.
+- **Monstres marins :** encre de Chine (`drawing/sea-monsters/styles/ink/`) : grands coups de lavis gris où l'on voit les poils du pinceau, noir rare.
 - **Relief des terres :** lavis peint (`drawing/painted-wash/`) au lieu de l'ombrage flou : flaques de gris par paliers, au bord irrégulier et plus foncé là où le lavis a séché, puis touches de pinceau légères qui suivent les courbes du relief (grises à l'ombre, blanches au soleil, lumière en haut à gauche).
 - **Côtes :** trait noir, large liseré blanc, puis fine ligne grise au large (double contour des îles de Thalios). Côtes lissées et découpées.
 - **Montagnes :** chaînes dentelées (sommet + épaulements), versant à l'ombre hachuré, trait noir net. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.

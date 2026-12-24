@@ -1,6 +1,6 @@
 /**
  * outline-brush
- * Outils communs aux styles « aquarelle » et « carte marine » : contours fermés écrits comme une suite de nombres,
+ * Outils communs aux styles « aquarelle », « carte marine » et « encre de Chine » : contours fermés écrits comme une suite de nombres,
  * découpe à ces contours, traits effilés aux deux bouts, éclaboussures et image gardée en mémoire.
  */
 import { createMemoryCanvas } from '../../../core/utils/canvas.util.js';
@@ -98,11 +98,17 @@ function monsterImage(key: string, neededResolution: number, draw: (c: CanvasRen
 /**
  * Le même dessin, fait une seule fois par couleur dans une image, puis recopié sur la carte : ses lavis et ses
  * hachures sont longs à dessiner. `draw` reçoit une image vide, où il peut effacer sans toucher à la carte.
+ * `followsSea` : les couleurs du dessin dépendent de la mer sous lui, il faut donc une image par couleur de mer.
  */
-export function drawnOnce(key: string, draw: (c: CanvasRenderingContext2D, tones: WaveTones) => void) {
+export function drawnOnce(
+  key: string,
+  draw: (c: CanvasRenderingContext2D, tones: WaveTones) => void,
+  followsSea = false,
+) {
   return (c: CanvasRenderingContext2D, tones: WaveTones) => {
     const { a, b } = c.getTransform(),
-      colorKey = key + '/' + (tones.chosen?.body.join(',') ?? ''),
+      seaKey = followsSea ? tones.ink + tones.light : '',
+      colorKey = [key, tones.chosen?.body.join(',') ?? '', seaKey].join('/'),
       image = monsterImage(colorKey, Math.hypot(a, b), (context) => draw(context, tones));
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
