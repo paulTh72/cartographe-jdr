@@ -121,8 +121,9 @@ Cette règle vaut pour les nouveaux dessins. Ceux qui sont déjà validés ne so
   pieux dans l'eau, bittes, cordages et escaliers.
 - les neuf styles de muraille (`drawing/wall-styles/`) : mur, tour et porte de la même matière, créneaux posés un par un avec
   leur ombre, pieux taillés à facettes. La forme change aussi : tours rondes, carrées ou à huit pans.
-- les six pavages de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
+- les neuf sols de place (`drawing/pavings/`) : grandes dalles irrégulières, pavés en éventail, briques en chevrons,
   damier de losanges, rosace et galets. Chaque pierre a sa teinte, un joint appuyé en bas à droite et un liseré clair.
+  Trois places en terre : taches douces, cailloux, puis fentes ou ornières selon le modèle.
 - les collines, volcans, canyons, savanes et déserts (`drawing/biomes/`) : 22 modèles, posés **rarement**. C'est la
   couleur du sol qui fait le biome ; une petite zone de désert n'a que des cactus, une grande des chaînes de dunes.
 - les dix navires (`drawing/ships/`) : une silhouette reconnaissable par modèle, coque presque droite au milieu bas,

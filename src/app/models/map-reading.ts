@@ -116,6 +116,7 @@ function readOptionalFields(plainMap: PlainMap, grid: MapGrid): Partial<MapData>
     blockRoofColor: isCity && isBlockRoofColor(plainMap.blockRoofColor) && plainMap.blockRoofColor,
     houseRoof: isCity && isHouseRoof(plainMap.houseRoof) && plainMap.houseRoof,
     districtRoofs: isCity && readDistrictRoofs(plainMap.districtRoofs),
+    generatedPavings: isCity && readTerrainUnder(plainMap.generatedPavings, grid),
     generatedKinds: isCity && readGeneratedKinds(plainMap.generatedKinds),
   });
 }

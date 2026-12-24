@@ -110,31 +110,9 @@ function strewDetails(pen: PavingPen, area: PavingArea, pebbles: number, tufts: 
         size = 0.18 + random() * 0.2;
       pen.fillEllipse(x, y, size, size, 0, random() < 0.6 ? dark : light);
     }
-    for (let left_ = pebbles + random(); left_ >= 1; left_--)
+    for (let remaining = pebbles + random(); remaining >= 1; remaining--)
       drawPebble(pen, ...place(), 0.5 + random() * 0.65, random);
-    for (let left_ = tufts + random(); left_ >= 1; left_--) drawTuft(pen, ...place(), random);
-  });
-}
-
-/** Traces de pas et de raclures : de petits arcs effilés, par deux. */
-function drawScuffs(pen: PavingPen, area: PavingArea) {
-  const shaded = fadeColor(shadeColor(earthColor(), -0.38), 0.6),
-    lit = fadeColor(shadeColor(earthColor(), 0.4), 0.6);
-  forEachBlock(area, DETAIL_BLOCK, DETAIL_SEED + 10, (left, top, random) => {
-    for (let i = 0; i < 2; i++) {
-      const x = left + random() * DETAIL_BLOCK,
-        y = top + random() * DETAIL_BLOCK,
-        length = 1.6 + random() * 2.6,
-        bend = 0.4 + random() * 0.5,
-        turn = (random() - 0.5) * 2.2,
-        middle = polarPoint(turn - Math.PI / 2, bend, x, y),
-        arc = (shift: number): Point[] =>
-          [polarPoint(turn + Math.PI, length, x, y), middle, polarPoint(turn, length, x, y)].map(
-            ([pointX, pointY]): Point => [pointX, pointY + shift],
-          );
-      pen.curve(arc(0), 0.5, shaded, 0.1);
-      pen.curve(arc(0.55), 0.35, lit, 0.1);
-    }
+    for (let remaining = tufts + random(); remaining >= 1; remaining--) drawTuft(pen, ...place(), random);
   });
 }
 
@@ -204,10 +182,9 @@ function strewStraw(pen: PavingPen, area: PavingArea) {
   });
 }
 
-/** Terre damée par les pas : raclures, cailloux, quelques touffes. */
+/** Terre damée par les pas : cailloux, grains et quelques touffes, sans aucune trace. */
 export function drawTroddenEarth(pen: PavingPen, area: PavingArea) {
   drawUnevenGround(pen, area);
-  drawScuffs(pen, area);
   strewDetails(pen, area, 0.7, 0.12);
 }
 

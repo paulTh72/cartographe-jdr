@@ -1,9 +1,10 @@
 /**
  * pavings
- * Les six pavages de place, chacun avec la lettre de son terrain (voir CITY_TERRAINS).
+ * Les neuf sols de place, six en pierre et trois en terre, chacun avec la lettre de son terrain (voir CITY_TERRAINS).
  */
 import { PAVINGS } from '../../models/terrain.model.js';
 import type { Point } from '../sea-waves/wave-brush.js';
+import { drawCrackedEarth, drawMarketEarth, drawTroddenEarth } from './beaten-earth.js';
 import { drawIrregularFlagstones, drawRiverPebbles } from './fitted-stones.js';
 import { drawFanCobbles, drawHerringboneBricks, drawLozengeCheckerboard } from './patterned-stones.js';
 import { type PavingArea, PavingPen } from './paving-pen.js';
@@ -17,6 +18,9 @@ const DRAW_BY_PAVING: Record<string, (pen: PavingPen, area: PavingArea, center: 
   [PAVINGS.lozengeCheckerboard]: drawLozengeCheckerboard,
   [PAVINGS.rosette]: drawRosette,
   [PAVINGS.riverPebbles]: drawRiverPebbles,
+  [PAVINGS.troddenEarth]: drawTroddenEarth,
+  [PAVINGS.crackedEarth]: drawCrackedEarth,
+  [PAVINGS.marketEarth]: drawMarketEarth,
 };
 
 /**

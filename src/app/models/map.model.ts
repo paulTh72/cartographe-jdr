@@ -183,6 +183,8 @@ export interface MapData {
    * dessin, '' = celui d'origine). Le décor du style Pirate le remplace, et on le retrouve en changeant de style.
    */
   generatedKinds?: Record<string, string>;
+  /** Plan de ville généré : sol que la génération a donné à chaque case de place (lettre, '0' = pas une place). */
+  generatedPavings?: string[];
   /** Culture des noms de la carte (clé de CULTURES). */
   culture?: string;
   /** Carte dont celle-ci est une région détaillée. */

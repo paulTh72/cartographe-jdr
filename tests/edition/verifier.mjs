@@ -74,8 +74,13 @@ const SCENARIOS = {
           JSON.parse(JSON.stringify(toPlain(genCity(72, 54, 'Port', { water: 'mer', settlement: 'capitale' })))),
         );
       openMap(city);
-      const kindsNow = () =>
-          appState.currentMap.paths.map((path) => [path.t, path.wallStyle ?? path.quayKind ?? path.streetKind ?? '']),
+      const kindsNow = () => [
+          ...appState.currentMap.paths.map((path) => [
+            path.t,
+            path.wallStyle ?? path.quayKind ?? path.streetKind ?? '',
+          ]),
+          ['places', appState.currentMap.cells.join('')],
+        ],
         generated = kindsNow();
       setStyle('pirate');
       const pirate = kindsNow();
@@ -96,6 +101,8 @@ const SCENARIOS = {
         type,
       );
     }
+    assert.match(kinds.pirate.at(-1)[1], /T/);
+    assert.doesNotMatch(kinds.pirate.at(-1)[1], /[qDVHLRG]/);
     assert.deepEqual(kinds.undone, kinds.generated);
     kinds.generated[kinds.changedStreet][1] = 'brick';
     assert.deepEqual(kinds.restored, kinds.generated);

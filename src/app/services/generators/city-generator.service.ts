@@ -27,7 +27,7 @@ import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outski
 import { buildMarkedPart, markGeneratedParts, rememberGroundAndCenter } from './city/city-automatic-marks.js';
 import { thinPondPlants } from './city/city-pond-plants.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
-import { rememberGeneratedKinds } from '../pirate-city-decor.service.js';
+import { rememberGeneratedDecor } from '../pirate-city-decor.service.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
 import { addSquares } from './city/city-squares.js';
@@ -89,7 +89,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   chooseQuayKind(c);
   chooseStreetKinds(c);
   rememberGroundAndCenter(c);
-  rememberGeneratedKinds(c.cityMap);
+  rememberGeneratedDecor(c.cityMap);
   spreadNamesApart(c.cityMap);
 
   appState.cellSize = previousCellSize;
