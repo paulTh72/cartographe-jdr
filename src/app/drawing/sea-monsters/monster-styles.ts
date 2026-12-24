@@ -176,8 +176,3 @@ export function monsterStyleOf(savedStyle: string | undefined): MonsterStyle {
 export function styledMonsterDrawing(monsterKey: string, style: MonsterStyle): StyledMonsterDrawing | undefined {
   return style === 'naif' ? undefined : STYLED_DRAWINGS[style][monsterKey];
 }
-
-/** Ce monstre a-t-il des dessins dans les autres styles ? Sinon il reste naïf quoi qu'on choisisse. */
-export function hasStyledDrawings(monsterKey: string): boolean {
-  return monsterKey in STYLED_DRAWINGS.detaille;
-}

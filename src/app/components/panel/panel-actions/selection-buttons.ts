@@ -71,7 +71,6 @@ const ITEM_BUTTONS: PanelButtonTable = {
     editSelectedItem((block) => paintAllBlockRoofs(blockRoofColorOf(block, appState.currentMap.blockRoofColor))),
   'o-port': chooseField('port'),
   'o-mood': chooseField('mood'),
-  'o-monster-style': chooseField('monsterStyle'),
   'o-monster-color': chooseField('monsterColor'),
   'o-role': chooseField('role'),
   'o-heraldry': () => toggleHeraldryGallery(appState.selectedItem.item),

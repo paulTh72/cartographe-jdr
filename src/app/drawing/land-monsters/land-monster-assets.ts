@@ -50,7 +50,7 @@ interface BeastImage {
 const beastImages = new Map<string, BeastImage>();
 
 /** Le style de dessin d'un monstre terrestre : le sien s'il en a un, sinon celui de la carte. */
-function landMonsterStyleOfItem(item: Partial<MapItem>): LandMonsterStyle {
+export function landMonsterStyleOfItem(item: Partial<MapItem>): LandMonsterStyle {
   return landMonsterStyleOf(item.monsterStyle || currentMapLayout().landMonsterStyle);
 }
 

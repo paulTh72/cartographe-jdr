@@ -5,7 +5,7 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
- * d'une carte avec ses versions.
+ * d'une carte avec ses versions, styles des monstres.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -292,6 +292,51 @@ const SCENARIOS = {
     });
     assert.deepEqual(linkedNames, ['Plan', 'Région']);
     assert.equal((await openMapField(page, 'versions'))[1].data, '{illisible');
+    return page;
+  },
+
+  'le bouton Aspect montre tous les styles de monstres dans tous les styles de carte': async () => {
+    const monster = (id, t) => ({ id, t, x: 200, y: 200, s: 1, r: 0, v: 0.8, label: '' });
+    const page = await openWith(plainWorld({ objs: [monster('mer', 'pieuvre'), monster('terre', 'dragon')] }));
+    const galleryNames = () => page.locator('[data-act=o-aspect]').allTextContents();
+    const select = (id, style) =>
+      page.evaluate(
+        async ([id, style]) => {
+          const { appState } = await import('/dist/app/core/state.js'),
+            { setStyle } = await import('/dist/app/services/style.service.js'),
+            { renderOptionsPanel } = await import('/dist/app/components/panel/panel.component.js');
+          if (style) setStyle(style);
+          appState.selectedItem = { kind: 'obj', item: appState.currentMap.objs.find((item) => item.id === id) };
+          renderOptionsPanel();
+        },
+        [id, style],
+      );
+    const mapDrawings = {
+      aquarelle: 'Aquarelle',
+      brigandine: 'Encre de Chine',
+      dnd_encre: 'Détaillé',
+      dnd_atlas: 'Bestiaire enluminé',
+      pirate: 'Bêtes de carte marine',
+    };
+    for (const [style, drawing] of Object.entries(mapDrawings))
+      for (const [id, count, first] of [['mer', 8, drawing], ['terre', 6, 'Détaillé']]) {
+        await select(id, style);
+        await page.click('[data-act=o-aspects]');
+        const names = await galleryNames();
+        assert.equal(names.length, count, `${id}, ${style} : ${names}`);
+        assert.ok(names[0].includes(`${first} (comme la carte)`), names[0]);
+      }
+    assert.equal(await page.locator('[data-act=o-monster-style]').count(), 0);
+
+    // choisir un style l'enregistre sur ce monstre ; revenir au premier le fait de nouveau suivre la carte
+    await select('mer');
+    await page.click('[data-act=o-aspects]');
+    assert.equal(await page.locator('[data-act=o-mood]').first().isVisible(), false);
+    await page.locator('[data-act=o-aspect]', { hasText: 'Naïf' }).click();
+    assert.equal((await openMapField(page, 'objs'))[0].monsterStyle, 'naif');
+    assert.equal(await page.locator('[data-act=o-mood]').first().isVisible(), true);
+    await page.locator('[data-act=o-aspect]').first().click();
+    assert.equal('monsterStyle' in (await openMapField(page, 'objs'))[0], false);
     return page;
   },
 };
