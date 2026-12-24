@@ -9,6 +9,7 @@ import { drawCityRiver } from './rivers/city-river.js';
 import { drawRampart } from './city-walls/rampart.js';
 import { drawDirtFootpath } from './footpaths/dirt-footpath.js';
 import { drawPalisade } from './city-walls/palisade.js';
+import { wallPointsThroughGates } from './city-walls/wall-through-gates.js';
 import { drawPier } from './city-harbor/pier.js';
 import { drawQuay } from './quays/quay-drawing.js';
 import { drawSeaCrossing } from './sea-crossings/crossing-drawing.js';
@@ -243,10 +244,10 @@ export function drawPath(c, p, kind, pass?: number) {
         L('#cfb48a', 7 * w);
         break;
       case 'rempart':
-        drawRampart(c, pts, w, pass);
+        drawRampart(c, wallPointsThroughGates(p), w, pass);
         break;
       case 'palissade':
-        drawPalisade(c, pts, w, pass);
+        drawPalisade(c, wallPointsThroughGates(p), w, pass);
         break;
       case 'quai':
         // Blocs de pierre : joints en traits plats (bouts carrés) en travers du quai.

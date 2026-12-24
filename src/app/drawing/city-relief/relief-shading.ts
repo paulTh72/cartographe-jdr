@@ -2,13 +2,15 @@
  * relief-shading
  * Ombrage du relief sous un plan de ville (planche validée pour #125) : pentes claires du côté
  * de la lumière (en haut à gauche), sombres de l'autre, et courbes de niveau légères. Peint sur le terrain,
- * sous les rues et les maisons. Les couleurs viennent du sol peint dessous : l'ombre l'assombrit, la lumière
- * l'éclaircit, les courbes le foncent ; l'eau n'est pas ombrée.
+ * sous les rues et les maisons ; les courbes passent aussi sous les places et les champs (voir covered-ground).
+ * Les couleurs viennent du sol peint dessous : l'ombre l'assombrit, la lumière l'éclaircit, les courbes le foncent ;
+ * l'eau n'est pas ombrée.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import type { CityRelief } from '../../models/city-relief.model.js';
 import { reliefHeightAt } from '../../services/city-relief/relief-geometry.js';
+import { coveredGroundPixels } from './covered-ground.js';
 
 /** Écart entre deux points de la grille des hauteurs (unités de dessin). */
 const GRID_STEP = 2;
@@ -182,6 +184,7 @@ function shadeImage(image: ImageData, left: number, top: number, grid: HeightGri
     gridY = sampleAxis(top, top + height, onGrid, grid.rows - 2),
     cellX = sampleAxis(left, left + width, onCells),
     cellY = sampleAxis(top, top + height, onCells),
+    coveredPixels = coveredGroundPixels({ left, top, width, height }),
     dryCells = drynessGrid(),
     cellColumns = currentMap.w + 2;
   for (let y = 0; y < height; y++)
@@ -194,11 +197,13 @@ function shadeImage(image: ImageData, left: number, top: number, grid: HeightGri
         fy = gridY.share[y],
         slopeX = blendCorners(grid.slopeX, i, grid.columns, fx, fy),
         slopeY = blendCorners(grid.slopeY, i, grid.columns, fx, fy),
+        pixel = (y * width + x) * 4,
+        bareShare = coveredPixels ? 1 - coveredPixels[pixel + 3] / 255 : 1,
         contour = contourStrength(
           blendCorners(grid.height, i, grid.columns, fx, fy),
           Math.sqrt(slopeX * slopeX + slopeY * slopeY),
         );
-      shadePixel(data, (y * width + x) * 4, shadeOfSlope(slopeX, slopeY), contour, dryness, tone);
+      shadePixel(data, pixel, shadeOfSlope(slopeX, slopeY), contour * bareShare, dryness, tone);
     }
 }
 

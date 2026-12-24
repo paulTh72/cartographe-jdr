@@ -25,6 +25,7 @@ import { buildFabric } from './city/city-houses.js';
 import { addBoatsAndCrates, addBridges, buildHarbor } from './city/city-harbor.js';
 import { addFieldsAndTrees, buildFaubourgs, placeMill } from './city/city-outskirts.js';
 import { buildMarkedPart, markGeneratedParts, rememberGroundAndCenter } from './city/city-automatic-marks.js';
+import { thinPondPlants } from './city/city-pond-plants.js';
 import { addLabels, maybeMirror, paintDistricts } from './city/city-finishing.js';
 import { spreadNamesApart } from '../label-spacing.service.js';
 import { prepareTurn, turnTowardWater } from './city/city-orientation.js';
@@ -69,6 +70,7 @@ export function genCity(W: number, H: number, name?: string, opts: CityOptions =
   placeGatesAndTowers(c);
   breakWalls(c);
   openWallAlongRavine(c);
+  thinPondPlants(c.cityMap, c.paths);
   addBridges(c);
   buildMarkedPart(c, CITY_MARKS.harbor, buildHarbor, addBoatsAndCrates);
   buildMarkedPart(c, CITY_MARKS.countryside, placeMill);
