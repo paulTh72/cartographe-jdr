@@ -9,7 +9,7 @@ import { fromPlain } from '../../../models/map-reading.js';
 import { toPlain } from '../../../models/map-writing.js';
 import type { MapData } from '../../../models/map.model.js';
 import { genWorld } from '../../../services/generators/world-generator.service.js';
-import { openMap } from '../../../services/maps.service.js';
+import { openMap, openMapBehindLoadingScreen } from '../../../services/maps.service.js';
 import { deleteLocal, markMapChanged } from '../../../services/map-storage/map-saver.js';
 import { createSampleCity, isSampleCityOffered, offerSampleCity } from '../../../services/sample-maps.service.js';
 import { saveLocal } from '../../../services/storage.service.js';
@@ -35,7 +35,7 @@ export function onMapListClick(e: MouseEvent) {
   switch (button.dataset.act) {
     case 'open':
       $('#dMaps').hidden = true;
-      runBehindLoadingScreen('Ouverture de la carte…', () => openMap(map));
+      openMapBehindLoadingScreen(map);
       break;
     case 'ren':
       startRenaming(map, row);

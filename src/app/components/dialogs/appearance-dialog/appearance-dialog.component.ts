@@ -12,6 +12,7 @@ import { fillLayoutPane } from '../layout-dialog/layout-dialog.component.js';
 import { fillLegendPane } from '../legend-dialog/legend-dialog.component.js';
 import { fillStylePanes } from '../style-dialog/style-dialog.component.js';
 import { fillColorsPane } from './colors-pane.component.js';
+import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
 
 /** Onglet de la fenêtre Apparence. */
 export type AppearancePane = 'style' | 'lettering' | 'layout' | 'legend' | 'colors';
@@ -42,12 +43,13 @@ function showAppearancePane(pane: AppearancePane): void {
 /** Ouvre la fenêtre Apparence sur un onglet (par défaut le dernier regardé). */
 export function openAppearance(pane: AppearancePane = lastPane): void {
   if (!appState.currentMap) return;
-  fillStylePanes();
   fillColorsPane();
   fillLayoutPane();
   fillLegendPane();
   showAppearancePane(pane);
   $('#dAppearance').hidden = false;
+  // les aperçus des styles sont longs à dessiner : la fenêtre s'ouvre sans les attendre
+  runWithLoadingBadge(fillStylePanes, 'Dessin des aperçus…');
 }
 
 const TABS_HTML = APPEARANCE_TABS.map(([pane, title]) => `<button data-pane="${pane}">${title}</button>`).join('');
@@ -80,13 +82,6 @@ export const AppearanceDialogComponent: ComponentDef = {
     $('#appearanceTabs').addEventListener('click', (event: MouseEvent) => {
       const tab = (event.target as HTMLElement).closest<HTMLElement>('button[data-pane]');
       if (tab) showAppearancePane(tab.dataset.pane as AppearancePane);
-    });
-    // un autre style change sa palette de noms et parfois le cadre (Brigandine, Atlas) : on remet ces onglets
-    // à jour. L'écoute est sur la fenêtre pour passer après celle de la liste, qui applique le style.
-    $('#dAppearance').addEventListener('click', (event: MouseEvent) => {
-      if (!(event.target as HTMLElement).closest('#styleList .stcard')) return;
-      fillColorsPane();
-      fillLayoutPane();
     });
   },
 };

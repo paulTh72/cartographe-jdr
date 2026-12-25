@@ -9,7 +9,6 @@ import { assetDefinition } from '../drawing/assets.js';
 import { toolOptions } from '../models/editor.model.js';
 import type { MapItem } from '../models/map.model.js';
 import { exportFileName, renderMapCanvas, saveFile } from './export.service.js';
-import { toast } from '../shared/toast.service.js';
 
 /** Page A4 à 150 points par pouce. */
 const DPI = 150,
@@ -312,8 +311,6 @@ async function buildPdf(pages: HTMLCanvasElement[]) {
 /** Crée et propose le PDF imprimable. */
 export async function exportPrint(o: PrintOptions) {
   const P = posterPlan(o.cols);
-  toast('Préparation du PDF…');
-  await new Promise((r) => setTimeout(r, 30));
   const hid = toolOptions.hiddenLayers.notes;
   toolOptions.hiddenLayers.notes = true; // les annotations MJ ne s'impriment jamais
   let map: HTMLCanvasElement;

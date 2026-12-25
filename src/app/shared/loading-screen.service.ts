@@ -8,10 +8,16 @@ import { appState } from '../core/state.js';
 /** L'écran écrit dans index.html ; il est retiré de la page quand il ne sert pas, et gardé ici. */
 const loadingScreen = document.getElementById('loadingScreen')!;
 
+/** La rose des vents qui tourne, que la pastille de chargement recopie. */
+export const loadingCompass = loadingScreen.querySelector('.loading-compass')!;
+
+/** L'écran de chargement couvre-t-il la page ? */
+export const isLoadingScreenShown = () => loadingScreen.isConnected;
+
 const nextFrame = () => new Promise<unknown>((resolve) => requestAnimationFrame(resolve));
 
 /** Attend que le navigateur ait montré ce qui vient de changer : une image pour le dessiner, la suivante pour l'être. */
-async function waitUntilShown() {
+export async function waitUntilShown() {
   await nextFrame();
   await nextFrame();
 }
@@ -30,10 +36,10 @@ function veilOpenMap() {
 }
 
 /**
- * Fait un long travail derrière l'écran de chargement, qui dit `message`. Ne fait rien si un autre est déjà en cours
- * (bouton touché deux fois).
+ * Fait un long travail derrière l'écran de chargement, qui dit `message`, et l'attend s'il rend une promesse. Ne fait
+ * rien si un autre est déjà en cours (bouton touché deux fois).
  */
-export async function runBehindLoadingScreen(message: string, longTask: () => void) {
+export async function runBehindLoadingScreen(message: string, longTask: () => void | Promise<void>) {
   if (loadingScreen.isConnected) return;
   loadingScreen.querySelector('#loadingText')!.textContent = message;
   veilOpenMap();
@@ -41,7 +47,7 @@ export async function runBehindLoadingScreen(message: string, longTask: () => vo
   // le travail bloque la page : l'écran doit être affiché avant qu'il commence
   await waitUntilShown();
   try {
-    longTask();
+    await longTask();
   } finally {
     await hideLoadingScreen();
   }

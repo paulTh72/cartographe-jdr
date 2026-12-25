@@ -24,6 +24,10 @@ import { setIcons, setLettering, setStyle, styleOf } from '../../../services/sty
 import { setGrassAmount } from '../../../services/layout.service.js';
 import { loadLetteringFonts } from '../../../core/map-fonts.js';
 import { LETTERINGS, LETTERING_LIST } from '../../../models/lettering.model.js';
+import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
+import { fillColorsPane } from '../appearance-dialog/colors-pane.component.js';
+import { fillLayoutPane } from '../layout-dialog/layout-dialog.component.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
 function previewCell(x: number, y: number): string {
@@ -206,6 +210,15 @@ export function fillStylePanes() {
   renderLetteringChoices();
 }
 
+/** Applique un style à la carte, et remet à jour le panneau et les onglets qui en dépendent. */
+function changeStyle(styleId: string) {
+  setStyle(styleId);
+  renderOptionsPanel();
+  // un autre style change sa palette de noms et parfois le cadre (Brigandine, Atlas)
+  fillColorsPane();
+  fillLayoutPane();
+}
+
 /** Composant StyleDialogComponent : onglets « Style » et « Écriture » de la fenêtre Apparence. */
 export const StyleDialogComponent: ComponentDef = {
   selector: 'app-style-dialog',
@@ -251,16 +264,18 @@ export const StyleDialogComponent: ComponentDef = {
     });
     // la carte n'est repeinte qu'au relâchement : un seul rendu et une seule étape d'annulation par réglage
     $('#grassAmount').addEventListener('change', (event: Event) => {
-      setGrassAmount(Number((event.target as HTMLInputElement).value));
-      fillStylePanes();
+      const grassAmount = Number((event.target as HTMLInputElement).value);
+      runWithLoadingBadge(() => {
+        setGrassAmount(grassAmount);
+        fillStylePanes();
+      });
     });
     $('#styleList').addEventListener('click', (e: any) => {
       const b = e.target.closest('.stcard');
-      if (!b) return;
-      setStyle(b.dataset.style);
+      if (!b || b.dataset.style === styleOf()) return;
       // la fenêtre reste ouverte : on voit la carte changer derrière et on peut essayer un autre style
       document.querySelectorAll('#styleList .stcard').forEach((card) => card.classList.toggle('on', card === b));
-      renderOptionsPanel();
+      runBehindLoadingScreen('Changement de style…', () => changeStyle(b.dataset.style));
     });
     $('#letteringList').addEventListener('click', (event: MouseEvent) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('.ltcard');

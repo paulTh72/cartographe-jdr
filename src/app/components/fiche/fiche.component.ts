@@ -10,7 +10,7 @@ import { setTool } from '../toolbar/toolbar.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
-import { openMap } from '../../services/maps.service.js';
+import { openMapBehindLoadingScreen } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView } from '../../services/view.service.js';
 
@@ -58,8 +58,7 @@ export const FicheComponent: ComponentDef = {
     $('#fCity').onclick = () => {
       const c = appState.ficheTarget && appState.savedMaps.find((x) => x.id === appState.ficheTarget.link);
       if (c) {
-        openMap(c);
-        setTimeout(fitView, 40);
+        openMapBehindLoadingScreen(c, () => setTimeout(fitView, 40));
       }
     };
     $('#fEdit').onclick = () => {

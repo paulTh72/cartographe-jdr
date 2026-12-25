@@ -13,6 +13,7 @@ import { autoRivers } from '../../../services/rivers.service.js';
 import { autoRoads } from '../../../services/roads.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { renderRegion } from '../../../services/terrain-render.service.js';
+import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
 import { renderOptionsPanel } from '../panel.component.js';
 import type { PanelInputTable } from './panel-input.js';
 import { setPartyFogRadius, togglePartyFog } from './party-actions.js';
@@ -28,7 +29,7 @@ let roadRetraceTimer: ReturnType<typeof setTimeout> | undefined;
 export const MAP_INPUTS: PanelInputTable = {
   rname: ({ text, realmCode }) => editRealm(realmCode, (realm) => (realm.name = text.slice(0, MAX_REALM_NAME_LENGTH))),
   rcul: ({ text, realmCode }) => editRealm(realmCode, (realm) => (realm.cul = text)),
-  shade: ({ checked }) => setReliefShading(checked),
+  shade: ({ checked }) => runWithLoadingBadge(() => setReliefShading(checked)),
   'party-fog': ({ checked }) => {
     togglePartyFog(checked);
     renderOptionsPanel();
@@ -78,12 +79,18 @@ function setReliefShading(isShaded: boolean) {
 function retraceRivers() {
   if (!appState.currentMap.paths.some((path) => path.auto === 'river')) return;
   clearTimeout(riverRetraceTimer);
-  riverRetraceTimer = setTimeout(() => editMapWithUndo(() => autoRivers(true, true), null), RETRACE_DELAY_MS);
+  riverRetraceTimer = setTimeout(
+    () => runWithLoadingBadge(() => editMapWithUndo(() => autoRivers(true, true), null)),
+    RETRACE_DELAY_MS,
+  );
 }
 
 /** Retrace les routes automatiques déjà posées avec les nouveaux réglages. */
 function retraceRoads() {
   if (!appState.currentMap.paths.some((path) => path.auto === true)) return;
   clearTimeout(roadRetraceTimer);
-  roadRetraceTimer = setTimeout(() => editMapWithUndo(() => autoRoads(true), null), RETRACE_DELAY_MS);
+  roadRetraceTimer = setTimeout(
+    () => runWithLoadingBadge(() => editMapWithUndo(() => autoRoads(true), null)),
+    RETRACE_DELAY_MS,
+  );
 }

@@ -4,7 +4,7 @@
  * Usage : npm run test:edition            (tous les scénarios)
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
- * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
+ * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, taille des éléments sur téléphone.
  */
 import assert from 'node:assert/strict';
@@ -36,18 +36,23 @@ const plainWorld = (extra = {}) => ({
   ...extra,
 });
 
+/** Attend que l'écran de chargement et la pastille soient partis : le travail demandé est alors fait. */
+const waitUntilLoaded = (page) => page.waitForFunction(() => !document.querySelector('#loadingScreen, .loading-badge'));
+
 /** Ouvre l'application dans un navigateur neuf (`screen` : son écran), et y importe `mapFile` comme « Charger un fichier ». */
 async function openWith(mapFile, screen = {}) {
   const page = await browser.newPage(screen);
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
   await page.goto(address + '/index.html');
-  await page.waitForFunction(() => (document.querySelector('#mapName')?.textContent ?? '…') !== '…');
+  // tant que l'écran de démarrage est là, on ne peut pas charger de fichier
+  await waitUntilLoaded(page);
   await page.setInputFiles('#impFile', {
     name: 'carte.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(mapFile)),
   });
   await page.waitForFunction((name) => document.querySelector('#mapName').textContent === name, mapFile.name);
+  await waitUntilLoaded(page);
   return page;
 }
 
@@ -118,8 +123,10 @@ const SCENARIOS = {
     await page.click('[data-act=annclear]');
     assert.deepEqual(await noteTexts(page), []);
     await page.click('#undo');
+    await waitUntilLoaded(page);
     assert.deepEqual(await noteTexts(page), ['Embuscade']);
     await page.click('#redo');
+    await waitUntilLoaded(page);
     assert.deepEqual(await noteTexts(page), []);
     await page.evaluate(async () => {
       const { pushUndo } = await import('/dist/app/services/history.service.js');
@@ -128,6 +135,7 @@ const SCENARIOS = {
       appState.currentMap.notes.push({ id: 'o', t: 'note', x: 90, y: 90, text: 'Ajoutée', col: '#aa3333' });
     });
     await page.click('#undo');
+    await waitUntilLoaded(page);
     assert.deepEqual(await noteTexts(page), []);
     return page;
   },
@@ -151,6 +159,7 @@ const SCENARIOS = {
     await page.evaluate(async () => (await import('/dist/app/services/versions.service.js')).applyVersion('v'));
     assert.deepEqual(await changedFields(), earlier);
     await page.click('#undo');
+    await waitUntilLoaded(page);
     assert.deepEqual(await changedFields(), before);
     assert.equal(await page.textContent('#mapName'), 'Monde');
     return page;
@@ -348,6 +357,56 @@ const SCENARIOS = {
       return pixel[3] === 255;
     });
     assert.ok(isMapDrawn, 'la carte est à l’écran quand le chargement disparaît');
+    return page;
+  },
+
+  'la pastille de chargement annonce une annulation, et deux touchers de suite annulent deux fois': async () => {
+    const page = await openWith(plainWorld());
+    const atClick = await page.evaluate(async () => {
+      const { pushUndo } = await import('/dist/app/services/history.service.js');
+      const { appState } = await import('/dist/app/core/state.js');
+      for (const id of ['a', 'b', 'c']) {
+        pushUndo();
+        appState.currentMap.objs.push({ id, t: 'village', x: 60, y: 60, s: 1 });
+      }
+      document.querySelector('#undo').click();
+      document.querySelector('#undo').click();
+      return document.querySelector('.loading-badge')?.textContent;
+    });
+    assert.equal(atClick, 'Un instant…');
+    await waitUntilLoaded(page);
+    assert.deepEqual(
+      (await openMapField(page, 'objs')).map(({ id }) => id),
+      ['a'],
+    );
+    return page;
+  },
+
+  "poser un élément montre la pastille quand la carte est longue à redessiner, et pas quand c'est rapide": async () => {
+    const page = await openWith(plainWorld());
+    const badges = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js');
+      const { requestMapRedraw } = await import('/dist/app/services/scene.service.js');
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      /** Redessine la carte deux fois : la première mesure l'appareil, la seconde annonce ou non l'attente. */
+      const isWaitShown = async (drawingMs) => {
+        Object.defineProperty(appState.currentMap, 'paths', {
+          configurable: true,
+          get() {
+            const end = performance.now() + drawingMs;
+            while (performance.now() < end);
+            return [];
+          },
+        });
+        requestMapRedraw();
+        for (let i = 0; i < 4; i++) await nextFrame();
+        requestMapRedraw();
+        await nextFrame();
+        return !!document.querySelector('.loading-badge');
+      };
+      return [await isWaitShown(0), await isWaitShown(150)];
+    });
+    assert.deepEqual(badges, [false, true]);
     return page;
   },
 
