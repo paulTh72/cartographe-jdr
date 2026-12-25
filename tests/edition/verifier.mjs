@@ -5,7 +5,7 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
- * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, taille d'une vague sur téléphone.
+ * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, taille des éléments sur téléphone.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -500,30 +500,41 @@ const SCENARIOS = {
     return page;
   },
 
-  'sur téléphone, une vague posée suit le curseur « Taille » jusqu’en bas': async () => {
-    const wave = { id: 'v', t: 'vague', x: 512, y: 384 },
-      // une grande carte vue en entier sur un petit écran : le cas où les icônes ont une taille minimale
-      seaWorld = plainWorld({ w: 128, h: 96, cells: 'e'.repeat(128 * 96), objs: [wave] }),
-      phone = { viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true },
-      page = await openWith(seaWorld, phone);
-    await page.locator('#tools [data-tool=main]').tap();
-    const wavePoint = await page.evaluate(async () => {
-      const { appState } = await import('/dist/app/core/state.js'),
-        { x, y, s: scale } = appState.viewport,
-        canvasBox = appState.canvas.getBoundingClientRect(),
-        [wave] = appState.currentMap.objs;
-      return [canvasBox.x + x + wave.x * scale, canvasBox.y + y + wave.y * scale];
-    });
-    await page.touchscreen.tap(...wavePoint);
-    for (const percent of [100, 60, 30]) {
+  'sur téléphone, chaque élément posé suit le curseur « Taille » d’un bout à l’autre': async () => {
+    // une grande carte vue en entier sur un petit écran : le cas où les icônes sont agrandies pour rester lisibles
+    const seaWorld = (type) =>
+        plainWorld({ w: 128, h: 96, cells: 'e'.repeat(128 * 96), objs: [{ id: 'v', t: type, x: 512, y: 384 }] }),
+      phone = { viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true };
+    /** Règle le curseur de l'élément sélectionné à `percent`, et renvoie l'échelle à laquelle il est dessiné. */
+    const drawnScaleAt = async (page, percent) => {
       await page.locator('#panel [data-act=o-sc]').fill(String(percent));
-      const drawnScale = await page.evaluate(async () => {
+      return page.evaluate(async () => {
         const { appState } = await import('/dist/app/core/state.js'),
           { assetDefinition, iconScale } = await import('/dist/app/drawing/assets.js'),
-          [wave] = appState.currentMap.objs;
-        return iconScale(wave, assetDefinition(wave.t), false);
+          [item] = appState.currentMap.objs;
+        return iconScale(item, assetDefinition(item.t), false);
       });
-      assert.equal(drawnScale, percent / 100);
+    };
+    let page;
+    for (const type of ['vague', 'pieuvre', 'dragon', 'navire', 'ville']) {
+      await page?.close();
+      page = await openWith(seaWorld(type), phone);
+      await page.locator('#tools [data-tool=main]').tap();
+      const itemPoint = await page.evaluate(async () => {
+        const { appState } = await import('/dist/app/core/state.js'),
+          { x, y, s: scale } = appState.viewport,
+          canvasBox = appState.canvas.getBoundingClientRect(),
+          [item] = appState.currentMap.objs;
+        return [canvasBox.x + x + item.x * scale, canvasBox.y + y + item.y * scale];
+      });
+      await page.touchscreen.tap(...itemPoint);
+      const normalScale = await drawnScaleAt(page, 100);
+      if (['vague', 'pieuvre', 'dragon'].includes(type)) assert.equal(normalScale, 1, type);
+      else assert.ok(normalScale > 1, `${type} : agrandi pour rester lisible`);
+      for (const percent of [30, 60, 300]) {
+        const ratio = (await drawnScaleAt(page, percent)) / normalScale;
+        assert.ok(Math.abs(ratio - percent / 100) < 1e-9, `${type} à ${percent} % : dessiné à ${ratio}`);
+      }
     }
     return page;
   },
