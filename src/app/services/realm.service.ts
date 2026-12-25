@@ -13,9 +13,11 @@ import { isKnownLand } from '../models/terrain.model.js';
 import { brushLine } from './editing/brush.service.js';
 import { cultureName, nameWithDe } from './names.service.js';
 import { NAME_BY_TYPE, generateInfrastructure } from './placement.service.js';
+import { repaintTerrainSinceUndoStep } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { refreshBorderPaths, traceBorderPaths } from './realm-borders/border-paths.service.js';
-import { renderRegion } from './terrain-render.service.js';
+import { boxAroundCells } from './terrain-changes.js';
+import { repaintTerrain } from './terrain-render.service.js';
 import { markMapModified } from './storage.service.js';
 import { toast } from '../shared/toast.service.js';
 
@@ -118,7 +120,7 @@ export function realmFill(w) {
   }
   keepReshapedRealms(realmBefore);
   refreshBorderPaths();
-  renderRegion(0, 0, W - 1, H - 1);
+  repaintTerrainSinceUndoStep();
   requestMapRedraw();
   return true;
 }
@@ -235,6 +237,6 @@ export function setRealmColor(realmCode: string, color: string): void {
   realm.col = color;
   keepRealm(realm);
   markMapModified();
-  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  repaintTerrain(boxAroundCells((cell) => appState.currentMap.realm?.[cell] === realmCode));
   requestMapRedraw();
 }

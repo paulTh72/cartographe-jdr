@@ -12,8 +12,8 @@ import { toast } from '../shared/toast.service.js';
 import { cityZoneLimit, type ZoneLimit } from './city-fill-zone.js';
 import { chosenPaintCode, paintedLayer } from './editing/tool-choice.js';
 import { protectsSea } from './editing/brush.service.js';
+import { repaintTerrainSinceUndoStep } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
-import { renderRegion } from './terrain-render.service.js';
 
 /** Pas vers les quatre cases qui touchent une case par un côté. */
 const SIDE_STEPS = [
@@ -42,7 +42,7 @@ export function fillZoneAt(point: MapPoint): boolean {
       ? cityZoneLimit(currentMap, cellSize, toolOptions.cityPaintLayer === 'sol')
       : () => false;
   for (const cell of findZone(layer, startCell, currentMap.w, isLimit)) layer[cell] = paintCode;
-  renderRegion(0, 0, currentMap.w - 1, currentMap.h - 1);
+  repaintTerrainSinceUndoStep();
   requestMapRedraw();
   return true;
 }

@@ -4,10 +4,9 @@
  */
 import { appState } from '../../core/state.js';
 import { toast } from '../../shared/toast.service.js';
-import { pushUndo, updateUndoButtons } from '../history.service.js';
+import { pushUndo, repaintTerrainSinceUndoStep, updateUndoButtons } from '../history.service.js';
 import { requestMapRedraw } from '../scene.service.js';
 import { markMapModified } from '../storage.service.js';
-import { renderRegion } from '../terrain-render.service.js';
 import { withUnknownLandsProtected } from '../unknown-lands/unknown-lands-eraser.service.js';
 
 /**
@@ -23,7 +22,7 @@ export function editMapWithUndo(fn, msg, startsOver = false) {
     requestMapRedraw();
     return;
   }
-  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  repaintTerrainSinceUndoStep();
   markMapModified();
   requestMapRedraw();
   if (msg) toast(msg);

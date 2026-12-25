@@ -7,7 +7,7 @@ import { appState } from '../../../core/state.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { currentRealmGrid, NO_REALM } from '../../../services/realm-borders/realm-lattice.js';
 import type { MapPoint, PointerGesture } from '../../../models/pointer-gesture.model.js';
-import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
+import { pushUndo, repaintTerrainSinceUndoStep, updateUndoButtons } from '../../../services/history.service.js';
 import { applyBorderDrag, grabBorder, moveBorderDrag } from '../../../services/realm-borders/border-drag.service.js';
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import {
@@ -23,7 +23,6 @@ import {
 import { addRealm, ensureRealm, keepReshapedRealms, realmByColor } from '../../../services/realm.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
-import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 
@@ -102,7 +101,7 @@ function changeRealms(change: () => boolean): boolean {
   if (changed) {
     keepReshapedRealms(realmBefore);
     refreshBorderPaths();
-    renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+    repaintTerrainSinceUndoStep();
     markMapModified();
   } else {
     appState.undoStack.pop();

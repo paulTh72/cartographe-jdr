@@ -21,12 +21,12 @@ export function rememberNoise(noiseAt: (x: number, y: number) => number, step: n
     let tile = tiles.get(key);
     if (!tile) {
       if (tiles.size >= MAX_TILES) tiles.clear();
-      tile = Float32Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, i) =>
-        noiseAt(
+      tile = new Float32Array(TILE_SIZE * TILE_SIZE);
+      for (let i = 0; i < tile.length; i++)
+        tile[i] = noiseAt(
           (tileColumn * TILE_SIZE + (i % TILE_SIZE)) * step,
           (tileRow * TILE_SIZE + Math.floor(i / TILE_SIZE)) * step,
-        ),
-      );
+        );
       tiles.set(key, tile);
     }
     return tile[(row - tileRow * TILE_SIZE) * TILE_SIZE + column - tileColumn * TILE_SIZE];

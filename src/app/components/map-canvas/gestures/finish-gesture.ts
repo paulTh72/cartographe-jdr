@@ -15,13 +15,12 @@ import { selectPathPortion } from '../../panel/panel-actions/selection-actions.j
 import { appState } from '../../../core/state.js';
 import type { PointerGesture } from '../../../models/pointer-gesture.model.js';
 import { distToSegment, newUniqueId } from '../../../core/utils/math.util.js';
-import { renderRegion } from '../../../services/terrain-render.service.js';
 import { toolOptions } from '../../../models/editor.model.js';
 import { fillZone } from '../../../services/city-fill.service.js';
 import { currentPathType } from '../../../services/editing/tool-choice.js';
 import { fillLasso } from '../../../services/editing/brush.service.js';
 import { itemAt, pathAt, isItemVisible } from '../../../services/editing/item-picking.service.js';
-import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
+import { pushUndo, repaintTerrainSinceUndoStep, updateUndoButtons } from '../../../services/history.service.js';
 import { SNAP_TO_PATHS, snapItemToPath, handleMapTap } from '../../../services/placement.service.js';
 import { pruneRangeLabels } from '../../../services/labels.service.js';
 import { createRegion } from '../../../services/region.service.js';
@@ -157,7 +156,7 @@ function finishRealmStroke(gesture: PointerGesture) {
     if (!toolOptions.realmEraseMode) snapBrushStroke(gesture.realmBefore, toolOptions.realmCode);
     keepReshapedRealms(gesture.realmBefore);
     refreshBorderPaths();
-    renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+    repaintTerrainSinceUndoStep();
   }
   keepUndoStepIfChanged(gesture.hit);
 }
@@ -176,7 +175,7 @@ function finishTraceGesture(gesture: PointerGesture, cancel: boolean) {
     if (path.t === 'riviere') {
       clearTreesUnder(path);
       // le terrain se redessine sans les arbres de forêt qui tombaient dans le lit
-      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+      repaintTerrainSinceUndoStep();
     }
     markMapModified();
     if (message) toast(message.charAt(0).toUpperCase() + message.slice(1));
@@ -328,8 +327,7 @@ function finishAnnotationCircle(gesture: PointerGesture, cancel: boolean) {
 function finishEraseOrDecoration(gesture: PointerGesture) {
   if (gesture.hit) {
     // une rivière gommée : les arbres de la forêt repoussent à sa place
-    if (gesture.type === 'erase' && /paths/i.test(gesture.mode || ''))
-      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+    if (gesture.type === 'erase' && /paths/i.test(gesture.mode || '')) repaintTerrainSinceUndoStep();
     markMapModified();
   } else {
     appState.undoStack.pop();

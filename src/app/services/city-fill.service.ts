@@ -18,10 +18,9 @@ import { assetDefinition } from '../drawing/assets.js';
 import { FOOTPATH, STREET_PATHS } from '../models/city-automation.model.js';
 import { toolOptions } from '../models/editor.model.js';
 import type { MapPath } from '../models/map.model.js';
-import { pushUndo, updateUndoButtons } from './history.service.js';
+import { pushUndo, repaintTerrainSinceUndoStep, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
-import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
 /** Un bâtiment possible : son type, la place qu'il lui faut (rayon), et sa part parmi les autres. */
@@ -107,7 +106,7 @@ export function fillZone(outline: number[][]) {
     hasSownFields = sowFields(zone);
     buildFarm(zone);
   } else buildDistrict(zone, toolOptions.cityFillKind === 'riche');
-  if (hasSownFields) renderRegion(0, 0, map.w - 1, map.h - 1);
+  if (hasSownFields) repaintTerrainSinceUndoStep();
   reportFilling(map.objs.length - itemCount, hasSownFields);
   requestMapRedraw();
 }

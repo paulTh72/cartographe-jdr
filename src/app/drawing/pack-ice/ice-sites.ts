@@ -59,10 +59,15 @@ export function indexSites(sites: IceSite[], spacing: number) {
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(site);
   }
+  let lastColumn = NaN,
+    lastRow = NaN,
+    lastFound: IceSite[] = [];
   return function sitesNear(x: number, y: number): IceSite[] {
     const column = Math.floor(x / bucketSize),
-      row = Math.floor(y / bucketSize),
-      key = column + ',' + row;
+      row = Math.floor(y / bucketSize);
+    // on cherche presque toujours dans le même carré qu'au point d'avant
+    if (column === lastColumn && row === lastRow) return lastFound;
+    const key = column + ',' + row;
     let found = nearby.get(key);
     if (!found) {
       found = [];
@@ -71,13 +76,43 @@ export function indexSites(sites: IceSite[], spacing: number) {
           found.push(...(buckets.get([column + dx, row + dy].join()) ?? []));
       nearby.set(key, found);
     }
+    lastColumn = column;
+    lastRow = row;
+    lastFound = found;
     return found;
   };
 }
 
-const squaredDistance = (site: IceSite, x: number, y: number) => (site.x - x) ** 2 + ((site.y - y) * FLATTENING) ** 2;
+function squaredDistance(site: IceSite, x: number, y: number): number {
+  const dx = site.x - x,
+    dy = (site.y - y) * FLATTENING;
+  return dx * dx + dy * dy;
+}
 
-/** La plaque du point (x, y) parmi `sites`, ou rien s'il n'y en a aucune autour. */
+/** Une plaque d'un autre groupe, et le double de sa distance au centre de la plaque étudiée. */
+interface Rival {
+  site: IceSite;
+  doubleDistance: number;
+}
+
+/** Les plaques rivales de chaque plaque, pour chaque liste de voisines : `indexSites` redonne toujours les mêmes listes. */
+const knownRivals = new WeakMap<IceSite[], Map<IceSite, Rival[]>>();
+
+/** Les plaques de `sites` qui ne sont pas soudées à `site`. */
+function rivalsOf(site: IceSite, sites: IceSite[]): Rival[] {
+  let rivalsBySite = knownRivals.get(sites);
+  if (!rivalsBySite) knownRivals.set(sites, (rivalsBySite = new Map()));
+  let rivals = rivalsBySite.get(site);
+  if (!rivals) {
+    rivals = sites
+      .filter((other) => other.group !== site.group)
+      .map((other) => ({ site: other, doubleDistance: 2 * Math.sqrt(squaredDistance(other, site.x, site.y)) }));
+    rivalsBySite.set(site, rivals);
+  }
+  return rivals;
+}
+
+/** La plaque du point (x, y) parmi `sites`, ou rien s'il n'y en a aucune autour. Les groupes ne doivent plus changer. */
 export function cellAt(sites: IceSite[], x: number, y: number): IceCell | null {
   let site: IceSite | null = null,
     nearest = Infinity;
@@ -90,11 +125,8 @@ export function cellAt(sites: IceSite[], x: number, y: number): IceCell | null {
   }
   if (!site) return null;
   let edgeDistance = Infinity;
-  for (const other of sites) {
-    if (other.group === site.group) continue;
-    const between = Math.sqrt(squaredDistance(other, site.x, site.y));
-    edgeDistance = Math.min(edgeDistance, (squaredDistance(other, x, y) - nearest) / (2 * between));
-  }
+  for (const { site: rival, doubleDistance } of rivalsOf(site, sites))
+    edgeDistance = Math.min(edgeDistance, (squaredDistance(rival, x, y) - nearest) / doubleDistance);
   return { site, edgeDistance };
 }
 

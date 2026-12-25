@@ -66,6 +66,66 @@ export function nearestOnLine(line: number[][], x: number, y: number): NearestOn
   return best;
 }
 
+/** Segments de ligne écartés ensemble quand leur rectangle est trop loin du point. */
+const SEGMENTS_PER_GROUP = 6;
+
+/** Quelques segments qui se suivent, et le rectangle qui les entoure. */
+interface SegmentGroup {
+  line: number[][];
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Découpe une ligne en groupes de segments ; deux groupes voisins ont un point commun. */
+function groupSegments(line: number[][]): SegmentGroup[] {
+  const groups: SegmentGroup[] = [];
+  for (let first = 0; first < line.length - 1; first += SEGMENTS_PER_GROUP) {
+    const points = line.slice(first, first + SEGMENTS_PER_GROUP + 1),
+      xs = points.map(([x]) => x),
+      ys = points.map(([, y]) => y);
+    groups.push({
+      line: points,
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      right: Math.max(...xs),
+      bottom: Math.max(...ys),
+    });
+  }
+  return groups;
+}
+
+/** Distance au carré d'un point au rectangle d'un groupe : aucun de ses segments n'est plus près. */
+function squaredDistanceToGroup({ left, top, right, bottom }: SegmentGroup, x: number, y: number): number {
+  const dx = Math.max(left - x, 0, x - right),
+    dy = Math.max(top - y, 0, y - bottom);
+  return dx * dx + dy * dy;
+}
+
+/** Comme `nearestOnLine`, préparé pour des milliers de points sur une même ligne : `(x, y) =>` le point le plus proche. */
+export function prepareNearestOnLine(line: number[][]): (x: number, y: number) => NearestOnLine {
+  const groups = groupSegments(line);
+  if (groups.length < 2) return (x, y) => nearestOnLine(line, x, y);
+  // d'un point au suivant, le groupe le plus proche est presque toujours le même : on commence par lui
+  let likely = 0;
+  return (x, y) => {
+    let best = nearestOnLine(groups[likely].line, x, y),
+      bestGroup = likely;
+    for (let i = 0; i < groups.length; i++) {
+      if (i === likely || squaredDistanceToGroup(groups[i], x, y) > best.distance * best.distance * ROUNDING_MARGIN)
+        continue;
+      const nearest = nearestOnLine(groups[i].line, x, y);
+      // à égalité, le premier de la ligne gagne, comme dans `nearestOnLine`
+      if (nearest.distance > best.distance || (nearest.distance === best.distance && i > bestGroup)) continue;
+      best = nearest;
+      bestGroup = i;
+    }
+    likely = bestGroup;
+    return best;
+  };
+}
+
 /** Falaise : de quel côté de la crête (au sens de `nearestOnLine`) est le bas. */
 export function cliffLowSide(relief: CityRelief): number {
   if (!relief.low) return 1;
@@ -73,8 +133,13 @@ export function cliffLowSide(relief: CityRelief): number {
 }
 
 /** Falaise : distance à la crête, positive du côté bas, négative du côté haut. */
-export function distanceBelowCrest(relief: CityRelief, x: number, y: number, lowSide = cliffLowSide(relief)): number {
-  const nearest = nearestOnLine(relief.line, x, y);
+export function distanceBelowCrest(
+  relief: CityRelief,
+  x: number,
+  y: number,
+  lowSide = cliffLowSide(relief),
+  nearest = nearestOnLine(relief.line, x, y),
+): number {
   return nearest.distance * nearest.side * lowSide;
 }
 
@@ -105,8 +170,21 @@ function undulation(x: number, y: number): number {
   );
 }
 
-/** Hauteur du terrain en (x, y) ; `lowSide` : côté bas d'une falaise, à donner quand on calcule beaucoup de points. */
-export function reliefHeightAt(relief: CityRelief, x: number, y: number, lowSide?: number): number {
+/** Prépare la hauteur du terrain en tout point : `(x, y) =>` hauteur. */
+export function prepareReliefHeight(relief: CityRelief): (x: number, y: number) => number {
+  const nearestAt = prepareNearestOnLine(relief.line),
+    lowSide = relief.kind === CLIFF ? cliffLowSide(relief) : 1;
+  return (x, y) => reliefHeightAt(relief, x, y, nearestAt, lowSide);
+}
+
+/** Hauteur du terrain en (x, y), avec ce que `prepareReliefHeight` a préparé. */
+function reliefHeightAt(
+  relief: CityRelief,
+  x: number,
+  y: number,
+  nearestAt: (x: number, y: number) => NearestOnLine,
+  lowSide: number,
+): number {
   const [first, second] = relief.line;
   if (relief.kind === HILL) {
     const distanceSquared = (x - first[0]) ** 2 + (y - first[1]) ** 2;
@@ -121,14 +199,14 @@ export function reliefHeightAt(relief: CityRelief, x: number, y: number, lowSide
     );
   }
   if (relief.kind === CLIFF) {
-    const below = distanceBelowCrest(relief, x, y, lowSide);
+    const below = distanceBelowCrest(relief, x, y, lowSide, nearestAt(x, y));
     return (
       CLIFF_DROP / (1 + Math.exp(below / CLIFF_STEEPNESS)) -
       CLIFF_GENTLE_SLOPE * Math.tanh(below / CLIFF_GENTLE_REACH) +
       undulation(x, y)
     );
   }
-  const distance = nearestOnLine(relief.line, x, y).distance;
+  const distance = nearestAt(x, y).distance;
   return (
     -RAVINE_VALLEY_DEPTH * Math.exp(-(distance ** 2) / (2 * RAVINE_VALLEY_REACH ** 2)) +
     RAVINE_TILT * x +

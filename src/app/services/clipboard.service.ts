@@ -6,10 +6,9 @@ import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { appState } from '../core/state.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { toolOptions } from '../models/editor.model.js';
-import { pushUndo } from './history.service.js';
+import { pushUndo, repaintTerrainSinceUndoStep } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
-import { renderRegion } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 
 export function copyZone() {
@@ -84,7 +83,7 @@ export function pasteAt(w) {
     appState.currentMap.paths.push({ ...p, id: newUniqueId(), pts: p.pts.map((q) => [round1(q[0] + ox), round1(q[1] + oy)]) });
   if (!appState.currentMap.deco) appState.currentMap.deco = [];
   for (const d of appState.mapClipboard.deco) appState.currentMap.deco.push([d[0], round1(d[1] + ox), round1(d[2] + oy), d[3], d[4]]);
-  renderRegion(0, 0, W - 1, H - 1);
+  repaintTerrainSinceUndoStep();
   appState.selectedItem = { kind: 'multi', items: no, rect: [ox, oy, ox + appState.mapClipboard.w, oy + appState.mapClipboard.h] };
   markMapModified();
   renderOptionsPanel();

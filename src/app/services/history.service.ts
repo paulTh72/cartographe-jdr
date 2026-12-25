@@ -5,48 +5,14 @@
 import { renderOptionsPanel } from '../components/panel/panel.component.js';
 import { appState } from '../core/state.js';
 import { $ } from '../core/utils/dom.util.js';
-import { fromPlain } from '../models/map-reading.js';
+import { readHistoryStep } from '../models/history-step.js';
 import { serializeForHistory } from '../models/map-writing.js';
-import type { MapData } from '../models/map.model.js';
 import { requestMapRedraw } from './scene.service.js';
 import { markMapModified } from './storage.service.js';
 import { changedTerrain } from './terrain-changes.js';
 import { repaintTerrain } from './terrain-render.service.js';
 import { toast } from '../shared/toast.service.js';
 import { reopenShapeEditAfterRestore } from './path-shape/path-shape-mode.service.js';
-
-/** Ce que remet « Annuler » : tout champ qu'une action peut changer doit être ici, sinon l'annuler ne le ramène pas. */
-const RESTORED_FIELDS = [
-  'cells',
-  'terrainUnderFields',
-  'terrainUnderWater',
-  'cityRelief',
-  'blockRoofColor',
-  'houseRoof',
-  'districtRoofs',
-  'terrainUnderSquares',
-  'automaticDistricts',
-  'cityCenter',
-  'dist',
-  'deco',
-  'objs',
-  'paths',
-  'realm',
-  'realms',
-  'name',
-  'style',
-  'lettering',
-  'icons',
-  'relief',
-  'unknownLandsEdge',
-  'lay',
-  'fog',
-  'party',
-  'notes',
-  'zones',
-  'culture',
-  'shade',
-];
 
 export function updateUndoButtons() {
   const u = !appState.undoStack.length,
@@ -79,17 +45,26 @@ function keepUnchanged<T>(current: T[], currentAsRestored: T[], restored: T[]): 
   });
 }
 
+/** La carte ouverte, relue comme une étape : sinon un réglage absent et un réglage vide paraîtraient différents. */
+const readCurrentMap = () => readHistoryStep(serializeForHistory(appState.currentMap));
+
+/**
+ * Repeint le terrain là où la carte a changé depuis la dernière étape d'annulation. À appeler à la fin d'une action,
+ * au lieu de tout repeindre : l'étape gardée par `pushUndo` dit comment était la carte avant.
+ */
+export function repaintTerrainSinceUndoStep() {
+  repaintTerrain(changedTerrain(readHistoryStep(appState.undoStack.at(-1)), readCurrentMap()));
+}
+
 /** Remet la carte ouverte dans un état de l'historique. */
 export function restoreFromHistory(str) {
-  const d = fromPlain(JSON.parse(str));
-  if (!d) return;
+  const restored = readHistoryStep(str);
+  if (!restored) return;
   const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
-  // la carte ouverte relue de la même façon : sinon un réglage absent et un réglage vide paraîtraient différents
-  const current = fromPlain(JSON.parse(serializeForHistory(appState.currentMap)));
-  const restored: Partial<MapData> = Object.fromEntries(RESTORED_FIELDS.map((field) => [field, d[field]]));
-  const changed = changedTerrain(current, restored);
-  restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, d.objs);
-  restored.paths = keepUnchanged(appState.currentMap.paths, current.paths, d.paths);
+  const current = readCurrentMap(),
+    changed = changedTerrain(current, restored);
+  restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, restored.objs);
+  restored.paths = keepUnchanged(appState.currentMap.paths, current.paths, restored.paths);
   Object.assign(appState.currentMap, restored);
   $('#mapName').textContent = appState.currentMap.name;
   appState.selectedItem = null;

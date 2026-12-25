@@ -1,10 +1,13 @@
 /**
  * terrain-changes
  * Quelle partie du terrain peint est à refaire quand la carte passe d'un état à un autre (annuler, rétablir, route
- * modifiée). Repeindre toute la carte prend une seconde ou plus : on ne repeint que là où quelque chose a changé.
+ * modifiée, bouton du panneau, fin d'un geste). Repeindre toute la carte prend une seconde ou plus : on ne repeint que
+ * là où quelque chose a changé.
  */
+import { activeMapStyle } from '../core/render-style.js';
 import { appState } from '../core/state.js';
 import { decorationReach } from '../drawing/deco.drawing.js';
+import { NO_DISTRICT } from '../models/city-automation.model.js';
 import type { PlacedDecoration } from '../models/deco.model.js';
 import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import { isPackIce, isWater } from '../models/terrain.model.js';
@@ -16,9 +19,32 @@ const CHANGE_REACH = 96;
 const SHORE_CHANGE_REACH = 192;
 
 /** Ce qui se dessine par-dessus le terrain, ou ne se voit pas dessus : le changer ne demande pas de le repeindre. */
-const FIELDS_WITHOUT_TERRAIN = ['name', 'icons', 'lettering', 'notes', 'zones', 'culture'];
-/** Ce qui se compare morceau par morceau ; tout autre changement (style, relief…) touche la carte entière. */
-const LOCAL_FIELDS = ['cells', 'realm', 'dist', 'deco', 'objs', 'paths'];
+const FIELDS_WITHOUT_TERRAIN = [
+  'name',
+  'icons',
+  'lettering',
+  'notes',
+  'zones',
+  'culture',
+  'fog',
+  'party',
+  'terrainUnderFields',
+  'terrainUnderWater',
+  'terrainUnderSquares',
+  'automaticDistricts',
+  'cityCenter',
+  'blockRoofColor',
+  'houseRoof',
+  'districtRoofs',
+];
+/** Ce qui se compare à part ; tout autre changement (style, relief…) touche la carte entière. */
+const LOCAL_FIELDS = ['cells', 'realm', 'dist', 'deco', 'objs', 'paths', 'realms', 'lay'];
+/** Les seuls réglages de mise en page qui changent le terrain ou le parchemin des terres inconnues. */
+const TERRAIN_LAYOUT_FIELDS = ['grassAmount', 'whitePaper', 'waterLines', 'realmOpacity', 'paper'];
+/** Sur une carte du monde, le décor s'écarte de ces tracés ; les autres passent par-dessus sans rien y changer. */
+const PATHS_SHAPING_WORLD = ['riviere', 'route', 'chemin'];
+/** Tant qu'aucun tracé de ce type n'existe, certains styles dessinent eux-mêmes les frontières des royaumes. */
+const DRAWN_BORDER = 'frontiere';
 
 /** Rectangle en unités de carte, agrandi à chaque changement trouvé ; vide au départ. */
 class ChangedArea {
@@ -56,13 +82,13 @@ function addChangedCells(area: ChangedArea, before: ArrayLike<unknown> | null, a
   if (!before && !after) return true;
   if (!before || !after || before.length !== after.length) return false;
   const { currentMap, cellSize } = appState,
-    // sur un plan de ville, l'eau n'ombre pas ses alentours
-    hasShoreMoved = (i: number) =>
-      currentMap.kind === 'world' && isWater(before[i] as string) !== isWater(after[i] as string);
+    // sur un plan de ville, l'eau n'ombre pas ses alentours, et la lettre d'une banquise désigne l'herbe
+    isWorld = currentMap.kind === 'world',
+    hasShoreMoved = (i: number) => isWorld && isWater(before[i] as string) !== isWater(after[i] as string);
   for (let i = 0; i < before.length; i++) {
     if (before[i] === after[i]) continue;
     // la mer sous la banquise dépend de l'eau qui l'entoure, même loin
-    if (isPackIce(before[i] as string) || isPackIce(after[i] as string)) return false;
+    if (isWorld && (isPackIce(before[i] as string) || isPackIce(after[i] as string))) return false;
     const reach = hasShoreMoved(i) ? SHORE_CHANGE_REACH : CHANGE_REACH;
     area.add(((i % currentMap.w) + 0.5) * cellSize, (Math.floor(i / currentMap.w) + 0.5) * cellSize, reach);
   }
@@ -77,13 +103,46 @@ function forEachChanged<T>(before: T[], after: T[], addToArea: (element: T) => v
   for (const element of after) if (!textsBefore.has(JSON.stringify(element))) addToArea(element);
 }
 
-/** Tout ce que la carte retient, à part ce qui se compare morceau par morceau et ce qui ne touche pas le terrain. */
+/** Tout ce qui touche la carte entière : les réglages généraux, la couleur des royaumes et la mise en page. */
 const globalFields = (map: Partial<MapData>, fields: string[]) =>
-  JSON.stringify(
+  JSON.stringify([
     fields
       .filter((field) => !LOCAL_FIELDS.includes(field) && !FIELDS_WITHOUT_TERRAIN.includes(field))
       .map((field) => map[field] ?? null),
+    TERRAIN_LAYOUT_FIELDS.map((field) => map.lay?.[field] ?? null),
+  ]);
+
+/**
+ * Les cases des royaumes, chacune avec la couleur de son royaume : renommer un royaume ne change rien, changer sa
+ * couleur change ses cases.
+ */
+function realmTintCodes({ cells, realm, realms }: Partial<MapData>): string[] {
+  if (!realm) return cells.map(() => '');
+  const tints = new Map((realms ?? []).map(({ c: code, col: color }) => [code, code + color]));
+  return realm.map((code) => tints.get(code) ?? '');
+}
+
+/** Le style ouvert dessine-t-il lui-même les frontières des royaumes de cette carte ? */
+function hasAutomaticBorders({ realm, paths }: Partial<MapData>): boolean {
+  const { dottedBorders, borderMark } = activeMapStyle.current;
+  return !!(dottedBorders || borderMark) && !!realm && !paths?.some(({ t: type }) => type === DRAWN_BORDER);
+}
+
+/** Les pointillés d'une frontière automatique se recalent sur toute sa longueur dès qu'elle bouge. */
+function haveAutomaticBordersMoved(before: Partial<MapData>, after: Partial<MapData>): boolean {
+  if (!hasAutomaticBorders(before) && !hasAutomaticBorders(after)) return false;
+  return (
+    hasAutomaticBorders(before) !== hasAutomaticBorders(after) ||
+    before.realm?.join('') !== after.realm?.join('') ||
+    before.cells?.join('') !== after.cells?.join('')
   );
+}
+
+/** Une rue déplacée peut changer le quartier de tout un pâté de maisons, même loin d'elle. */
+function haveDistrictsMoved(before: Partial<MapData>, after: Partial<MapData>): boolean {
+  if (!after.dist?.some((code) => code !== NO_DISTRICT)) return false;
+  return JSON.stringify(before.paths) !== JSON.stringify(after.paths);
+}
 
 /**
  * Cases du terrain à repeindre quand la carte ouverte passe de `before` à `after` (les champs restaurés seulement) ;
@@ -93,9 +152,11 @@ export function changedTerrain(before: Partial<MapData>, after: Partial<MapData>
   const fields = Object.keys(after),
     area = new ChangedArea();
   if (globalFields(before, fields) !== globalFields(after, fields)) return wholeMap();
+  if (haveAutomaticBordersMoved(before, after) || haveDistrictsMoved(before, after)) return wholeMap();
+  const isWorld = appState.currentMap.kind === 'world';
   const areCellsComparable =
     addChangedCells(area, before.cells, after.cells) &&
-    addChangedCells(area, before.realm, after.realm) &&
+    addChangedCells(area, realmTintCodes(before), realmTintCodes(after)) &&
     addChangedCells(area, before.dist, after.dist);
   if (!areCellsComparable) return wholeMap();
   forEachChanged((before.deco ?? []) as PlacedDecoration[], (after.deco ?? []) as PlacedDecoration[], (decoration) => {
@@ -103,8 +164,10 @@ export function changedTerrain(before: Partial<MapData>, after: Partial<MapData>
       { side, above, below } = decorationReach(type, size);
     area.add(x, y, CHANGE_REACH + Math.max(side, above, below));
   });
-  forEachChanged(before.objs as MapItem[], after.objs as MapItem[], ({ x, y }) => area.add(x, y));
-  forEachChanged(before.paths as MapPath[], after.paths as MapPath[], ({ pts: points }) => {
+  // le décor d'un monde s'écarte des lieux ; le sol d'une ville, lui, ne dépend pas de ses bâtiments
+  if (isWorld) forEachChanged(before.objs as MapItem[], after.objs as MapItem[], ({ x, y }) => area.add(x, y));
+  forEachChanged(before.paths as MapPath[], after.paths as MapPath[], ({ t: type, pts: points }) => {
+    if (isWorld && !PATHS_SHAPING_WORLD.includes(type)) return;
     for (const [x, y] of points ?? []) area.add(x, y);
   });
   return area.toCells();
@@ -114,6 +177,16 @@ export function changedTerrain(before: Partial<MapData>, after: Partial<MapData>
 export function changedAround<T>(before: T[], after: T[], pointsOf: (element: T) => number[][]): CellBox | null {
   const area = new ChangedArea();
   forEachChanged(before, after, (element) => pointsOf(element).forEach(([x, y]) => area.add(x, y)));
+  return area.toCells();
+}
+
+/** Cases à repeindre autour de celles pour lesquelles `hasChanged` est vrai ; null s'il n'y en a pas. */
+export function boxAroundCells(hasChanged: (cell: number) => boolean): CellBox | null {
+  const area = new ChangedArea(),
+    { currentMap, cellSize } = appState;
+  for (let cell = 0; cell < currentMap.w * currentMap.h; cell++)
+    if (hasChanged(cell))
+      area.add(((cell % currentMap.w) + 0.5) * cellSize, (Math.floor(cell / currentMap.w) + 0.5) * cellSize);
   return area.toCells();
 }
 
