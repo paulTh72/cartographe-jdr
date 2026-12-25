@@ -13,6 +13,7 @@ import {
   saveVersion,
   versionsOf,
 } from '../../../services/versions.service.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 
 const when = (t: number) =>
   t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' · ' + new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -71,8 +72,10 @@ export const VersionsDialogComponent: ComponentDef = {
       const row = e.target.closest('.ver');
       if (!row) return;
       if (e.target.closest('[data-go]')) {
-        applyVersion(row.dataset.id);
-        list();
+        runBehindLoadingScreen('Changement de version…', () => {
+          applyVersion(row.dataset.id);
+          list();
+        });
       } else if (e.target.closest('[data-del]')) {
         deleteVersion(row.dataset.id);
         list();

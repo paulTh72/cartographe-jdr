@@ -99,7 +99,7 @@ src/
                          versions, impression…
       players-bar/       barre qui cadre la fenêtre des joueurs
       save-alert/        alerte quand le navigateur n'enregistre plus
-    shared/              toast, écran de chargement
+    shared/              toast, écran et pastille de chargement
 ```
 
 ### Les composants

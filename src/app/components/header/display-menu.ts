@@ -9,6 +9,7 @@ import { toolOptions } from '../../models/editor.model.js';
 import { LAYERS } from '../../models/layers.model.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
+import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { openNamesDialog } from '../dialogs/names-dialog/names-dialog.component.js';
 
@@ -77,10 +78,13 @@ function onLayerChanged(input: HTMLInputElement) {
   const layer = input.dataset.layer;
   if (!layer) return;
   toolOptions.hiddenLayers[layer] = !input.checked;
-  if (LAYERS_PAINTED_IN_TERRAIN.includes(layer))
-    renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
   appState.selectedItem = null;
-  requestMapRedraw();
+  if (LAYERS_PAINTED_IN_TERRAIN.includes(layer))
+    runWithLoadingBadge(() => {
+      renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+      requestMapRedraw();
+    });
+  else requestMapRedraw();
   toast(input.checked ? 'Calque affiché' : 'Calque masqué (il revient au rechargement)');
 }
 

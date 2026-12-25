@@ -12,6 +12,7 @@ import { toPlain } from '../models/map-writing.js';
 import { createPlayersMap } from './players-file/players-map.js';
 import { drawScene } from './scene/map-scene.js';
 import { renderRegion } from './terrain-render.service.js';
+import { runBehindLoadingScreen } from '../shared/loading-screen.service.js';
 import { toast } from '../shared/toast.service.js';
 import { createTerrainCanvas } from '../core/utils/canvas.util.js';
 
@@ -123,10 +124,11 @@ export async function exportPNG(hd: boolean, withLegend: boolean) {
   let S = hd ? Math.min(4, 8192 / Math.max(Wu, Hu)) : Math.min(2, 4096 / Math.max(Wu, Hu));
   while (Wu * S * Hu * S > (hd ? 60e6 : 17e6)) S *= 0.9;
   $('#dMore').hidden = true;
-  toast(hd ? "Préparation de l'image haute définition…" : "Préparation de l'image…");
-  await new Promise((r) => setTimeout(r, 30));
-  const c = renderMapCanvas(S, withLegend);
-  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+  let c: HTMLCanvasElement, blob: Blob | null;
+  await runBehindLoadingScreen(hd ? "Préparation de l'image haute définition…" : "Préparation de l'image…", async () => {
+    c = renderMapCanvas(S, withLegend);
+    blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+  });
   if (!blob) {
     toast("Image trop grande pour cet appareil : essayez l'export normal");
     return;

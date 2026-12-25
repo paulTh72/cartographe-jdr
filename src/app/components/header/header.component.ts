@@ -11,9 +11,11 @@ import { $ } from '../../core/utils/dom.util.js';
 import { DISPLAY_MENU_STYLES, DISPLAY_MENU_TEMPLATE, initDisplayMenu } from './display-menu.js';
 import { CITY_STEP_KEYS, CITY_STEPS } from '../../models/city-step.model.js';
 import { redo, undo } from '../../services/history.service.js';
-import { openMap } from '../../services/maps.service.js';
+import { openMapBehindLoadingScreen } from '../../services/maps.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { clampZoom, fitView, resize } from '../../services/view.service.js';
+import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
+import type { MapData } from '../../models/map.model.js';
 
 /** Montre l'entrée « Noms affichés » du menu Affichage sur une carte du monde seulement : un plan de ville n'a pas ces familles de noms. */
 export function syncNamesButton() {
@@ -31,6 +33,32 @@ export function setPresent(on) {
     resize();
     appState.currentMap && fitView();
   }, 30);
+}
+
+/** Marges laissées autour d'une région quand on revient à la carte qui la contient, en pixels. */
+const REGION_SIDE_MARGIN = 60;
+const REGION_TOP_MARGIN = 120;
+/** La région est montrée un peu sous le milieu de l'écran (pixels) : les messages passent au-dessus. */
+const REGION_SHIFT_DOWN = 20;
+
+/** De retour sur la carte du monde : montre le lieu ou la région d'où l'on vient. */
+function showWhereMapWas(worldMap: MapData, leftMapId: string) {
+  const place = worldMap.objs.find((item) => item.link === leftMapId);
+  if (place) {
+    focusOnItem(place);
+    return;
+  }
+  const zone = (worldMap.zones || []).find((candidate) => candidate.link === leftMapId);
+  if (!zone) return;
+  const [left, top, right, bottom] = zone.rect,
+    { viewport } = appState,
+    { clientWidth, clientHeight } = appState.canvas;
+  viewport.s = clampZoom(
+    Math.min((clientWidth - REGION_SIDE_MARGIN) / (right - left), (clientHeight - REGION_TOP_MARGIN) / (bottom - top)),
+  );
+  viewport.x = clientWidth / 2 - ((left + right) / 2) * viewport.s;
+  viewport.y = clientHeight / 2 + REGION_SHIFT_DOWN - ((top + bottom) / 2) * viewport.s;
+  requestMapRedraw();
 }
 
 /** Boutons des étapes d'un plan de ville. */
@@ -88,8 +116,8 @@ ${DISPLAY_MENU_STYLES}
 @media(max-width:420px){.kind{display:none}.mapbtn{padding-left:10px}}
 `,
   init(): void {
-    $('#undo').onclick = undo;
-    $('#redo').onclick = redo;
+    $('#undo').onclick = () => runWithLoadingBadge(undo);
+    $('#redo').onclick = () => runWithLoadingBadge(redo);
     initDisplayMenu();
     $('#presBtn').onclick = () => setPresent(true);
     $('#styleBtn').onclick = () => openAppearance();
@@ -97,22 +125,7 @@ ${DISPLAY_MENU_STYLES}
       const cur = appState.currentMap,
         p = appState.savedMaps.find((x) => x.id === cur.parent);
       if (!p) return;
-      openMap(p);
-      const o = p.objs.find((x) => x.link === cur.id);
-      if (o) {
-        focusOnItem(o);
-        return;
-      }
-      const z = (p.zones || []).find((x) => x.link === cur.id);
-      if (z) {
-        const [a, b, c2, d2] = z.rect,
-          w = appState.canvas.clientWidth,
-          h = appState.canvas.clientHeight;
-        appState.viewport.s = clampZoom(Math.min((w - 60) / (c2 - a), (h - 120) / (d2 - b)));
-        appState.viewport.x = w / 2 - ((a + c2) / 2) * appState.viewport.s;
-        appState.viewport.y = h / 2 + 20 - ((b + d2) / 2) * appState.viewport.s;
-        requestMapRedraw();
-      }
+      openMapBehindLoadingScreen(p, () => showWhereMapWas(p, cur.id));
     };
   },
 };

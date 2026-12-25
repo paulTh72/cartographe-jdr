@@ -16,6 +16,7 @@ import { setPresent } from '../../header/header.component.js';
 import { openMap } from '../../../services/maps.service.js';
 import { isSampleCityOffered } from '../../../services/sample-maps.service.js';
 import { saveLocal } from '../../../services/storage.service.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 import { toast } from '../../../shared/toast.service.js';
 import { onMapListClick } from './map-list-actions.js';
 import { createRequestedMap } from './new-map.js';
@@ -54,6 +55,22 @@ function segPick(id) {
     el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   });
   return () => el.querySelector('.on').dataset.v;
+}
+
+/** Ajoute à la liste les cartes d'un fichier .json, et ouvre la première. */
+async function importMapFile(file: File) {
+  try {
+    const maps = readMapFile(await file.text());
+    appState.savedMaps.push(...maps);
+    saveLocal();
+    openMap(maps[0]);
+    // les joueurs veulent regarder la carte, pas la modifier
+    if (maps[0].forPlayers) setPresent(true);
+    $('#dMaps').hidden = true;
+    toast(maps.length > 1 ? `${maps.length} cartes chargées` : 'Carte chargée : ' + maps[0].name);
+  } catch (_) {
+    toast("Ce fichier n'est pas une carte valide");
+  }
 }
 
 /** Composant MapsDialogComponent : template + styles + initialisation des interactions. */
@@ -151,22 +168,10 @@ textarea.txt.note{min-height:110px;resize:vertical;line-height:1.4}
     );
     $('#nCreate').onclick = createRequestedMap;
     $('#impBtn').onclick = () => $('#impFile').click();
-    $('#impFile').onchange = async (e) => {
+    $('#impFile').onchange = (e) => {
       const f = e.target.files[0];
       e.target.value = '';
-      if (!f) return;
-      try {
-        const maps = readMapFile(await f.text());
-        appState.savedMaps.push(...maps);
-        saveLocal();
-        openMap(maps[0]);
-        // les joueurs veulent regarder la carte, pas la modifier
-        if (maps[0].forPlayers) setPresent(true);
-        $('#dMaps').hidden = true;
-        toast(maps.length > 1 ? `${maps.length} cartes chargées` : 'Carte chargée : ' + maps[0].name);
-      } catch (_) {
-        toast("Ce fichier n'est pas une carte valide");
-      }
+      if (f) runBehindLoadingScreen('Chargement du fichier…', () => importMapFile(f));
     };
   },
 };

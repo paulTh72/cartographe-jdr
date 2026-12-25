@@ -13,7 +13,7 @@ import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { isPaperMark } from '../../../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import { CITY_ASSET_CATEGORIES, WORLD_ASSET_CATEGORIES, KEYCITY, SETTLE } from '../../../models/asset.model.js';
 import { pushUndo } from '../../../services/history.service.js';
-import { openMap } from '../../../services/maps.service.js';
+import { openMapBehindLoadingScreen } from '../../../services/maps.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
 import { toast } from '../../../shared/toast.service.js';
@@ -120,7 +120,7 @@ export const PlacesDialogComponent: ComponentDef = {
         const rm = appState.savedMaps.find((m) => m.id === zb.dataset.zone);
         if (rm) {
           $('#dPlaces').hidden = true;
-          openMap(rm);
+          openMapBehindLoadingScreen(rm);
         }
         return;
       }

@@ -13,6 +13,7 @@ import { useStyle } from '../core/render-style.js';
 import { appState } from '../core/state.js';
 import { drawMeasure } from '../drawing/measure.drawing.js';
 import { drawBorderWires, drawWire } from '../drawing/realm-wire.drawing.js';
+import { isWaitAnnounced, runWithLoadingBadge } from '../shared/loading-badge.service.js';
 import { mapCanvasFilter } from './map-canvas-filter.js';
 import { schedulePlayersRefresh } from './players-window/players-window.service.js';
 import { currentBorderGraph } from './realm-borders/border-graph.service.js';
@@ -39,6 +40,7 @@ export function renderFrame() {
   c.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   c.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
   if (!appState.currentMap) return;
+  if (hasMapChanged) measureMapDrawing();
   c.save();
   c.translate(viewport.x, viewport.y);
   c.scale(viewport.s, viewport.s);
@@ -86,6 +88,24 @@ function drawRealmWireMode() {
 /** La carte a changé depuis la dernière image : il faut la redessiner en entier. */
 let hasMapChanged = true;
 
+/** Au-delà de cette durée (ms), redessiner la carte se remarque : on l'annonce avec la pastille de chargement. */
+const NOTICEABLE_DRAWING_MS = 100;
+/** Temps pris par le dernier dessin de toute la carte (ms), jusqu'à l'image suivante. Il dépend de l'appareil et de la carte. */
+let lastMapDrawingMs = 0;
+
+/** À appeler au début d'un dessin de toute la carte, pour savoir combien de temps il prend. */
+function measureMapDrawing() {
+  const startedAt = performance.now();
+  requestAnimationFrame(() => (lastMapDrawingMs = performance.now() - startedAt));
+}
+
+/** Dessine l'image demandée. Si la carte est longue à redessiner, la pastille le dit d'abord, sauf pendant un geste. */
+function renderRequestedFrame() {
+  const isSlow = hasMapChanged && lastMapDrawingMs > NOTICEABLE_DRAWING_MS;
+  if (isSlow && !appState.pointerGesture && !isWaitAnnounced()) runWithLoadingBadge(renderFrame);
+  else renderFrame();
+}
+
 /** Redessine toute la carte à la prochaine image : à appeler dès que quelque chose y a changé. */
 export const requestMapRedraw = () => {
   hasMapChanged = true;
@@ -108,6 +128,6 @@ export const requestTerrainRedraw = (box: CellBox | null) => {
 export const requestViewRedraw = () => {
   if (!appState.redrawPending) {
     appState.redrawPending = true;
-    requestAnimationFrame(renderFrame);
+    requestAnimationFrame(renderRequestedFrame);
   }
 };
