@@ -156,6 +156,86 @@ const SCENARIOS = {
     return page;
   },
 
+  "une version garde l'écriture, le bord des terres inconnues et la couleur des toits": async () => {
+    /** Enregistre `kept`, passe à `changed`, revient à la version, puis à l'état gardé automatiquement. */
+    const switchVersions = (page, kept, changed) =>
+      page.evaluate(
+        async ([kept, changed]) => {
+          const { appState } = await import('/dist/app/core/state.js'),
+            versions = await import('/dist/app/services/versions.service.js'),
+            map = appState.currentMap,
+            fieldsNow = () => Object.fromEntries(Object.keys(kept).map((field) => [field, map[field] ?? null]));
+          Object.assign(map, kept);
+          const { id } = versions.saveVersion('Avant');
+          Object.assign(map, changed);
+          const recognized = versions.currentVersionId();
+          versions.applyVersion(id);
+          const restored = fieldsNow();
+          versions.applyVersion(map.versions[1].id);
+          return { recognized, restored, automatic: fieldsNow() };
+        },
+        [kept, changed],
+      );
+    const world = { lettering: 'plume', unknownLandsEdge: 'dechire' },
+      plainFields = { lettering: null, unknownLandsEdge: null },
+      page = await openWith(plainWorld());
+    assert.deepEqual(await switchVersions(page, world, plainFields), {
+      recognized: null,
+      restored: world,
+      automatic: plainFields,
+    });
+    await page.close();
+    const cityPage = await openWith(plainWorld({ kind: 'city', cells: 'g'.repeat(COLUMNS * ROWS) }));
+    const roofs = await switchVersions(cityPage, { blockRoofColor: 'rouge' }, { blockRoofColor: 'bleu' });
+    assert.deepEqual(roofs, {
+      recognized: null,
+      restored: { blockRoofColor: 'rouge' },
+      automatic: { blockRoofColor: 'bleu' },
+    });
+    return cityPage;
+  },
+
+  "une version d'avant l'écriture est reconnue, et laisse celle de la carte": async () => {
+    const page = await openWith(plainWorld());
+    const { recognized, recognizedOnceChanged, lettering } = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js'),
+        versions = await import('/dist/app/services/versions.service.js'),
+        version = versions.saveVersion('Ancienne'),
+        { lettering, unknownLandsEdge, blockRoofColor, ...olderFields } = JSON.parse(version.data);
+      version.data = JSON.stringify(olderFields);
+      const recognized = versions.currentVersionId() === version.id;
+      appState.currentMap.lettering = 'plume';
+      const recognizedOnceChanged = versions.currentVersionId() === version.id;
+      versions.applyVersion(version.id);
+      return { recognized, recognizedOnceChanged, lettering: appState.currentMap.lettering };
+    });
+    assert.ok(recognized);
+    assert.ok(!recognizedOnceChanged);
+    assert.equal(lettering, 'plume');
+    return page;
+  },
+
+  "sans place pour garder l'état actuel, on ne change pas de version": async () => {
+    const versions = Array.from({ length: 10 }, (_, i) => ({
+      id: 'v' + i,
+      name: 'Version ' + i,
+      at: 1,
+      data: JSON.stringify({ name: 'Ancien nom ' + i }),
+    }));
+    const page = await openWith(plainWorld({ versions }));
+    const names = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js'),
+        { applyVersion, deleteVersion } = await import('/dist/app/services/versions.service.js');
+      applyVersion('v0');
+      const withoutRoom = appState.currentMap.name;
+      deleteVersion('v9');
+      applyVersion('v0');
+      return { withoutRoom, withRoom: appState.currentMap.name, kept: appState.currentMap.versions.length };
+    });
+    assert.deepEqual(names, { withoutRoom: 'Monde', withRoom: 'Ancien nom 0', kept: 10 });
+    return page;
+  },
+
   'le cadre suit le style, sauf quand il a été choisi à la main': async () => {
     const page = await openWith(plainWorld());
     const frames = await page.evaluate(async () => {
