@@ -13,6 +13,8 @@ const NOISE_OCTAVES = 3;
 /** Chaque octave est tournée de cet angle (en radians), pour cacher la grille du bruit. */
 const FIRST_OCTAVE_ANGLE = 0.6;
 const OCTAVE_TURN = 0.9;
+/** Force de la première octave, et ce qu'il en reste à chaque octave suivante. */
+const FIRST_OCTAVE_WEIGHT = 0.6;
 const OCTAVE_FADING = 0.38;
 /** Pente minimale du bruit : plus petite, les chenaux s'étranglent là où le bruit est plat. */
 const MIN_SLOPE = 0.009;
@@ -21,25 +23,24 @@ const SLOPE_STEP = 0.5;
 
 /** Bruit doux entre 0 et 1, sans direction visible. */
 export function smoothNoise(x: number, y: number, seed: number): number {
-  let total = 0,
-    weight = 0.6,
-    weights = 0;
+  let total = 0;
   for (let octave = 0; octave < NOISE_OCTAVES; octave++) {
-    const { cosine, sine } = OCTAVE_ROTATIONS[octave],
-      frequency = 2 ** octave,
+    const { cosine, sine, frequency, weight } = OCTAVES[octave],
       turnedX = (x * cosine - y * sine) * frequency + NOISE_OFFSET,
       turnedY = (x * sine + y * cosine) * frequency + NOISE_OFFSET;
     total += weight * valueNoise(turnedX, turnedY, seed + octave * 17);
-    weights += weight;
-    weight *= OCTAVE_FADING;
   }
-  return total / weights;
+  return total / OCTAVE_WEIGHTS;
 }
 
-const OCTAVE_ROTATIONS = Array.from({ length: NOISE_OCTAVES }, (_, octave) => {
+/** Ce qui ne change pas d'un point à l'autre, calculé une fois : ce bruit est lu des millions de fois par carte. */
+const OCTAVES = Array.from({ length: NOISE_OCTAVES }, (_, octave) => {
   const angle = FIRST_OCTAVE_ANGLE + octave * OCTAVE_TURN;
-  return { cosine: Math.cos(angle), sine: Math.sin(angle) };
+  let weight = FIRST_OCTAVE_WEIGHT;
+  for (let faded = 0; faded < octave; faded++) weight *= OCTAVE_FADING;
+  return { cosine: Math.cos(angle), sine: Math.sin(angle), frequency: 2 ** octave, weight };
 });
+const OCTAVE_WEIGHTS = OCTAVES.reduce((sum, { weight }) => sum + weight, 0);
 
 /** Passage doux de 0 (sous `low`) à 1 (au-dessus de `high`). */
 export function smoothStep(low: number, high: number, amount: number): number {

@@ -8,8 +8,8 @@
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
-import { CLIFF, type CityRelief } from '../../models/city-relief.model.js';
-import { cliffLowSide, reliefHeightAt } from '../../services/city-relief/relief-geometry.js';
+import type { CityRelief } from '../../models/city-relief.model.js';
+import { prepareReliefHeight } from '../../services/city-relief/relief-geometry.js';
 import { coveredGroundPixels } from './covered-ground.js';
 
 /** Écart entre deux points de la grille des hauteurs (unités de dessin). */
@@ -59,15 +59,10 @@ function heightGridOf(relief: CityRelief, width: number, height: number): Height
   const columns = Math.ceil(width / GRID_STEP) + 3,
     rows = Math.ceil(height / GRID_STEP) + 3,
     heights = new Float32Array(columns * rows),
-    lowSide = relief.kind === CLIFF ? cliffLowSide(relief) : undefined;
+    heightAt = prepareReliefHeight(relief);
   for (let row = 0; row < rows; row++)
     for (let column = 0; column < columns; column++)
-      heights[row * columns + column] = reliefHeightAt(
-        relief,
-        (column - 1) * GRID_STEP,
-        (row - 1) * GRID_STEP,
-        lowSide,
-      );
+      heights[row * columns + column] = heightAt((column - 1) * GRID_STEP, (row - 1) * GRID_STEP);
   const slopeX = new Float32Array(columns * rows),
     slopeY = new Float32Array(columns * rows);
   for (let row = 1; row < rows - 1; row++)

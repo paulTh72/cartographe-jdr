@@ -111,9 +111,33 @@ export function shapeIce(area: IceArea): IceShape {
   };
 }
 
+/** Dit si un point est assez près d'une case de la zone pour que son bord, même déformé par le bruit, y passe. */
+function findCellsNearZone({ firstColumn, firstRow, columns, rows, cellUnits, contains }: IceArea) {
+  const reach = Math.ceil((FINE_ROUGHNESS + BROAD_ROUGHNESS) / 2 / cellUnits + 0.5),
+    // une case de plus tout autour, comme dans `measureDepth`
+    width = columns + 2,
+    height = rows + 2,
+    isNear = new Uint8Array(width * height);
+  for (let row = 0; row < height; row++)
+    for (let column = 0; column < width; column++) {
+      if (!contains(firstColumn + column - 1, firstRow + row - 1)) continue;
+      for (let y = Math.max(0, row - reach); y <= Math.min(height - 1, row + reach); y++)
+        for (let x = Math.max(0, column - reach); x <= Math.min(width - 1, column + reach); x++)
+          isNear[y * width + x] = 1;
+    }
+  return (x: number, y: number): boolean => {
+    const column = Math.max(0, Math.min(width - 1, Math.floor(x / cellUnits) - firstColumn + 1)),
+      row = Math.max(0, Math.min(height - 1, Math.floor(y / cellUnits) - firstRow + 1));
+    return isNear[row * width + column] === 1;
+  };
+}
+
 /** Niveau de glace en chaque point de la grille. */
 function measureIce(area: IceArea, grid: FieldGrid, box: UnitBox): Float32Array {
-  const levels = new Float32Array(grid.columns * grid.rows).fill(FAR_FROM_ICE),
+  // au large, loin de toute case de la zone, la distance au bord ne descend plus : pas besoin de la mesurer
+  const openWaterLevel = Math.max(-area.cellUnits / 2 - ZONE_MARGIN, FAR_FROM_ICE),
+    levels = new Float32Array(grid.columns * grid.rows).fill(openWaterLevel),
+    isNearZone = findCellsNearZone(area),
     zoneDepthAt = measureDepth(area),
     levelAt = iceLevelFor(area.letter, box, measureDepth({ ...area, contains: area.containsAnyIce })),
     isPancake = area.letter === PANCAKE_ICE,
@@ -124,6 +148,7 @@ function measureIce(area: IceArea, grid: FieldGrid, box: UnitBox): Float32Array 
     firstRow = Math.round(grid.top / FIELD_STEP);
   for (let row = 0; row < grid.rows; row++)
     for (let column = 0; column < grid.columns; column++) {
+      if (!isNearZone(grid.left + column * FIELD_STEP, grid.top + row * FIELD_STEP)) continue;
       const x = (firstColumn + column) * FIELD_STEP + shiftX(firstColumn + column, firstRow + row) * strength,
         y = (firstRow + row) * FIELD_STEP + shiftY(firstColumn + column, firstRow + row) * strength,
         zoneDepth = Math.min(zoneDepthAt(x, y), zoneDepthAt(x, y + footDrop)) - ZONE_MARGIN;
