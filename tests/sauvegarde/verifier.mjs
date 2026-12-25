@@ -64,7 +64,7 @@ async function openApp(context) {
   return page;
 }
 
-const appReady = (page) => page.waitForFunction(() => (document.querySelector('#mapName')?.textContent ?? '…') !== '…');
+const appReady = (page) => page.waitForFunction(() => !document.getElementById('loadingScreen'));
 
 /** Renomme une carte (ou la carte ouverte), comme le ferait un outil. */
 const edit = (page, name, id) =>

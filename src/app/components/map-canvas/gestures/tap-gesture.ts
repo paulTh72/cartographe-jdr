@@ -7,9 +7,9 @@ import { appState } from '../../../core/state.js';
 import type { MapPoint } from '../../../models/pointer-gesture.model.js';
 import { itemAt, pathAt, settlementNearFinger } from '../../../services/editing/item-picking.service.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
-import { openMap } from '../../../services/maps.service.js';
+import { openMapBehindLoadingScreen } from '../../../services/maps.service.js';
 import { zoneLabelHit } from '../../../services/region.service.js';
-import { requestMapRedraw, requestViewRedraw } from '../../../services/scene.service.js';
+import { requestViewRedraw } from '../../../services/scene.service.js';
 import { hideFiche, showFiche } from '../../fiche/fiche.component.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 
@@ -18,9 +18,8 @@ export function openTappedRegion(point: MapPoint): boolean {
   const regionLabel = zoneLabelHit(point),
     regionMap = regionLabel && appState.savedMaps.find((savedMap) => savedMap.id === regionLabel.link);
   if (!regionMap) return false;
-  openMap(regionMap);
+  openMapBehindLoadingScreen(regionMap);
   appState.pointerGesture = null;
-  requestMapRedraw();
   return true;
 }
 

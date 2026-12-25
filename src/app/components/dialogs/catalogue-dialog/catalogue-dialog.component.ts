@@ -17,6 +17,7 @@ import {
   type CatalogueEntry,
 } from '../../../services/catalogue/catalogue.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
+import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
 import { entryCardHtml } from '../../panel/catalogue-shelf.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { CATALOGUE_DIALOG_STYLES } from './catalogue-dialog.styles.js';
@@ -75,10 +76,15 @@ function openFamiliesHtml(): string {
     .join('');
 }
 
-/** Remplit la fenêtre : le résultat de la recherche, ou ce qui est ouvert. */
+/** Remplit la fenêtre : la liste des familles tout de suite, puis les vignettes, longues à dessiner la première fois. */
 function renderCatalogue() {
+  $('#catalogueFamilies').innerHTML = familyListHtml(!!writtenQuery());
+  runWithLoadingBadge(renderCards, 'Dessin des vignettes…');
+}
+
+/** Montre les vignettes : le résultat de la recherche, ou ce qui est ouvert. */
+function renderCards() {
   const query = writtenQuery();
-  $('#catalogueFamilies').innerHTML = familyListHtml(!!query);
   $('#catalogueCards').innerHTML = query ? searchResultsHtml(query) : openFamiliesHtml();
   $('#catalogueCards').scrollTop = 0;
 }
@@ -88,6 +94,8 @@ export function openCatalogue() {
   openKind = chosenEntry(appState.activeTool)?.family.kind ?? 'asset';
   openFamilyIndex = null;
   $('#catalogueSearch').value = '';
+  // les vignettes de la dernière fois ne sont pas forcément celles de cet outil
+  $('#catalogueCards').innerHTML = '';
   $('#dCatalogue').hidden = false;
   renderCatalogue();
   $('#catalogueFamilies .on').scrollIntoView({ block: 'nearest', inline: 'start' });

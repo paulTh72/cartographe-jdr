@@ -20,6 +20,8 @@ import { keepOpenTerrain } from './kept-terrains.js';
 import { setupTerrainCanvas } from './terrain-render.service.js';
 import { fitView } from './view.service.js';
 import { keepCompassClearOfLegend } from './legend.service.js';
+import type { MapData } from '../models/map.model.js';
+import { runBehindLoadingScreen } from '../shared/loading-screen.service.js';
 
 /** Affiche une carte à la place de celle qui est ouverte. */
 export function openMap(m) {
@@ -55,3 +57,10 @@ export function openMap(m) {
   if (LETTERINGS[m.lettering]) loadLetteringFonts([LETTERINGS[m.lettering]]).then(requestMapRedraw);
   rememberOpenedMap();
 }
+
+/** Ouvre une carte derrière l'écran de chargement, puis fait `afterOpening` avant de le retirer. */
+export const openMapBehindLoadingScreen = (map: MapData, afterOpening?: () => void) =>
+  runBehindLoadingScreen('Ouverture de la carte…', () => {
+    openMap(map);
+    afterOpening?.();
+  });

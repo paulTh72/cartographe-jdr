@@ -13,7 +13,9 @@ import { TOOL_OPTIONS } from './tool-options/tool-options.js';
 import { selectionToolOptions } from './tool-options/selection-options.js';
 import { onPanelButton } from './panel-actions/panel-buttons.js';
 import { onPanelInput } from './panel-actions/panel-inputs.js';
+import { slowButtonMessage } from './panel-actions/slow-buttons.js';
 import { rememberAutomaticBlock } from './panel-ui.js';
+import { runBehindLoadingScreen } from '../../shared/loading-screen.service.js';
 
 /** Remplit le panneau d’options : la sélection s'il y en a une, sinon les réglages de l’outil actif. */
 export function renderOptionsPanel() {
@@ -35,6 +37,13 @@ function renderHeading() {
   $('#pImage').innerHTML = imageHtml;
   $('#pFamily').textContent = familyTitle;
   $('#pStar').innerHTML = starHtml;
+}
+
+/** Applique un bouton du panneau, puis redessine le panneau et la carte s'il le faut. */
+function pressPanelButton(buttonName: string, buttonValue: string) {
+  if (!onPanelButton(buttonName, buttonValue)) return;
+  renderOptionsPanel();
+  requestMapRedraw();
 }
 
 /** Composant PanelComponent : template + styles + initialisation des interactions. */
@@ -130,9 +139,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
         requestMapRedraw();
         return;
       }
-      if (!onPanelButton(a, v)) return;
-      renderOptionsPanel();
-      requestMapRedraw();
+      const loadingMessage = slowButtonMessage(a);
+      if (loadingMessage) runBehindLoadingScreen(loadingMessage, () => pressPanelButton(a, v));
+      else pressPanelButton(a, v);
     });
     appState.optionsPanelEl.addEventListener('change', (e) => {
       if (e.target.tagName === 'SELECT') e.target.dispatchEvent(new Event('input', { bubbles: true }));

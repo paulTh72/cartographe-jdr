@@ -14,6 +14,7 @@ import type { MapItem } from '../../models/map.model.js';
 import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { chooseCityStep, currentCityStep } from '../../services/city-step.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
+import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
 
 /** Outils de chaque étape d'une carte du monde. */
 const STEPS = {
@@ -188,13 +189,13 @@ export const ToolbarComponent: ComponentDef = {
     });
     $('#toolPop').addEventListener('click', (e) => {
       const b = e.target.closest('[data-t]');
-      if (b) setTool(b.dataset.t);
+      if (b) runWithLoadingBadge(() => setTool(b.dataset.t));
     });
     document
       .querySelectorAll<HTMLElement>('.steps [data-step]')
-      .forEach((button) => (button.onclick = () => setEditStep(button.dataset.step)));
+      .forEach((button) => (button.onclick = () => runWithLoadingBadge(() => setEditStep(button.dataset.step))));
     document
       .querySelectorAll('.tb[data-tool]')
-      .forEach((b) => ((b as any).onclick = () => setTool((b as any).dataset.tool)));
+      .forEach((b) => ((b as any).onclick = () => runWithLoadingBadge(() => setTool((b as any).dataset.tool))));
   },
 };

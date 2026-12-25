@@ -14,6 +14,7 @@ import { toolOptions } from '../../models/editor.model.js';
 import { copyZone } from '../../services/clipboard.service.js';
 import { redo, undo } from '../../services/history.service.js';
 import { requestViewRedraw } from '../../services/scene.service.js';
+import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { runWireShortcut } from './gestures/realm-wire-gesture.js';
 import { keyboardHand } from './gestures/pointers.js';
@@ -79,8 +80,7 @@ function runControlShortcut(e: KeyboardEvent, key: string): boolean {
   if (key === 'z' || key === 'y') {
     e.preventDefault();
     if (!e.altKey) e.stopPropagation();
-    if (key === 'y' || e.shiftKey) redo();
-    else undo();
+    runWithLoadingBadge(key === 'y' || e.shiftKey ? redo : undo);
     return true;
   }
   return false;

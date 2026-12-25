@@ -25,6 +25,7 @@ import { currentRealmOpacity, MAX_REALM_OPACITY } from '../../../services/realm-
 import type { RealmOpacity } from '../../../services/realm-tint.js';
 import { setRealmColor } from '../../../services/realm.service.js';
 import { styleOf } from '../../../services/style.service.js';
+import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
 import { renderOptionsPanel } from '../../panel/panel.component.js';
 
 /** Teintes posées sur toute la carte. Valeurs enregistrées dans les cartes (`lay.style`) : ne pas renommer. */
@@ -141,6 +142,19 @@ function applyChangedInput(input: HTMLInputElement): void {
   fillColorsPane();
 }
 
+/** Applique le bouton touché dans l'onglet : teinte, papier, bord de mer, ou retour au réglage du style. */
+function applyPressedButton({ dataset }: HTMLButtonElement): void {
+  if ('resetRealmOpacity' in dataset) resetRealmOpacity();
+  else if ('waterLines' in dataset) setWaterLines(!!dataset.waterLines);
+  else if ('whitePaper' in dataset) {
+    setWhitePaper(!!dataset.whitePaper);
+    renderOptionsPanel();
+  } else if (dataset.tint) setLayoutOption('style', dataset.tint);
+  else if (dataset.resetNameKind) setNameKindColor(dataset.resetNameKind as NameKind, null);
+  else return;
+  fillColorsPane();
+}
+
 /** Composant ColorsPaneComponent : onglet « Couleurs » de la fenêtre Apparence. */
 export const ColorsPaneComponent: ComponentDef = {
   selector: 'app-colors-pane',
@@ -158,29 +172,19 @@ export const ColorsPaneComponent: ComponentDef = {
   init(): void {
     const body: HTMLElement = $('#colorsBody');
     // « change » et non « input » : une seule étape d'annulation quand on referme le sélecteur
-    body.addEventListener('change', (event: Event) => applyChangedInput(event.target as HTMLInputElement));
+    body.addEventListener('change', (event: Event) =>
+      runWithLoadingBadge(() => applyChangedInput(event.target as HTMLInputElement)),
+    );
     body.addEventListener('input', (event: Event) => {
       const slider = event.target as HTMLInputElement;
       if (slider.dataset.realmOpacity) slider.parentElement.querySelector('output').textContent = `${slider.value} %`;
     });
     body.addEventListener('click', (event: MouseEvent) => {
-      const target = event.target as HTMLElement,
-        paperButton = target.closest<HTMLElement>('button[data-white-paper]'),
-        waterButton = target.closest<HTMLElement>('button[data-water-lines]'),
-        tintButton = target.closest<HTMLElement>('button[data-tint]'),
-        resetButton = target.closest<HTMLElement>('button[data-reset-name-kind]');
-      if (target.closest('button[data-reset-realm-opacity]')) resetRealmOpacity();
-      else if (waterButton) setWaterLines(!!waterButton.dataset.waterLines);
-      else if (paperButton) {
-        setWhitePaper(!!paperButton.dataset.whitePaper);
-        renderOptionsPanel();
-      } else if (tintButton) setLayoutOption('style', tintButton.dataset.tint);
-      else if (resetButton) {
-        // le bouton est dans le <label> du sélecteur : sans cela, le clic l'ouvrirait aussi
-        event.preventDefault();
-        setNameKindColor(resetButton.dataset.resetNameKind as NameKind, null);
-      } else return;
-      fillColorsPane();
+      const button = (event.target as HTMLElement).closest('button');
+      if (!button) return;
+      // « Celle du style » est dans le <label> du sélecteur : sans cela, le clic l'ouvrirait aussi
+      event.preventDefault();
+      runWithLoadingBadge(() => applyPressedButton(button));
     });
   },
 };

@@ -7,6 +7,7 @@ import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
 import { currentMapLayout } from '../../../models/layout.model.js';
 import { exportPrint, posterPlan } from '../../../services/print.service.js';
+import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 import { toast } from '../../../shared/toast.service.js';
 
 const cfg = { cols: 2, index: true, playerNotes: true, secretNotes: false, legend: false };
@@ -29,6 +30,18 @@ export function openPrint() {
   ($('#prSecretNotes') as HTMLInputElement).checked = cfg.secretNotes;
   summary();
   $('#dPrint').hidden = false;
+}
+
+/** Crée le PDF ; s'il est trop lourd, la fenêtre reste ouverte pour choisir moins de pages. */
+async function createPdf() {
+  try {
+    const pageCount = await exportPrint(cfg);
+    $('#dPrint').hidden = true;
+    toast(`PDF prêt : ${pageCount} page${pageCount > 1 ? 's' : ''}`);
+  } catch (err) {
+    console.error(err);
+    toast('PDF trop lourd pour cet appareil : essayez moins de pages');
+  }
 }
 
 /** Composant PrintDialogComponent. */
@@ -65,19 +78,6 @@ export const PrintDialogComponent: ComponentDef = {
     $('#prPlayerNotes').onchange = (event: Event) => (cfg.playerNotes = (event.target as HTMLInputElement).checked);
     $('#prSecretNotes').onchange = (event: Event) => (cfg.secretNotes = (event.target as HTMLInputElement).checked);
     $('#prLegend').onchange = (event: Event) => (cfg.legend = (event.target as HTMLInputElement).checked);
-    $('#prGo').onclick = async () => {
-      const b = $('#prGo');
-      b.disabled = true;
-      try {
-        const n = await exportPrint(cfg);
-        $('#dPrint').hidden = true;
-        toast(`PDF prêt : ${n} page${n > 1 ? 's' : ''}`);
-      } catch (err) {
-        console.error(err);
-        toast('PDF trop lourd pour cet appareil : essayez moins de pages');
-      } finally {
-        b.disabled = false;
-      }
-    };
+    $('#prGo').onclick = () => runBehindLoadingScreen('Préparation du PDF…', createPdf);
   },
 };

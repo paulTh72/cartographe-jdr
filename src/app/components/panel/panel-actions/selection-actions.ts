@@ -8,7 +8,7 @@ import { selectPlacedItem } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
 import { pushUndo } from '../../../services/history.service.js';
-import { openMap } from '../../../services/maps.service.js';
+import { openMapBehindLoadingScreen } from '../../../services/maps.service.js';
 import { anchorPointsExcept, waterTestFor } from '../../../services/path-surroundings.service.js';
 import {
   applySinuosity,
@@ -194,7 +194,7 @@ export function setPathPortionMode(isPortionOnly: boolean) {
 /** Ouvre la carte reliée au lieu sélectionné. */
 export function openLinkedMap() {
   const linkedMap = appState.savedMaps.find((map) => map.id === appState.selectedItem.item.link);
-  if (linkedMap) openMap(linkedMap);
+  if (linkedMap) openMapBehindLoadingScreen(linkedMap);
 }
 
 /** Sélectionne le dernier élément posé, prêt à être nommé. */
