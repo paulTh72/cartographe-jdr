@@ -99,8 +99,7 @@ export interface MapStyle {
   dottedBorders?: boolean;
   /** Frontières à l'encre, tracées d'office entre les royaumes. */
   borderMark?: BorderMark;
-  /** Cartouche en ruban, navires en mer, grain de papier. */
-  ribbon?: boolean;
+  /** Navires en mer, grain de papier. */
   ships?: boolean;
   grain?: boolean;
   /** Relief peint au lavis par flaques et touches de pinceau, au lieu de l'ombrage flou. */
@@ -188,7 +187,6 @@ export const STYLES: Record<string, MapStyle> = {
     mono: true,
     textLight: true,
     dottedBorders: true,
-    ribbon: true,
     ships: true,
     grain: true,
     paintedWash: true,

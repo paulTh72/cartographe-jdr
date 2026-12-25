@@ -11,7 +11,7 @@
 - **Lieux** : villes, villages, châteaux, ports, phares, grottes et campements, avec leurs blasons et leurs notes.
 - **Mer et créatures** : navires, monstres marins et terrestres, épaves, glaces et récifs.
 - **Plans de ville** : générés ou bâtis étape par étape, avec rues, remparts, quartiers, bâtiments et métiers.
-- **Apparence** : plusieurs styles de carte (aquarelle, brigandine, encre, atlas, pirate…), écritures, cadres,
+- **Apparence** : cinq styles de carte (Aquarelle, Brigandine, DnD encre, DnD peint et Pirate), écritures, cadres,
   papier usé, couleurs et légende.
 - **Autour de la table** : mode présentation pour les joueurs, brouillard à lever, fenêtre des joueurs sur un second écran, carte à envoyer aux joueurs, trajet du groupe, notes privées du MJ, règle de voyage, export et impression.
 
@@ -74,7 +74,7 @@ src/
       component.ts       ComponentDef + bootstrap() (le « mini-Angular »)
       state.ts           store global `appState` (carte courante, vue, sélection…)
       constants.ts
-      utils/             dom, math, couleurs
+      utils/             dom, math, couleurs, calculs sur les cases (grid)
     models/              données et référentiels (terrains, lieux, chemins,
                          royaumes, cultures de noms, carte…)
     services/            logique métier (rendu du terrain, édition, historique,
@@ -95,7 +95,10 @@ src/
                          raccourcis clavier
       panel/             panneau d'options : tool-options/ (contenu par outil),
                          panel-actions/ (réactions aux boutons et curseurs)
-      dialogs/           maps, places, export, layout, output
+      dialogs/           mes cartes, lieux, noms, catalogue, apparence, légende, fichier,
+                         versions, impression…
+      players-bar/       barre qui cadre la fenêtre des joueurs
+      save-alert/        alerte quand le navigateur n'enregistre plus
     shared/              toast, écran de chargement
 ```
 
@@ -150,7 +153,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | modifier les rues et les ruelles des plans de ville (cinq modèles de chacune) | `drawing/streets/` (un modèle par constante, dans `main-streets.ts` et `alleys.ts` ; images par carreaux dans `street-tiles.ts`), `models/street-kind.model.ts` (noms), `services/generators/city/city-street-kinds.ts` (modèle selon le lieu) ; le dessin d'origine est dans `drawing/paths.drawing.ts` |
 | modifier les quais et les jetées (douze matières) | `drawing/quays/` (une matière par constante, dans `stone-quays.ts`, `rubble-quays.ts`, `plank-quays.ts` et `timber-quays.ts`), `models/quay.model.ts` (noms), `services/generators/city/city-quay-kinds.ts` (matière selon le lieu) |
 | modifier le rendu aquarelle             | `drawing/watercolor.ts`, `services/terrain-render.service.ts` (ordre des étapes), `services/terrain-ground.ts` (couleur du sol), `services/terrain-shade.ts` (ombrage) |
-| la fluidité des gestes (images gardées au lieu de tout redessiner) | `services/scene-snapshot.service.ts` (toute la carte, pour la déplacer et la zoomer), `services/water-layer.service.ts` (les rivières, pendant qu'on déplace un lieu ou étire une route), `services/view-image.ts` , `services/terrain-changes.ts` (la partie du terrain à repeindre quand on annule ou qu'on modifie une route); `requestMapRedraw` quand la carte change, `requestTerrainRedraw` quand le pinceau n'en repeint qu'une partie, `requestViewRedraw` quand seule la vue ou la sélection change |
+| la fluidité des gestes (images gardées au lieu de tout redessiner) | `services/scene-snapshot.service.ts` (toute la carte, pour la déplacer et la zoomer), `services/water-layer.service.ts` (les rivières, pendant qu'on déplace un lieu ou étire une route), `services/view-image.ts`, `services/terrain-changes.ts` (la partie du terrain à repeindre quand on annule ou qu'on modifie une route) ; `requestMapRedraw` quand la carte change, `requestTerrainRedraw` quand le pinceau n'en repeint qu'une partie, `requestViewRedraw` quand seule la vue ou la sélection change |
 | modifier les herbes des prairies | `drawing/grass/` (motifs, variantes figées, couleurs, placement) |
 | modifier les marais (roselière, tourbière, marécage aux cyprès, mangrove) | `drawing/marshes/` : `marsh-water.ts` (forme de l'eau), `marsh-planting.ts` (quelles plantes, combien, où), `marsh-tones.ts` (couleurs), `marsh-rivers.ts` (raccord avec les rivières), `plants/` et `trees/` (dessins) ; `services/generators/world/world-marsh-sites.ts` (où ils naissent) et `world-marshes.ts` (leur sorte) |
 | modifier la banquise (grandes plaques, crêpes, glace craquelée, crêtes et blocs, falaise) | `drawing/pack-ice/` : `ice-levels.ts` (taille des plaques, chenaux, épaisseur), `ice-ridges.ts` (où sont les blocs), `ice-blocks.ts` (leur dessin), `ice-details.ts` (congères, fissures, crevasses), `ice-tones.ts` (couleurs) ; `services/generators/world/world-pack-ice.ts` (où elle naît) |
@@ -182,6 +185,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | une étape de la génération d'un monde, d'une ville ou des rivières | [docs/generation.md](docs/generation.md) |
 | ajouter ou régler un style de carte     | `models/style.model.ts` (palettes, côtes, étiquettes), `core/render-style.ts` (rendu des formes) |
 | la règle de voyage (vitesses, coûts du terrain) | `services/travel.service.ts`, `components/panel/measure-panel.ts` |
+| un calcul sur toute la grille (distance à la case la plus proche, cases traversées par un tracé) | `core/utils/grid.util.ts` |
 | les versions d'une carte                | `services/versions.service.ts`               |
 | la version imprimable (PDF poster + index) | `services/print.service.ts`               |
 | la légende de la carte (contenu, cadre selon le style) | `drawing/legend/`, `services/legend.service.ts` (réglages, rose des vents), `components/dialogs/legend-dialog/` |
@@ -196,7 +200,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 npm run test:rendu
 ```
 
-Ce test génère 18 cartes (mondes dans chaque style, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
+Ce test génère 25 cartes (mondes dans chaque style et chaque forme de terres, villes de chaque forme avec chaque type d'eau) avec des graines fixes, une fois avec le code de `origin/main` et une fois avec le code actuel, puis compare les données et les pixels. Il doit dire « identique » partout pour une modification qui ne touche pas au rendu (rangement, renommage, découpage). Si des cartes changent, leurs images « avant » et « après » sont dans `tests/non-regression/ecarts/`.
 
 Il se lance à la main avant de proposer une pull request. GitHub ne le lance pas, car il signale aussi les dessins changés exprès. La première fois en local, installez Chromium : `npx playwright install chromium`. Pour ajouter une carte au test, complétez `tests/non-regression/cas.js`.
 
@@ -216,7 +220,7 @@ Ce test prépare le site publié et vérifie qu'il s'ouvre sans internet, qu'il 
 npm run test:edition
 ```
 
-Ce test vérifie des actions courantes dans un navigateur : annuler et rétablir, créer une carte de région, importer une carte avec ses versions. À compléter quand on corrige un bug d'édition.
+Ce test vérifie des actions courantes dans un navigateur : annuler et rétablir, créer une carte de région, importer une carte avec ses versions, changer de style, choisir un lieu au doigt, garder secrètes les notes du MJ. À compléter quand on corrige un bug d'édition.
 
 ```bash
 npm run test:cartes
@@ -234,7 +238,7 @@ Pour publier quand même **sans les tests**, au choix :
 ### Conventions de nommage
 
 - `MAJUSCULES` : catalogues et constantes (`WORLD_TERRAINS`, `CITY_ASSETS`, `PATH_LAYER`…).
-- Préfixe `w` dans `drawing/` : pièces d'icône peintes dans le style courant (`wTree`, `wwall`, `wpeak`…), toutes construites avec `fillShapeInMapStyle()`. Leur hasard vient de `iconRandom()`, réglé par `seedIconRandom(objet)` pour qu'une icône soit toujours dessinée pareil.
+- Préfixe `w` dans `drawing/` : pièces d'icône peintes dans le style courant (`wTree`, `wwall`, `wtower`…), toutes construites avec `fillShapeInMapStyle()`. Leur hasard vient de `iconRandom()`, réglé par `seedIconRandom(objet)` pour qu'une icône soit toujours dessinée pareil.
 - Suffixe `Path` : fonctions qui tracent une forme sans la peindre (`circlePath`, `polyPath`…).
 - Suffixe `Html` dans `components/panel/` : petits morceaux d'interface (`rangeHtml`, `swatchHtml`…).
 - Les terrains sont enregistrés dans les cartes sous forme d'une lettre par case. Ces lettres font partie du format de sauvegarde et ne changent pas. Leur nom est dans `WORLD_TERRAINS` et `CITY_TERRAINS` (`models/terrain.model.ts`) :
@@ -259,7 +263,7 @@ Les cinq banquises (`g`, `K`, `Q`, `X`, `F`) sont de l'eau gelée : on peut y ma
 
 Les terres inconnues (`I`) se peignent seulement à la main : le générateur n'en pose jamais, et n'y met rien.
 
-Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche.
+Ville : `g` herbe, `d` terre battue, `c` pavés, `q` dalles, `e` eau, `s` sable, `f` champs, `k` jardin, `r` roche. Les neuf sols de place : `D` grandes dalles, `V` pavés en éventail, `H` briques en chevrons, `L` damier de losanges, `R` rosace, `G` galets, `T` terre damée, `S` terre sèche, `M` terre de marché.
 
 ## Hors connexion
 

@@ -30,7 +30,7 @@ Dans cet ordre, comme le fait un illustrateur :
 **Ce qui est devant passe par-dessus.** Un membre posé sur le corps couvre ce qu'il y a derrière : la patte d'un
 dragon passe devant la couleur de son ventre, qui ne se voit jamais à travers.
 
-**Exception : l'encre de Chine** a ses propres règles (section 8), avec peu de coups de pinceau et sans contour fermé.
+**Exception : l'encre de Chine** a ses propres règles (section 9), avec peu de coups de pinceau et sans contour fermé.
 
 Un dessin peut sauter une couche si son style le veut (le pirate n'a pas de couleurs vives), mais jamais se
 réduire au seul contour.
@@ -301,7 +301,7 @@ dessin à côté. L'élément n'est placé sur une carte que si on le demande ex
 
 Avant d'envoyer la planche, l'auteur vérifie chaque proposition avec les sections 1 à 6 ci-dessus.
 
-## 8. Les styles de dessin des monstres
+## 9. Les styles de dessin des monstres
 
 Règles fixées le 22 décembre 2026 : une première encre de Chine des monstres terrestres reprenait le dessin
 détaillé avec un corps noir et des écailles blanches. Ce n'était pas une encre de Chine.
