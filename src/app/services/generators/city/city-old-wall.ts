@@ -9,6 +9,7 @@
 import { TAU } from '../../../core/constants.js';
 import { densify, distToPolyline, newUniqueId, round1 } from '../../../core/utils/math.util.js';
 import type { CityGen, CityStreet } from './city-context.js';
+import { applyStreetCuts } from './city-street-cuts.js';
 import { OLD_WALL_SHARE } from './city-layouts.js';
 
 /** Nombre de points de la vieille enceinte, avant d'être resserrés. */
@@ -78,12 +79,7 @@ function cutLanesAtOldWall(c: CityGen, wallPieces: number[][][]) {
     street.pts.splice(0, street.pts.length, ...pieces.shift());
     for (const rest of pieces) extraPieces.push({ t: street.t, pts: rest, w: street.w });
   }
-  c.streets = c.streets.filter((street) => !removed.has(street.pts));
-  c.paths.splice(0, c.paths.length, ...c.paths.filter((path) => !removed.has(path.pts)));
-  for (const piece of extraPieces) {
-    c.streets.push(piece);
-    c.paths.push({ id: newUniqueId(), ...piece });
-  }
+  applyStreetCuts(c, removed, extraPieces);
 }
 
 /** Les morceaux de la vieille enceinte entre les rues (et hors de l'eau). */

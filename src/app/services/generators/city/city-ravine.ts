@@ -11,7 +11,7 @@ import { densify, round1 } from '../../../core/utils/math.util.js';
 import { RAVINE, type CityRelief } from '../../../models/city-relief.model.js';
 import type { MapPath } from '../../../models/map.model.js';
 import { nearestOnLine } from '../../city-relief/relief-geometry.js';
-import { distanceToPond } from './city-water.js';
+import { isNearPond } from './city-water.js';
 import type { CityGen } from './city-context.js';
 import { openWallsWhere } from './city-wall-variety.js';
 
@@ -62,7 +62,7 @@ const SHORTEST_RELIEF_LINE = 6;
 
 /** Le point est-il dans l'eau ou trop près (rivière, mer, lac ou étang) ? */
 function isNearWater(c: CityGen, x: number, y: number): boolean {
-  return c.shoreDistance(x, y) < WATER_CLEARANCE || (!!c.pond && distanceToPond(c.pond, x, y) < WATER_CLEARANCE);
+  return c.shoreDistance(x, y) < WATER_CLEARANCE || (!!c.pond && isNearPond(c.pond, x, y, WATER_CLEARANCE));
 }
 
 /**

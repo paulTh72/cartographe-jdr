@@ -18,6 +18,7 @@ import {
   tubeOutline,
 } from './engraving-brush.js';
 import type { Hatching } from './engraving-brush.js';
+import { GAPING_HEAD, GAPING_MOUTH, GAPING_NECK } from './styles/beast-poses.js';
 import { drawEntryWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
 import { drawEye, drawMouthCorner } from './moods.js';
 import type { Mood } from './moods.js';
@@ -35,26 +36,6 @@ const MONSTER_TAIL: Point[] = [
   [-21.5, -8.5],
   [-19.5, -3.5],
   [-22.5, -1.5],
-];
-/** Cou du monstre, de la sortie de l'eau jusqu'à la tête. */
-const MONSTER_NECK: Point[] = [
-  [-4, 10],
-  [-6.5, 0],
-  [-4.5, -9],
-  [0.5, -15],
-  [4.5, -18],
-];
-/** Tête tournée vers le ciel, la gueule dessinée par-dessus. */
-const MONSTER_HEAD: Point[] = [
-  [-1.5, -13],
-  [-2.5, -20],
-  [1, -25.5],
-  [6, -28.5],
-  [12.5, -31.5],
-  [16.5, -24.5],
-  [15.5, -18],
-  [10.5, -12.5],
-  [3, -10],
 ];
 const MONSTER_HEAD_SHADE: Hatching = {
   guide: [
@@ -74,11 +55,6 @@ const MONSTER_NECK_SHADE: Hatching = {
   step: [-0.6, 0],
   count: 9,
 };
-const MONSTER_MOUTH: Point[] = [
-  [12, -31],
-  [6, -20.5],
-  [16, -24],
-];
 /** Nageoires de la tête (base puis pointes) : l'oreille au-dessus de l'œil, la collerette derrière la mâchoire. */
 const MONSTER_EAR: [Point, Point[]] = [
   [1, -25],
@@ -125,12 +101,12 @@ export function drawGapingMonster(c: CanvasRenderingContext2D, tones: WaveTones,
   drawBackCrest(c, tones, MONSTER_TAIL, monsterTailWidth, (t) => (t < 0.75 ? 1.6 : 0));
   drawTube(c, tones, MONSTER_TAIL, monsterTailWidth);
   drawEntryWater(c, tones, -30, WATERLINE, 8);
-  drawBackCrest(c, tones, MONSTER_NECK, monsterNeckWidth, (t) => (t > 0.1 ? 3 : 0));
-  const neck = tubeOutline(MONSTER_NECK, monsterNeckWidth);
+  drawBackCrest(c, tones, GAPING_NECK, monsterNeckWidth, (t) => (t > 0.1 ? 3 : 0));
+  const neck = tubeOutline(GAPING_NECK, monsterNeckWidth);
   engraveShape(c, neck, tones, HEAD_OUTLINE, MONSTER_NECK_SHADE);
   drawScales(c, neck, [-12, -16], 12, 18, 2, tones.hatch);
   drawFin(c, ...MONSTER_FRILL, tones);
-  engraveShape(c, MONSTER_HEAD, tones, HEAD_OUTLINE, MONSTER_HEAD_SHADE);
+  engraveShape(c, GAPING_HEAD, tones, HEAD_OUTLINE, MONSTER_HEAD_SHADE);
   for (let fold = 0; fold < GILL_FOLDS; fold++)
     penLine(
       c,
@@ -142,11 +118,11 @@ export function drawGapingMonster(c: CanvasRenderingContext2D, tones: WaveTones,
       0.45,
       tones.ink,
     );
-  drawOpenMouth(c, tones, MONSTER_MOUTH, 6, 2.4);
+  drawOpenMouth(c, tones, GAPING_MOUTH, 6, 2.4);
   drawFin(c, ...MONSTER_EAR, tones);
   drawFin(c, ...MONSTER_CHEST_FIN, tones);
   drawEye(c, 3.5, -23.5, 1.4, tones, mood);
-  drawMouthCorner(c, tones, MONSTER_MOUTH[1], MONSTER_SNOUT_ANGLE, 2.2, mood);
+  drawMouthCorner(c, tones, GAPING_MOUTH[1], MONSTER_SNOUT_ANGLE, 2.2, mood);
   drawNostril(c, tones, 10, -28.5);
   drawSwirlingWater(c, tones, 22, WATERLINE);
   drawSplash(c, tones, -10, WATERLINE, 5, -1);

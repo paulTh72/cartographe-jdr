@@ -35,23 +35,33 @@ export interface NearestOnLine {
   y: number;
 }
 
+/** Marge sur une distance au carré, pour qu'un arrondi n'écarte jamais un segment à égalité avec le meilleur. */
+const ROUNDING_MARGIN = 1 + 1e-9;
+
 /** Le point de la ligne le plus proche de (x, y), et de quel côté de la ligne est (x, y). */
 export function nearestOnLine(line: number[][], x: number, y: number): NearestOnLine {
-  let best: NearestOnLine = { distance: Infinity, side: 1, tangentX: 1, tangentY: 0, x: line[0][0], y: line[0][1] };
+  let best: NearestOnLine = { distance: Infinity, side: 1, tangentX: 1, tangentY: 0, x: line[0][0], y: line[0][1] },
+    skipBeyond = Infinity;
   for (let i = 0; i < line.length - 1; i++) {
-    const [startX, startY] = line[i],
+    const startX = line[i][0],
+      startY = line[i][1],
       dx = line[i + 1][0] - startX,
       dy = line[i + 1][1] - startY,
       lengthSquared = dx * dx + dy * dy || 1,
       t = Math.max(0, Math.min(1, ((x - startX) * dx + (y - startY) * dy) / lengthSquared)),
       nearX = startX + dx * t,
       nearY = startY + dy * t,
-      distance = Math.hypot(x - nearX, y - nearY);
+      gapX = x - nearX,
+      gapY = y - nearY;
+    // la plupart des segments sont trop loin : on les écarte sans Math.hypot, bien plus lent
+    if (gapX * gapX + gapY * gapY > skipBeyond) continue;
+    const distance = Math.hypot(gapX, gapY);
     if (distance >= best.distance) continue;
     const length = Math.sqrt(lengthSquared);
     // côté : signe de la projection sur la normale (-dy, dx)
     const side = Math.sign(-(x - startX) * dy + (y - startY) * dx) || 1;
     best = { distance, side, tangentX: dx / length, tangentY: dy / length, x: nearX, y: nearY };
+    skipBeyond = distance * distance * ROUNDING_MARGIN;
   }
   return best;
 }
@@ -95,8 +105,8 @@ function undulation(x: number, y: number): number {
   );
 }
 
-/** Hauteur du terrain en (x, y). */
-export function reliefHeightAt(relief: CityRelief, x: number, y: number): number {
+/** Hauteur du terrain en (x, y) ; `lowSide` : côté bas d'une falaise, à donner quand on calcule beaucoup de points. */
+export function reliefHeightAt(relief: CityRelief, x: number, y: number, lowSide?: number): number {
   const [first, second] = relief.line;
   if (relief.kind === HILL) {
     const distanceSquared = (x - first[0]) ** 2 + (y - first[1]) ** 2;
@@ -111,7 +121,7 @@ export function reliefHeightAt(relief: CityRelief, x: number, y: number): number
     );
   }
   if (relief.kind === CLIFF) {
-    const below = distanceBelowCrest(relief, x, y);
+    const below = distanceBelowCrest(relief, x, y, lowSide);
     return (
       CLIFF_DROP / (1 + Math.exp(below / CLIFF_STEEPNESS)) -
       CLIFF_GENTLE_SLOPE * Math.tanh(below / CLIFF_GENTLE_REACH) +

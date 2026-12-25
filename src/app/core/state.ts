@@ -1,3 +1,8 @@
+/**
+ * state.ts
+ * Store central de l’application (équivalent d’un service d’état Angular) :
+ * carte ouverte, vue, outil, sélection, historique, canvases…
+ */
 import type { CityFabricChoice } from '../models/city-block.model.js';
 import type { MapData, MapItem, MapPath } from '../models/map.model.js';
 import type { PointerGesture } from '../models/pointer-gesture.model.js';
@@ -36,11 +41,7 @@ export interface Selection {
   shapeEdit?: PathShapeEdit;
 }
 
-/**
- * state.ts
- * Store central de l’application (équivalent d’un service d’état Angular) :
- * carte ouverte, vue, outil, sélection, historique, canvases…
- */
+/** Tout ce que l’application garde en mémoire pendant qu’elle est ouverte. */
 interface AppState {
   // --- Cartes ---
   /** Toutes les cartes enregistrées (mondes et villes). */

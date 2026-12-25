@@ -223,7 +223,7 @@ function traceModeHelpHtml(): string {
 }
 
 /** Outil « Annotations MJ » : notes privées sur la carte. */
-export function annotationToolOptions(world: boolean): ToolOptionsPanel {
+export function annotationToolOptions(): ToolOptionsPanel {
   let h = '',
     title = '';
   title = 'Annotations MJ';
@@ -257,11 +257,6 @@ export function annotationToolOptions(world: boolean): ToolOptionsPanel {
 }
 
 /** Outil « Mesure » : distances et temps de trajet. */
-export function measureToolOptions(world: boolean): ToolOptionsPanel {
-  let h = '',
-    title = '';
-  const r = measurePanel();
-  title = r.title;
-  h += r.html;
-  return { title, html: h };
+export function measureToolOptions(): ToolOptionsPanel {
+  return measurePanel();
 }

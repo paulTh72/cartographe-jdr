@@ -3,41 +3,14 @@
  * Forme des terres : distance aux côtes, côtes adoucies ou redécoupées, nouvelle forme au hasard.
  */
 import { appState } from '../../core/state.js';
+import { stepsToNearestCell } from '../../core/utils/grid.util.js';
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { isWater } from '../../models/terrain.model.js';
 
-/** Distance (en cases, sans diagonale) de chaque case de la carte ouverte à la plus proche dont `src` accepte le terrain ; -1 s'il n'y en a pas. */
-export function distanceField(src) {
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    d = new Int16Array(W * H).fill(-1),
-    q = [];
-  for (let i = 0; i < W * H; i++)
-    if (src(appState.currentMap.cells[i])) {
-      d[i] = 0;
-      q.push(i);
-    }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      x = i % W,
-      y = (i / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (d[j] < 0) {
-        d[j] = d[i] + 1;
-        q.push(j);
-      }
-    }
-  }
-  return d;
+/** Distance (en cases, sans diagonale) de chaque case de la carte ouverte à la plus proche dont `accepts` accepte le terrain ; -1 s'il n'y en a pas. */
+export function distanceField(accepts: (terrain: string) => boolean): Int16Array {
+  const { w: width, h: height, cells } = appState.currentMap;
+  return stepsToNearestCell(width, height, (cell) => accepts(cells[cell]));
 }
 
 /** Adoucit les côtes : une case prend l'avis de ses voisines (`strong` : plus fort). Renvoie false si rien ne change. */

@@ -17,12 +17,6 @@ export const SEPARATE_HOUSES = 'maisons';
 /** Type des éléments qui sont des îlots. */
 export const CITY_BLOCK_TYPE = 'ilot';
 
-/** Un îlot posé : son contour autour de son centre, en unités de dessin, et sa façon d'être dessiné. */
-export interface CityBlock extends MapItem {
-  outline: number[][];
-  blockKind: CityBlockKind;
-}
-
 /** Les bâtis proposés : valeur, texte et bulle d'aide. */
 export const CITY_FABRIC_CHOICES: [CityFabric, string, string][] = [
   [SEPARATE_HOUSES, 'Maisons séparées', 'Chaque maison dessinée une par une, le long des rues'],

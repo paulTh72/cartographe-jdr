@@ -24,8 +24,6 @@ interface Butte {
   talusReach: number;
 }
 
-/** Nombre de reliefs de canyon figés : mesa, aiguilles, arche, gorge. */
-export const CANYON_VARIANT_COUNT = 4;
 /** Encre des canyons en aquarelle. */
 export const CANYON_INK = '#5c2c1a';
 /** Graines des variantes. */

@@ -5,9 +5,11 @@
  * pluviométrique des montagnes), proximité de la mer et des rivières.
  * Utilisé par la génération de monde et par « Colorier automatiquement ».
  */
+import { markCrossedCells, stepsToNearestCell } from '../../core/utils/grid.util.js';
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { toolOptions } from '../../models/editor.model.js';
 import { DEFAULT_MOUNTAIN_AMOUNT } from '../../models/mountain-amount.model.js';
+import type { MapPath } from '../../models/map.model.js';
 import { isWater } from '../../models/terrain.model.js';
 
 interface ClimateInput {
@@ -44,38 +46,6 @@ const HILL_BAND_NARROWING = 0.05;
 function mountainShift(level?: number) {
   const clampedLevel = Math.min(MOUNTAIN_SHIFT.length, Math.max(1, Math.round(level ?? DEFAULT_MOUNTAIN_AMOUNT)));
   return MOUNTAIN_SHIFT[clampedLevel - 1];
-}
-
-/** Distance (en cases) à l'eau la plus proche, par propagation. */
-function distWater(C: string[], W: number, H: number) {
-  const d = new Int16Array(W * H).fill(-1),
-    q: number[] = [];
-  for (let i = 0; i < W * H; i++)
-    if (isWater(C[i])) {
-      d[i] = 0;
-      q.push(i);
-    }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      x = i % W,
-      y = (i / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (d[j] < 0) {
-        d[j] = d[i] + 1;
-        q.push(j);
-      }
-    }
-  }
-  return d;
 }
 
 /** Humidité de chaque case : vent dominant d'ouest ou d'est, pluie orographique. */
@@ -221,7 +191,7 @@ function biomeOf(
 /** Attribue un biome à chaque case de terre selon le climat. */
 export function applyClimate(I: ClimateInput) {
   const { C, E, W, H, f, sd } = I,
-    dw = distWater(C, W, H),
+    dw = stepsToNearestCell(W, H, (cell) => isWater(C[cell])),
     M = moisture(I, dw),
     reliefShift = mountainShift(I.mountains ?? toolOptions.mountainAmount);
   for (let y = 0; y < H; y++)
@@ -242,20 +212,12 @@ export function applyClimate(I: ClimateInput) {
 }
 
 /** Cases traversées par les rivières tracées (pour humidifier les vallées). */
-export function riverMask(paths: any[], W: number, H: number, CS: number) {
-  const m = new Uint8Array(W * H);
-  for (const p of paths) {
-    if (p.t !== 'riviere' || !p.pts) continue;
-    for (let i = 1; i < p.pts.length; i++) {
-      const [ax, ay] = p.pts[i - 1],
-        [bx, by] = p.pts[i],
-        n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (CS / 2)));
-      for (let k = 0; k <= n; k++) {
-        const x = Math.floor((ax + ((bx - ax) * k) / n) / CS),
-          y = Math.floor((ay + ((by - ay) * k) / n) / CS);
-        if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1;
-      }
-    }
-  }
-  return m;
+export function riverMask(paths: MapPath[], width: number, height: number, cellSize: number): Uint8Array {
+  const rivers = paths.filter((path) => path.t === 'riviere' && path.pts);
+  return markCrossedCells(
+    rivers.map((river) => river.pts),
+    width,
+    height,
+    cellSize,
+  );
 }
