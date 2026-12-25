@@ -26,6 +26,21 @@ export async function waitUntilShown() {
 export async function hideLoadingScreen() {
   await waitUntilShown();
   loadingScreen.remove();
+  showHeldMessages();
+}
+
+/** Ce qui attend de voir la carte sans l'écran de chargement. */
+let heldMessages: (() => void)[] = [];
+
+/** Retient un message pendant le chargement : `showMessage` est appelé quand la carte est visible, sans l'écran. */
+export const holdUntilLoaded = (showMessage: () => void) => heldMessages.push(showMessage);
+
+/** Montre les messages retenus, une fois à l'écran la carte débarrassée de son voile. */
+async function showHeldMessages() {
+  await waitUntilShown();
+  const messages = heldMessages;
+  heldMessages = [];
+  for (const showMessage of messages) showMessage();
 }
 
 /** Rend l'écran transparent, pour voir la carte et les boutons dessous, et centre la rose des vents sur la carte. */
