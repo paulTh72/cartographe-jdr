@@ -5,7 +5,7 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, écran de chargement, notes, import
- * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt.
+ * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, taille d'une vague sur téléphone.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -497,6 +497,34 @@ const SCENARIOS = {
     // plus loin sur la route, ou à la souris, la route se prend toujours
     assert.equal(await selectAt(40, 'finger'), 'r');
     assert.equal(await selectAt(11, 'mouse'), 'r');
+    return page;
+  },
+
+  'sur téléphone, une vague posée suit le curseur « Taille » jusqu’en bas': async () => {
+    const wave = { id: 'v', t: 'vague', x: 512, y: 384 },
+      // une grande carte vue en entier sur un petit écran : le cas où les icônes ont une taille minimale
+      seaWorld = plainWorld({ w: 128, h: 96, cells: 'e'.repeat(128 * 96), objs: [wave] }),
+      phone = { viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true },
+      page = await openWith(seaWorld, phone);
+    await page.locator('#tools [data-tool=main]').tap();
+    const wavePoint = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js'),
+        { x, y, s: scale } = appState.viewport,
+        canvasBox = appState.canvas.getBoundingClientRect(),
+        [wave] = appState.currentMap.objs;
+      return [canvasBox.x + x + wave.x * scale, canvasBox.y + y + wave.y * scale];
+    });
+    await page.touchscreen.tap(...wavePoint);
+    for (const percent of [100, 60, 30]) {
+      await page.locator('#panel [data-act=o-sc]').fill(String(percent));
+      const drawnScale = await page.evaluate(async () => {
+        const { appState } = await import('/dist/app/core/state.js'),
+          { assetDefinition, iconScale } = await import('/dist/app/drawing/assets.js'),
+          [wave] = appState.currentMap.objs;
+        return iconScale(wave, assetDefinition(wave.t), false);
+      });
+      assert.equal(drawnScale, percent / 100);
+    }
     return page;
   },
 };
