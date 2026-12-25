@@ -214,7 +214,7 @@ plus ou moins de nombres, donc la place des faubourgs peut changer d'un niveau �
 
 Chef d'orchestre : `autoRivers` dans `services/rivers.service.ts` (son en-tête liste les règles suivies).
 Étapes : dossier `services/rivers/`. Contexte : `RiverGen` (`river-context.ts`).
-Elles servent à la génération d'un monde (étape 14) et au bouton « Rivières automatiques » de l'étape Terrain.
+Elles servent à la génération d'un monde (étape 14) et au bouton « Rivières automatiques » de l'étape Rivières.
 
 | # | Étape | Fichier | Ce qu'elle fait |
 |---|---|---|---|

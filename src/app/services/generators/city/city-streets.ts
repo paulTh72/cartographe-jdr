@@ -8,7 +8,7 @@ import { round1, newUniqueId } from '../../../core/utils/math.util.js';
 import type { CityGen } from './city-context.js';
 import { isNearMapEdge } from './city-orientation.js';
 import { stopAtShore, traceOrganicStreets } from './city-street-network.js';
-import { distanceToPond } from './city-water.js';
+import { isNearPond } from './city-water.js';
 import { layoutStretch, outlineBounds, STREET_TOWN, TWO_BANKS } from './city-layouts.js';
 
 /** Ville ronde : les maisons débordent du rempart jusqu'à cette part du rayon en plus, le long des rues. */
@@ -73,13 +73,15 @@ function streetTownAxes(c: CityGen, drawnAxes: number[]): number[] {
  */
 function distanceToObstacle(c: CityGen, a: number, rmax: number): number {
   const { centerX, centerY, pond, radius, shoreDistance, water } = c,
-    stopsAtShore = !(c.layout === TWO_BANKS && water === 'riviere');
+    stopsAtShore = !(c.layout === TWO_BANKS && water === 'riviere'),
+    cosine = Math.cos(a),
+    sine = Math.sin(a);
   for (let d = 0; d <= rmax; d += 3) {
-    const x = centerX + Math.cos(a) * d,
-      y = centerY + Math.sin(a) * d;
+    const x = centerX + cosine * d,
+      y = centerY + sine * d;
     if (
       (stopsAtShore && shoreDistance(x, y) < (water === 'aucune' ? 8 : 34)) ||
-      (pond && distanceToPond(pond, x, y) < WALL_DISTANCE_FROM_POND) ||
+      (pond && isNearPond(pond, x, y, WALL_DISTANCE_FROM_POND)) ||
       isNearMapEdge(c, x, y)
     )
       return Math.max(radius * 0.45, d);

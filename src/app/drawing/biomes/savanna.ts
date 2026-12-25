@@ -29,8 +29,6 @@ interface Acacia {
   canopies: [number, number, number, number][];
 }
 
-/** Nombre de dessins de savane figés : deux acacias, baobab, hautes herbes, termitière. */
-export const SAVANNA_VARIANT_COUNT = 5;
 /** Encre de la savane en aquarelle. */
 export const SAVANNA_INK = '#46321f';
 const VARIANT_SEEDS = [911, 947, 983, 1021, 1063];

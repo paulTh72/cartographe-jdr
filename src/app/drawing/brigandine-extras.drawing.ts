@@ -5,6 +5,7 @@
  */
 import { appState } from '../core/state.js';
 import type { Lettering } from '../models/lettering.model.js';
+import { stepsToNearestCell } from '../core/utils/grid.util.js';
 import { randomAt } from '../core/utils/math.util.js';
 import { isPackIce, isWater } from '../models/terrain.model.js';
 import { coastKey } from '../services/contour.service.js';
@@ -201,39 +202,14 @@ function shipSpots() {
     H = appState.currentMap.h,
     C = appState.currentMap.cells,
     f = Math.max(1, Math.round(16 / appState.cellSize)),
-    d = new Int16Array(W * H).fill(-1),
-    q: number[] = [];
-  for (let i = 0; i < W * H; i++)
-    if (!isWater(C[i]) || isPackIce(C[i])) {
-      d[i] = 0;
-      q.push(i);
-    }
-  for (let h = 0; h < q.length; h++) {
-    const i = q[h],
-      x = i % W,
-      y = (i / W) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-      const j = ny * W + nx;
-      if (d[j] < 0) {
-        d[j] = d[i] + 1;
-        q.push(j);
-      }
-    }
-  }
+    // -1 partout s'il n'y a ni terre ni banquise
+    stepsToShore = stepsToNearestCell(W, H, (cell) => !isWater(C[cell]) || isPackIce(C[cell]));
   const cand: number[] = [];
   const mg = 6 * f;
   for (let y = mg; y < H - mg; y++)
     for (let x = mg; x < W - mg; x++) {
       const i = y * W + x;
-      if (d[i] >= 5 * f || (d[i] < 0 && q.length === 0)) cand.push(i);
+      if (stepsToShore[i] >= 5 * f || stepsToShore[i] < 0) cand.push(i);
     }
   cand.sort((a, b) => randomAt(a, 3, 71) - randomAt(b, 3, 71));
   const max = Math.min(5, Math.floor(cand.length / (900 * f * f)) + (cand.length > 200 * f * f ? 1 : 0)),

@@ -5,6 +5,7 @@
  * près de l'eau et des routes, jamais en mer ni en haute montagne, avec des champs autour si on le veut.
  */
 import { appState } from '../core/state.js';
+import { markCrossedCells } from '../core/utils/grid.util.js';
 import { round1, newUniqueId } from '../core/utils/math.util.js';
 import { TOWN_RANK } from '../models/asset.model.js';
 import { toolOptions } from '../models/editor.model.js';
@@ -38,22 +39,14 @@ const HABITABLE = withTerrainVariants({
 const HOSTILE = new Set(['m', 'a', 'v', 'n']);
 
 /** Rasterise les tracés de ces types sur la grille des cases. */
-export function pathMask(types: string[], W: number, H: number, CS: number) {
-  const m = new Uint8Array(W * H);
-  for (const p of appState.currentMap.paths) {
-    if (!types.includes(p.t) || !p.pts) continue;
-    for (let i = 1; i < p.pts.length; i++) {
-      const [ax, ay] = p.pts[i - 1],
-        [bx, by] = p.pts[i],
-        n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (CS / 2)));
-      for (let k = 0; k <= n; k++) {
-        const x = Math.floor((ax + ((bx - ax) * k) / n) / CS),
-          y = Math.floor((ay + ((by - ay) * k) / n) / CS);
-        if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 1;
-      }
-    }
-  }
-  return m;
+export function pathMask(types: string[], width: number, height: number, cellSize: number): Uint8Array {
+  const wantedPaths = appState.currentMap.paths.filter((path) => types.includes(path.t) && path.pts);
+  return markCrossedCells(
+    wantedPaths.map((path) => path.pts),
+    width,
+    height,
+    cellSize,
+  );
 }
 
 /** Distance (en cases, 8 voisins) à la case marquée la plus proche, plafonnée à `cap`. */

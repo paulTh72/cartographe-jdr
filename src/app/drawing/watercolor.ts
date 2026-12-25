@@ -6,7 +6,6 @@ import { activeMapStyle, celColor, inkColor, detailLineColor, paintColor } from 
 import { TAU } from '../core/constants.js';
 import { appState } from '../core/state.js';
 import { lightenOrDarken } from '../core/utils/color.util.js';
-import { tuft } from './primitives.js';
 
 export const iconRandom = () => {
   appState.iconRandomSeed = (appState.iconRandomSeed * 16807) % 2147483647;
@@ -14,21 +13,14 @@ export const iconRandom = () => {
 };
 
 export const W_INK = 'rgba(72,48,32,.62)',
-  W_WALL = '#efe0c4',
-  W_SIDE = '#cdb895',
   W_STONE = '#d9cdb6',
-  W_STONES = '#a89a82',
   W_ROCK = '#bfae92',
   W_ROCKS = '#86776a',
   W_WOOD = '#9a7050',
   W_DARK = '#3d2f26',
   W_GOLD = '#d9a441',
   W_RED = '#c0473a',
-  W_SLATE = '#6d8299',
-  W_TERRA = '#c46a4e',
-  W_TUILE = '#b4513a',
-  W_THATCH = '#cfa75e',
-  W_GREEN = '#7fa66a';
+  W_SLATE = '#6d8299';
 
 export const seedIconRandom = (o) => {
   appState.iconRandomSeed = 1 + ((((o && o.v) || 0.37) * 1e6) | 0);
@@ -168,25 +160,6 @@ export function wline(c, col, lw, a, segs) {
   c.globalAlpha = 1;
 }
 
-export function wgnd(c, x, y, rx, ry) {
-  c.globalAlpha = 0.22;
-  c.fillStyle = '#6e5a3e';
-  c.beginPath();
-  c.ellipse(x, y, rx, ry, 0, 0, TAU);
-  c.fill();
-  c.globalAlpha = 0.3;
-  c.fillStyle = '#8fb174';
-  c.beginPath();
-  c.ellipse(x - rx * 0.15, y - ry * 0.2, rx * 0.8, ry * 0.75, 0, 0, TAU);
-  c.fill();
-  c.globalAlpha = 1;
-  for (let i = 0; i < 3; i++) {
-    const tx = x + (iconRandom() - 0.5) * rx * 1.6,
-      ty = y + (iconRandom() - 0.3) * ry;
-    tuft(c, tx, ty, 'rgba(80,110,55,.7)');
-  }
-}
-
 export function wtower(c, x, y, w, h, roof) {
   const r = w / 2;
   fillShapeInMapStyle(c, rectPath(c, x - r, y - h, w, h), W_STONE);
@@ -246,25 +219,6 @@ export function wwall(c, hw, y, h, sag) {
   }
 }
 
-export function wtree(c, x, y, R, col) {
-  col = col || W_GREEN;
-  c.strokeStyle = '#6b4e34';
-  c.lineWidth = 1;
-  c.beginPath();
-  c.moveTo(x, y);
-  c.lineTo(x, y - R);
-  c.stroke();
-  fillShapeInMapStyle(c, circPath(c, x - R * 0.45, y - R * 1.4, R * 0.7), lightenOrDarken(col, -0.08));
-  fillShapeInMapStyle(c, circPath(c, x + R * 0.45, y - R * 1.45, R * 0.72), lightenOrDarken(col, -0.15));
-  fillShapeInMapStyle(c, circPath(c, x, y - R * 1.9, R * 0.8), col);
-  c.globalAlpha = 0.35;
-  c.fillStyle = '#eaf3c8';
-  c.beginPath();
-  c.arc(x - R * 0.3, y - R * 2.15, R * 0.3, 0, TAU);
-  c.fill();
-  c.globalAlpha = 1;
-}
-
 export function wbanner(c, x, y, col) {
   wline(c, '#4a3a30', 0.8, 1, [[x, y + 4, x, y - 5]]);
   fillShapeInMapStyle(c, polyPath(c, [x, y - 5, x + 7.5, y - 3.6, x + 5.8, y - 2.4, x + 7.5, y - 1.2, x, y - 1.2]), col);
@@ -286,23 +240,3 @@ export function wwater(c, x, y, rx, ry) {
   c.stroke();
   c.globalAlpha = 1;
 }
-
-const W_ROOFS = [W_TUILE, W_TERRA, W_SLATE, W_THATCH, '#a5553f', '#7d8c9c', '#b98a52', '#94604a'];
-export const W_BANNERS = [W_RED, W_GOLD, '#3d6c9c', '#4f7d4a', '#7b4a8a'];
-
-export const randomRoof = () => W_ROOFS[(iconRandom() * W_ROOFS.length) | 0];
-
-export function scatterPoints(n, rx, ry, cy, minD) {
-  const out = [];
-  let t = 0;
-  while (out.length < n && t < 240) {
-    t++;
-    const a = iconRandom() * TAU,
-      r = Math.sqrt(iconRandom()),
-      x = Math.cos(a) * rx * r,
-      y = cy + Math.sin(a) * ry * r;
-    if (out.every((q) => Math.abs(q[0] - x) > minD || Math.abs(q[1] - y) > minD * 0.55)) out.push([x, y]);
-  }
-  return out;
-}
-

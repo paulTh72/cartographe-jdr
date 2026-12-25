@@ -13,6 +13,7 @@ import { findCliffStairs, REACH_BEYOND_FACE } from '../../city-relief/cliff-stai
 import { distanceBelowCrest, nearestOnLine } from '../../city-relief/relief-geometry.js';
 import type { MapPath } from '../../../models/map.model.js';
 import type { CityGen, CityStreet } from './city-context.js';
+import { applyStreetCuts } from './city-street-cuts.js';
 
 /** Une rue s'arrête à cette distance du haut et du pied de la paroi : l'escalier fait le reste. */
 const STREET_STOP_MARGIN = 1.5;
@@ -103,12 +104,7 @@ export function cutStreetsAtCliff(c: CityGen) {
     street.pts.splice(0, street.pts.length, ...kept);
     for (const piece of pieces) extraPieces.push({ t: street.t, pts: piece, w: street.w });
   });
-  c.streets = c.streets.filter((street) => !removed.has(street.pts));
-  c.paths.splice(0, c.paths.length, ...c.paths.filter((path) => !removed.has(path.pts)));
-  for (const piece of extraPieces) {
-    c.streets.push(piece);
-    c.paths.push({ id: newUniqueId(), ...piece });
-  }
+  applyStreetCuts(c, removed, extraPieces);
 }
 
 /** Les chemins et ruelles des faubourgs, posés après les rues, s'arrêtent eux aussi au bord de la paroi. */

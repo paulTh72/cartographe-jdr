@@ -150,3 +150,19 @@ export function distanceToPond(pond: { x: number; y: number; r: number; ph: numb
     shoreRadius = pond.r * (1 + 0.16 * Math.sin(3 * angle + pond.ph) + 0.08 * Math.sin(5 * angle + pond.ph * 2));
   return Math.hypot(x - pond.x, y - pond.y) - shoreRadius;
 }
+
+/** La rive de l'étang s'écarte de son centre d'au plus tant de fois son rayon (voir la forme dans `distanceToPond`). */
+const POND_LARGEST_BULGE = 1.25;
+
+/** Le point est-il à moins de `reach` de la rive de l'étang, ou dedans ? Loin de l'étang, la réponse est immédiate. */
+export function isNearPond(
+  pond: { x: number; y: number; r: number; ph: number },
+  x: number,
+  y: number,
+  reach: number,
+): boolean {
+  const farthest = pond.r * POND_LARGEST_BULGE + reach,
+    dx = x - pond.x,
+    dy = y - pond.y;
+  return dx * dx + dy * dy < farthest * farthest && distanceToPond(pond, x, y) < reach;
+}

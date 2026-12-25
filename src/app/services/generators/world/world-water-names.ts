@@ -66,7 +66,7 @@ interface WaterSpot {
 
 /** Les noms de l'eau déjà écrits, et les mesures partagées par les étapes de cette génération. */
 interface WaterNaming {
-  distanceToLand: Int32Array;
+  distanceToLand: Int16Array;
   namedCells: number[];
 }
 
@@ -108,7 +108,7 @@ function writeSeaLabel(c: WorldGen, cell: number, name: string, size: number) {
  */
 function bestOpenSeaSpot(
   c: WorldGen,
-  distanceToLand: Int32Array,
+  distanceToLand: Int16Array,
   awayFrom: number[],
   minSpacing = 0,
 ): WaterSpot | null {
@@ -146,7 +146,7 @@ export function writeWaterNames(c: WorldGen) {
 }
 
 /** Le nom de mer de l'étape 11 passe au milieu du large, ni collé à la côte ni rejeté dans un coin. */
-function moveSeaNameOffshore(c: WorldGen, distanceToLand: Int32Array) {
+function moveSeaNameOffshore(c: WorldGen, distanceToLand: Int16Array) {
   const seaName = generatedSeaNames(c)[0],
     spot = seaName && bestOpenSeaSpot(c, distanceToLand, []);
   if (!spot) return;

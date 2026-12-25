@@ -8,8 +8,10 @@
  * Tout vient de la carte et de bruits fixes : une même carte se peint toujours pareil.
  */
 import { appState } from '../../core/state.js';
+import { stepsToNearestCell } from '../../core/utils/grid.util.js';
 import { fractalNoise } from '../../core/utils/math.util.js';
 import { SINGLE_SPECIES_FORESTS, TERRAIN_HEIGHT, isMarsh, isWater } from '../../models/terrain.model.js';
+import { riverMask } from '../../services/generators/climate.js';
 
 /** Bois qui gardent un peu d'humidité autour d'eux. */
 const WOODS = 'fjt' + SINGLE_SPECIES_FORESTS.join('');
@@ -37,8 +39,14 @@ export function meadowWetness() {
     cells = appState.currentMap.cells,
     // les distances sont pensées pour des cases de 16 : on les allonge sur les cartes plus fines
     cellsPerUnit = Math.max(1, Math.round(16 / appState.cellSize)),
-    waterDistance = distanceFromSources((i) => isWater(cells[i]) || isMarsh(cells[i]), riverCells()),
-    woodsDistance = distanceFromSources((i) => WOODS.includes(cells[i])),
+    // les rivières tracées ne sont pas des cases d'eau, mais elles mouillent aussi leurs rives
+    crossedByRiver = riverMask(appState.currentMap.paths || [], width, height, appState.cellSize),
+    waterDistance = stepsToNearestCell(
+      width,
+      height,
+      (i) => isWater(cells[i]) || isMarsh(cells[i]) || !!crossedByRiver[i],
+    ),
+    woodsDistance = stepsToNearestCell(width, height, (i) => WOODS.includes(cells[i])),
     upland = uplandHeight(cellsPerUnit),
     noise = meadowNoise(width, height, cellsPerUnit),
     wetness = new Float32Array(width * height);
@@ -76,63 +84,6 @@ function meadowNoise(width: number, height: number, cellsPerUnit: number): Float
 function noiseAt(x: number, y: number, noise: typeof WIDE_NOISE, cellsPerUnit: number) {
   const size = noise.size * cellsPerUnit;
   return (fractalNoise(x / size + noise.shift, y / size, noise.seed) - 0.5) * noise.strength;
-}
-
-/** Pas du parcours d'une rivière, en fraction de case : assez fin pour ne sauter aucune case. */
-const RIVER_SAMPLING_STEP = 0.5;
-
-/** Marque les cases traversées par une rivière tracée (les rivières ne sont pas des cases d'eau). */
-function riverCells() {
-  const width = appState.currentMap.w,
-    height = appState.currentMap.h,
-    size = appState.cellSize,
-    marked = new Uint8Array(width * height);
-  for (const path of appState.currentMap.paths || []) {
-    if (path.t !== 'riviere') continue;
-    for (let k = 1; k < path.pts.length; k++) {
-      const [startX, startY] = path.pts[k - 1],
-        [endX, endY] = path.pts[k],
-        steps = Math.max(1, Math.ceil(Math.hypot(endX - startX, endY - startY) / (size * RIVER_SAMPLING_STEP)));
-      for (let step = 0; step <= steps; step++) {
-        const x = Math.floor((startX + ((endX - startX) * step) / steps) / size),
-          y = Math.floor((startY + ((endY - startY) * step) / steps) / size);
-        if (x >= 0 && y >= 0 && x < width && y < height) marked[y * width + x] = 1;
-      }
-    }
-  }
-  return marked;
-}
-
-/** Distance en cases (pas à pas, sans diagonale) à la source la plus proche ; -1 s'il n'y en a aucune. */
-function distanceFromSources(isSource: (index: number) => boolean, extraSources?: Uint8Array) {
-  const width = appState.currentMap.w,
-    height = appState.currentMap.h,
-    distance = new Int16Array(width * height).fill(-1),
-    queue: number[] = [];
-  for (let i = 0; i < width * height; i++)
-    if (isSource(i) || (extraSources && extraSources[i])) {
-      distance[i] = 0;
-      queue.push(i);
-    }
-  for (let head = 0; head < queue.length; head++) {
-    const index = queue[head],
-      x = index % width,
-      y = (index / width) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nextX = x + dx,
-        nextY = y + dy,
-        next = nextY * width + nextX;
-      if (nextX < 0 || nextY < 0 || nextX >= width || nextY >= height || distance[next] >= 0) continue;
-      distance[next] = distance[index] + 1;
-      queue.push(next);
-    }
-  }
-  return distance;
 }
 
 /** Hauteur moyenne du terrain alentour (collines 3, montagnes 7…), lissée deux fois. */

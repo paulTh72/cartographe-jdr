@@ -54,8 +54,6 @@ const VOLCANO_VARIANTS: VolcanoVariant[] = [
   },
 ];
 
-/** Nombre de volcans figés. */
-export const VOLCANO_VARIANT_COUNT = VOLCANO_VARIANTS.length;
 /** Encre des volcans en aquarelle. */
 export const VOLCANO_INK = '#33231e';
 /** Creux des flancs : 1 donne un cône droit, plus haut un pied qui s'étale. */

@@ -18,8 +18,6 @@ interface Dune {
   summit: number;
 }
 
-/** Nombre de dessins de désert figés : grande dune, chaîne de dunes, oasis, roches de grès, cactus. */
-export const DESERT_VARIANT_COUNT = 5;
 /** Encre du désert en aquarelle. */
 export const DESERT_INK = '#6e4a26';
 const VARIANT_SEEDS = [1103, 1151, 1193, 1237, 1289];

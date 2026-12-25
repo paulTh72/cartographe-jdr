@@ -159,7 +159,7 @@ function decorationSettingsHtml(): string {
 }
 
 /** Outil « Texte » : écrire un nom sur la carte. */
-export function textToolOptions(world: boolean): ToolOptionsPanel {
+export function textToolOptions(): ToolOptionsPanel {
   let h = '',
     title = '';
   title = 'Texte';

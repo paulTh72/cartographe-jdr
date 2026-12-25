@@ -19,7 +19,7 @@ import { districtRoofHtml } from './house-roof-options.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 
 /** Outil « Forme » : dessiner les terres et la mer. */
-export function shapeToolOptions(world: boolean): ToolOptionsPanel {
+export function shapeToolOptions(): ToolOptionsPanel {
   const html =
     `<p class="help">${toolOptions.landShapeMode === 'lasso' ? "Dessinez le contour d'une terre <b>d'un seul trait</b> : elle se remplit quand vous levez le doigt. Faites autant d'îles et de continents que vous voulez." : 'Peignez librement les terres ou la mer, comme au feutre.'}</p>` +
     blockHtml(

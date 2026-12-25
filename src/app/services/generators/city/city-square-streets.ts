@@ -6,9 +6,10 @@
  * une petite place disparaîtrait sous son carrefour, et sa fontaine serait au milieu de la rue.
  */
 import { appState } from '../../../core/state.js';
-import { newUniqueId, round1 } from '../../../core/utils/math.util.js';
+import { round1 } from '../../../core/utils/math.util.js';
 import { isSquarePaving } from '../../../models/terrain.model.js';
 import type { CityGen, CityStreet } from './city-context.js';
+import { applyStreetCuts } from './city-street-cuts.js';
 
 /** Écart entre deux points testés le long d'une rue, en unités de dessin. */
 const CUT_STEP = 2;
@@ -36,12 +37,7 @@ export function cutStreetsAtSquares(c: CityGen) {
     street.pts.splice(0, street.pts.length, ...kept);
     for (const piece of pieces) extraPieces.push({ t: street.t, pts: piece, w: street.w });
   });
-  c.streets = c.streets.filter((street) => !removed.has(street.pts));
-  c.paths.splice(0, c.paths.length, ...c.paths.filter((path) => !removed.has(path.pts)));
-  for (const piece of extraPieces) {
-    c.streets.push(piece);
-    c.paths.push({ id: newUniqueId(), ...piece });
-  }
+  applyStreetCuts(c, removed, extraPieces);
 }
 
 /** Les cases de toutes les places : celles posées sur les rues, et celles de la grande place (sans ses coins rognés). */

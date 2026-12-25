@@ -36,7 +36,7 @@ function surroundStreetsAndSquares(c: CityDraft['c']) {
     points = [...c.streets.slice(c.axes.length).flatMap((street) => street.pts), ...squarePoints(c)],
     reaches = points
       .map(([x, y]) => ({ angle: c.angleFromCenter(x, y), distance: Math.hypot(x - c.centerX, y - c.centerY) }))
-      .filter(({ angle, distance }) => distance < c.radius * MAX_SURROUNDED_SHARE);
+      .filter(({ distance }) => distance < c.radius * MAX_SURROUNDED_SHARE);
   c.wallRadius = (angle) =>
     reaches.reduce(
       (radius, reach) =>

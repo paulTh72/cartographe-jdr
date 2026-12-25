@@ -4,6 +4,7 @@
  * baies fermées sur plusieurs côtés (golfes), passages étroits entre deux rives (détroits),
  * et la place qu'un nom prend sur l'eau. Aucun tirage au hasard.
  */
+import { stepsToNearestCell } from '../../../core/utils/grid.util.js';
 import { isWater } from '../../../models/terrain.model.js';
 import type { WorldGen } from './world-context.js';
 
@@ -36,36 +37,8 @@ export interface StraitShape {
 }
 
 /** Pour chaque case, le nombre de pas (sans diagonale) jusqu'à la terre la plus proche. */
-export function measureDistanceToLand(c: WorldGen): Int32Array {
-  const { width, height, cells } = c;
-  const distance = new Int32Array(width * height).fill(-1),
-    queue: number[] = [];
-  for (let i = 0; i < width * height; i++)
-    if (!isWater(cells[i])) {
-      distance[i] = 0;
-      queue.push(i);
-    }
-  for (let k = 0; k < queue.length; k++) {
-    const i = queue[k],
-      x = i % width,
-      y = (i / width) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nextX = x + dx,
-        nextY = y + dy;
-      if (nextX < 0 || nextY < 0 || nextX >= width || nextY >= height) continue;
-      const j = nextY * width + nextX;
-      if (distance[j] < 0) {
-        distance[j] = distance[i] + 1;
-        queue.push(j);
-      }
-    }
-  }
-  return distance;
+export function measureDistanceToLand({ width, height, cells }: WorldGen): Int16Array {
+  return stepsToNearestCell(width, height, (cell) => !isWater(cells[cell]));
 }
 
 /** La case à `step` pas de la case `i` dans la direction (dx, dy), ou -1 hors de la carte. */

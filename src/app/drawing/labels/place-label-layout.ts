@@ -62,7 +62,7 @@ export function layOutPlaceLabels(
   };
   const positions = new Map<MapItem, LabelPosition>();
   for (const pending of listLabelsBySize(c, kind, exported)) {
-    const position = chooseLabelPosition(layout, pending, labelCandidates(pending, kind, exported));
+    const position = chooseLabelPosition(layout, pending, labelCandidates(pending, exported));
     positions.set(pending.place, position);
     layout.obstacles.push(boxAround(position.x, position.y, pending.metrics.width, pending.metrics.height));
   }
@@ -82,7 +82,7 @@ function listLabelsBySize(c: CanvasRenderingContext2D, kind: string, exported: b
 }
 
 /** Les places proposées pour un nom, de la plus naturelle (dessous) à la plus lointaine. */
-function labelCandidates(pending: PendingLabel, kind: string, exported: boolean): LabelPosition[] {
+function labelCandidates(pending: PendingLabel, exported: boolean): LabelPosition[] {
   const { place, metrics } = pending,
     definition = assetDefinition(place.t),
     below = placeLabelY(place, definition.r, iconScale(place, definition, exported), metrics.size) - place.y,

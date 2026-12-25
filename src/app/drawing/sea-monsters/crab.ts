@@ -11,6 +11,7 @@ import type { Hatching } from './engraving-brush.js';
 import { clipAboveWater, drawEntryWater, drawSplash, drawSwirlingWater } from './engraved-water.js';
 import { drawEye, drawFrontMouth } from './moods.js';
 import type { Mood } from './moods.js';
+import { CRAB_EYE_STALK, CRAB_LEGS } from './styles/beast-poses.js';
 
 /** Ligne d'eau du dessin. */
 const WATERLINE = 8;
@@ -85,28 +86,6 @@ const CLAW_SHADE: Hatching = {
   step: [0.8, 0],
   count: 8,
 };
-/** Pattes du côté gauche, de la carapace jusqu'à la pointe dans l'eau. */
-const LEGS: Point[][] = [
-  [
-    [-14, 4],
-    [-21, 0],
-    [-27, 4],
-    [-29, 9],
-  ],
-  [
-    [-13, 6],
-    [-19, 4.5],
-    [-24, 8],
-    [-24.5, 10],
-  ],
-];
-/** Tiges des yeux, de la carapace jusqu'à l'œil. */
-const EYE_STALK: Point[] = [
-  [-3, -5.5],
-  [-3.5, -9],
-  [-4, -12],
-];
-
 /** Les points d'une ligne, retournés de gauche à droite (le côté droit du crabe). */
 function mirrored(points: Point[]): Point[] {
   return points.map(([x, y]): Point => [-x, y]);
@@ -136,10 +115,11 @@ const ABOVE_WATER_HEIGHT = 45;
 export function drawGiantCrab(c: CanvasRenderingContext2D, tones: WaveTones, mood: Mood) {
   clipAboveWater(c, WATERLINE, ABOVE_WATER_HALF_WIDTH, ABOVE_WATER_HEIGHT);
   c.translate(0, SINK_DEPTH);
-  for (const leg of LEGS) for (const side of [leg, mirrored(leg)]) drawTube(c, tones, side, (t) => 2.8 * (1 - t) + 0.5);
+  for (const leg of CRAB_LEGS)
+    for (const side of [leg, mirrored(leg)]) drawTube(c, tones, side, (t) => 2.8 * (1 - t) + 0.5);
   drawClaw(c, tones, 1);
   drawClaw(c, tones, -1);
-  for (const stalk of [EYE_STALK, mirrored(EYE_STALK)]) drawTube(c, tones, stalk, () => 1.6);
+  for (const stalk of [CRAB_EYE_STALK, mirrored(CRAB_EYE_STALK)]) drawTube(c, tones, stalk, () => 1.6);
   drawSpines(c, tones, CARAPACE_RIDGE, () => 1, 0.05, 0.95);
   engraveShape(c, CARAPACE, tones, 0.8, CARAPACE_SHADE, CARAPACE_CROSS_SHADE);
   drawScales(c, CARAPACE, [-17, -6], 18, 6, 2.2, tones.hatch);

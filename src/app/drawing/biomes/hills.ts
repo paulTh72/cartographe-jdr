@@ -68,8 +68,6 @@ const HILL_VARIANTS: HillVariant[] = [
   },
 ];
 
-/** Nombre de collines figées. */
-export const HILL_VARIANT_COUNT = HILL_VARIANTS.length;
 /** Encre des collines en aquarelle. */
 export const HILL_INK = '#5b5230';
 /** Points de la crête d'une croupe. */

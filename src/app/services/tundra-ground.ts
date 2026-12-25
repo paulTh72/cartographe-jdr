@@ -5,6 +5,7 @@
  * La même couverture de neige sert au décor : les plantes ne poussent que sur les parties vertes.
  */
 import { appState } from '../core/state.js';
+import { stepsToNearestCell } from '../core/utils/grid.util.js';
 import { fractalNoise } from '../core/utils/math.util.js';
 import { isPackIce } from '../models/terrain.model.js';
 
@@ -30,36 +31,6 @@ export const SNOWY_GROUND = 0.5;
 let snowCover: Float32Array | null = null;
 let coverWidth = 0;
 
-/** Distance (en cases) de chaque case à la neige ou à la banquise la plus proche, -1 si aucune. */
-function distanceToSnow(width: number, height: number, cells: ArrayLike<string>) {
-  const distance = new Int16Array(width * height).fill(-1),
-    queue: number[] = [];
-  for (let i = 0; i < width * height; i++)
-    if (cells[i] === SNOW || isPackIce(cells[i])) {
-      distance[i] = 0;
-      queue.push(i);
-    }
-  for (let head = 0; head < queue.length; head++) {
-    const i = queue[head],
-      x = i % width,
-      y = (i / width) | 0;
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const nextX = x + dx,
-        nextY = y + dy,
-        next = nextY * width + nextX;
-      if (nextX < 0 || nextY < 0 || nextX >= width || nextY >= height || distance[next] >= 0) continue;
-      distance[next] = distance[i] + 1;
-      queue.push(next);
-    }
-  }
-  return distance;
-}
-
 /** Couverture de neige d'une case de toundra : le bruit des plaques, poussé vers le blanc près de la neige. */
 function coverAt(x: number, y: number, cellsPerBlock: number, distance: number) {
   const noise = fractalNoise(
@@ -81,7 +52,7 @@ export function updateTundraSnowCover() {
   coverWidth = width;
   if (!cells.includes(TUNDRA)) return;
   const cellsPerBlock = Math.max(1, Math.round(16 / appState.cellSize)),
-    distance = distanceToSnow(width, height, cells);
+    distance = stepsToNearestCell(width, height, (cell) => cells[cell] === SNOW || isPackIce(cells[cell]));
   for (let i = 0; i < width * height; i++)
     if (cells[i] === TUNDRA) snowCover[i] = coverAt(i % width, (i / width) | 0, cellsPerBlock, distance[i]);
 }

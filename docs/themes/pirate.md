@@ -34,7 +34,7 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 - **Fontaines :** une coquille Saint-Jacques où un poulpe sculpté crache l'eau, et un vieux canon sur son affût (`drawing/street-furniture/style-sets/`). Les étals gardent le dessin commun.
 - **Monstres marins :** « bêtes de carte marine » (`drawing/sea-monsters/styles/sea-chart/`), comme les bois gravés des vieilles cartes : corps parchemin, contour épais au pinceau, hachures en bas à droite, crocs, épines et regard noir.
 - **Routes, chemins, routes maritimes :** pointillés rouges (`accent`).
-- **Bords :** vignette roussie et liseré brûlé (`vignette`).
+- **Bords :** vignette roussie (`vignette`) et cadre aux bords brûlés et déchirés, posé en choisissant le style (`drawing/map-frames/pirate-frames.ts`).
 - **Noms :** écriture à la plume : titres et capitales en « Pirata One », lieux, mers et reliefs en « Fondamento » italique, encre brune pour tous, royaumes compris.
 
 ## À garder
@@ -45,4 +45,3 @@ Une carte au trésor : vieux parchemin jauni, bords roussis, encre brune, routes
 ## Pistes
 
 - Croix « X » du trésor comme élément à placer.
-- Bords déchirés et brûlés irréguliers au lieu d'une simple vignette.

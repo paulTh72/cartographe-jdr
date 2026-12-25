@@ -1,6 +1,6 @@
 # Brigandine
 
-**Identifiant :** `brigandine` · **Mode d'icône :** `paint` + `mono` · **Décor :** `brigandine`
+**Identifiant :** `brigandine` · **Mode d'icône :** `paint` + `mono`
 
 ## Intention
 
@@ -19,9 +19,9 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 | Mer | `#f4f4f2` (presque blanc) |
 | Plaines | `#a3a3a0` |
 | Forêts | `#8e8e8b` |
-| Montagnes (éclairé / ombre) | `#cfcfcb` / `#6b6b68` |
+| Montagnes (éclairé / ombre) | `#dededa` / `#858582` |
 | Encre | `#1c1c1c` |
-| Noms | blanc cerné de `#181818` |
+| Noms | blanc cerné de `rgba(24,24,24,.92)` |
 
 ## Éléments
 
@@ -33,7 +33,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Montagnes :** encre de Chine (`ink-wash-drawing.ts` dans `drawing/mountains/models/`) : pics pointus, papier blanc au soleil, grands coups de lavis gris à l'ombre où l'on voit les poils du pinceau, crête au pinceau chargé, pied perdu dans la brume. Sur un pic enneigé, le haut reste blanc. Plus hautes au cœur des massifs ; les grands sommets s'alignent sur la crête.
 - **Champs :** lavis d'encre (`drawing/world-fields/ink-wash-fields.ts`) : un gris fondu par parcelle, quelques passages de pinceau sec, un trait clair entre les parcelles.
 - **Forêts et jungles :** arbres de profil en gris, cernés de noir, dessinés pour ce style : chênes trapus, épicéas étroits, bouleaux sans feuilles, peupliers en flamme ; en jungle, banians, palmiers à éventails, fougères arborescentes.
-- **Taïga :** sapins étagés · **Collines :** buttes hachurées.
+- **Taïga :** les épicéas étroits de la pinède, clairsemés · **Collines :** croupes grises aux plis hachurés (`drawing/biomes/hills.ts`).
 - **Villes :** trois architectures gravées en gris (place forte aux tours carrées, ville sous l'éperon, cité dans son enceinte), du hameau à la capitale, au château et à la tour ; le bouton *Aspect* les montre toutes.
 - **Fontaines et étals :** gothiques (`drawing/street-furniture/style-sets/`) : bassin en rosace d'église autour d'une flèche, petite fontaine à six pans et contreforts, étals à toit d'ardoise entre deux pignons à redents.
 - **Ponts :** sur la carte du monde (`drawing/world-bridges/gothic-bridge-designs.ts`), arches en ogive entre des contreforts à flèche, et bois noir avec un porche d'ardoise à chaque bout ; sur les plans de ville (`drawing/city-bridges/`), pont de pierre à flèches et rosace de pavés, pont de bois fortifié entre deux palissades. Les autres ponts sont communs à tous les styles.
@@ -45,7 +45,7 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 ## Fichiers
 
 - Palette et réglages : `models/style.model.ts` (`brigandine`).
-- Décor : `drawing/brigandine-decor.ts` (`range`, `cypress`, `spruce`, `palm`, `hill`).
+- Montagnes : `drawing/mountains/models/ink-wash-*.ts`. Arbres : `drawing/forest/trees/brigandine-trees.ts`, et `jungle/` à côté.
 - Ruban, navires, grain : `drawing/brigandine-extras.drawing.ts`.
 - Lieux habités : `drawing/settlements/` (`cities/brigandine-cities.ts`, `families/brigandine-families.ts`).
 - Lavis peint du relief : `drawing/painted-wash/` (`relief.ts`, `wash-puddles.ts`, `brush-strokes.ts`), activé par `paintedWash` dans la palette.
@@ -58,5 +58,4 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 ## Pistes
 
 - Montagnes encore plus serrées et chevauchantes dans les grands massifs.
-- Navires et monstres marins plus variés ; petites îles avec palmiers automatiques.
-- Barre d'échelle graduée « 100 km … 400 km » comme sur Thalios.
+- Petites îles avec palmiers automatiques.
