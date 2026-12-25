@@ -9,7 +9,7 @@ import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { fitView, resize, zoomAt } from '../../services/view.service.js';
 import { openPlayersWindow } from '../../services/players-window/players-window.service.js';
-import { toast } from '../../shared/toast.service.js';
+import { toggleHandMode } from './gestures/hand-mode.js';
 import { listenToPointerGestures } from './gestures/listen-to-gestures.js';
 import {
   initPresentationFogButton,
@@ -75,11 +75,7 @@ body.present #top,body.present #tools,body.present #panel,body.present .zoom{dis
     appState.canvasCtx = appState.canvas.getContext('2d');
     appState.canvasContainer = $('#stage');
     new ResizeObserver(resize).observe(appState.canvasContainer);
-    $('#fHand').onclick = () => {
-      appState.handMode = !appState.handMode;
-      $('#fHand').classList.toggle('on', appState.handMode);
-      toast(appState.handMode ? 'Main : un doigt déplace la carte' : 'Outil repris');
-    };
+    $('#fHand').onclick = toggleHandMode;
     listenToPointerGestures();
     $('#zIn').onclick = () =>
       zoomAt(ZOOM_BUTTON_FACTOR, appState.canvas.clientWidth / 2, appState.canvas.clientHeight / 2);
