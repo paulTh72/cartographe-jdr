@@ -14,6 +14,7 @@ import { CLIFF, HILL, SLOPE, type CityTerrainChoice } from '../models/city-relie
 import { genCity, type CityWater } from './generators/city-generator.service.js';
 import { SETTLEMENT_PROFILES, type SettlementType } from './generators/city/city-profiles.js';
 import { pushUndo } from './history.service.js';
+import { inheritStyle } from './inherited-style.service.js';
 import { openMap } from './maps.service.js';
 import { nearestPointOnPaths } from './placement.service.js';
 import { nameWithDe, randomName } from './names.service.js';
@@ -22,6 +23,10 @@ import { toast } from '../shared/toast.service.js';
 import { isPaperMark } from '../drawing/worn-paper/paper-marks/paper-mark-assets.js';
 import { runBehindLoadingScreen } from '../shared/loading-screen.service.js';
 
+/** Hauteur du nom écrit en haut d'une carte de région : plus près du bord, le cadre le recouvre. */
+const REGION_TITLE_Y = 80;
+
+/** Crée la carte détaillée de la partie du monde comprise dans ce cadre, et l'ouvre. */
 export function createRegion(x0, y0, x1, y1) {
   const src = appState.currentMap,
     W = src.w,
@@ -106,7 +111,7 @@ export function createRegion(x0, y0, x1, y1) {
     id: newUniqueId(),
     t: 'text',
     x: (Nw * 8) / 2,
-    y: 36,
+    y: REGION_TITLE_Y,
     r: 0,
     text: name.toUpperCase(),
     size: 28,
@@ -116,6 +121,7 @@ export function createRegion(x0, y0, x1, y1) {
   });
   m.parent = src.id;
   m.shade = src.shade;
+  inheritStyle(m, src);
   m.dscale = Math.max(1, Math.min(2.5, Math.round(kz * 2) / 2));
   if (src.unknownLandsEdge) m.unknownLandsEdge = src.unknownLandsEdge;
   src.zones = (src.zones || []).concat({
@@ -294,6 +300,7 @@ function cityMapOf(o) {
     terrain: terrainAround(o, water),
   });
   c.parent = appState.currentMap.id;
+  inheritStyle(c, appState.currentMap);
   o.link = c.id;
   markMapModified();
   appState.savedMaps.push(c);

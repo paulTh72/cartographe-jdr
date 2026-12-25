@@ -286,6 +286,44 @@ const SCENARIOS = {
     return page;
   },
 
+  'une carte de région et un plan de ville prennent le style du monde': async () => {
+    const town = { id: 'o', t: 'ville', x: 200, y: 200, s: 1, r: 0, v: 0.4, label: 'Port-Noir' },
+      layout = { border: 'cordage', cart: true, nameColors: { waters: '#112233' } },
+      look = { style: 'pirate', lettering: 'onciale', icons: 'blason' };
+    const page = await openWith(plainWorld({ ...look, objs: [town], lay: layout }));
+    const linkedMaps = await page.evaluate(async () => {
+      const app = '/dist/app/',
+        { appState } = await import(app + 'core/state.js'),
+        { openMap } = await import(app + 'services/maps.service.js'),
+        { createCityMapOf, createRegion } = await import(app + 'services/region.service.js'),
+        world = appState.currentMap,
+        lookNow = () => {
+          const { style, lettering, icons, lay } = appState.currentMap;
+          return {
+            look: { style, lettering, icons },
+            border: lay.border,
+            cart: !!lay.cart,
+            nameColors: lay.nameColors,
+          };
+        };
+      createRegion(160, 160, 320, 288);
+      const region = lookNow(),
+        sharesColors = appState.currentMap.lay.nameColors === world.lay.nameColors;
+      openMap(world);
+      await createCityMapOf(world.objs.find((place) => place.t === 'ville'));
+      const { kind, paths } = appState.currentMap,
+        streetKinds = [...new Set(paths.filter((path) => path.t === 'rue').map((path) => path.streetKind))];
+      return { region, city: lookNow(), kind, streetKinds, sharesColors };
+    });
+    const expected = { look, border: 'cordage', cart: false, nameColors: layout.nameColors };
+    assert.deepEqual(linkedMaps.region, expected);
+    assert.deepEqual(linkedMaps.city, expected);
+    assert.equal(linkedMaps.kind, 'city');
+    assert.deepEqual(linkedMaps.streetKinds, ['rutted']);
+    assert.ok(!linkedMaps.sharesColors);
+    return page;
+  },
+
   "l'écran de chargement couvre la page jusqu'à ce que la carte générée soit dessinée": async () => {
     const page = await openWith(plainWorld());
     await page.waitForFunction(() => !document.getElementById('loadingScreen'));
