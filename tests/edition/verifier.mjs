@@ -499,6 +499,87 @@ const SCENARIOS = {
     assert.equal(await selectAt(11, 'mouse'), 'r');
     return page;
   },
+
+  'après une modification, repeindre la zone changée donne le même terrain que tout repeindre': async () => {
+    const page = await openWith(plainWorld());
+    const stalePixels = await page.evaluate(async () => {
+      const app = '/dist/app/',
+        { appState } = await import(app + 'core/state.js'),
+        { editMapWithUndo } = await import(app + 'services/editing/map-edit.service.js'),
+        { genCity } = await import(app + 'services/generators/city-generator.service.js'),
+        { genWorld } = await import(app + 'services/generators/world-generator.service.js'),
+        { openMap } = await import(app + 'services/maps.service.js'),
+        { renderRegion } = await import(app + 'services/terrain-render.service.js'),
+        // au bord de la zone repeinte, quelques pixels lissés diffèrent toujours un peu
+        VISIBLE_DIFFERENCE = 32,
+        terrainPixels = () => {
+          const { terrainCanvas, terrainCtx } = appState;
+          return terrainCtx.getImageData(0, 0, terrainCanvas.width, terrainCanvas.height).data;
+        },
+        /** Donne la lettre `letter` à un carré de cases au milieu de la carte. */
+        paintSquare = (letters, letter) => {
+          const { w: width, h: height } = appState.currentMap;
+          for (let y = height / 2 - 3; y < height / 2 + 3; y++)
+            for (let x = width / 2 - 3; x < width / 2 + 3; x++) letters[Math.floor(y) * width + x] = letter;
+        },
+        road = (type, points) => ({ id: type, t: type, w: 1, pts: points }),
+        worldEdits = {
+          forêt: (map) => paintSquare(map.cells, 'f'),
+          lac: (map) => paintSquare(map.cells, 'l'),
+          rivière: (map) =>
+            map.paths.push(
+              road('riviere', [
+                [600, 400],
+                [700, 440],
+                [800, 460],
+              ]),
+            ),
+          route: (map) =>
+            map.paths.push(
+              road('route', [
+                [500, 500],
+                [620, 520],
+                [700, 600],
+              ]),
+            ),
+          lieu: (map) => map.objs.splice(0, 1),
+          tracés: (map) => map.paths.splice(0, 3),
+        },
+        cityEdits = {
+          terre: (map) => paintSquare(map.cells, 'd'),
+          rue: (map) =>
+            map.paths.push(
+              road('rue', [
+                [300, 300],
+                [420, 340],
+                [600, 420],
+              ]),
+            ),
+          bâtiments: (map) => map.objs.splice(0, 20),
+        },
+        stale = {};
+      for (const [map, edits] of [
+        [Object.assign(genWorld(192, 128, 8), { style: 'pirate' }), worldEdits],
+        [genCity(72, 54, 'Port', { water: 'riviere' }), cityEdits],
+      ]) {
+        openMap(map);
+        for (const [name, edit] of Object.entries(edits)) {
+          editMapWithUndo(() => void edit(map), null);
+          const repainted = terrainPixels();
+          renderRegion(0, 0, map.w - 1, map.h - 1);
+          const whole = terrainPixels();
+          stale[name] = repainted.reduce(
+            (count, channel, i) => count + (Math.abs(channel - whole[i]) > VISIBLE_DIFFERENCE ? 1 : 0),
+            0,
+          );
+        }
+      }
+      return stale;
+    });
+    // un arbre oublié en ferait des centaines
+    for (const [name, count] of Object.entries(stalePixels)) assert.ok(count < 200, `${name} : ${count} pixels`);
+    return page;
+  },
 };
 
 const wantedText = process.argv[2] ?? '';

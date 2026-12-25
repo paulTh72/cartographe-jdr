@@ -79,6 +79,21 @@ function keepUnchanged<T>(current: T[], currentAsRestored: T[], restored: T[]): 
   });
 }
 
+/** Seulement les champs que remet « Annuler », pour comparer deux états de la carte. */
+const restoredFieldsOf = (map: MapData): Partial<MapData> =>
+  Object.fromEntries(RESTORED_FIELDS.map((field) => [field, map[field]]));
+
+/**
+ * Repeint le terrain là où la carte a changé depuis la dernière étape d'annulation. À appeler à la fin d'une action,
+ * au lieu de tout repeindre : l'étape gardée par `pushUndo` dit comment était la carte avant.
+ */
+export function repaintTerrainSinceUndoStep() {
+  const [before, after] = [appState.undoStack.at(-1), serializeForHistory(appState.currentMap)].map((step) =>
+    fromPlain(JSON.parse(step)),
+  );
+  repaintTerrain(changedTerrain(restoredFieldsOf(before), restoredFieldsOf(after)));
+}
+
 /** Remet la carte ouverte dans un état de l'historique. */
 export function restoreFromHistory(str) {
   const d = fromPlain(JSON.parse(str));
@@ -86,7 +101,7 @@ export function restoreFromHistory(str) {
   const shapeEdit = appState.selectedItem && appState.selectedItem.shapeEdit;
   // la carte ouverte relue de la même façon : sinon un réglage absent et un réglage vide paraîtraient différents
   const current = fromPlain(JSON.parse(serializeForHistory(appState.currentMap)));
-  const restored: Partial<MapData> = Object.fromEntries(RESTORED_FIELDS.map((field) => [field, d[field]]));
+  const restored = restoredFieldsOf(d);
   const changed = changedTerrain(current, restored);
   restored.objs = keepUnchanged(appState.currentMap.objs, current.objs, d.objs);
   restored.paths = keepUnchanged(appState.currentMap.paths, current.paths, d.paths);
