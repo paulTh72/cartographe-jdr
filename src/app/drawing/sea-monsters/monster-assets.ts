@@ -41,6 +41,8 @@ function monsterAsset(key: string, name: string, naiveDrawing: MonsterDrawing) {
   return {
     n: name,
     r: MONSTER_RADIUS,
+    /** Toujours dessiné à la taille choisie, sans taille minimale à l'écran (voir `iconScale`). */
+    keepsChosenSize: true,
     d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
       const seaTones = waveTonesAt(item.x, item.y),
         color = monsterColorOf(item),

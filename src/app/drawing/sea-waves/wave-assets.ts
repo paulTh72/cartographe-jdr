@@ -20,6 +20,8 @@ function waveAsset(name: string, drawing: WaveDrawing) {
   return {
     n: name,
     r: WAVE_RADIUS,
+    /** Toujours dessinée à la taille choisie, sans taille minimale à l'écran (voir `iconScale`). */
+    keepsChosenSize: true,
     d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
       const tones = waveTonesAt(item.x, item.y);
       c.save();

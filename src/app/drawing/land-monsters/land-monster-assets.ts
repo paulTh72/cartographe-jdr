@@ -85,6 +85,8 @@ function landMonsterAsset(beast: BeastName, name: string, drawBeast: (pen: Beast
   return {
     n: name,
     r: LAND_MONSTER_RADIUS,
+    /** Toujours dessiné à la taille choisie, sans taille minimale à l'écran (voir `iconScale`). */
+    keepsChosenSize: true,
     d(c: CanvasRenderingContext2D, item: Partial<MapItem>) {
       const facing = (item.v ?? 1) < FACING_LEFT_BELOW ? -1 : 1;
       c.save();
