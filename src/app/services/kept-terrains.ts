@@ -55,10 +55,13 @@ export const forgetPaintedMap = () => paintedMaps.delete(appState.terrainCanvas)
 export function keepOpenTerrain(nextMapId: string) {
   const { currentMap, terrainCanvas } = appState,
     painted = paintedMaps.get(terrainCanvas);
-  if (!currentMap || painted?.mapId !== currentMap.id) return;
-  const others = keptTerrains.filter(({ mapId }) => mapId !== currentMap.id),
-    // la plus ancienne image laisse sa place et ressert, mais jamais celle qu'on va reposer
-    oldest = others.findIndex(({ mapId }) => mapId !== nextMapId),
+  if (!currentMap) return;
+  const others = keptTerrains.filter(({ mapId }) => mapId !== currentMap.id);
+  // rouvrir la même carte sert à la redessiner : son terrain sera repeint en entier
+  if (nextMapId === currentMap.id) keptTerrains = others;
+  if (nextMapId === currentMap.id || painted?.mapId !== currentMap.id) return;
+  // la plus ancienne image laisse sa place et ressert, mais jamais celle qu'on va reposer
+  const oldest = others.findIndex(({ mapId }) => mapId !== nextMapId),
     recycled = others.length >= MOST_KEPT_TERRAINS ? others.splice(oldest, 1)[0].image : createMemoryCanvas();
   // changer la taille vide l'image, même si elle reste la même
   recycled.width = terrainCanvas.width;
