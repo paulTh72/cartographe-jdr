@@ -19,6 +19,7 @@ import { paintCityRelief } from '../drawing/city-relief/city-relief.js';
 import { updateMountainDepth } from '../drawing/mountains/mountain-depth.js';
 import { forgetGrassRiverBlocks } from '../drawing/grass/grass-placement.js';
 import { forgetRiverShoreWater } from '../drawing/rivers/river-mouth-fade.js';
+import { rememberPaintedMap, restoreKeptTerrain } from './kept-terrains.js';
 import { rememberPaintedRoads, terrainAroundChangedRoads } from './decor-roads.js';
 import { growBox, unionOfBoxes, wholeMap } from './terrain-changes.js';
 import { MEADOW, paintGroundColors } from './terrain-ground.js';
@@ -45,7 +46,25 @@ export function setupTerrainCanvas() {
   );
   appState.terrainCanvas.width = Math.round(appState.currentMap.w * appState.cellSize * appState.terrainScale);
   appState.terrainCanvas.height = Math.round(appState.currentMap.h * appState.cellSize * appState.terrainScale);
-  renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+  if (!reopenKeptTerrain()) renderRegion(0, 0, appState.currentMap.w - 1, appState.currentMap.h - 1);
+}
+
+/** Repose le terrain gardé d'une carte déjà ouverte, et y repeint ce qui a changé. Faux s'il n'a pas été gardé. */
+function reopenKeptTerrain(): boolean {
+  const changed = restoreKeptTerrain();
+  if (changed === undefined) return false;
+  const { currentMap } = appState;
+  useStyle(currentMap.style);
+  forgetTerrainMipmaps();
+  if (currentMap.kind === 'world') {
+    // les montagnes, les repères et la banquise en mémoire sont peut-être ceux d'une autre carte
+    updateMountainDepth();
+    includeChangedLandmarks(readDecorBlocks(), wholeMap());
+    rememberPaintedRoads();
+    repaintUnknownLands(0, 0, currentMap.w - 1, currentMap.h - 1);
+  }
+  if (changed) renderRegion(changed.x0, changed.y0, changed.x1, changed.y1);
+  return true;
 }
 
 /**
@@ -135,6 +154,7 @@ export function renderRegion(x0: number, y0: number, x1: number, y1: number): Ce
   withTerrainUnderUnknownLands(() => paintTerrainBox({ x0, y0, x1, y1 }, decorBlocks));
   if (isWholeMap) forgetTerrainMipmaps();
   else refreshTerrainMipmaps({ x0, y0, x1, y1 });
+  if (isWholeMap) rememberPaintedMap();
   return repaintUnknownLands(x0, y0, x1, y1);
 }
 

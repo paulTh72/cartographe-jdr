@@ -16,6 +16,7 @@ import { chooseCityStep, isBlankCity } from './city-step.service.js';
 import { rememberOpenedMap } from './map-storage/map-saver.js';
 import { undoHistoryByMap, updateUndoButtons } from './history.service.js';
 import { requestMapRedraw } from './scene.service.js';
+import { keepOpenTerrain } from './kept-terrains.js';
 import { setupTerrainCanvas } from './terrain-render.service.js';
 import { fitView } from './view.service.js';
 import { keepCompassClearOfLegend } from './legend.service.js';
@@ -24,6 +25,7 @@ import { keepCompassClearOfLegend } from './legend.service.js';
 export function openMap(m) {
   if (!m) return;
   if (appState.currentMap) undoHistoryByMap[appState.currentMap.id] = [appState.undoStack, appState.redoStack];
+  keepOpenTerrain(m.id);
   modernizeWorldBridges(m);
   appState.currentMap = m;
   appState.cellSize = m.cs || 16;
