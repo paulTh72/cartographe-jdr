@@ -5,8 +5,8 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
- * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, taille des
- * éléments sur téléphone.
+ * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
+ * pour modifier la carte, taille des éléments sur téléphone.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -612,6 +612,63 @@ const SCENARIOS = {
       assert.equal(await messageAfter(rubMap), '');
       await page.locator('#fHand').tap();
       assert.doesNotMatch(await messageAfter(tapTown), REMINDER);
+      return page;
+    },
+
+  'le brouillard masqué ne se voit plus, reste enregistré et opaque pour les joueurs, et revient avec son outil':
+    async () => {
+      const page = await openWith(plainWorld()),
+        fogView = page.locator('#fogView'),
+        press = (action) => page.locator(`#panel [data-act=${action}]`).click(),
+        chooseTool = (tool) =>
+          page.evaluate(
+            async (tool) => (await import('/dist/app/components/toolbar/toolbar.component.js')).setTool(tool),
+            tool,
+          ),
+        /** Les pixels de la carte affichée, une fois redessinée. */
+        mapPixels = async () => {
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+          return page.evaluate(() => document.querySelector('#cv').toDataURL());
+        },
+        liftedPoints = () =>
+          page.evaluate(async () =>
+            (await import('/dist/app/core/state.js')).appState.currentMap.fog.lifted.reduce((sum, bit) => sum + bit, 0),
+          ),
+        present = async (isPresenting) => {
+          await page.evaluate(
+            async (isPresenting) =>
+              (await import('/dist/app/components/header/header.component.js')).setPresent(isPresenting),
+            isPresenting,
+          );
+          // la carte est recadrée un court instant après
+          await page.waitForTimeout(150);
+        };
+      await chooseTool('fog');
+      assert.ok(await fogView.isHidden());
+      const withoutFog = await mapPixels();
+      await press('fog-cover');
+      const withFog = await mapPixels();
+      assert.notEqual(withFog, withoutFog);
+      await present(true);
+      const shownToPlayers = await mapPixels();
+      await present(false);
+
+      await fogView.click();
+      assert.equal(await mapPixels(), withoutFog);
+      assert.equal(await fogView.textContent(), 'Afficher le brouillard');
+      assert.equal(await liftedPoints(), 0);
+      await present(true);
+      assert.ok(await fogView.isHidden());
+      assert.equal(await mapPixels(), shownToPlayers);
+      await present(false);
+      await fogView.click();
+      assert.equal(await mapPixels(), withFog);
+
+      await fogView.click();
+      await page.locator('#cv').click();
+      assert.notEqual(await mapPixels(), withoutFog);
+      assert.equal(await fogView.textContent(), 'Masquer le brouillard');
+      assert.ok((await liftedPoints()) > 0);
       return page;
     },
 

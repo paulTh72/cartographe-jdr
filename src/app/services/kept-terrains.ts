@@ -10,6 +10,7 @@ import { appState } from '../core/state.js';
 import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 import { toolOptions } from '../models/editor.model.js';
 import { readHistoryStep } from '../models/history-step.js';
+import { LAYERS_PAINTED_IN_TERRAIN } from '../models/layers.model.js';
 import { serializeForHistory } from '../models/map-writing.js';
 import { changedTerrain } from './terrain-changes.js';
 import type { CellBox } from './world-decor.js';
@@ -22,7 +23,7 @@ interface PaintedMap {
   mapId: string;
   /** La carte, écrite comme une étape de l'historique. */
   step: string;
-  /** Ce qui change le terrain sans être dans la carte : calques masqués et taille de l'image. */
+  /** Ce qui change le terrain sans être dans la carte : calques peints dedans et masqués, et taille de l'image. */
   setting: string;
 }
 
@@ -36,7 +37,11 @@ const paintedMaps = new WeakMap<HTMLCanvasElement, PaintedMap>();
 let keptTerrains: KeptTerrain[] = [];
 
 const currentSetting = () =>
-  JSON.stringify([toolOptions.hiddenLayers, appState.terrainCanvas.width, appState.terrainCanvas.height]);
+  JSON.stringify([
+    LAYERS_PAINTED_IN_TERRAIN.map((layer) => !!toolOptions.hiddenLayers[layer]),
+    appState.terrainCanvas.width,
+    appState.terrainCanvas.height,
+  ]);
 
 /** À appeler quand le terrain de la carte ouverte vient d'être peint en entier. */
 export function rememberPaintedMap() {

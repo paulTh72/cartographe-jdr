@@ -14,6 +14,7 @@ import {
   liftFogInZone,
   roadNear,
 } from '../../../services/fog/fog-lifting.service.js';
+import { setFogHidden } from '../../../services/fog/fog-visibility.service.js';
 import { pushUndo, updateUndoButtons } from '../../../services/history.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
@@ -47,6 +48,8 @@ export function startFogGesture(point: MapPoint): boolean {
     toast("Couvrez d'abord la carte de brouillard");
     return false;
   }
+  // masqué, on ne verrait pas ce qu'on lève
+  setFogHidden(false);
   if (toolOptions.fogGesture === 'zone') {
     appState.pointerGesture = { type: 'fogzone', pts: [[round1(point.x), round1(point.y)]] };
     return true;

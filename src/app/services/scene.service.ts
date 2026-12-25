@@ -6,6 +6,7 @@
 import { syncNamesButton } from '../components/header/header.component.js';
 import { activePointers } from '../components/map-canvas/gestures/pointers.js';
 import { isRealmWireMode, WIRE_SNAP_PIXELS } from '../components/map-canvas/gestures/realm-wire-gesture.js';
+import { syncFogViewButton } from '../components/map-canvas/fog-view-button.js';
 import { syncPresentationFogButton } from '../components/map-canvas/presentation-fog-button.js';
 import { syncPlayersBar } from '../components/players-bar/players-bar.component.js';
 import { updateSelectionBar } from '../components/selection-bar/selection-bar.component.js';
@@ -62,6 +63,7 @@ export function renderFrame() {
 function updateInterface() {
   updateSelectionBar();
   syncNamesButton();
+  syncFogViewButton();
   syncPresentationFogButton();
   syncPlayersBar();
   if (!appState.currentMap) return;

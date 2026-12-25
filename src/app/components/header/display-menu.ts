@@ -6,15 +6,12 @@
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { toolOptions } from '../../models/editor.model.js';
-import { LAYERS } from '../../models/layers.model.js';
+import { LAYERS, LAYERS_PAINTED_IN_TERRAIN } from '../../models/layers.model.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { renderRegion } from '../../services/terrain-render.service.js';
 import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
 import { toast } from '../../shared/toast.service.js';
 import { openNamesDialog } from '../dialogs/names-dialog/names-dialog.component.js';
-
-/** Calques peints dans l'image du terrain : les montrer ou les cacher oblige à la repeindre. */
-const LAYERS_PAINTED_IN_TERRAIN = ['details', 'quartiers', 'royaumes'];
 
 /** Écart entre le bouton « Affichage » et le haut du menu, en pixels. */
 const MENU_GAP_BELOW_BUTTON = 6;

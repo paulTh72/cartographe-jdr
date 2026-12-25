@@ -73,6 +73,7 @@ export function fogToolOptions(): ToolOptionsPanel {
     title,
     html:
       intro +
+      `<p class="help">Pour modifier la carte sans le voir : <b>Masquer le brouillard</b>, en haut de la carte. Les joueurs, eux, le voient toujours.</p>` +
       fogGestureHtml() +
       fogLooksHtml(fog.look) +
       `<div class="btns"><button class="btn" data-act="fog-lift-all">Tout lever</button><button class="btn" data-act="fog-cover">Tout cacher</button><button class="btn dng" data-act="fog-remove">Retirer le brouillard</button></div>`,
