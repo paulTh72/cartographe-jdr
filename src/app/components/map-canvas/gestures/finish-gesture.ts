@@ -37,6 +37,7 @@ import { finishRealmWireGesture, isRealmWireMode, tapRealmWire } from './realm-w
 import { finishFogGesture, tapFog } from './fog-gesture.js';
 import { finishPartyDrag, tapParty } from './party-gesture.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
+import { remindHandMode } from './hand-mode.js';
 import { finishShapePointGesture } from './shape-gesture.js';
 import { openTappedRegion, selectTappedElement, showTappedFiche } from './tap-gesture.js';
 import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
@@ -54,6 +55,7 @@ export function finishPointerGesture(e: PointerEvent, cancel: boolean) {
     if (activePointers.size < 2) appState.pointerGesture = null;
     return;
   }
+  if (!cancel) remindHandMode(gesture);
   if (gesture.type === 'pan' && !gesture.moved && !gesture.free && !cancel) {
     if (finishTap(gesture, e.pointerType === 'touch')) return;
   } else if (gesture.type === 'trace') finishTraceGesture(gesture, cancel);

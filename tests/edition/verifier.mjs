@@ -5,7 +5,8 @@
  *         npm run test:edition -- <texte>  (seulement ceux dont le nom contient ce texte)
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
- * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, taille des éléments sur téléphone.
+ * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, taille des
+ * éléments sur téléphone.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -570,6 +571,49 @@ const SCENARIOS = {
     assert.equal(await selectAt(11, 'mouse'), 'r');
     return page;
   },
+
+  'avec la Main allumée, toucher une ville ou frotter le brouillard rappelle pourquoi l’outil ne marche pas':
+    async () => {
+      const town = { id: 'v', t: 'ville', x: 256, y: 192, label: 'Bourgneuf' },
+        tablet = { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true },
+        page = await openWith(plainWorld({ objs: [town] }), tablet),
+        REMINDER = /^Mode Main allumé/,
+        canvasBox = await page.locator('#cv').boundingBox(),
+        middle = [canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2],
+        devTools = await page.context().newCDPSession(page),
+        /** Le message affiché après `gesture`, sans celui d'avant. */
+        messageAfter = async (gesture) => {
+          await page.evaluate(() => (document.querySelector('#toast').textContent = ''));
+          await gesture();
+          return page.locator('#toast').textContent();
+        },
+        tapTown = () => page.touchscreen.tap(...middle),
+        rubMap = async () => {
+          const [x, y] = middle,
+            touch = (type, touchPoints) => devTools.send('Input.dispatchTouchEvent', { type, touchPoints });
+          await touch('touchStart', [{ x, y }]);
+          for (const shift of [20, 40, 60]) await touch('touchMove', [{ x: x + shift, y }]);
+          // un doigt levé en plein élan fait ignorer au navigateur le toucher qui suit aussitôt
+          await page.waitForTimeout(150);
+          await touch('touchEnd', []);
+        },
+        chooseTool = (tool) =>
+          page.evaluate(
+            async (tool) => (await import('/dist/app/components/toolbar/toolbar.component.js')).setTool(tool),
+            tool,
+          );
+      await chooseTool('main');
+      await page.locator('#fHand').tap();
+      assert.match(await messageAfter(tapTown), REMINDER);
+      // déplacer la carte exprès, sans pinceau en main, ne dérange pas
+      assert.equal(await messageAfter(rubMap), '');
+      await chooseTool('fog');
+      assert.match(await messageAfter(rubMap), REMINDER);
+      assert.equal(await messageAfter(rubMap), '');
+      await page.locator('#fHand').tap();
+      assert.doesNotMatch(await messageAfter(tapTown), REMINDER);
+      return page;
+    },
 
   'après une modification, repeindre la zone changée donne le même terrain que tout repeindre': async () => {
     const page = await openWith(plainWorld());
