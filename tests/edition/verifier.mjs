@@ -339,6 +339,16 @@ const SCENARIOS = {
     await page.click('#mapBtn');
     await page.click('#nSize [data-v="0"]');
     await page.click('#nGen [data-v="1"]');
+    // le message de la carte générée ne doit jamais être affiché en même temps que l'écran de chargement
+    await page.evaluate(() => {
+      const toastElement = document.querySelector('#toast');
+      window.toastsWhileLoading = [];
+      toastElement.classList.remove('show');
+      toastElement.textContent = '';
+      new MutationObserver(() => {
+        if (document.getElementById('loadingScreen')) window.toastsWhileLoading.push(toastElement.textContent);
+      }).observe(toastElement, { childList: true });
+    });
     // ce que montre la page juste après le clic, avant que la génération la bloque
     const atClick = await page.evaluate(() => {
       document.querySelector('#nCreate').click();
@@ -357,6 +367,8 @@ const SCENARIOS = {
       return pixel[3] === 255;
     });
     assert.ok(isMapDrawn, 'la carte est à l’écran quand le chargement disparaît');
+    await page.waitForFunction(() => /^Carte générée/.test(document.querySelector('#toast.show')?.textContent));
+    assert.deepEqual(await page.evaluate(() => window.toastsWhileLoading), []);
     return page;
   },
 
