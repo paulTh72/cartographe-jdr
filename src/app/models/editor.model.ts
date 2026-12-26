@@ -17,6 +17,9 @@ import { DEFAULT_MOUNTAIN_AMOUNT } from './mountain-amount.model.js';
 /** Étape 3 d'une carte du monde : les rivières, canaux et courants marins, juste après le relief. */
 export const RIVERS_STEP = 'rivieres';
 
+/** Étape 5 d'une carte du monde : ce qui l'embellit (navires, vagues, créatures, arbres…), jamais posé d'office. */
+export const DECORATION_STEP = 'decoration';
+
 /** Nom d'un navire qu'on pose : aucun, tiré au hasard ou écrit dans le panneau. */
 export type ShipNaming = 'none' | 'random' | 'written';
 
@@ -26,7 +29,7 @@ export type RealmDrawMode = 'brush' | 'bucket' | 'wire';
 /** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
   // --- Étapes et peinture du terrain ---
-  /** Étape de construction d'un monde : 'forme', 'terrain', RIVERS_STEP puis 'details'. */
+  /** Étape de construction d'un monde : 'forme', 'terrain', RIVERS_STEP, 'details' puis DECORATION_STEP. */
   worldBuildStep: string;
   /** Étape de construction d'un plan de ville (voir CITY_STEPS). */
   cityBuildStep: CityStep;

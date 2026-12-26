@@ -130,6 +130,7 @@ Tout l'état partagé passe par `appState` (`core/state.ts`, chaque champ y est 
 | Pour…                                   | Regardez                                     |
 |-----------------------------------------|----------------------------------------------|
 | ajouter un terrain                      | `models/terrain.model.ts`                    |
+| changer ce que propose l'étape Décoration d'un monde | `models/catalogue.model.ts` (`ornamentFamily`) |
 | changer ce que propose une étape d'un plan de ville | `models/city-step.model.ts` |
 | les rues, remparts, places, ponts, quartiers et bâtiments automatiques d'un plan de ville | `services/city-automation/` |
 | modifier les pavages des places de ville | `drawing/pavings/` (un motif par fonction), `drawing/city-ground/city-pavings.ts` (contour lisse et bordure) |

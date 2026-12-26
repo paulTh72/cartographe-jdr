@@ -1,6 +1,6 @@
 /**
  * ship-assets
- * Navires qu'on pose à la main sur la carte du monde (outil Lieux, étape Détails) : dix modèles, de la barque de
+ * Navires qu'on pose à la main sur la carte du monde (outil Placer, étape Décoration) : dix modèles, de la barque de
  * pêche au vaisseau fantôme, aux couleurs du style de la carte. Chaque modèle a son fichier dans `ships/`.
  * Les ports des villes en reprennent quelques-uns (`ships/port-ships.ts`).
  */
@@ -65,7 +65,7 @@ function shipAsset(name: string, radius: number, height: number, model: ShipMode
 
 /**
  * Navires de la carte du monde, du plus petit au plus grand, puis les navires de légende.
- * Leurs clés sont enregistrées dans les cartes et ne changent pas ; `navire`, celle des navires de la génération,
+ * Leurs clés sont enregistrées dans les cartes et ne changent pas ; `navire`, celle des navires posés d'office dans les anciens mondes générés,
  * dessine une cogue.
  */
 export const SHIP_ASSETS: Record<string, ShipAsset> = {

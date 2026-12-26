@@ -9,9 +9,10 @@ import { renderOptionsPanel } from '../panel/panel.component.js';
 import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
+import { WORLD_ORNAMENT_TYPES } from '../../models/catalogue.model.js';
 import { CITY_STEPS, type CityStep } from '../../models/city-step.model.js';
 import type { MapItem } from '../../models/map.model.js';
-import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
+import { DECORATION_STEP, RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { chooseCityStep, currentCityStep } from '../../services/city-step.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
@@ -19,11 +20,21 @@ import { runWithLoadingBadge } from '../../shared/loading-badge.service.js';
 /** Outils de chaque étape d'une carte du monde. */
 const STEPS = {
     forme: ['main', 'shape'],
-    terrain: ['main', 'paint', 'deco', 'erase'],
+    terrain: ['main', 'paint'],
     [RIVERS_STEP]: ['main', 'trace', 'erase'],
     details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'fog', 'party', 'erase'],
+    [DECORATION_STEP]: ['main', 'place', 'deco', 'erase'],
   },
-  PRIMARY = { forme: 'shape', terrain: 'paint', [RIVERS_STEP]: 'trace', details: 'place' };
+  PRIMARY = {
+    forme: 'shape',
+    terrain: 'paint',
+    [RIVERS_STEP]: 'trace',
+    details: 'place',
+    [DECORATION_STEP]: 'place',
+  };
+
+/** Lieu que l'outil Placer propose d'abord à l'étape Lieux et routes. */
+const FIRST_PLACE = 'ville';
 
 /** Outils montrés à l'étape en cours de la carte ouverte. */
 export function allowedTools() {
@@ -94,6 +105,13 @@ export function applyStep() {
     setTool(world ? PRIMARY[toolOptions.worldBuildStep] : currentCityStep().mainTool);
 }
 
+/** Garde l'élément à placer s'il est de cette étape d'un monde, sinon prend le premier qu'elle propose. */
+function keepPlacedTypeOfStep(step: string) {
+  const isOrnamentStep = step === DECORATION_STEP;
+  if (WORLD_ORNAMENT_TYPES.includes(toolOptions.worldAssetType) === isOrnamentStep) return;
+  toolOptions.worldAssetType = isOrnamentStep ? WORLD_ORNAMENT_TYPES[0] : FIRST_PLACE;
+}
+
 /** Passe à une étape de la carte ouverte (monde ou plan de ville) et prend son outil principal. */
 export function setEditStep(step: string) {
   if (appState.currentMap.kind === 'city') {
@@ -104,6 +122,7 @@ export function setEditStep(step: string) {
   }
   toolOptions.worldBuildStep = step;
   toolOptions.worldPathType = step === RIVERS_STEP ? 'riviere' : 'route';
+  keepPlacedTypeOfStep(step);
   applyStep();
   setTool(PRIMARY[step]);
 }

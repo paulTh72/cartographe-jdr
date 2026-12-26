@@ -6,7 +6,7 @@
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
- * pour modifier la carte, taille des éléments sur téléphone.
+ * pour modifier la carte, taille des éléments sur téléphone, étape Décoration.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -839,6 +839,58 @@ const SCENARIOS = {
         assert.ok(Math.abs(ratio - percent / 100) < 1e-9, `${type} à ${percent} % : dessiné à ${ratio}`);
       }
     }
+    return page;
+  },
+
+  'l’étape Décoration a ses éléments et sa gomme, et un monde généré n’a aucune décoration': async () => {
+    const page = await openWith(
+      plainWorld({
+        objs: [
+          { id: 'v', t: 'vague', x: 256, y: 192 },
+          { id: 'c', t: 'village', x: 256, y: 192 },
+        ],
+        deco: [['rocher', 256, 192, 1, 0.5]],
+      }),
+    );
+    /** Ce que propose l'outil Placer à cette étape, et ce qui reste une fois la gomme passée sur les éléments. */
+    const tryStep = (step) =>
+      page.evaluate(async (step) => {
+        const app = '/dist/app/',
+          { appState } = await import(app + 'core/state.js'),
+          { setEditStep } = await import(app + 'components/toolbar/toolbar.component.js'),
+          { currentAssetType } = await import(app + 'services/editing/tool-choice.js'),
+          { eraseAt } = await import(app + 'services/editing/eraser.service.js'),
+          { suggestedEntries } = await import(app + 'services/catalogue/catalogue-shelf.service.js');
+        setEditStep(step);
+        const placedType = currentAssetType(),
+          suggestedKeys = suggestedEntries().map((entry) => entry.key);
+        eraseAt({ x: 256, y: 192 });
+        const { objs, deco } = appState.currentMap;
+        return { placedType, suggestedKeys, itemTypes: objs.map((item) => item.t), decorCount: deco.length };
+      }, step);
+    const decoration = await tryStep('decoration');
+    assert.equal(decoration.placedType, 'barque');
+    assert.ok(!decoration.suggestedKeys.includes('village'));
+    assert.deepEqual([decoration.itemTypes, decoration.decorCount], [['village'], 0]);
+
+    await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js');
+      appState.currentMap.objs.push({ id: 'n', t: 'navire', x: 256, y: 192 });
+    });
+    const places = await tryStep('details');
+    assert.equal(places.placedType, 'ville');
+    assert.deepEqual(places.itemTypes, ['navire']);
+
+    const generatedOrnaments = await page.evaluate(async () => {
+      const { genWorld } = await import('/dist/app/services/generators/world-generator.service.js'),
+        { WORLD_ORNAMENT_TYPES } = await import('/dist/app/models/catalogue.model.js'),
+        worlds = ['ile', 'ilots', 'continents'].map((landform) => genWorld(128, 88, 8, landform));
+      return worlds.flatMap(({ objs, deco }) => [
+        ...objs.map((item) => item.t).filter((type) => WORLD_ORNAMENT_TYPES.includes(type) && type !== 'rose'),
+        ...(deco ?? []).map(([type]) => type),
+      ]);
+    });
+    assert.deepEqual(generatedOrnaments, []);
     return page;
   },
 };

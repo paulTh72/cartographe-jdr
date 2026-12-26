@@ -6,7 +6,7 @@ import { appState } from '../../../core/state.js';
 import { ENTRY_KIND_TOOLS } from '../../../models/catalogue.model.js';
 import { CITY_STEPS } from '../../../models/city-step.model.js';
 import type { DecorationType } from '../../../models/deco.model.js';
-import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
+import { DECORATION_STEP, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import {
   currentStep,
   openMapKind,
@@ -21,6 +21,7 @@ const WORLD_STEP_NAMES: Record<string, string> = {
   terrain: 'Relief',
   [RIVERS_STEP]: 'Rivières',
   details: 'Lieux et routes',
+  [DECORATION_STEP]: 'Décoration',
 };
 
 /** Règle l'outil sur cette entrée. */

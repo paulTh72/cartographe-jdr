@@ -30,7 +30,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 4 | `applyFirstClimate` | `world-terrain.ts` | Premiers biomes (forêt, désert, neige…) selon la température (latitude et altitude) et l'humidité (`generators/climate.ts`). |
 | 5 | `listLandCells` | `world-places.ts` | Les cases de terre où l'on peut poser un lieu, loin du bord, dans un ordre tiré au hasard. |
 | 6 | `placeCapital` | `world-places.ts` | La capitale, près du centre, à l'intérieur des terres. |
-| 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes (avec un navire si elles sont au bord de l'eau), puis les villages, espacés. |
+| 7 | `placeTownsAndVillages` | `world-places.ts` | Les villes, puis les villages, espacés. |
 | 8 | `placeLandmarks` | `world-places.ts` | Château, ruines, tour, antre, temple et campement, chacun sur son terrain. |
 | 9 | `writeKingdomName` | `world-labels.ts` | Le nom du royaume en grand, au-dessus du centre des terres (entre des continents : de celui de la capitale). Étape sautée dans un monde sans royaume. |
 | 10 | `writeSeaName` | `world-water-names.ts` | Le nom de la mer, au point d'eau le plus loin de toute terre (il passe au large à l'étape 16). |
@@ -45,7 +45,7 @@ Chef d'orchestre : `genWorld` dans `services/generators/world-generator.service.
 | 19 | `spreadNamesApart` | `services/label-spacing.service.ts` | Les noms écrits (royaume, mers, golfes, détroits, montagnes, forêt, fleuves) s'écartent des icônes, de la place des noms de lieux et des autres noms, du plus petit pas possible, de préférence le long de leur axe. Sans tirage au hasard. |
 | 20 | `spreadPackIce` | `world-pack-ice.ts` | La banquise. Un monde sur deux a de la glace sur ses mers du nord, depuis le bord de la carte jusqu'à une limite qui ondule. Elle s'arrête devant les navires, les noms écrits et les routes maritimes, et ne gèle ni les lacs ni les récifs. Chaque banquise d'un seul tenant prend une des cinq sortes. Sans tirage au hasard : le reste du monde ne change pas. |
 
-La génération ne pose ni grande vague ni monstre : on les ajoute à la main, avec l'outil *Placer*.
+La génération ne pose aucune décoration (navire, grande vague, monstre…), sauf la rose des vents : on les ajoute à la main, à l'étape *Décoration*.
 
 **La forme des terres** (champ `landform`, fichier `world-landforms.ts`) se choisit dans la fenêtre « Nouvelle carte ».
 Elle ne change que l'altitude de départ : toutes les étapes suivantes sont les mêmes. Elle ne dépend que de la graine

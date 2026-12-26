@@ -1,7 +1,7 @@
 /**
  * header.component
- * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les quatre étapes de la carte (monde ou
- * plan de ville) au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
+ * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les étapes de la carte (cinq pour un
+ * monde, quatre pour un plan de ville) au milieu, puis Annuler / Rétablir et les menus Affichage, Apparence, Présenter et Fichier à droite.
  */
 import { openAppearance } from '../dialogs/appearance-dialog/appearance-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
@@ -78,7 +78,7 @@ export const HeaderComponent: ComponentDef = {
   <button class="mapbtn" id="mapBtn" title="Mes cartes"><span class="kind" id="mapKind">Monde</span><span class="mname" id="mapName">…</span><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ib" id="placesBtn" title="Trouver un lieu"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 1.2-.3 2.4-.8 3.5"/><circle cx="12" cy="10" r="2.2"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M19.4 19.4L21.5 21.5"/></svg></button>
   <div class="sp"></div>
-  <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts, les lacs et les fonds marins"><b>2</b><span>Relief</span></button><button data-step="rivieres" title="Étape 3 : les rivières, les canaux et les courants marins"><b>3</b><span>Rivières</span></button><button data-step="details" title="Étape 4 : les lieux, les routes, les royaumes et les textes"><b>4</b><span>Lieux et routes</span></button></div>
+  <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts, les lacs et les fonds marins"><b>2</b><span>Relief</span></button><button data-step="rivieres" title="Étape 3 : les rivières, les canaux et les courants marins"><b>3</b><span>Rivières</span></button><button data-step="details" title="Étape 4 : les lieux, les routes, les royaumes et les textes"><b>4</b><span>Lieux et routes</span></button><button data-step="decoration" title="Étape 5 : les navires, les vagues, les créatures, les arbres et les rochers"><b>5</b><span>Décoration</span></button></div>
   <div class="steps" id="citySteps" hidden>${cityStepButtonsHtml()}</div>
   <div class="sp"></div>
   <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
@@ -109,8 +109,8 @@ export const HeaderComponent: ComponentDef = {
 .steps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chip2);color:var(--ink);font-size:13px}
 .steps button.on{background:var(--acc);color:#0c1d20}.steps button.on b{background:#0c1d20;color:var(--acc)}
 ${DISPLAY_MENU_STYLES}
-@media(max-width:1280px){.hb span{display:none}.hb{padding:0 9px}}
-@media(max-width:960px){.brand{display:none}}
+@media(max-width:1400px){.hb span{display:none}.hb{padding:0 9px}}
+@media(max-width:1580px){.brand{display:none}}
 @media(max-width:1180px){.steps button:not(.on) span{display:none}.steps button:not(.on){padding:0 7px}}
 @media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib,#top .hb{flex:0 0 36px;width:36px;height:44px;padding:0;justify-content:center}.hb .car{display:none}.steps{order:1;flex:0 0 100%;justify-content:center;background:none;border:0;padding:0 0 6px}}
 @media(max-width:420px){.kind{display:none}.mapbtn{padding-left:10px}}

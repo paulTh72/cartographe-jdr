@@ -6,7 +6,7 @@
 import { activeMapStyle, useStyle } from '../../core/render-style.js';
 import { appState } from '../../core/state.js';
 import { assetDefinition, iconScale } from '../../drawing/assets.js';
-import { drawShips, paperGrain } from '../../drawing/brigandine-extras.drawing.js';
+import { paperGrain } from '../../drawing/brigandine-extras.drawing.js';
 import { drawCliffStairs } from '../../drawing/city-relief/stairs.js';
 import { drawFogZonePreview } from '../../drawing/fog/fog-zone-preview.js';
 import { layOutPlaceLabels } from '../../drawing/labels/place-label-layout.js';
@@ -111,7 +111,6 @@ function drawGround(c: CanvasRenderingContext2D, isExport: boolean, width: numbe
   paperNight(c, width, height);
   if (style.vignette) vignette(c, width, height);
   if (style.grain && isWorld) paperGrain(c, width, height);
-  if (style.ships && isWorld && !toolOptions.hiddenLayers.lieux) drawShips(c, 1);
   fillHatching(c, width, height);
 }
 
