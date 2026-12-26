@@ -39,14 +39,14 @@ Une carte de campagne en noir et blanc, peinte et gravée à la fois, d'après l
 - **Ponts :** sur la carte du monde (`drawing/world-bridges/gothic-bridge-designs.ts`), arches en ogive entre des contreforts à flèche, et bois noir avec un porche d'ardoise à chaque bout ; sur les plans de ville (`drawing/city-bridges/`), pont de pierre à flèches et rosace de pavés, pont de bois fortifié entre deux palissades. Les autres ponts sont communs à tous les styles.
 - **Noms de lieux :** « Spectral SC » gras, blanc cerné de noir, sous l'icône (titres et capitales aussi en « Spectral SC »).
 - **Royaumes :** pas de lavis ; frontières en pointillés blancs automatiques ; nom en grandes capitales espacées, orienté et un peu courbé selon la forme.
-- **Mers :** noms en noir (écriture à la plume), navires (galions) gravés dans les grandes étendues.
+- **Mers :** noms en noir (écriture à la plume). Aucun navire n'est dessiné d'office : on les pose à l'étape *Décoration*.
 - **Mise en page :** cadre en damier noir et blanc, ruban de titre gris avec la rose des vents, grain de papier.
 
 ## Fichiers
 
 - Palette et réglages : `models/style.model.ts` (`brigandine`).
 - Montagnes : `drawing/mountains/models/ink-wash-*.ts`. Arbres : `drawing/forest/trees/brigandine-trees.ts`, et `jungle/` à côté.
-- Ruban, navires, grain : `drawing/brigandine-extras.drawing.ts`.
+- Ruban, grain : `drawing/brigandine-extras.drawing.ts`.
 - Lieux habités : `drawing/settlements/` (`cities/brigandine-cities.ts`, `families/brigandine-families.ts`).
 - Lavis peint du relief : `drawing/painted-wash/` (`relief.ts`, `wash-puddles.ts`, `brush-strokes.ts`), activé par `paintedWash` dans la palette.
 

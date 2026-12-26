@@ -1,10 +1,9 @@
 /**
  * world-places
- * Génération du monde, les lieux : capitale, villes (avec un navire si elles sont au bord de l'eau),
- * villages, puis château, ruines, tour, antre, temple et campement.
+ * Génération du monde, les lieux : capitale, villes, villages, puis château, ruines, tour, antre, temple et campement.
  */
 import { newUniqueId, shuffle } from '../../../core/utils/math.util.js';
-import { NEIGHBORS_8, isWater } from '../../../models/terrain.model.js';
+import { NEIGHBORS_8 } from '../../../models/terrain.model.js';
 import { nameWithDe, randomName } from '../../names.service.js';
 import { cellCenter, isCoastal } from './world-context.js';
 import type { GridCell, WorldGen } from './world-context.js';
@@ -21,17 +20,6 @@ const CELLS_PER_VILLAGE = 700;
 /** Écart minimal entre deux lieux, en cases de référence. */
 const TOWN_SPACING = 11;
 const VILLAGE_SPACING = 6;
-/** Où chercher de l'eau pour le navire d'une ville côtière, dans cet ordre (en cases de référence). */
-const SHIP_OFFSETS = [
-  [2, 0],
-  [-2, 0],
-  [0, 2],
-  [0, -2],
-  [2, 2],
-  [-2, -2],
-  [3, 0],
-  [-3, 0],
-];
 
 /** 5. Les cases de terre où poser des lieux, dans un ordre tiré au hasard. */
 export function listLandCells(c: WorldGen) {
@@ -100,7 +88,6 @@ export function placeTownsAndVillages(c: WorldGen) {
     (x, y) => cells[y * width + x] !== 'b',
     (x, y) => {
       addPlace(c, 'ville', x, y, randomName(2));
-      if (isCoastal(c, x, y)) addShipNear(c, x, y);
     },
   );
   placeOnLand(
@@ -112,20 +99,6 @@ export function placeTownsAndVillages(c: WorldGen) {
       addPlace(c, 'village', x, y, randomName(2));
     },
   );
-}
-
-/** Un navire sur la première case d'eau trouvée près d'une ville côtière. */
-function addShipNear(c: WorldGen, x: number, y: number) {
-  const { width, height, scale, cells } = c;
-  for (const [dx, dy] of SHIP_OFFSETS) {
-    const nx = x + dx * scale,
-      ny = y + dy * scale;
-    if (nx > 1 && ny > 1 && nx < width - 2 && ny < height - 2 && isWater(cells[ny * width + nx])) {
-      const [px, py] = cellCenter(nx, ny);
-      c.items.push({ id: newUniqueId(), t: 'navire', x: px, y: py, r: 0, s: 0.75, v: c.random(), label: '' });
-      return;
-    }
-  }
 }
 
 /** 8. Lieux remarquables, chacun sur son terrain : château, ruines, tour, antre, temple, campement. */

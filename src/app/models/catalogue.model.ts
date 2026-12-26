@@ -35,6 +35,11 @@ export const ENTRY_KIND_TOOLS: Record<EntryKind, string> = {
 export interface CatalogueFamily {
   title: string;
   kind: EntryKind;
+  /**
+   * Partie du catalogue où elle est rangée : celle de sa sorte, sauf pour les éléments d'un monde qui ne font
+   * qu'embellir la carte, rangés avec les décors.
+   */
+  section: EntryKind;
   /** Clés des entrées, telles qu'enregistrées dans les cartes. */
   keys: string[];
   /** Mots qui la font aussi trouver par la recherche. */
@@ -57,8 +62,15 @@ const worldTerrains = (...titles: string[]) => keysOf(WORLD_TERRAIN_GROUPS, ...t
 const family = (kind: EntryKind, title: string, keys: string[], searchWords = ''): CatalogueFamily => ({
   title,
   kind,
+  section: kind,
   keys,
   searchWords,
+});
+
+/** Des éléments qui se placent un par un, mais que le catalogue range avec les décors. */
+const ornamentFamily = (title: string, keys: string[], searchWords: string): CatalogueFamily => ({
+  ...family('asset', title, keys, searchWords),
+  section: 'decoration',
 });
 
 /** Les décors, les mêmes sur une carte du monde et sur un plan de ville. */
@@ -66,30 +78,24 @@ const DECORATION_CATALOGUE = DECORATION_FAMILIES.map(([title, keys]) =>
   family('decoration', title, keys, 'décor nature'),
 );
 
+/** Lieux du bord de mer : ils se placent avec les autres lieux, pas avec les décorations. */
+const COASTAL_PLACES = ['port', 'phare'];
+
 const SEA_KEYS = worldAssets(
   'Mer et littoral',
   'Dangers et merveilles marines',
   'Grandes vagues',
   'Glaces et grand large',
-).filter((key) => !SHIP_KEYS.includes(key) && !SEA_CREATURES.includes(key));
+).filter((key) => ![...SHIP_KEYS, ...SEA_CREATURES, ...COASTAL_PLACES].includes(key));
 
 const WORLD_FAMILIES: CatalogueFamily[] = [
   family('asset', 'Villes', worldAssets('Lieux habités'), 'lieu habité cité'),
   family(
     'asset',
     'Lieux',
-    worldAssets("Lieux d'intérêt", 'Campagne', 'Ouvrages (se calent tout seuls)'),
-    'intérêt campagne ouvrage',
+    [...worldAssets("Lieux d'intérêt", 'Campagne', 'Ouvrages (se calent tout seuls)'), ...COASTAL_PLACES],
+    'intérêt campagne ouvrage côte littoral',
   ),
-  family('asset', 'Navires', [...SHIP_KEYS], 'bateau voilier mer'),
-  family('asset', 'Mer', SEA_KEYS, 'côte littoral'),
-  family(
-    'asset',
-    'Créatures',
-    [...worldAssets('Monstres terrestres', 'Monstres marins gravés'), ...SEA_CREATURES],
-    'monstre bête animal',
-  ),
-  family('asset', 'Habillage', worldAssets('Décor', 'Usure du papier'), 'usure papier tache'),
   family('terrain', 'Eaux', worldTerrains('Eaux', 'Glaces de mer'), 'mer'),
   family(
     'terrain',
@@ -99,6 +105,14 @@ const WORLD_FAMILIES: CatalogueFamily[] = [
   ),
   family('terrain', 'Forêts', worldTerrains('Forêts'), 'bois arbre'),
   family('terrain', 'Relief', worldTerrains('Relief'), 'montagne'),
+  ornamentFamily('Navires', [...SHIP_KEYS], 'bateau voilier mer'),
+  ornamentFamily('Mer', SEA_KEYS, 'côte littoral'),
+  ornamentFamily(
+    'Créatures',
+    [...worldAssets('Monstres terrestres', 'Monstres marins gravés'), ...SEA_CREATURES],
+    'monstre bête animal',
+  ),
+  ornamentFamily('Habillage', worldAssets('Décor', 'Usure du papier'), 'usure papier tache'),
   ...DECORATION_CATALOGUE,
   family('path', 'Eau', TERRAIN_PATH_TYPES, 'fleuve cours'),
   family(
@@ -108,6 +122,11 @@ const WORLD_FAMILIES: CatalogueFamily[] = [
     'chemin',
   ),
 ];
+
+/** Éléments d'une carte du monde qui se placent à l'étape Décoration ; les autres sont à l'étape Lieux et routes. */
+export const WORLD_ORNAMENT_TYPES: string[] = WORLD_FAMILIES.filter(
+  ({ kind, section }) => kind === 'asset' && section === 'decoration',
+).flatMap(({ keys }) => keys);
 
 /** Tracés d'une ville, par famille. */
 const CITY_PATH_FAMILIES: Record<string, string[]> = {

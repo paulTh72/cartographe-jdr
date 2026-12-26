@@ -14,7 +14,7 @@ import {
 } from '../../models/catalogue.model.js';
 import { CITY_STEP_KEYS, CITY_STEPS } from '../../models/city-step.model.js';
 import { DECORATIONS } from '../../models/deco.model.js';
-import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
+import { DECORATION_STEP, RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import { CITY_PATH_TYPES, TERRAIN_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { CITY_TERRAINS, WORLD_TERRAINS } from '../../models/terrain.model.js';
 import { currentAssetType } from '../editing/tool-choice.js';
@@ -53,9 +53,11 @@ export const familyEntries = (family: CatalogueFamily): CatalogueEntry[] =>
 /** Toutes les entrées de la carte ouverte. */
 export const allEntries = (): CatalogueEntry[] => CATALOGUE[openMapKind()].flatMap(familyEntries);
 
-/** Nombre d'entrées de cette sorte pour la carte ouverte. */
-export const countEntries = (kind: EntryKind): number =>
-  CATALOGUE[openMapKind()].filter((family) => family.kind === kind).reduce((count, { keys }) => count + keys.length, 0);
+/** Nombre d'entrées de cette partie du catalogue pour la carte ouverte. */
+export const countEntries = (section: EntryKind): number =>
+  CATALOGUE[openMapKind()]
+    .filter((family) => family.section === section)
+    .reduce((count, { keys }) => count + keys.length, 0);
 
 /** L'entrée de cet identifiant ; rien si elle n'existe pas sur cette sorte de carte. */
 export const findEntry = (id: string): CatalogueEntry | undefined => allEntries().find((entry) => entry.id === id);
@@ -72,6 +74,7 @@ export function chosenEntry(tool: string): CatalogueEntry | undefined {
 
 /** Étapes d'une carte du monde où une entrée s'emploie. */
 function worldStepsOf({ key, family }: CatalogueEntry): string[] {
+  if (family.section === 'decoration') return [DECORATION_STEP];
   if (family.kind === 'asset') return ['details'];
   if (family.kind === 'path') return [TERRAIN_PATH_TYPES.includes(key) ? RIVERS_STEP : 'details'];
   return ['terrain'];

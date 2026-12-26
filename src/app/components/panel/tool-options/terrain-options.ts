@@ -6,7 +6,7 @@ import { catalogueShelfHtml } from '../catalogue-shelf.js';
 import { chipUnknownLands } from '../chips.js';
 import { automaticBlockHtml, blockHtml, foldedSettingsHtml, nextStepHtml, rangeHtml, segmentedHtml, swatchHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
-import { RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
+import { DECORATION_STEP, RIVERS_STEP, toolOptions } from '../../../models/editor.model.js';
 import { DISTRICTS, CITY_TERRAINS, UNKNOWN_LAND, WORLD_TERRAINS } from '../../../models/terrain.model.js';
 import {
   DEFAULT_UNKNOWN_LANDS_EDGE,
@@ -202,11 +202,11 @@ export function eraseToolOptions(world: boolean): ToolOptionsPanel {
 
 /** Ce que gomme la gomme d'une carte du monde, à l'étape en cours. */
 function worldEraserHelpHtml(): string {
-  if (toolOptions.worldBuildStep === 'terrain')
-    return `<p class="help"><b>Étape Relief : la gomme efface les décors</b> (rochers, roseaux…). Les rivières, lieux, routes et textes ne sont pas touchés. Pour changer un terrain (forêt, montagne…), repeignez par-dessus.</p>`;
+  if (toolOptions.worldBuildStep === DECORATION_STEP)
+    return `<p class="help"><b>Étape Décoration : la gomme efface les décorations</b> (navires, vagues, créatures, arbres, rochers…). Les rivières, lieux, routes et textes ne sont pas touchés.</p>`;
   if (toolOptions.worldBuildStep === RIVERS_STEP)
-    return `<p class="help"><b>Étape Rivières : la gomme efface les rivières, canaux et courants marins.</b> Le terrain, ses décors, les lieux et les routes ne sont pas touchés.</p>`;
-  return `<p class="help"><b>Étape Lieux et routes : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et le terrain ne sont pas touchés : passez à l'étape Rivières ou Relief pour les gommer.</p>`;
+    return `<p class="help"><b>Étape Rivières : la gomme efface les rivières, canaux et courants marins.</b> Le terrain, les décorations, les lieux et les routes ne sont pas touchés.</p>`;
+  return `<p class="help"><b>Étape Lieux et routes : la gomme efface les lieux, textes, routes, chemins, frontières et notes MJ.</b> Les rivières et les décorations ne sont pas touchées : passez à l'étape Rivières ou Décoration pour les gommer. Pour changer un terrain, repeignez-le à l'étape Relief.</p>`;
 }
 
 /** Choix de ce que gomme la gomme d'un plan de ville. */

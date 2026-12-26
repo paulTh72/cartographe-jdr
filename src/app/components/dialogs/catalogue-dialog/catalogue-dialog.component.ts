@@ -26,27 +26,27 @@ import { chooseEntry } from './choose-entry.js';
 /** Largeur sous laquelle on est sur téléphone : le clavier y cacherait les vignettes dès l'ouverture. */
 const phoneScreen = window.matchMedia('(max-width:760px)');
 
-/** Sorte d'entrée ouverte, et rang de la famille ouverte ; sans famille, toutes celles de la sorte sont montrées. */
-let openKind: EntryKind = 'asset';
+/** Partie ouverte, et rang de la famille ouverte ; sans famille, toutes celles de la partie sont montrées. */
+let openSection: EntryKind = 'asset';
 let openFamilyIndex: number | null = null;
 
 const catalogueFamilies = (): CatalogueFamily[] => CATALOGUE[openMapKind()];
 const writtenQuery = (): string => ($('#catalogueSearch') as HTMLInputElement).value.trim();
 
-/** Bouton qui montre d'un coup toutes les familles d'une sorte, par exemple tous les terrains. */
-function kindButtonHtml(kind: EntryKind, isSearching: boolean): string {
-  const isOpen = !isSearching && openFamilyIndex === null && kind === openKind;
-  return `<button class="cat-kind${isOpen ? ' on' : ''}" data-kind="${kind}">${ENTRY_KIND_TITLES[kind]}<small>${countEntries(kind)}</small></button>`;
+/** Bouton qui montre d'un coup toutes les familles d'une partie, par exemple tous les terrains. */
+function sectionButtonHtml(section: EntryKind, isSearching: boolean): string {
+  const isOpen = !isSearching && openFamilyIndex === null && section === openSection;
+  return `<button class="cat-kind${isOpen ? ' on' : ''}" data-section="${section}">${ENTRY_KIND_TITLES[section]}<small>${countEntries(section)}</small></button>`;
 }
 
-/** La liste des familles, sous le bouton de leur sorte d'entrée. */
+/** La liste des familles, sous le bouton de leur partie. */
 function familyListHtml(isSearching: boolean): string {
   const families = catalogueFamilies();
   return families
-    .map(({ title, kind, keys }, i) => {
-      const kindButton = kind === families[i - 1]?.kind ? '' : kindButtonHtml(kind, isSearching),
+    .map(({ title, section, keys }, i) => {
+      const sectionButton = section === families[i - 1]?.section ? '' : sectionButtonHtml(section, isSearching),
         isOpen = !isSearching && i === openFamilyIndex;
-      return `${kindButton}<button data-family="${i}" class="${isOpen ? 'on' : ''}">${escapeHtml(title)}<small>${keys.length}</small></button>`;
+      return `${sectionButton}<button data-family="${i}" class="${isOpen ? 'on' : ''}">${escapeHtml(title)}<small>${keys.length}</small></button>`;
     })
     .join('');
 }
@@ -54,7 +54,7 @@ function familyListHtml(isSearching: boolean): string {
 const cardsHtml = (title: string, entries: CatalogueEntry[]): string =>
   `<p class="lab">${escapeHtml(title)}</p><div class="cat-grid">${entries.map((entry) => entryCardHtml(entry, chosenEntry(appState.activeTool))).join('')}</div>`;
 
-/** Ce que la recherche a trouvé, rangé par sorte d'entrée. */
+/** Ce que la recherche a trouvé, rangé par partie du catalogue. */
 function searchResultsHtml(query: string): string {
   const foundEntries = searchEntries(query);
   if (!foundEntries.length) {
@@ -62,16 +62,16 @@ function searchResultsHtml(query: string): string {
     return `<p class="help">Rien ne correspond à « ${escapeHtml(query)} » sur ${mapName}.</p>`;
   }
   return (Object.keys(ENTRY_KIND_TITLES) as EntryKind[])
-    .map((kind) => ({ kind, entries: foundEntries.filter((entry) => entry.family.kind === kind) }))
+    .map((section) => ({ section, entries: foundEntries.filter((entry) => entry.family.section === section) }))
     .filter(({ entries }) => entries.length)
-    .map(({ kind, entries }) => cardsHtml(`${ENTRY_KIND_TITLES[kind]} (${entries.length})`, entries))
+    .map(({ section, entries }) => cardsHtml(`${ENTRY_KIND_TITLES[section]} (${entries.length})`, entries))
     .join('');
 }
 
-/** La famille ouverte, ou toutes celles de la sorte ouverte. */
+/** La famille ouverte, ou toutes celles de la partie ouverte. */
 function openFamiliesHtml(): string {
   return catalogueFamilies()
-    .filter((family, i) => (openFamilyIndex === null ? family.kind === openKind : i === openFamilyIndex))
+    .filter((family, i) => (openFamilyIndex === null ? family.section === openSection : i === openFamilyIndex))
     .map((family) => cardsHtml(family.title, familyEntries(family)))
     .join('');
 }
@@ -91,7 +91,7 @@ function renderCards() {
 
 /** Ouvre le catalogue sur tout ce qui sert à l'outil actif. */
 export function openCatalogue() {
-  openKind = chosenEntry(appState.activeTool)?.family.kind ?? 'asset';
+  openSection = chosenEntry(appState.activeTool)?.family.section ?? 'asset';
   openFamilyIndex = null;
   $('#catalogueSearch').value = '';
   // les vignettes de la dernière fois ne sont pas forcément celles de cet outil
@@ -105,13 +105,13 @@ export function openCatalogue() {
 
 const closeCatalogue = () => ($('#dCatalogue').hidden = true);
 
-/** Montre la famille ou la sorte touchée, et vide la recherche. */
+/** Montre la famille ou la partie touchée, et vide la recherche. */
 function onFamilyClick(event: MouseEvent) {
-  const button = (event.target as HTMLElement).closest<HTMLElement>('[data-family],[data-kind]');
+  const button = (event.target as HTMLElement).closest<HTMLElement>('[data-family],[data-section]');
   if (!button) return;
-  const { kind, family } = button.dataset;
-  openFamilyIndex = kind ? null : +family;
-  if (kind) openKind = kind as EntryKind;
+  const { section, family } = button.dataset;
+  openFamilyIndex = section ? null : +family;
+  if (section) openSection = section as EntryKind;
   $('#catalogueSearch').value = '';
   renderCatalogue();
   // le bouton touché vient d'être redessiné : sans cela, la fenêtre perdrait le clavier, et Échap ne la fermerait plus

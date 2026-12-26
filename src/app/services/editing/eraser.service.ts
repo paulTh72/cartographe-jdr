@@ -5,7 +5,8 @@
 import { appState } from '../../core/state.js';
 import { densify, distToPolyline, newUniqueId } from '../../core/utils/math.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
-import { RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
+import { WORLD_ORNAMENT_TYPES } from '../../models/catalogue.model.js';
+import { DECORATION_STEP, RIVERS_STEP, toolOptions } from '../../models/editor.model.js';
 import type { MapItem, MapPath } from '../../models/map.model.js';
 import { TERRAIN_PATH_TYPES } from '../../models/path.model.js';
 import type { MapPoint } from '../../models/pointer-gesture.model.js';
@@ -16,12 +17,15 @@ import { requestMapRedraw } from '../scene.service.js';
 import { textBounds } from '../scene/text-bounds.js';
 
 /** Ce que gomme la gomme à chaque étape d'une carte du monde (voir eraseAt). */
-const WORLD_ERASE_MODE_BY_STEP: Record<string, string> = { terrain: 'deco', [RIVERS_STEP]: 'terrainPaths' };
+const WORLD_ERASE_MODE_BY_STEP: Record<string, string> = {
+  [RIVERS_STEP]: 'terrainPaths',
+  [DECORATION_STEP]: 'ornaments',
+};
 
 /**
  * Ce que gomme la gomme : sur une carte du monde, cela dépend de l'étape
- * (Relief : décors ; Rivières : rivières, canaux et courants ; Lieux et routes : lieux,
- * textes, routes, frontières, notes). Sur un plan de ville, c'est le réglage choisi.
+ * (Rivières : rivières, canaux et courants ; Lieux et routes : lieux, textes, routes, frontières, notes ;
+ * Décoration : navires, vagues, créatures… et décors peints). Sur un plan de ville, c'est le réglage choisi.
  */
 function eraseModeNow() {
   if (appState.currentMap.kind === 'world') return WORLD_ERASE_MODE_BY_STEP[toolOptions.worldBuildStep] || 'details';
@@ -41,9 +45,9 @@ export function eraseLine(last: MapPoint, w: MapPoint, mode?: string) {
 }
 
 /** Les modes qui gomment les icônes et les textes, ceux qui gomment les décors peints, et ceux qui gardent les tracés. */
-const ITEM_ERASE_MODES = ['objs', 'all', 'details'];
-const DECORATION_ERASE_MODES = ['terrain', 'deco', 'all'];
-const PATH_KEEPING_MODES = ['objs', 'deco'];
+const ITEM_ERASE_MODES = ['objs', 'all', 'details', 'ornaments'];
+const DECORATION_ERASE_MODES = ['terrain', 'deco', 'all', 'ornaments'];
+const PATH_KEEPING_MODES = ['objs', 'deco', 'ornaments'];
 /** Les modes qui ne gomment que les tracés du terrain (rivières, canaux…), et ceux qui les gardent. */
 const TERRAIN_PATH_MODES = ['terrain', 'terrainPaths'];
 const OTHER_PATH_MODES = ['details', 'detailPaths'];
@@ -56,27 +60,29 @@ const BRIDGE_REACH = 6;
 
 /**
  * Gomme au point `center`. `mode` : 'objs' (icônes et textes), 'paths' (tous les tracés), 'deco' (décors peints),
- * 'all', 'terrain' ou 'details' (voir eraseModeNow, utilisé par défaut).
+ * 'all', 'terrain', 'details' ou 'ornaments' (voir eraseModeNow, utilisé par défaut).
  * Un tracé n'est effacé que sous le doigt : le reste est gardé.
  */
 export function eraseAt(center: MapPoint, mode = eraseModeNow()) {
   const map = appState.currentMap,
     radius = eraseRadius(),
     erasesItems = ITEM_ERASE_MODES.includes(mode);
-  // étape Relief, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
+  // étape Décoration, ou gomme d'un plan de ville réglée sur les décors ou sur tout : les décors peints s'effacent aussi
   const hasErasedDecorations = DECORATION_ERASE_MODES.includes(mode) && eraseDecorationsAt(center, radius);
   // en gommant des tracés, les ponts posés automatiquement sur ces tracés partent avec
-  const isErased = erasesItems ? isItemUnderEraser : isAutomaticBridgeUnderEraser;
-  const keptItems = map.objs.filter((item) => !isErased(item, center, radius));
+  const isErased = erasesItems
+    ? (item: MapItem) => isItemOfMode(item, mode) && isItemUnderEraser(item, center, radius)
+    : (item: MapItem) => isAutomaticBridgeUnderEraser(item, center, radius);
+  const keptItems = map.objs.filter((item) => !isErased(item));
   const keptPaths = map.paths.flatMap((path) =>
     isPathErasedBy(path, mode) && distToPolyline(center.x, center.y, path.pts) <= radius
       ? cutPath(path, center, radius)
       : [path],
   );
   const hasErasedPaths = keptPaths.length !== map.paths.length || keptPaths.some((path, i) => path !== map.paths[i]);
-  const hasErasedNotes = erasesItems && eraseNotes(center, radius);
+  const hasErasedNotes = erasesItems && mode !== 'ornaments' && eraseNotes(center, radius);
   if (!hasErasedDecorations && keptItems.length === map.objs.length && !hasErasedPaths && !hasErasedNotes) {
-    if (OTHER_PATH_MODES.includes(mode)) warnAboutRiver(center, radius);
+    if (OTHER_PATH_MODES.includes(mode)) warnAboutOtherSteps(center, radius);
     return;
   }
   map.objs = keptItems;
@@ -84,6 +90,12 @@ export function eraseAt(center: MapPoint, mode = eraseModeNow()) {
   forgetErasedSelection();
   if (appState.pointerGesture) appState.pointerGesture.hit = true;
   requestMapRedraw();
+}
+
+/** Ce mode gomme-t-il ce genre d'élément ? Les étapes Lieux et routes et Décoration gomment chacune les leurs. */
+function isItemOfMode(item: MapItem, mode: string): boolean {
+  if (mode === 'details') return !WORLD_ORNAMENT_TYPES.includes(item.t);
+  return mode !== 'ornaments' || WORLD_ORNAMENT_TYPES.includes(item.t);
 }
 
 /** La gomme touche-t-elle cette icône ou ce texte ? */
@@ -127,16 +139,22 @@ function cutPath(path: MapPath, center: MapPoint, radius: number): MapPath[] {
     }));
 }
 
-/** À l'étape Lieux et routes, prévient (une fois par geste) que les rivières se gomment à l'étape Rivières. */
-function warnAboutRiver(center: MapPoint, radius: number) {
+/** À l'étape Lieux et routes, prévient (une fois par geste) que les décorations et les rivières se gomment à leur étape. */
+function warnAboutOtherSteps(center: MapPoint, radius: number) {
   const gesture = appState.pointerGesture;
   if (!gesture || gesture.hinted) return;
-  const isOnRiver = appState.currentMap.paths.some(
+  const { objs, paths } = appState.currentMap,
+    isOnOrnament = objs.some((item) => isItemOfMode(item, 'ornaments') && isItemUnderEraser(item, center, radius));
+  const isOnRiver = paths.some(
     (path) => TERRAIN_PATH_TYPES.includes(path.t) && distToPolyline(center.x, center.y, path.pts) <= radius,
   );
-  if (!isOnRiver) return;
+  if (!isOnRiver && !isOnOrnament) return;
   gesture.hinted = true;
-  toast('Les rivières se gomment à l’étape 3 · Rivières');
+  toast(
+    isOnOrnament
+      ? 'Les décorations se gomment à l’étape 5 · Décoration'
+      : 'Les rivières se gomment à l’étape 3 · Rivières',
+  );
 }
 
 /** Ferme la sélection si ce qui était sélectionné vient d'être gommé. */

@@ -1,14 +1,11 @@
 /**
  * brigandine-extras.drawing
- * Finitions du style Brigandine : bandeau de titre en ruban avec rose des vents,
- * navires dessinés dans les grandes mers, grain de papier.
+ * Finitions du style Brigandine : bandeau de titre en ruban avec rose des vents, grain de papier.
  */
 import { appState } from '../core/state.js';
 import type { Lettering } from '../models/lettering.model.js';
-import { stepsToNearestCell } from '../core/utils/grid.util.js';
 import { randomAt } from '../core/utils/math.util.js';
-import { isPackIce, isWater } from '../models/terrain.model.js';
-import { coastKey } from '../services/contour.service.js';
+import { isWater } from '../models/terrain.model.js';
 import { createMemoryCanvas } from '../core/utils/canvas.util.js';
 
 const INK = '#161616';
@@ -188,140 +185,6 @@ function compass(c, x, y, R) {
   c.fill();
   c.stroke();
   c.restore();
-}
-
-/* ---- navires ------------------------------------------------------- */
-
-let shipCache: { key: string; pts: number[][] } | null = null;
-
-/** Positions des navires : en pleine mer, loin des côtes, des banquises et éloignés les uns des autres. */
-function shipSpots() {
-  const key = coastKey();
-  if (shipCache && shipCache.key === key) return shipCache.pts;
-  const W = appState.currentMap.w,
-    H = appState.currentMap.h,
-    C = appState.currentMap.cells,
-    f = Math.max(1, Math.round(16 / appState.cellSize)),
-    // -1 partout s'il n'y a ni terre ni banquise
-    stepsToShore = stepsToNearestCell(W, H, (cell) => !isWater(C[cell]) || isPackIce(C[cell]));
-  const cand: number[] = [];
-  const mg = 6 * f;
-  for (let y = mg; y < H - mg; y++)
-    for (let x = mg; x < W - mg; x++) {
-      const i = y * W + x;
-      if (stepsToShore[i] >= 5 * f || stepsToShore[i] < 0) cand.push(i);
-    }
-  cand.sort((a, b) => randomAt(a, 3, 71) - randomAt(b, 3, 71));
-  const max = Math.min(5, Math.floor(cand.length / (900 * f * f)) + (cand.length > 200 * f * f ? 1 : 0)),
-    pts: number[][] = [];
-  for (const i of cand) {
-    if (pts.length >= max) break;
-    const x = ((i % W) + 0.5) * appState.cellSize,
-      y = (((i / W) | 0) + 0.5) * appState.cellSize;
-    if (pts.every((p) => Math.hypot(p[0] - x, p[1] - y) > 26 * 16)) pts.push([x, y, randomAt(i, 9, 71) < 0.5 ? -1 : 1]);
-  }
-  shipCache = { key, pts };
-  return pts;
-}
-
-/** Galion à l'encre grise, vu de profil. */
-function galleon(c, x, y, s, dir) {
-  c.save();
-  c.translate(x, y);
-  c.scale(s * dir, s);
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  // sillage
-  c.strokeStyle = 'rgba(40,40,40,.45)';
-  c.lineWidth = 0.6;
-  c.beginPath();
-  for (const [a, b, w] of [
-    [-16, 9, 7],
-    [-22, 11, 6],
-    [8, 9.5, 6],
-  ]) {
-    c.moveTo(a, b);
-    c.quadraticCurveTo(a + w / 2, b - 1.2, a + w, b);
-  }
-  c.stroke();
-  // coque
-  c.beginPath();
-  c.moveTo(-15, 1);
-  c.lineTo(13, 1);
-  c.quadraticCurveTo(16, 1, 18, -1);
-  c.lineTo(15, 6);
-  c.quadraticCurveTo(0, 9.5, -12, 7);
-  c.lineTo(-16, -3);
-  c.closePath();
-  c.fillStyle = '#5a5a57';
-  c.fill();
-  c.strokeStyle = INK;
-  c.lineWidth = 0.8;
-  c.stroke();
-  c.strokeStyle = 'rgba(230,230,230,.7)';
-  c.lineWidth = 0.4;
-  c.beginPath();
-  c.moveTo(-14, 3);
-  c.quadraticCurveTo(0, 5, 15, 3);
-  c.stroke();
-  c.fillStyle = '#dcdcd8';
-  for (let i = -10; i < 12; i += 4) c.fillRect(i, 3.6, 1.4, 1);
-  // mâts et voiles
-  for (const [mx, top, wv] of [
-    [-8, -20, 6],
-    [0, -26, 8],
-    [8, -19, 5.5],
-  ] as [number, number, number][]) {
-    c.strokeStyle = INK;
-    c.lineWidth = 0.8;
-    c.beginPath();
-    c.moveTo(mx, 1);
-    c.lineTo(mx, top);
-    c.stroke();
-    for (let t = 0; t < 2; t++) {
-      const sy = top + 3 + t * ((1 - top) * 0.42),
-        sh = (1 - top) * 0.34;
-      c.beginPath();
-      c.moveTo(mx - wv, sy);
-      c.quadraticCurveTo(mx + 1.5, sy - 1, mx + wv, sy);
-      c.quadraticCurveTo(mx + wv + 1.5, sy + sh / 2, mx + wv, sy + sh);
-      c.quadraticCurveTo(mx + 1.5, sy + sh + 1.6, mx - wv, sy + sh);
-      c.quadraticCurveTo(mx - wv + 1.2, sy + sh / 2, mx - wv, sy);
-      c.closePath();
-      c.fillStyle = '#ececea';
-      c.fill();
-      c.save();
-      c.clip();
-      c.fillStyle = 'rgba(80,80,80,.35)';
-      c.fillRect(mx + 1, sy - 2, wv + 2, sh + 4);
-      c.restore();
-      c.strokeStyle = INK;
-      c.lineWidth = 0.55;
-      c.stroke();
-    }
-    // fanion
-    c.beginPath();
-    c.moveTo(mx, top);
-    c.lineTo(mx - 4, top + 1);
-    c.lineTo(mx, top + 2);
-    c.fillStyle = '#2a2a2a';
-    c.fill();
-  }
-  // beaupré
-  c.strokeStyle = INK;
-  c.lineWidth = 0.7;
-  c.beginPath();
-  c.moveTo(15, -1);
-  c.lineTo(23, -6);
-  c.moveTo(23, -6);
-  c.lineTo(8, -19);
-  c.stroke();
-  c.restore();
-}
-
-/** Navires décoratifs dans les grandes mers. */
-export function drawShips(c, k: number) {
-  for (const [x, y, dir] of shipSpots()) galleon(c, x, y, 1.15 * k, dir);
 }
 
 /* ---- grain de papier ---------------------------------------------- */

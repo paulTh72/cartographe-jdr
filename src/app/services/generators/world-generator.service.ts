@@ -10,7 +10,7 @@
  *  4. applyFirstClimate      premiers biomes
  *  5. listLandCells          cases où poser des lieux
  *  6. placeCapital           la capitale
- *  7. placeTownsAndVillages  villes (et leurs navires), villages
+ *  7. placeTownsAndVillages  villes, villages
  *  8. placeLandmarks         château, ruines, tour, antre, temple, campement
  *  9–13. noms du royaume (sauf dans un monde sans royaume), de la mer, des montagnes, de la forêt, rose des vents
  * 14. addRiversAndRoads      rivières et routes automatiques, vallées, biomes définitifs
@@ -21,7 +21,8 @@
  * 19. spreadNamesApart       les noms écrits s'écartent des icônes et des autres noms (label-spacing, sans tirage)
  * 20. spreadPackIce          la banquise des mers du nord, dans un monde sur deux (world-pack-ice, sans tirage)
  *
- * Aucune grande vague ni aucun monstre n'est posé : on les ajoute à la main, avec l'outil Placer.
+ * Aucune décoration (navire, grande vague, monstre…) n'est posée, sauf la rose des vents : on les ajoute à la main,
+ * à l'étape Décoration.
  *
  * L'ordre compte : chaque étape tire des nombres au hasard, et une même graine doit donner le même monde.
  */

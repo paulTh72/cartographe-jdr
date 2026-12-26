@@ -37,7 +37,7 @@ Un thème est un objet `MapStyle` dans `src/app/models/style.model.ts`. Le style
 | `borderMark` | Frontières à l'encre : points, ou tirets à hachures ; automatiques si aucune n'est tracée | `drawing/border-marks.ts` |
 | `accent` | Couleur des routes et trajets maritimes | `drawPath()` |
 | `vignette` | Bords roussis | `vignette()` |
-| `ships`, `grain` | Navires décoratifs, grain de papier | `drawing/brigandine-extras.drawing.ts` |
+| `grain` | Grain de papier | `drawing/brigandine-extras.drawing.ts` |
 
 Le choix d'un thème peut aussi régler la mise en page (cadre, cartouche) : voir `setStyle()` dans `services/style.service.ts`.
 

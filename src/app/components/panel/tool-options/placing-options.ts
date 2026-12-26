@@ -9,13 +9,14 @@ import {
   colorsHtml,
   cultureOptionsHtml,
   foldedSettingsHtml,
+  nextStepHtml,
   rangeHtml,
   segmentedHtml,
 } from '../panel-ui.js';
 import { escapeHtml } from '../../../core/utils/dom.util.js';
 import { SHIP_KEYS } from '../../../drawing/ship-assets.js';
 import { DECORATIONS } from '../../../models/deco.model.js';
-import { toolOptions } from '../../../models/editor.model.js';
+import { DECORATION_STEP, toolOptions } from '../../../models/editor.model.js';
 import { chosenEntry } from '../../../services/catalogue/catalogue.service.js';
 import { currentAssetType } from '../../../services/editing/tool-choice.js';
 import { automaticCityBuildingsHtml } from './city-buildings-options.js';
@@ -33,9 +34,14 @@ export function placeToolOptions(world: boolean): ToolOptionsPanel {
   return { title: chosenEntry('place')?.name ?? 'Placer des éléments', html };
 }
 
-/** Cadre « Faire automatiquement » de l'outil : les lieux d'un monde, ou les bâtiments d'une ville. */
+/** Cadre « Faire automatiquement » de l'outil : les lieux d'un monde (une décoration se pose toujours à la main), ou les bâtiments d'une ville. */
 function automaticPlacingHtml(world: boolean): string {
-  if (world) return automaticBlockHtml('settle', automaticSettlementsHtml());
+  if (world && toolOptions.worldBuildStep === DECORATION_STEP) return '';
+  if (world)
+    return (
+      automaticBlockHtml('settle', automaticSettlementsHtml()) +
+      nextStepHtml(DECORATION_STEP, 'Lieux terminés : étape 5')
+    );
   if (toolOptions.cityBuildStep !== 'buildings') return '';
   return automaticBlockHtml('cityfill', automaticCityBuildingsHtml() + automaticCityFillHtml());
 }
