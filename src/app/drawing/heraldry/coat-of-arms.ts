@@ -1,7 +1,7 @@
 /**
  * coat-of-arms
  * Le blason d'un lieu et la bannière de son royaume, posés sur la carte dans le style courant. Le blason remplace
- * l'icône quand la carte est réglée sur « Blasons » ; la bannière se plante à côté d'une icône illustrée.
+ * l'icône quand la carte est réglée sur « Blason » ; la bannière se plante à côté d'une icône illustrée.
  */
 import { activeMapStyle } from '../../core/render-style.js';
 import { TOWN_RANK } from '../../models/asset.model.js';
