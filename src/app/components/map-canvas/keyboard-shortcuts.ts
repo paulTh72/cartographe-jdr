@@ -51,7 +51,7 @@ function onKeyDown(e: KeyboardEvent) {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && runControlShortcut(e, key)) return;
-  if ((key === 'delete' || key === 'backspace') && appState.selectedItem) {
+  if ((key === 'delete' || key === 'backspace') && appState.selectedItem && !toolOptions.isPlaying) {
     e.preventDefault();
     deleteSelection();
     return;
@@ -69,7 +69,7 @@ function runControlShortcut(e: KeyboardEvent, key: string): boolean {
     copyZone();
     return true;
   }
-  if (key === 'v' && appState.mapClipboard) {
+  if (key === 'v' && appState.mapClipboard && !toolOptions.isPlaying) {
     e.preventDefault();
     if (appState.activeTool !== 'main') setTool('main');
     toolOptions.pasteMode = true;

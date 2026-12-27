@@ -10,6 +10,8 @@ import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { TOOL_OPTIONS } from './tool-options/tool-options.js';
+import { toolOptions } from '../../models/editor.model.js';
+import { playToolOptions } from './tool-options/play-options.js';
 import { selectionToolOptions } from './tool-options/selection-options.js';
 import { onPanelButton } from './panel-actions/panel-buttons.js';
 import { onPanelInput } from './panel-actions/panel-inputs.js';
@@ -22,7 +24,9 @@ import { runBehindLoadingScreen } from '../../shared/loading-screen.service.js';
 export function renderOptionsPanel() {
   if (!appState.currentMap) return;
   const world = appState.currentMap.kind === 'world';
-  const fill = appState.selectedItem ? selectionToolOptions : TOOL_OPTIONS[appState.activeTool];
+  const choosesItem = !!appState.selectedItem || appState.activeTool === 'main',
+    selectionOptions = toolOptions.isPlaying ? playToolOptions : selectionToolOptions,
+    fill = choosesItem ? selectionOptions : TOOL_OPTIONS[appState.activeTool];
   const { title, html } = fill ? fill(world) : { title: '', html: '' };
   $('#pTitle').textContent = title;
   renderHeading();

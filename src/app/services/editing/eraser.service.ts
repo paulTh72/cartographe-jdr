@@ -26,8 +26,10 @@ const WORLD_ERASE_MODE_BY_STEP: Record<string, string> = {
  * Ce que gomme la gomme : sur une carte du monde, cela dépend de l'étape
  * (Rivières : rivières, canaux et courants ; Lieux et routes : lieux, textes, routes, frontières, notes ;
  * Décoration : navires, vagues, créatures… et décors peints). Sur un plan de ville, c'est le réglage choisi.
+ * En mode Jouer, seulement les notes du MJ.
  */
 function eraseModeNow() {
+  if (toolOptions.isPlaying) return 'notes';
   if (appState.currentMap.kind === 'world') return WORLD_ERASE_MODE_BY_STEP[toolOptions.worldBuildStep] || 'details';
   return toolOptions.eraserTarget || (toolOptions.eraserAllLegacy ? 'all' : 'objs');
 }
@@ -60,10 +62,11 @@ const BRIDGE_REACH = 6;
 
 /**
  * Gomme au point `center`. `mode` : 'objs' (icônes et textes), 'paths' (tous les tracés), 'deco' (décors peints),
- * 'all', 'terrain', 'details' ou 'ornaments' (voir eraseModeNow, utilisé par défaut).
+ * 'all', 'terrain', 'details', 'ornaments' ou 'notes' (voir eraseModeNow, utilisé par défaut).
  * Un tracé n'est effacé que sous le doigt : le reste est gardé.
  */
 export function eraseAt(center: MapPoint, mode = eraseModeNow()) {
+  if (mode === 'notes') return eraseOnlyNotes(center);
   const map = appState.currentMap,
     radius = eraseRadius(),
     erasesItems = ITEM_ERASE_MODES.includes(mode);
@@ -88,6 +91,13 @@ export function eraseAt(center: MapPoint, mode = eraseModeNow()) {
   map.objs = keptItems;
   map.paths = keptPaths;
   forgetErasedSelection();
+  if (appState.pointerGesture) appState.pointerGesture.hit = true;
+  requestMapRedraw();
+}
+
+/** Gomme les notes du MJ sous le doigt, et rien d'autre. */
+function eraseOnlyNotes(center: MapPoint) {
+  if (!eraseNotes(center, eraseRadius())) return;
   if (appState.pointerGesture) appState.pointerGesture.hit = true;
   requestMapRedraw();
 }

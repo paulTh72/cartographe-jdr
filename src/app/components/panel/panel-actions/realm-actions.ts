@@ -11,6 +11,7 @@ import { clearAutomaticRealms, generateRealms } from '../../../services/generato
 import { refreshBorderPaths } from '../../../services/realm-borders/border-paths.service.js';
 import { requestMapRedraw } from '../../../services/scene.service.js';
 import { markMapModified } from '../../../services/storage.service.js';
+import { setTool } from '../../toolbar/toolbar.component.js';
 import { runWireButton } from '../../map-canvas/gestures/realm-wire-gesture.js';
 import { toast } from '../../../shared/toast.service.js';
 
@@ -92,6 +93,9 @@ export function realmAndNoteButtons(a: string, v: string): boolean | undefined {
     case 'rrename':
       editMapWithUndo(realmRename, null);
       return true;
+    case 'note-eraser':
+      setTool(appState.activeTool === 'erase' ? 'annot' : 'erase');
+      return false;
     case 'annclear':
       if (appState.currentMap.notes && appState.currentMap.notes.length) {
         pushUndo();

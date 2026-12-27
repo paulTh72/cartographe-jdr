@@ -41,10 +41,12 @@ export function openMap(m) {
   setupTerrainCanvas();
   keepCompassClearOfLegend();
   if (m.kind === 'world' && m.cells.every(isWater)) {
+    toolOptions.isPlaying = false;
     toolOptions.worldBuildStep = 'forme';
     applyStep();
     setTool('shape');
   } else if (m.kind === 'city' && isBlankCity(m)) {
+    toolOptions.isPlaying = false;
     chooseCityStep('ground');
     applyStep();
     setTool('paint');

@@ -28,6 +28,8 @@ export type RealmDrawMode = 'brush' | 'bucket' | 'wire';
 
 /** Réglages des outils de l'éditeur, tels qu'on les choisit dans le panneau d'options. */
 interface EditorOptions {
+  /** Mode « Jouer » : les outils de la partie, sans rien qui modifie la carte ; sinon, les étapes du dessin. */
+  isPlaying: boolean;
   // --- Étapes et peinture du terrain ---
   /** Étape de construction d'un monde : 'forme', 'terrain', RIVERS_STEP, 'details' puis DECORATION_STEP. */
   worldBuildStep: string;
@@ -274,6 +276,7 @@ export const toolOptions: EditorOptions = {
   decorScale: 1,
   hiddenLayers: {},
   multiSelect: false,
+  isPlaying: false,
   worldBuildStep: 'forme',
   cityBuildStep: 'buildings',
   landShapeMode: 'lasso',

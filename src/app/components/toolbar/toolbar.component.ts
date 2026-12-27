@@ -2,7 +2,7 @@
  * toolbar.component
  * Barre des outils, à gauche (en bas sur téléphone). L'étape choisie en haut dit quels outils sont montrés, sur
  * une carte du monde comme sur un plan de ville ; l'outil Tracer prend le nom de ce qu'il trace à cette étape.
- * Les outils du MJ sont rangés à part, et la Gomme est toujours la dernière.
+ * Le mode « Jouer » remplace les étapes par les outils de la partie, et la Gomme est toujours la dernière.
  */
 import { ComponentDef } from '../../core/component.js';
 import { renderOptionsPanel } from '../panel/panel.component.js';
@@ -23,7 +23,7 @@ const STEPS = {
     forme: ['main', 'shape'],
     terrain: ['main', 'paint'],
     [RIVERS_STEP]: ['main', 'trace', 'erase'],
-    details: ['main', 'place', 'trace', 'realm', 'text', 'measure', 'annot', 'fog', 'party', 'erase'],
+    details: ['main', 'place', 'trace', 'realm', 'text', 'erase'],
     [DECORATION_STEP]: ['main', 'place', 'deco', 'erase'],
   },
   PRIMARY = {
@@ -37,8 +37,15 @@ const STEPS = {
 /** Lieu que l'outil Placer propose d'abord à l'étape Lieux et routes. */
 const FIRST_PLACE = 'ville';
 
+/** Outils du mode Jouer. La gomme, qui n'y efface que les notes du MJ, se prend dans le panneau des notes. */
+const PLAY_TOOLS = ['main', 'fog', 'party', 'measure', 'annot', 'erase'];
+
+/** Sur téléphone, la barre montre ce nombre d'outils ; au-delà, les derniers vont sous « Plus ». */
+const PHONE_TOOL_COUNT = 6;
+
 /** Outils montrés à l'étape en cours de la carte ouverte. */
 export function allowedTools() {
+  if (toolOptions.isPlaying) return PLAY_TOOLS;
   return appState.currentMap && appState.currentMap.kind === 'world'
     ? STEPS[toolOptions.worldBuildStep]
     : currentCityStep().tools;
@@ -48,11 +55,10 @@ const mobileQ = window.matchMedia('(max-width:760px)');
 
 function toolOverflow() {
   const al = allowedTools();
-  return mobileQ.matches && al.length > 5 ? al.slice(4) : [];
+  return mobileQ.matches && !toolOptions.isPlaying && al.length > PHONE_TOOL_COUNT
+    ? al.slice(PHONE_TOOL_COUNT - 1)
+    : [];
 }
-
-/** Outils rangés sous « Pour le MJ » dans la barre. */
-const GAME_MASTER_TOOLS = ['measure', 'annot', 'fog', 'party'];
 
 /** Donne à l'outil Tracer le nom et l'icône des tracés qu'il fait à cette étape. */
 function labelTraceTool() {
@@ -75,7 +81,9 @@ function layoutTools() {
     .forEach(
       (b) => ((b as any).hidden = !al.includes((b as any).dataset.tool) || ov.includes((b as any).dataset.tool)),
     );
-  $('#tbGameMaster').hidden = !GAME_MASTER_TOOLS.some((tool) => al.includes(tool) && !ov.includes(tool));
+  const { isPlaying } = toolOptions;
+  if (isPlaying) $('.tb[data-tool=erase]').hidden = true;
+  $('#presBtn').hidden = !isPlaying;
   labelTraceTool();
   const more = $('#tbMore');
   more.hidden = !ov.length;
@@ -99,11 +107,15 @@ export function applyStep() {
   if (!appState.currentMap) return;
   const world = appState.currentMap.kind === 'world';
   if (!world) chooseCityStep(toolOptions.cityBuildStep);
+  const { isPlaying } = toolOptions;
   layoutTools();
-  highlightStep('#steps', world, toolOptions.worldBuildStep);
-  highlightStep('#citySteps', !world, toolOptions.cityBuildStep);
-  if (!allowedTools().includes(appState.activeTool))
-    setTool(world ? PRIMARY[toolOptions.worldBuildStep] : currentCityStep().mainTool);
+  highlightStep('#steps', world && !isPlaying, toolOptions.worldBuildStep);
+  highlightStep('#citySteps', !world && !isPlaying, toolOptions.cityBuildStep);
+  $('#drawBtn').hidden = !isPlaying;
+  $('#playBtn').classList.toggle('on', isPlaying);
+  if (allowedTools().includes(appState.activeTool)) return;
+  if (isPlaying) setTool('main');
+  else setTool(world ? PRIMARY[toolOptions.worldBuildStep] : currentCityStep().mainTool);
 }
 
 /** Garde l'élément à placer s'il est de cette étape d'un monde, sinon prend le premier qu'elle propose. */
@@ -115,6 +127,7 @@ function keepPlacedTypeOfStep(step: string) {
 
 /** Passe à une étape de la carte ouverte (monde ou plan de ville) et prend son outil principal. */
 export function setEditStep(step: string) {
+  toolOptions.isPlaying = false;
   if (appState.currentMap.kind === 'city') {
     toolOptions.cityBuildStep = step as CityStep;
     applyStep();
@@ -128,11 +141,28 @@ export function setEditStep(step: string) {
   setTool(PRIMARY[step]);
 }
 
+/** Passe au mode Jouer, ou revient à l'étape de dessin d'où l'on venait. */
+export function setPlaying(isPlaying: boolean) {
+  if (!isPlaying) {
+    setEditStep(appState.currentMap.kind === 'world' ? toolOptions.worldBuildStep : toolOptions.cityBuildStep);
+    return;
+  }
+  // ces modes de l'outil Choisir modifient la carte : ils ne suivent pas dans la partie
+  Object.assign(toolOptions, { isPlaying, multiSelect: false, pasteMode: false, regionDrawMode: false });
+  applyStep();
+  setTool('main');
+}
+
+/** Bouton de la barre à allumer : la gomme du mode Jouer appartient aux notes du MJ. */
+const toolbarButtonOf = (tool: string) => (toolOptions.isPlaying && tool === 'erase' ? 'annot' : tool);
+
 /** Prend l'outil `t`. Sur téléphone, le panneau n'en montre que l'essentiel, pour ne pas cacher la carte. */
 export function setTool(t) {
   appState.activeTool = t;
   appState.selectedItem = null;
-  document.querySelectorAll('.tb[data-tool]').forEach((b) => b.classList.toggle('on', (b as any).dataset.tool === t));
+  document
+    .querySelectorAll('.tb[data-tool]')
+    .forEach((b) => b.classList.toggle('on', (b as any).dataset.tool === toolbarButtonOf(t)));
   layoutTools();
   foldPanel(true);
   appState.canvas.classList.toggle('cross', t !== 'main');
@@ -164,13 +194,13 @@ export const ToolbarComponent: ComponentDef = {
   <button class="tb" data-tool="trace"><svg class="i" data-icon="trace" viewBox="0 0 24 24"><path d="M4 19c4-8 8 2 12-6 1.5-3 3-5 4-6"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="7" r="1.6"/></svg><svg class="i" data-icon="river" viewBox="0 0 24 24" hidden><path d="M7 3c3 3-2 6 1 9s-2 6 1 9M14 3c3 3-2 6 1 9s-2 6 1 9"/></svg><svg class="i" data-icon="road" viewBox="0 0 24 24" hidden><path d="M7 21L10 3M17 21L14 3M12 6v2M12 11v2M12 16v2"/></svg><span class="tbl">Tracer</span></button>
   <button class="tb" data-tool="realm"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg><span class="tbl">Royaumes</span></button>
   <button class="tb" data-tool="text"><svg class="i" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span class="tbl">Texte</span></button>
-  <div class="tgrp" id="tbGameMaster" hidden>Pour le MJ</div>
-  <button class="tb" data-tool="measure"><svg class="i" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="tbl">Règle</span></button>
-  <button class="tb" data-tool="annot"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10.5-10.5-3-3L5 16zM14 7l3 3M13 20h7"/></svg><span class="tbl">Notes MJ</span></button>
   <button class="tb" data-tool="fog" title="Cacher la carte aux joueurs et la révéler au fil de la partie"><svg class="i" viewBox="0 0 24 24"><path d="M7 15a4 4 0 01.5-8 5 5 0 019.3 1.3A3.4 3.4 0 0117 15zM4 18.5h10M17 18.5h3M8 21.5h9"/></svg><span class="tbl">Brouillard</span></button>
   <button class="tb" data-tool="party" title="Suivre le voyage des joueurs : leur pion, leur chemin et les jours de route"><svg class="i" viewBox="0 0 24 24"><circle cx="15" cy="5.5" r="2.5"/><path d="M12.5 17c1-2.5 1.2-4.5 1-7h3c-.2 2.5 0 4.5 1 7zM11.5 20h7M3 20c1.5-1 .5-2.5 2-3.5M6.500 14c1.5-.5 1.5-2 2.5-3"/></svg><span class="tbl">Groupe</span></button>
+  <button class="tb" data-tool="measure"><svg class="i" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="tbl">Règle</span></button>
+  <button class="tb" data-tool="annot"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1 10.5-10.5-3-3L5 16zM14 7l3 3M13 20h7"/></svg><span class="tbl">Notes MJ</span></button>
   <button class="tb" id="tbMore" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg><span id="tbMoreL">Plus</span></button>
   <button class="tb" data-tool="erase"><svg class="i" viewBox="0 0 24 24"><path d="M8 20h12M4.5 15.5l9-9 6 6-7.5 7.5H8.5z"/></svg><span class="tbl">Gomme</span></button>
+  <button class="tb" id="presBtn" title="Présenter la carte en plein écran" hidden><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tbl">Présenter</span></button>
 </nav>
 `,
   styles: `
@@ -178,10 +208,10 @@ export const ToolbarComponent: ComponentDef = {
 .tb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;border-radius:12px;background:none;border:0;color:var(--mut);font-size:13px}
 .tb:hover{background:var(--chip);color:var(--ink)}
 .tb.on{background:var(--chip2);color:var(--acc)}
-.tgrp{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);text-align:center;line-height:1.2}
+#presBtn{margin-top:8px;color:var(--acc)}
 #tools [data-tool=erase]{margin-top:8px;position:relative}
 #tools [data-tool=erase]::before{content:'';position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}
-@media(max-width:760px){#tools .tgrp{display:none}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
+@media(max-width:760px){#presBtn{margin-top:0}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
 /* téléphone couché : tous les outils ne tiennent pas en hauteur, la barre défile */
 @media(min-width:761px) and (max-height:700px){#tools{overflow-y:auto;scrollbar-width:none}.tb{flex:none;padding:5px 2px}}
 `,

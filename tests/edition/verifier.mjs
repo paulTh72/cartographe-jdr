@@ -7,7 +7,7 @@
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
  * pour modifier la carte, taille des éléments sur téléphone, étape Décoration,
- * bouton Retour et panneau du téléphone.
+ * bouton Retour, panneau du téléphone, mode Jouer.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -82,6 +82,7 @@ const SCENARIOS = {
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => history.state?.openLayerCount ?? 0), 0);
     // la fiche d'un lieu est par-dessus la présentation : un Retour chacune
+    await page.click('#playBtn');
     await page.click('#presBtn');
     await page.evaluate(() => (document.querySelector('#fiche').hidden = false));
     await page.waitForTimeout(150);
@@ -127,6 +128,43 @@ const SCENARIOS = {
       assert.equal(await isShown('o-label'), false, 'toucher la carte la réduit');
       return page;
     },
+  'en mode Jouer, toucher ou tirer un lieu ne le bouge pas, et la gomme ne prend que les notes': async () => {
+    const note = { id: 'n', t: 'note', x: 256, y: 192, text: 'Embuscade', col: '#c0392b' },
+      page = await openWith(
+        plainWorld({ objs: [{ id: 'v', t: 'village', x: 256, y: 192, label: 'Aubeterre' }], notes: [note] }),
+      ),
+      toolNames = () => page.locator('#tools .tb:visible .tbl').allTextContents(),
+      placeOnScreen = await page.evaluate(async () => {
+        const { appState } = await import('/dist/app/core/state.js'),
+          { left, top } = appState.canvas.getBoundingClientRect(),
+          { x, y, s } = appState.viewport;
+        return [left + x + 256 * s, top + y + 192 * s];
+      });
+    await page.click('#steps [data-step="details"]');
+    assert.ok(!(await toolNames()).includes('Brouillard'));
+    await page.click('#playBtn');
+    assert.deepEqual(await toolNames(), ['Choisir', 'Brouillard', 'Groupe', 'Règle', 'Notes MJ', 'Présenter']);
+
+    await page.mouse.click(...placeOnScreen);
+    assert.ok(await page.locator('#panel [data-act=o-note]').isVisible(), 'le lieu touché montre ses notes');
+    await page.keyboard.press('Delete');
+    await page.mouse.move(...placeOnScreen);
+    await page.mouse.down();
+    await page.mouse.move(placeOnScreen[0] + 80, placeOnScreen[1], { steps: 4 });
+    await page.mouse.up();
+    const [place] = await openMapField(page, 'objs');
+    assert.deepEqual([place.x, place.y], [256, 192]);
+
+    await page.click('#tools [data-tool=annot]');
+    await page.click('#panel [data-act=note-eraser]');
+    await page.mouse.click(placeOnScreen[0] + 80, placeOnScreen[1]);
+    assert.deepEqual(await noteTexts(page), []);
+    assert.equal((await openMapField(page, 'objs')).length, 1, 'le village reste');
+
+    await page.click('#drawBtn');
+    assert.equal(await page.textContent('#steps .on span'), 'Lieux et routes');
+    return page;
+  },
   'une ville générée passe au bois en Pirate, et reprend son décor en changeant de style': async () => {
     const page = await openWith(plainWorld());
     const kinds = await page.evaluate(async () => {
