@@ -1,7 +1,7 @@
 /**
  * selection-bar.component
- * Barre d'actions de la sélection, en bas de la carte, sur téléphone seulement : le panneau y est trop petit
- * pour montrer les actions. Sur ordinateur, les actions sont en haut du panneau de droite.
+ * Barre d'actions de la sélection, en bas de la carte, sur téléphone seulement : le panneau au repos
+ * n'y montre que le plan, le nom et les notes. Sur ordinateur, les actions sont en haut du panneau de droite.
  */
 import { ComponentDef } from '../../core/component.js';
 import {
@@ -11,7 +11,8 @@ import {
   turnSelectedItem,
 } from '../panel/panel-actions/selection-actions.js';
 import { toggleAspectGallery } from '../panel/tool-options/aspect-gallery.js';
-import { foldPanel, renderOptionsPanel } from '../panel/panel.component.js';
+import { renderOptionsPanel } from '../panel/panel.component.js';
+import { foldPanel } from '../panel/phone-sheet.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
@@ -19,9 +20,6 @@ import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { pushUndo } from '../../services/history.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { markMapModified } from '../../services/storage.service.js';
-import { SETTLE } from '../../models/asset.model.js';
-import { createCityMapOf } from '../../services/region.service.js';
-import { openMapBehindLoadingScreen } from '../../services/maps.service.js';
 import { changeItemAspect } from '../../services/item-aspect.service.js';
 import { canBeMirrored } from '../../drawing/mirror.drawing.js';
 
@@ -44,7 +42,6 @@ export function updateSelectionBar() {
   $('#selBar').hidden = !on;
   if (on && appState.selectedItem.kind === 'multi') {
     $('#sbRotL').hidden = $('#sbRotR').hidden = $('#sbMirror').hidden = true;
-    $('#sbCity').hidden = true;
     $('#sbName').textContent =
       appState.selectedItem.items.length + ' élément' + (appState.selectedItem.items.length > 1 ? 's' : '');
     $('#sbDup').hidden = !appState.selectedItem.items.length;
@@ -67,13 +64,6 @@ export function updateSelectionBar() {
     $('#sbVar').hidden = appState.selectedItem.kind !== 'obj' || appState.selectedItem.item.t === 'text';
   }
   const rot = on && appState.selectedItem.kind === 'obj';
-  const city = rot && appState.currentMap.kind === 'world' && SETTLE.includes(appState.selectedItem.item.t);
-  $('#sbCity').hidden = !city;
-  if (city)
-    $('#sbCity').querySelector('b').textContent =
-      appState.selectedItem.item.link && appState.savedMaps.find((x) => x.id === appState.selectedItem.item.link)
-        ? 'Ouvrir le plan'
-        : 'Plan de ville';
   $('#sbRotL').hidden = !rot;
   $('#sbRotR').hidden = !rot;
   $('#sbMirror').hidden = !rot || !canBeMirrored(appState.selectedItem.item);
@@ -101,14 +91,6 @@ export const SelectionBarComponent: ComponentDef = {
       }
     };
     $('#sbDup').onclick = () => duplicateSelection();
-    /** Plan de ville : ouvre le plan relié, ou le génère. */
-    $('#sbCity').onclick = () => {
-      if (!appState.selectedItem || appState.selectedItem.kind !== 'obj') return;
-      const o = appState.selectedItem.item,
-        c = o.link && appState.savedMaps.find((x) => x.id === o.link);
-      if (c) openMapBehindLoadingScreen(c);
-      else createCityMapOf(o);
-    };
     $('#sbRotL').onclick = () => {
       turnSelectedItem(-1);
       renderOptionsPanel();

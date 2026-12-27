@@ -2,7 +2,7 @@
  * selection-options
  * Réglages de l’outil de sélection (élément, tracé ou zone sélectionnés).
  */
-import { automaticBlockHtml, blockHtml, colorsHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
+import { automaticBlockHtml, blockHtml, colorsHtml, foldableBlockHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
 import { escapeHtml, HAS_MOUSE } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
@@ -35,6 +35,7 @@ import { crossingSelectionHtml } from './sea-crossing-options.js';
 import { streetSelectionHtml } from './street-options.js';
 import { wallStyleHtml } from './wall-options.js';
 import { monsterOptionsHtml } from './monster-options.js';
+import { PLACE_SETTINGS_BLOCK, quickActionsHtml } from './quick-actions.js';
 import type { ToolOptionsPanel } from './tool-options.js';
 import { sinuosityPortionPoints } from '../../../services/path-sinuosity.service.js';
 import { MAX_SHAPE_POINTS, MIN_SHAPE_POINTS } from '../../../services/path-shape/path-shape-edit.service.js';
@@ -163,20 +164,22 @@ const ACTION_ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 
+/** Bouton du plan d'un lieu habité ; vide pour les autres éléments. */
+function cityActionHtml(item: MapItem, world: boolean): string {
+  if (!world || !SETTLE.includes(item.t)) return '';
+  const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link);
+  return selectionActionHtml(
+    linkedPlan ? 'o-open' : 'o-mk',
+    ACTION_ICONS.city,
+    linkedPlan ? 'Ouvrir le plan' : 'Plan de ville',
+    ' pri',
+  );
+}
+
 /** Actions d'un élément sélectionné : plan de ville, tourner, miroir, aspects, dupliquer, mettre devant, supprimer. */
 function itemActionsHtml(item: MapItem, world: boolean): string {
-  const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link),
-    cityAction =
-      world && SETTLE.includes(item.t)
-        ? selectionActionHtml(
-            linkedPlan ? 'o-open' : 'o-mk',
-            ACTION_ICONS.city,
-            linkedPlan ? 'Ouvrir le plan' : 'Plan de ville',
-            ' pri',
-          )
-        : '';
   return (
-    `<div class="selacts">${cityAction}` +
+    `<div class="selacts">${cityActionHtml(item, world)}` +
     selectionActionHtml('o-turn-left', ACTION_ICONS.turnLeft, 'À gauche') +
     selectionActionHtml('o-turn-right', ACTION_ICONS.turnRight, 'À droite') +
     (canBeMirrored(item) ? selectionActionHtml('o-mirror', ACTION_ICONS.mirror, 'Miroir') : '') +
@@ -211,6 +214,7 @@ function itemSelectionHtml(item: MapItem, world: boolean): string {
     kindName = item.t === 'text' ? 'Texte' : assetDefinition(item.t).n;
   return (
     selectionHeaderHtml(name, kindName) +
+    quickActionsHtml(item, cityActionHtml(item, world)) +
     itemActionsHtml(item, world) +
     rotationAndSizeHtml(item, world) +
     aspectGalleryHtml(item) +
@@ -247,24 +251,34 @@ function bridgeLengthHtml(bridge: MapItem, world: boolean): string {
 
 /** Réglages d'une icône sélectionnée (lieu, bâtiment, monstre…). */
 function iconSelectionHtml(item: MapItem, world: boolean): string {
-  const wall = wallUnderItem(item);
+  const wall = wallUnderItem(item),
+    isSettlement = world && SETTLE.includes(item.t),
+    coatOfArmsHtml = world && hasCoatOfArms(item.t) ? heraldryOptionsHtml(item) : '';
   return (
     `<p class="help"><b>Faites-le glisser</b> du doigt pour le déplacer.</p>` +
     blockHtml(
       'Nom affiché',
       `<input class="txt" data-act="o-label" value="${escapeHtml(item.label)}" placeholder="${world ? 'Ex. Port-Brume' : 'Ex. Auberge du Sanglier'}" maxlength="60">`,
     ) +
-    (world && SETTLE.includes(item.t) ? settlementOptionsHtml(item) : '') +
-    (world && hasCoatOfArms(item.t) ? heraldryOptionsHtml(item) : '') +
+    (isSettlement ? notesHtml(item) + placeSettingsHtml(item) : coatOfArmsHtml) +
     (item.t === CITY_BLOCK_TYPE ? blockRoofOptionsHtml(item) : '') +
     (!world && ROOFED_HOUSE_TYPES.includes(item.t) ? houseRoofOptionsHtml(item) : '') +
     (!world && canCarryTradeLogo(item.t) ? tradeOptionsHtml(item) : '') +
     (wall ? wallStyleHtml(wall) : '') +
     (isMonster(item) ? monsterOptionsHtml(item) : '') +
-    notesHtml(item) +
-    (world && SETTLE.includes(item.t) ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
+    (isSettlement ? '' : notesHtml(item)) +
+    (isSettlement ? automaticBlockHtml('place', automaticSurroundingsHtml()) : '')
   );
 }
+
+/** Réglages d'un lieu habité, repliés : on les touche bien moins souvent que son nom et ses notes. */
+const placeSettingsHtml = (place: MapItem): string =>
+  foldableBlockHtml(
+    PLACE_SETTINGS_BLOCK,
+    'Réglages du lieu',
+    settlementOptionsHtml(place) + (hasCoatOfArms(place.t) ? heraldryOptionsHtml(place) : ''),
+    'autoblk plain',
+  );
 
 /** Les deux notes d'un lieu : celle que les joueurs lisent, et celle que le MJ garde pour lui. */
 function notesHtml(item: MapItem): string {

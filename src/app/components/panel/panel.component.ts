@@ -14,7 +14,8 @@ import { selectionToolOptions } from './tool-options/selection-options.js';
 import { onPanelButton } from './panel-actions/panel-buttons.js';
 import { onPanelInput } from './panel-actions/panel-inputs.js';
 import { slowButtonMessage } from './panel-actions/slow-buttons.js';
-import { rememberAutomaticBlock } from './panel-ui.js';
+import { rememberFoldableBlock } from './panel-ui.js';
+import { initPhoneSheet, markEssentialBlocks, SHEET_HANDLE_TEMPLATE, SHEET_STYLES } from './phone-sheet.js';
 import { runBehindLoadingScreen } from '../../shared/loading-screen.service.js';
 
 /** Remplit le panneau d’options : la sélection s'il y en a une, sinon les réglages de l’outil actif. */
@@ -28,6 +29,7 @@ export function renderOptionsPanel() {
   // sur téléphone, l'étagère défile de côté : elle reste où elle était quand on y choisit une vignette
   const shelfScroll = $('#opts .shelf')?.scrollLeft || 0;
   $('#opts').innerHTML = html;
+  markEssentialBlocks();
   if (shelfScroll && $('#opts .shelf')) $('#opts .shelf').scrollLeft = shelfScroll;
 }
 
@@ -46,19 +48,13 @@ function pressPanelButton(buttonName: string, buttonValue: string) {
   requestMapRedraw();
 }
 
-/** Replie le panneau sous son titre, ou le déplie (sur téléphone seulement : sur ordinateur il est toujours ouvert). */
-export function foldPanel(folded: boolean) {
-  $('#panel').classList.toggle('min', folded);
-  $('#pCol').title = folded ? 'Montrer les options' : 'Replier les options';
-  $('#pCol').setAttribute('aria-expanded', String(!folded));
-}
-
 /** Composant PanelComponent : template + styles + initialisation des interactions. */
 export const PanelComponent: ComponentDef = {
   selector: 'app-panel',
   template: `
-<aside id="panel">
-  <div class="ph"><span id="pImage"></span><div class="pheading"><h2 id="pTitle">Déplacer</h2><small id="pFamily"></small></div><span id="pStar"></span><button class="ib" id="pCol" title="Replier les options" aria-expanded="true"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<aside id="panel" class="min">
+  ${SHEET_HANDLE_TEMPLATE}
+  <div class="ph"><span id="pImage"></span><div class="pheading"><h2 id="pTitle">Déplacer</h2><small id="pFamily"></small></div><span id="pStar"></span></div>
   <div id="opts"></div>
 </aside>
 `,
@@ -77,7 +73,6 @@ export const PanelComponent: ComponentDef = {
 .toolrow .btn.on{border-color:var(--acc);color:var(--acc)}
 .open-catalogue{width:100%;justify-content:center;margin-bottom:12px}
 .shelf .lab{grid-column:1/-1;margin:2px 0 -2px}
-#pCol{display:none}
 .blk{margin:0 0 14px}
 .lab{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
@@ -110,6 +105,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .autoblk summary::-webkit-details-marker{display:none}
 .autoblk summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-3px)}
 .autoblk[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.autoblk.plain{border-style:solid;border-color:var(--line);background:none}.autoblk.plain summary{color:var(--ink)}
 .autobody{padding:0 12px 4px}
 .nextstep{margin-top:4px}
 .selhead{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:12px 12px 0 0;padding:8px 6px 6px 12px}
@@ -123,16 +119,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .selact.on{outline:2px solid var(--acc);outline-offset:-2px}
 .selact.dng{color:var(--red)}
 @media(max-width:760px){
-  #panel{border-left:0;border-top:1px solid var(--line);max-height:36dvh;padding:8px 12px 10px}
-  #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}#panel.min #pCol svg{transform:rotate(180deg)}
-  #pImage img{width:48px}.open-catalogue{margin-bottom:8px}.toolrow{margin-bottom:8px}
+  #pImage img{width:48px}.toolrow{margin-bottom:8px}
   .shelf .lab{display:none}
-  .ph{margin-bottom:6px}.ph h2{font-size:15px}#pCol{display:grid}
+  .ph{margin-bottom:6px}.ph h2{font-size:15px}
   .grid{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px;scroll-snap-type:x proximity}
   .grid>.sw{flex:0 0 76px;scroll-snap-align:start}
   .blk{margin-bottom:10px}
-  .selacts{display:none}.selhead{border-radius:12px;margin-bottom:10px}
+  .selhead{border-radius:12px;margin-bottom:6px}.selacts{border-radius:12px;padding-top:8px}
 }
+${SHEET_STYLES}
 `,
   init(): void {
     appState.optionsPanelEl = $('#opts');
@@ -163,7 +158,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     // « toggle » ne remonte pas : on l'écoute à la descente
     appState.optionsPanelEl.addEventListener(
       'toggle',
-      (e) => rememberAutomaticBlock(e.target as HTMLDetailsElement),
+      (e) => rememberFoldableBlock(e.target as HTMLDetailsElement),
       true,
     );
     $('#pStar').addEventListener('click', (event: MouseEvent) => {
@@ -172,6 +167,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       toggleFavorite(star.dataset.star);
       renderOptionsPanel();
     });
-    $('#pCol').onclick = () => foldPanel(!$('#panel').classList.contains('min'));
+    initPhoneSheet();
   },
 };

@@ -6,6 +6,7 @@
  */
 import { ComponentDef } from '../../core/component.js';
 import { renderOptionsPanel } from '../panel/panel.component.js';
+import { foldPanel } from '../panel/phone-sheet.js';
 import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
@@ -127,12 +128,13 @@ export function setEditStep(step: string) {
   setTool(PRIMARY[step]);
 }
 
-/** Prend l'outil `t`. Un panneau replié (sur téléphone) le reste, pour ne pas cacher la carte. */
+/** Prend l'outil `t`. Sur téléphone, le panneau n'en montre que l'essentiel, pour ne pas cacher la carte. */
 export function setTool(t) {
   appState.activeTool = t;
   appState.selectedItem = null;
   document.querySelectorAll('.tb[data-tool]').forEach((b) => b.classList.toggle('on', (b as any).dataset.tool === t));
   layoutTools();
+  foldPanel(true);
   appState.canvas.classList.toggle('cross', t !== 'main');
   renderOptionsPanel();
   requestMapRedraw();

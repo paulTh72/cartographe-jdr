@@ -15,6 +15,7 @@ import {
 import { createCityMapOf } from '../../../services/region.service.js';
 import { chooseAspect, toggleAspectGallery } from '../tool-options/aspect-gallery.js';
 import { chooseBanner, chooseEmblem, toggleHeraldryGallery } from '../tool-options/heraldry-options.js';
+import { showNotes, showSettings, startRenaming } from '../tool-options/quick-actions.js';
 import { type PanelButtonFamily, type PanelButtonTable, runPanelButton } from './panel-button.js';
 import {
   giveQuayKindToWholeHarbor,
@@ -100,6 +101,9 @@ const PATH_BUTTONS: PanelButtonTable = {
 const SELECTION_BUTTONS: PanelButtonFamily = {
   redrawing: { ...ITEM_BUTTONS, ...PATH_BUTTONS },
   selfDrawing: {
+    'sel-rename': () => startRenaming(),
+    'sel-notes': () => showNotes(),
+    'sel-settings': () => showSettings(),
     'o-dup': () => duplicateSelection(),
     'o-del': () => deleteSelection(),
     'p-del': () => deleteSelection(),
