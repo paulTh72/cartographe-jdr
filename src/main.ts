@@ -40,6 +40,7 @@ import { PlayersBarComponent } from './app/components/players-bar/players-bar.co
 import { SaveAlertComponent } from './app/components/save-alert/save-alert.component.js';
 import { hideLoadingScreen } from './app/shared/loading-screen.service.js';
 import { bootstrap } from './app/core/component.js';
+import { listenToBackButton } from './app/components/back-button.js';
 import { AppComponent } from './app/app.component.js';
 
 // avant l'écran : rien ne peut être dessiné, ni enregistré, tant que les vraies cartes ne sont pas là
@@ -65,5 +66,6 @@ if (document.fonts && document.fonts.ready)
   });
 redrawAfterGraphicsLoss();
 guardClosing();
+listenToBackButton();
 followOtherTabs();
 saveRecoveredMaps();

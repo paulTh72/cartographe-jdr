@@ -6,7 +6,8 @@
  *
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
- * pour modifier la carte, taille des éléments sur téléphone, étape Décoration.
+ * pour modifier la carte, taille des éléments sur téléphone, étape Décoration,
+ * bouton Retour et panneau replié.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -64,6 +65,44 @@ const openMapField = (page, field) =>
 const noteTexts = async (page) => (await openMapField(page, 'notes')).map((note) => note.text);
 
 const SCENARIOS = {
+  'le bouton Retour ferme ce qui est ouvert, sans quitter la page': async () => {
+    const page = await openWith(plainWorld(), { viewport: { width: 412, height: 839 }, hasTouch: true }),
+      isHidden = (selector) => page.evaluate((selector) => document.querySelector(selector).hidden, selector),
+      pressBack = async () => {
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(150);
+      };
+    await page.click('#mapBtn');
+    assert.equal(await isHidden('#dMaps'), false);
+    await pressBack();
+    assert.equal(await isHidden('#dMaps'), true, 'Retour ferme la fenêtre');
+    // fermée par sa croix, une fenêtre ne laisse rien derrière elle dans l'historique
+    await page.click('#styleBtn');
+    await page.click('#dAppearance [data-close]');
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => history.state?.openLayerCount ?? 0), 0);
+    // la fiche d'un lieu est par-dessus la présentation : un Retour chacune
+    await page.click('#presBtn');
+    await page.evaluate(() => (document.querySelector('#fiche').hidden = false));
+    await page.waitForTimeout(150);
+    await pressBack();
+    assert.equal(await isHidden('#fiche'), true, 'Retour ferme la fiche');
+    assert.equal(await isHidden('#exitPres'), false, 'la présentation reste ouverte');
+    await pressBack();
+    assert.equal(await isHidden('#exitPres'), true, 'Retour quitte la présentation');
+    assert.equal(await page.textContent('#mapName'), 'Monde', 'la carte est toujours là');
+    return page;
+  },
+  'sur téléphone, un panneau replié le reste quand on change d’outil': async () => {
+    const page = await openWith(plainWorld(), { viewport: { width: 412, height: 839 }, hasTouch: true });
+    await page.click('#pCol');
+    await page.click('#steps [data-step="terrain"]');
+    await waitUntilLoaded(page);
+    assert.equal(await page.isVisible('#opts'), false);
+    await page.click('#pCol');
+    assert.equal(await page.isVisible('#opts'), true);
+    return page;
+  },
   'une ville générée passe au bois en Pirate, et reprend son décor en changeant de style': async () => {
     const page = await openWith(plainWorld());
     const kinds = await page.evaluate(async () => {

@@ -127,26 +127,23 @@ export function setEditStep(step: string) {
   setTool(PRIMARY[step]);
 }
 
+/** Prend l'outil `t`. Un panneau replié (sur téléphone) le reste, pour ne pas cacher la carte. */
 export function setTool(t) {
   appState.activeTool = t;
   appState.selectedItem = null;
   document.querySelectorAll('.tb[data-tool]').forEach((b) => b.classList.toggle('on', (b as any).dataset.tool === t));
   layoutTools();
   appState.canvas.classList.toggle('cross', t !== 'main');
-  $('#panel').classList.remove('min');
   renderOptionsPanel();
   requestMapRedraw();
 }
 
 /**
  * Revient à l'outil Choisir avec cet élément sélectionné : on peut le faire glisser tout de suite, et un nouveau
- * clic n'en pose pas un deuxième. Un panneau replié (sur téléphone) le reste, pour ne pas cacher la carte.
+ * clic n'en pose pas un deuxième.
  */
 export function selectPlacedItem(item: MapItem) {
-  const panel = $('#panel'),
-    wasFolded = panel.classList.contains('min');
   setTool('main');
-  panel.classList.toggle('min', wasFolded);
   appState.selectedItem = { kind: 'obj', item };
   renderOptionsPanel();
   requestMapRedraw();

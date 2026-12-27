@@ -224,7 +224,7 @@ export const StyleDialogComponent: ComponentDef = {
   selector: 'app-style-dialog',
   template: `
 <section class="appane" data-pane="style" hidden>
-  <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; Ctrl+Z revient au précédent.</p>
+  <p class="help">Tout est redessiné : terrain, côtes, icônes, routes et noms. Le style est enregistré avec la carte ; <b>Annuler</b> revient au précédent.</p>
   <div class="stlist" id="styleList"></div>
   <div id="grassSetting">
     <p class="lab" style="margin-top:14px">Herbes des plaines</p>
@@ -236,7 +236,7 @@ export const StyleDialogComponent: ComponentDef = {
   <p class="help">En blason : un écu aux couleurs du royaume, qui porte le signe du lieu ou l’emblème choisi dans ses réglages. Chaque style a ses écus ; celui d’une capitale porte une coiffe.</p>
 </section>
 <section class="appane" data-pane="lettering" hidden>
-  <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; Ctrl+Z revient à la précédente.</p>
+  <p class="help">Par défaut, chaque style a sa propre écriture. Une écriture choisie ici reste quand on change de style ; <b>Annuler</b> revient à la précédente.</p>
   <div class="ltlist" id="letteringList"></div>
 </section>
 `,

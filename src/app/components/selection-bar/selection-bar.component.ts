@@ -11,7 +11,7 @@ import {
   turnSelectedItem,
 } from '../panel/panel-actions/selection-actions.js';
 import { toggleAspectGallery } from '../panel/tool-options/aspect-gallery.js';
-import { renderOptionsPanel } from '../panel/panel.component.js';
+import { foldPanel, renderOptionsPanel } from '../panel/panel.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
@@ -90,7 +90,7 @@ export const SelectionBarComponent: ComponentDef = {
       if (appState.selectedItem && appState.selectedItem.kind === 'obj' && appState.selectedItem.item.t !== 'text') {
         toggleAspectGallery(appState.selectedItem.item);
         // la galerie s'ouvre en haut du panneau : on le déplie s'il était replié
-        $('#panel').classList.remove('min');
+        foldPanel(false);
         renderOptionsPanel();
         $('#panel').scrollTop = 0;
       } else if (appState.selectedItem && appState.selectedItem.kind === 'multi') {
