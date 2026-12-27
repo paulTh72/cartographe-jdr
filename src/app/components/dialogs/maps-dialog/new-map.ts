@@ -1,6 +1,6 @@
 /**
  * new-map
- * Création de la carte demandée dans « Mes cartes » : lit les choix, fabrique la carte, puis l'ouvre.
+ * Création de la carte demandée dans « Nouvelle carte » : lit les choix, fabrique la carte, puis l'ouvre.
  */
 import { appState } from '../../../core/state.js';
 import { $ } from '../../../core/utils/dom.util.js';
@@ -76,8 +76,8 @@ function createMap(kind: MapData['kind'], isGenerated: boolean) {
 export function createRequestedMap() {
   const kind = appState.newMapKind() as MapData['kind'],
     isGenerated = appState.newMapGenerate() === '1';
-  // fermée avant le calcul : on voit la carte ouverte sous l'écran de chargement
-  $('#dMaps').hidden = true;
+  // fermées avant le calcul : on voit la carte ouverte sous l'écran de chargement
+  $('#dNewMap').hidden = $('#dMaps').hidden = true;
   return runBehindLoadingScreen(isGenerated ? 'Génération de la carte…' : 'Création de la carte…', () =>
     createMap(kind, isGenerated),
   );

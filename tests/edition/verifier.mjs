@@ -73,7 +73,11 @@ const SCENARIOS = {
         await page.waitForTimeout(150);
       };
     await page.click('#mapBtn');
-    assert.equal(await isHidden('#dMaps'), false);
+    await page.click('#newMapBtn');
+    await page.waitForTimeout(150);
+    await pressBack();
+    assert.equal(await isHidden('#dNewMap'), true, 'Retour ferme « Nouvelle carte »');
+    assert.equal(await isHidden('#dMaps'), false, '« Mes cartes » est encore dessous');
     await pressBack();
     assert.equal(await isHidden('#dMaps'), true, 'Retour ferme la fenêtre');
     // fermée par sa croix, une fenêtre ne laisse rien derrière elle dans l'historique
@@ -439,8 +443,13 @@ const SCENARIOS = {
     const page = await openWith(plainWorld());
     await page.waitForFunction(() => !document.getElementById('loadingScreen'));
     await page.click('#mapBtn');
+    await page.click('#newMapBtn');
     await page.click('#nSize [data-v="0"]');
+    assert.ok(await page.locator('#nFine').isHidden(), 'une carte vierge n’a pas de réglages fins');
     await page.click('#nGen [data-v="1"]');
+    await page.click('#nFine summary');
+    await page.click('#nRealms [data-v="0"]');
+    assert.equal(await page.textContent('#nFineSummary'), 'Aucun royaume');
     // le message de la carte générée ne doit jamais être affiché en même temps que l'écran de chargement
     await page.evaluate(() => {
       const toastElement = document.querySelector('#toast');
