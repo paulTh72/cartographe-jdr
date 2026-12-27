@@ -7,8 +7,10 @@ import { ComponentDef } from '../../core/component.js';
 import { setPresent } from '../header/header.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
+import { COMPACT_SCREEN } from '../../core/utils/screen.util.js';
 import { fitView, resize, zoomAt } from '../../services/view.service.js';
 import { openPlayersWindow } from '../../services/players-window/players-window.service.js';
+import { SIDE_PANEL_TOGGLE_TEMPLATE } from '../panel/side-panel-toggle.js';
 import { FOG_VIEW_BUTTON_STYLES, FOG_VIEW_BUTTON_TEMPLATE, initFogViewButton } from './fog-view-button.js';
 import { toggleHandMode } from './gestures/hand-mode.js';
 import { listenToPointerGestures } from './gestures/listen-to-gestures.js';
@@ -35,6 +37,7 @@ export const MapCanvasComponent: ComponentDef = {
     <button class="ib" id="zOut" title="Dézoomer"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button class="ib" id="zFit" title="Voir toute la carte"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   </div>
+  ${SIDE_PANEL_TOGGLE_TEMPLATE}
   ${FOG_VIEW_BUTTON_TEMPLATE}
   ${PRESENTATION_FOG_BUTTON_TEMPLATE}
   <button id="exitPres" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Quitter la présentation</button>
@@ -57,10 +60,9 @@ export const MapCanvasComponent: ComponentDef = {
 .toolpop{position:absolute;right:8px;bottom:8px;z-index:4;background:#0c1d20;border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .toolpop button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:15px;text-align:left}.toolpop button.on{background:var(--chip2);color:var(--acc)}
 .rrow{display:grid;grid-template-columns:40px minmax(0,1fr) 112px 40px;gap:6px;align-items:center;margin-bottom:6px;padding:3px;border-radius:10px}.rrow.on{background:var(--chip2)}.rpick{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.4);margin:auto}.rrow.on .rpick{outline:2px solid var(--acc);outline-offset:2px}select.txt{padding:6px 8px;min-height:40px}
-.selbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(12,29,32,.94);border:1px solid var(--line);border-radius:14px;padding:6px;z-index:2;max-width:calc(100% - 80px)}
+.selbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:6px;background:rgba(12,29,32,.94);border:1px solid var(--line);border-radius:14px;padding:6px;z-index:2;max-width:calc(100% - 80px)}
 .selbar .btn b{font-weight:inherit}.selbar .btn.ic{padding:0 10px}.selbar span{padding:0 6px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}.selbar .btn{min-height:42px;padding:0 12px}
-@media(min-width:761px){.selbar{display:none!important}}
-@media(max-width:760px){.selbar{left:8px;transform:none;bottom:10px;gap:4px;max-width:calc(100% - 72px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn,.selbar .btn.ic{width:42px;justify-content:center;min-height:44px;padding:0}}
+@media ${COMPACT_SCREEN}{.selbar{display:flex;left:8px;transform:none;bottom:10px;gap:4px;max-width:calc(100% - 72px)}.selbar #sbName{display:none}.selbar .btn b{display:none}.selbar .btn,.selbar .btn.ic{width:42px;justify-content:center;min-height:44px;padding:0}}
 .pgrp{display:flex;align-items:center;gap:8px}.pgrp span{flex:1}.pclr{background:none;border:1px solid var(--line);border-radius:8px;color:var(--red);font:500 13px 'Alegreya Sans',sans-serif;min-height:34px;padding:0 10px}
 .plr{display:flex;gap:4px;align-items:center;margin-bottom:6px}.plr .pl{margin:0;flex:1}.plr .ib{flex:none;color:var(--mut)}.plr .ib.warn{width:auto;padding:0 10px;color:var(--red);font-weight:700;font-size:14px}
 .fiche{position:absolute;left:12px;bottom:12px;width:min(380px,calc(100% - 76px));max-height:62%;overflow:auto;background:#f3ead6;color:#2b231e;border-radius:14px;padding:12px 14px 14px;box-shadow:0 14px 40px rgba(0,0,0,.45);z-index:3}

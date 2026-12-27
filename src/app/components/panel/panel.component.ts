@@ -8,6 +8,7 @@ import { measureAction } from './measure-panel.js';
 import { ComponentDef } from '../../core/component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
+import { COMPACT_SCREEN } from '../../core/utils/screen.util.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
 import { TOOL_OPTIONS } from './tool-options/tool-options.js';
 import { toolOptions } from '../../models/editor.model.js';
@@ -18,6 +19,7 @@ import { onPanelInput } from './panel-actions/panel-inputs.js';
 import { slowButtonMessage } from './panel-actions/slow-buttons.js';
 import { rememberFoldableBlock } from './panel-ui.js';
 import { initPhoneSheet, markEssentialBlocks, SHEET_HANDLE_TEMPLATE, SHEET_STYLES } from './phone-sheet.js';
+import { hideSidePanel, initSidePanelToggle, SIDE_PANEL_TOGGLE_STYLES } from './side-panel-toggle.js';
 import { runBehindLoadingScreen } from '../../shared/loading-screen.service.js';
 
 /** Remplit le panneau d’options : la sélection s'il y en a une, sinon les réglages de l’outil actif. */
@@ -27,6 +29,8 @@ export function renderOptionsPanel() {
   const choosesItem = !!appState.selectedItem || appState.activeTool === 'main',
     selectionOptions = toolOptions.isPlaying ? playToolOptions : selectionToolOptions,
     fill = choosesItem ? selectionOptions : TOOL_OPTIONS[appState.activeTool];
+  // pendant la partie, les notes du lieu touché ne se lisent que dans le panneau
+  if (toolOptions.isPlaying && appState.selectedItem) hideSidePanel(false);
   const { title, html } = fill ? fill(world) : { title: '', html: '' };
   $('#pTitle').textContent = title;
   renderHeading();
@@ -122,7 +126,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .selact.pri{background:var(--acc);color:#0c1d20;font-weight:700}
 .selact.on{outline:2px solid var(--acc);outline-offset:-2px}
 .selact.dng{color:var(--red)}
-@media(max-width:760px){
+@media ${COMPACT_SCREEN}{
   #pImage img{width:48px}.toolrow{margin-bottom:8px}
   .shelf .lab{display:none}
   .ph{margin-bottom:6px}.ph h2{font-size:15px}
@@ -132,6 +136,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   .selhead{border-radius:12px;margin-bottom:6px}.selacts{border-radius:12px;padding-top:8px}
 }
 ${SHEET_STYLES}
+${SIDE_PANEL_TOGGLE_STYLES}
 `,
   init(): void {
     appState.optionsPanelEl = $('#opts');
@@ -172,5 +177,6 @@ ${SHEET_STYLES}
       renderOptionsPanel();
     });
     initPhoneSheet();
+    initSidePanelToggle();
   },
 };

@@ -1,7 +1,7 @@
 /**
  * selection-bar.component
- * Barre d'actions de la sélection, en bas de la carte, sur téléphone seulement : le panneau au repos
- * n'y montre que le plan, le nom et les notes. Sur ordinateur, les actions sont en haut du panneau de droite.
+ * Barre d'actions de la sélection, en bas de la carte, quand le panneau ne montre pas les actions : réduit sur
+ * téléphone et tablette debout, ou caché sur tablette couchée. Sur ordinateur, elles sont en haut du panneau de droite.
  */
 import { ComponentDef } from '../../core/component.js';
 import {

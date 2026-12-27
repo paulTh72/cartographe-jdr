@@ -10,6 +10,7 @@ import { focusOnItem } from '../fiche/fiche.component.js';
 import { setPlaying } from '../toolbar/toolbar.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
+import { COMPACT_SCREEN, TOUCH_SIDE_PANEL_SCREEN } from '../../core/utils/screen.util.js';
 import { ACTIONS_MENU_BUTTON, ACTIONS_MENU_STYLES, initActionsMenu } from './actions-menu.js';
 import { DISPLAY_MENU_STYLES, DISPLAY_MENU_TEMPLATE, initDisplayMenu } from './display-menu.js';
 import { CITY_STEP_KEYS, CITY_STEPS } from '../../models/city-step.model.js';
@@ -125,7 +126,11 @@ ${DISPLAY_MENU_STYLES}
 @media(max-width:1400px){.hb span{display:none}.hb{padding:0 9px}}
 @media(max-width:1580px){.brand{display:none}}
 @media(max-width:1180px){.steps button:not(.on) span{display:none}.steps button:not(.on){padding:0 7px}}
-@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib{flex:0 0 44px;width:44px;height:44px}.modes{order:1;flex:0 0 100%;justify-content:center;padding-bottom:6px}.steps{padding:0;background:none;border-color:transparent}.steps button{padding:0 7px;font-size:13px}.steps button:not(.on){padding:0 5px}.steps button span,.steps button:not(.on) span{display:inline}.steps b,.steps i{display:none}#steps,#citySteps{flex:1;max-width:460px}#steps button,#citySteps button{flex:1 1 auto;justify-content:center}#playModes{background:var(--chip);border-color:var(--line)}}
+/* au doigt, rien ne dit ce que veut dire un numéro d'étape : la tablette couchée montre les noms à la place */
+@media ${TOUCH_SIDE_PANEL_SCREEN} and (min-width:1000px) and (max-width:1180px){.steps b,.steps i{display:none}.steps button,.steps button:not(.on){padding:0 9px}.steps button:not(.on) span{display:inline}}
+@media ${COMPACT_SCREEN}{.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib{flex:0 0 44px;width:44px;height:44px}.modes{order:1;flex:0 0 100%;justify-content:center;padding-bottom:6px}.steps{padding:0;background:none;border-color:transparent}.steps button{padding:0 7px;font-size:13px}.steps button:not(.on){padding:0 5px}.steps button span,.steps button:not(.on) span{display:inline}.steps b,.steps i{display:none}#steps,#citySteps{flex:1;max-width:460px}#steps button,#citySteps button{flex:1 1 auto;justify-content:center}#playModes{background:var(--chip);border-color:var(--line)}}
+/* tablette debout : la place permet des noms d'étape plus grands */
+@media(min-width:600px) and (max-width:1100px) and (pointer:coarse) and (orientation:portrait){.steps button{font-size:15px}#steps,#citySteps{max-width:600px}}
 @media(max-width:420px){#playModes button{padding:0 8px}.modes{gap:3px}.steps{gap:0}.kind{display:none}.mapbtn{padding-left:10px}}
 ${ACTIONS_MENU_STYLES}`,
   init(): void {
