@@ -2,7 +2,7 @@
  * header.component
  * Barre du haut : la carte ouverte et la recherche d'un lieu à gauche, les étapes de la carte (cinq pour un
  * monde, quatre pour un plan de ville) et le mode Jouer au milieu, puis Annuler / Rétablir et les menus Affichage,
- * Apparence et Fichier à droite.
+ * Apparence et Fichier à droite (dans un menu « ⋮ » sur téléphone).
  */
 import { openAppearance } from '../dialogs/appearance-dialog/appearance-dialog.component.js';
 import { ComponentDef } from '../../core/component.js';
@@ -10,6 +10,7 @@ import { focusOnItem } from '../fiche/fiche.component.js';
 import { setPlaying } from '../toolbar/toolbar.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
+import { ACTIONS_MENU_BUTTON, ACTIONS_MENU_STYLES, initActionsMenu } from './actions-menu.js';
 import { DISPLAY_MENU_STYLES, DISPLAY_MENU_TEMPLATE, initDisplayMenu } from './display-menu.js';
 import { CITY_STEP_KEYS, CITY_STEPS } from '../../models/city-step.model.js';
 import { redo, undo } from '../../services/history.service.js';
@@ -63,11 +64,14 @@ function showWhereMapWas(worldMap: MapData, leftMapId: string) {
   requestMapRedraw();
 }
 
+/** Nom d'une étape ; sur téléphone, « Lieux et routes » se réduit à « Lieux » pour que tous les noms tiennent. */
+const stepNameHtml = (name: string) => name.replace(/ et .*/, '<i>$&</i>');
+
 /** Boutons des étapes d'un plan de ville. */
 const cityStepButtonsHtml = () =>
   CITY_STEP_KEYS.map((step, i) => {
     const { name, description } = CITY_STEPS[step];
-    return `<button data-step="${step}" title="Étape ${i + 1} : ${description}"><b>${i + 1}</b><span>${name}</span></button>`;
+    return `<button data-step="${step}" title="Étape ${i + 1} : ${description}"><b>${i + 1}</b><span>${stepNameHtml(name)}</span></button>`;
   }).join('');
 
 /** Composant HeaderComponent : template + styles + initialisation des interactions. */
@@ -81,7 +85,7 @@ export const HeaderComponent: ComponentDef = {
   <button class="ib" id="placesBtn" title="Trouver un lieu"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 1.2-.3 2.4-.8 3.5"/><circle cx="12" cy="10" r="2.2"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M19.4 19.4L21.5 21.5"/></svg></button>
   <div class="sp"></div>
   <div class="modes">
-  <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts, les lacs et les fonds marins"><b>2</b><span>Relief</span></button><button data-step="rivieres" title="Étape 3 : les rivières, les canaux et les courants marins"><b>3</b><span>Rivières</span></button><button data-step="details" title="Étape 4 : les lieux, les routes, les royaumes et les textes"><b>4</b><span>Lieux et routes</span></button><button data-step="decoration" title="Étape 5 : les navires, les vagues, les créatures, les arbres et les rochers"><b>5</b><span>Décoration</span></button></div>
+  <div class="steps" id="steps" hidden><button data-step="forme" title="Étape 1 : les terres et les mers"><b>1</b><span>Terres</span></button><button data-step="terrain" title="Étape 2 : le relief, les forêts, les lacs et les fonds marins"><b>2</b><span>Relief</span></button><button data-step="rivieres" title="Étape 3 : les rivières, les canaux et les courants marins"><b>3</b><span>Rivières</span></button><button data-step="details" title="Étape 4 : les lieux, les routes, les royaumes et les textes"><b>4</b><span>${stepNameHtml('Lieux et routes')}</span></button><button data-step="decoration" title="Étape 5 : les navires, les vagues, les créatures, les arbres et les rochers"><b>5</b><span>Décoration</span></button></div>
   <div class="steps" id="citySteps" hidden>${cityStepButtonsHtml()}</div>
   <div class="steps" id="playModes"><button id="drawBtn" title="Revenir au dessin de la carte" hidden>Dessiner</button><button id="playBtn" title="Les outils de la partie : brouillard, groupe, règle, notes du MJ et présentation">Jouer</button></div>
   </div>
@@ -89,9 +93,12 @@ export const HeaderComponent: ComponentDef = {
   <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button>
   <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
   <div class="hsep"></div>
+  ${ACTIONS_MENU_BUTTON}
+  <div id="actionsMenu" hidden>
   <button class="hb" id="displayBtn" title="Ce qui est affiché sur la carte : grille, noms, calques" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Affichage</span><svg class="i car" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="hb" id="styleBtn" title="Apparence : style, écriture, cadre, légende"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 1.7-.9 1.7-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 005-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><span>Apparence</span></button>
   <button class="hb" id="moreBtn" title="Sauvegarder, charger, versions, exporter"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><span>Fichier</span></button>
+  </div>
   ${DISPLAY_MENU_TEMPLATE}
 </header>
 `,
@@ -111,18 +118,20 @@ export const HeaderComponent: ComponentDef = {
 .steps{flex:none;display:flex;gap:2px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:3px}
 .steps button{min-height:36px;padding:0 13px 0 7px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:500;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .modes{flex:none;display:flex;gap:6px}#playModes button{padding:0 13px}
+.steps i{font-style:normal}
 .steps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--chip2);color:var(--ink);font-size:13px}
 .steps button.on{background:var(--acc);color:#0c1d20}.steps button.on b{background:#0c1d20;color:var(--acc)}
 ${DISPLAY_MENU_STYLES}
 @media(max-width:1400px){.hb span{display:none}.hb{padding:0 9px}}
 @media(max-width:1580px){.brand{display:none}}
 @media(max-width:1180px){.steps button:not(.on) span{display:none}.steps button:not(.on){padding:0 7px}}
-@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib,#top .hb{flex:0 0 36px;width:36px;height:44px;padding:0;justify-content:center}.hb .car{display:none}.modes{order:1;flex:0 0 100%;justify-content:center;padding-bottom:6px}.steps{padding:0;background:none;border-color:transparent}#playModes{background:var(--chip);border-color:var(--line)}}
-@media(max-width:420px){#playModes button{padding:0 10px}.kind{display:none}.mapbtn{padding-left:10px}}
-`,
+@media(max-width:760px){.brand,#top .sp,.hsep{display:none}#top{gap:0;padding:0 6px;flex-wrap:wrap;min-height:50px}.mapbtn{flex:1 1 0;min-width:0;max-width:none;padding-right:6px;margin-right:2px}#top .ib{flex:0 0 44px;width:44px;height:44px}.modes{order:1;flex:0 0 100%;justify-content:center;padding-bottom:6px}.steps{padding:0;background:none;border-color:transparent}.steps button{padding:0 7px;font-size:13px}.steps button:not(.on){padding:0 5px}.steps button span,.steps button:not(.on) span{display:inline}.steps b,.steps i{display:none}#steps,#citySteps{flex:1;max-width:460px}#steps button,#citySteps button{flex:1 1 auto;justify-content:center}#playModes{background:var(--chip);border-color:var(--line)}}
+@media(max-width:420px){#playModes button{padding:0 8px}.modes{gap:3px}.steps{gap:0}.kind{display:none}.mapbtn{padding-left:10px}}
+${ACTIONS_MENU_STYLES}`,
   init(): void {
     $('#undo').onclick = () => runWithLoadingBadge(undo);
     $('#redo').onclick = () => runWithLoadingBadge(redo);
+    initActionsMenu();
     initDisplayMenu();
     $('#presBtn').onclick = () => setPresent(true);
     $('#playBtn').onclick = () => setPlaying(true);

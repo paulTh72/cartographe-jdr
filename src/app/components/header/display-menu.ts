@@ -46,9 +46,10 @@ function renderDisplayMenu() {
   ).join('');
 }
 
-/** Place le menu sous son bouton, sans dépasser du bord droit de l'écran. */
+/** Place le menu sous son bouton (sous « ⋮ » quand il est rangé dedans), sans dépasser du bord droit de l'écran. */
 function placeDisplayMenu(menu: HTMLElement, button: HTMLElement) {
-  const box = button.getBoundingClientRect();
+  const visibleButton = button.offsetParent ? button : $('#actionsBtn'),
+    box = visibleButton.getBoundingClientRect();
   menu.style.top = `${box.bottom + MENU_GAP_BELOW_BUTTON}px`;
   menu.style.left = `${Math.max(MENU_SCREEN_MARGIN, Math.min(box.left, window.innerWidth - menu.offsetWidth - MENU_SCREEN_MARGIN))}px`;
 }
