@@ -28,20 +28,31 @@ export const blockHtml = (lab, html) => `<div class="blk">${lab ? `<p class="lab
 export const colorsHtml = (act, cur) =>
   `<div class="cols">${TEXT_COLORS.map((c) => `<button data-act="${act}" data-v="${c}" class="${c === cur ? 'on' : ''}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('')}</div>`;
 
-/** Cadres « Faire automatiquement » que l'utilisateur a dépliés : ils restent ouverts quand le panneau se redessine. */
-const openAutomaticBlocks = new Set<string>();
+/** Cadres repliables que l'utilisateur a dépliés : ils restent ouverts quand le panneau se redessine. */
+const openFoldableBlocks = new Set<string>();
 
-/** Retient qu'un cadre « Faire automatiquement » a été déplié ou replié. */
-export function rememberAutomaticBlock(details: HTMLDetailsElement) {
-  const key = details.dataset.auto;
+/** Retient qu'un cadre repliable a été déplié ou replié. */
+export function rememberFoldableBlock(details: HTMLDetailsElement) {
+  const key = details.dataset.fold;
   if (!key) return;
-  if (details.open) openAutomaticBlocks.add(key);
-  else openAutomaticBlocks.delete(key);
+  if (details.open) openFoldableBlocks.add(key);
+  else openFoldableBlocks.delete(key);
 }
+
+/** Déplie un cadre au prochain dessin du panneau. */
+export const openFoldableBlock = (key: string) => openFoldableBlocks.add(key);
+
+/** Cadre qui se déplie en touchant son titre. */
+export const foldableBlockHtml = (key: string, titleHtml: string, html: string, frameClass = 'autoblk') =>
+  `<details class="${frameClass}" data-fold="${key}"${openFoldableBlocks.has(key) ? ' open' : ''}><summary>${titleHtml}</summary><div class="autobody">${html}</div></details>`;
 
 /** Cadre repliable qui regroupe la génération automatique d'un outil, à part du dessin à la main. */
 export const automaticBlockHtml = (key: string, html: string) =>
-  `<details class="autoblk" data-auto="${key}"${openAutomaticBlocks.has(key) ? ' open' : ''}><summary><svg class="i" viewBox="0 0 24 24"><path d="M4 20L15 9M14 4v3M19 9h-3M18 5l-2 2M11 3l.5 1.5M20 12l-1.5.5"/></svg>Faire automatiquement</summary><div class="autobody">${html}</div></details>`;
+  foldableBlockHtml(
+    key,
+    '<svg class="i" viewBox="0 0 24 24"><path d="M4 20L15 9M14 4v3M19 9h-3M18 5l-2 2M11 3l.5 1.5M20 12l-1.5.5"/></svg>Faire automatiquement',
+    html,
+  );
 
 /** Bouton qui passe à l'étape suivante de la carte, toujours en bas du panneau. */
 export const nextStepHtml = (step: string, label: string) =>

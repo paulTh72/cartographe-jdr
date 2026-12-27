@@ -57,12 +57,15 @@ function shelfRowHtml(title: string, entries: CatalogueEntry[]): string {
 /** Bouton du catalogue, puis les entrées récentes, favorites et suggérées (une seule rangée qui défile sur téléphone). */
 export function catalogueShelfHtml(): string {
   const section = chosenEntry(appState.activeTool)?.family.section ?? 'asset';
+  // la feuille du téléphone n'a pas la place du grand bouton : il y devient la première carte de l'étagère
+  const allEntriesCard =
+    '<button class="sw more" data-act="open-catalogue"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Tout voir</span></button>';
   const shelf =
     shelfRowHtml('Récents', recentEntries()) +
     shelfRowHtml('Favoris', favoriteEntries()) +
     shelfRowHtml('Suggestions', suggestedEntries());
   return (
     `<button class="btn pri open-catalogue" data-act="open-catalogue"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Plus de choix (${countEntries(section)} ${ENTRY_KIND_TITLES[section].toLowerCase()})</button>` +
-    `<div class="grid shelf blk">${shelf}</div>`
+    `<div class="grid shelf blk">${allEntriesCard}${shelf}</div>`
   );
 }

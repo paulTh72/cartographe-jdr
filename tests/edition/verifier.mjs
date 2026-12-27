@@ -7,7 +7,7 @@
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
  * pour modifier la carte, taille des éléments sur téléphone, étape Décoration,
- * bouton Retour et panneau replié.
+ * bouton Retour et panneau du téléphone.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -93,16 +93,40 @@ const SCENARIOS = {
     assert.equal(await page.textContent('#mapName'), 'Monde', 'la carte est toujours là');
     return page;
   },
-  'sur téléphone, un panneau replié le reste quand on change d’outil': async () => {
-    const page = await openWith(plainWorld(), { viewport: { width: 412, height: 839 }, hasTouch: true });
-    await page.click('#pCol');
-    await page.click('#steps [data-step="terrain"]');
-    await waitUntilLoaded(page);
-    assert.equal(await page.isVisible('#opts'), false);
-    await page.click('#pCol');
-    assert.equal(await page.isVisible('#opts'), true);
-    return page;
-  },
+  'sur téléphone, le panneau ne montre que l’essentiel, se tire vers le haut, et se réduit en touchant la carte':
+    async () => {
+      const village = { id: 'v', t: 'village', x: 256, y: 192, label: 'Aubeterre' },
+        page = await openWith(plainWorld({ objs: [village] }), {
+          viewport: { width: 412, height: 839 },
+          hasTouch: true,
+        }),
+        isShown = (action) => page.locator(`#panel [data-act=${action}]`).first().isVisible();
+      await page.click('#steps [data-step="terrain"]');
+      await waitUntilLoaded(page);
+      assert.deepEqual([await isShown('entry'), await isShown('tool-settings')], [true, false]);
+      const handle = await page.locator('#pCol').boundingBox();
+      await page.mouse.move(handle.x + 60, handle.y + 15);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + 60, handle.y - 60, { steps: 4 });
+      await page.mouse.up();
+      assert.equal(await isShown('tool-settings'), true, 'tirée vers le haut, elle montre tout');
+      await page.click('#steps [data-step="details"]');
+      await waitUntilLoaded(page);
+      assert.equal(await isShown('tool-settings'), false, 'un autre outil la réduit');
+
+      await page.evaluate(async () => {
+        const { selectPlacedItem } = await import('/dist/app/components/toolbar/toolbar.component.js'),
+          { appState } = await import('/dist/app/core/state.js');
+        selectPlacedItem(appState.currentMap.objs[0]);
+      });
+      assert.deepEqual([await isShown('sel-rename'), await isShown('o-label')], [true, false]);
+      await page.click('#panel [data-act=sel-rename]');
+      await page.keyboard.type('Montfort');
+      assert.equal((await openMapField(page, 'objs'))[0].label, 'Montfort');
+      await page.mouse.click(30, 130);
+      assert.equal(await isShown('o-label'), false, 'toucher la carte la réduit');
+      return page;
+    },
   'une ville générée passe au bois en Pirate, et reprend son décor en changeant de style': async () => {
     const page = await openWith(plainWorld());
     const kinds = await page.evaluate(async () => {
@@ -604,7 +628,7 @@ const SCENARIOS = {
       });
     };
     assert.equal(await selectAt(11, 'finger'), 'v');
-    assert.ok(await page.locator('#panel [data-act=o-mk]').isVisible());
+    assert.ok(await page.locator('#panel [data-act=o-mk]:visible').isVisible());
     // plus loin sur la route, ou à la souris, la route se prend toujours
     assert.equal(await selectAt(40, 'finger'), 'r');
     assert.equal(await selectAt(11, 'mouse'), 'r');
@@ -849,6 +873,7 @@ const SCENARIOS = {
       phone = { viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true };
     /** Règle le curseur de l'élément sélectionné à `percent`, et renvoie l'échelle à laquelle il est dessiné. */
     const drawnScaleAt = async (page, percent) => {
+      if (await page.locator('#panel.min').count()) await page.click('#pCol');
       await page.locator('#panel [data-act=o-sc]').fill(String(percent));
       return page.evaluate(async () => {
         const { appState } = await import('/dist/app/core/state.js'),

@@ -4,6 +4,7 @@
  * Les boutons du panneau qui s’en servent sont dans `selection-buttons.ts`.
  */
 import { type BlockRoofColor, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
+import { foldPanel } from '../phone-sheet.js';
 import { selectPlacedItem } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
@@ -205,5 +206,6 @@ export function editLastPlacedItem() {
     return;
   }
   selectPlacedItem(lastPlacedItem);
+  foldPanel(false);
   optionsPanelEl.querySelector('[data-act=o-label]')?.focus();
 }
