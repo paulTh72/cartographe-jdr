@@ -12,7 +12,7 @@ import { foldPanel } from '../phone-sheet.js';
 /** Cadre « Réglages du lieu » du panneau. */
 export const PLACE_SETTINGS_BLOCK = 'place-settings';
 
-const RENAME_ICON = '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
+export const RENAME_ICON = '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
   NOTES_ICON = '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',
   SETTINGS_ICON =
     '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';

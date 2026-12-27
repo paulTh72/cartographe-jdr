@@ -6,7 +6,8 @@ import { ComponentDef } from '../../core/component.js';
 import { setPresent } from '../header/header.component.js';
 import { assetChipHtml } from '../panel/chips.js';
 import { renderOptionsPanel } from '../panel/panel.component.js';
-import { setTool } from '../toolbar/toolbar.component.js';
+import { toolOptions } from '../../models/editor.model.js';
+import { setPlaying, setTool } from '../toolbar/toolbar.component.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
@@ -66,6 +67,7 @@ export const FicheComponent: ComponentDef = {
       hideFiche();
       if (appState.presentationMode) setPresent(false);
       setTimeout(() => {
+        if (toolOptions.isPlaying) setPlaying(false);
         setTool('main');
         appState.selectedItem = { kind: 'obj', item: o };
         renderOptionsPanel();

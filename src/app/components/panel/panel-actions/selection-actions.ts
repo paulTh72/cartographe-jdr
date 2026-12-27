@@ -5,7 +5,7 @@
  */
 import { type BlockRoofColor, CITY_BLOCK_TYPE } from '../../../models/city-block.model.js';
 import { foldPanel } from '../phone-sheet.js';
-import { selectPlacedItem } from '../../toolbar/toolbar.component.js';
+import { selectPlacedItem, setPlaying } from '../../toolbar/toolbar.component.js';
 import { appState } from '../../../core/state.js';
 import { newUniqueId } from '../../../core/utils/math.util.js';
 import { pushUndo } from '../../../services/history.service.js';
@@ -208,4 +208,11 @@ export function editLastPlacedItem() {
   selectPlacedItem(lastPlacedItem);
   foldPanel(false);
   optionsPanelEl.querySelector('[data-act=o-label]')?.focus();
+}
+
+/** Quitte le mode Jouer pour modifier le lieu qu'on y lisait. */
+export function editPlayedPlace() {
+  const place = appState.selectedItem.item;
+  setPlaying(false);
+  selectPlacedItem(place);
 }

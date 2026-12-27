@@ -4,6 +4,7 @@
  * ou sélectionner ce qui est touché avec l'outil Choisir.
  */
 import { appState } from '../../../core/state.js';
+import { toolOptions } from '../../../models/editor.model.js';
 import type { MapPoint } from '../../../models/pointer-gesture.model.js';
 import { itemAt, pathAt, settlementNearFinger } from '../../../services/editing/item-picking.service.js';
 import { isUnderFog } from '../../../services/fog/fog-lifting.service.js';
@@ -30,11 +31,21 @@ export function showTappedFiche(point: MapPoint) {
   else hideFiche();
 }
 
+/** Mode Jouer : ouvre le lieu touché pour lire ses notes ; les tracés et les textes n'en ont pas à montrer. */
+function selectTappedPlace(point: MapPoint, isFinger: boolean) {
+  const touchedItem = itemAt(point),
+    place = touchedItem?.t === 'text' ? null : touchedItem || (isFinger && settlementNearFinger(point));
+  appState.selectedItem = place ? { kind: 'obj', item: place } : null;
+  renderOptionsPanel();
+  requestViewRedraw();
+}
+
 /**
  * Outil Choisir, quand le toucher n'est pas tombé pile sur une icône : sélectionne le tracé touché.
  * Au doigt, une ville toute proche passe avant : sinon la route qui y mène serait prise à sa place.
  */
 export function selectTappedElement(point: MapPoint, isFinger: boolean) {
+  if (toolOptions.isPlaying) return selectTappedPlace(point, isFinger);
   const shapeEdit = appState.selectedItem?.shapeEdit,
     settlement = isFinger && !shapeEdit ? settlementNearFinger(point) : null,
     path = settlement ? null : pathAt(point);

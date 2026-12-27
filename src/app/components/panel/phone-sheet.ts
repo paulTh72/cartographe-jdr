@@ -41,7 +41,7 @@ export const SHEET_STYLES = `
 
 /** Ce que la feuille au repos garde pour chaque outil : des boutons ou curseurs (leur `data-act`), ou une classe (`.msbox`). */
 const ESSENTIAL_CONTROLS: Record<string, () => string[]> = {
-  main: () => (toolOptions.multiSelect ? ['multi', 'paste'] : ['paste']),
+  main: () => (toolOptions.isPlaying ? ['.help'] : toolOptions.multiSelect ? ['multi', 'paste'] : ['paste']),
   shape: () => ['smode', 'sadd'],
   paint: () => ['entry', 'dist'],
   place: () => ['entry'],
@@ -57,7 +57,15 @@ const ESSENTIAL_CONTROLS: Record<string, () => string[]> = {
 };
 
 /** Ce qu'elle garde quand quelque chose est sélectionné : son nom, ses actions courantes, ou la forme du tracé. */
-const ESSENTIAL_SELECTION_CONTROLS = ['sel-close', 'sel-settings', 'p-shape', 'p-shape-n', 'p-shape-done', 'm-copy'];
+const ESSENTIAL_SELECTION_CONTROLS = [
+  'sel-close',
+  'sel-settings',
+  'sel-edit',
+  'p-shape',
+  'p-shape-n',
+  'p-shape-done',
+  'm-copy',
+];
 
 /** Marque les blocs du panneau que la feuille au repos montre. */
 export function markEssentialBlocks() {

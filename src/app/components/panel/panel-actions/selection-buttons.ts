@@ -32,6 +32,7 @@ import {
   deleteSelection,
   duplicateSelection,
   editLastPlacedItem,
+  editPlayedPlace,
   editSelectedItem,
   mirrorSelectedItem,
   openLinkedMap,
@@ -102,6 +103,7 @@ const SELECTION_BUTTONS: PanelButtonFamily = {
   redrawing: { ...ITEM_BUTTONS, ...PATH_BUTTONS },
   selfDrawing: {
     'sel-rename': () => startRenaming(),
+    'sel-edit': () => editPlayedPlace(),
     'sel-notes': () => showNotes(),
     'sel-settings': () => showSettings(),
     'o-dup': () => duplicateSelection(),

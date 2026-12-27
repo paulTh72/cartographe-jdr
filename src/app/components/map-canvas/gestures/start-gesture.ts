@@ -87,6 +87,8 @@ function startMovingItem(item: MapItem, w: MapPoint) {
 
 /** Outil Choisir (choisir et modifier) : cadre (région, partie de tracé, sélection multiple), collage, déplacement. */
 function startSelectionGesture(w: MapPoint, screen: ScreenPoint, e: PointerEvent) {
+  // pendant la partie, un lieu se touche pour lire ses notes : il ne doit pas bouger par accident
+  if (toolOptions.isPlaying) return startPan(screen, w);
   if (toolOptions.regionDrawMode) {
     appState.pointerGesture = { type: 'rbox', w0: w, w1: w };
     return;

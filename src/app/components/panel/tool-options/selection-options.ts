@@ -142,12 +142,12 @@ function pathTypeName(path: { t: string }, world: boolean): string {
 }
 
 /** En-tête de la sélection : son nom, ce que c'est, et un bouton pour la quitter. */
-function selectionHeaderHtml(name: string, kindName: string): string {
+export function selectionHeaderHtml(name: string, kindName: string): string {
   return `<div class="selhead"><div><b>${escapeHtml(name)}</b><small>${escapeHtml(kindName)}</small></div><button class="ib" data-act="sel-close" title="Fermer la sélection (Échap)"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 }
 
 /** Un bouton de la rangée d'actions : une icône et un mot. */
-const selectionActionHtml = (act: string, icon: string, label: string, extraClass = '') =>
+export const selectionActionHtml = (act: string, icon: string, label: string, extraClass = '') =>
   `<button class="selact${extraClass}" data-act="${act}"><svg class="i" viewBox="0 0 24 24">${icon}</svg>${label}</button>`;
 
 /** Icônes des actions, les mêmes que celles de l'ancienne barre de sélection. */
@@ -165,7 +165,7 @@ const ACTION_ICONS = {
 };
 
 /** Bouton du plan d'un lieu habité ; vide pour les autres éléments. */
-function cityActionHtml(item: MapItem, world: boolean): string {
+export function cityActionHtml(item: MapItem, world: boolean): string {
   if (!world || !SETTLE.includes(item.t)) return '';
   const linkedPlan = item.link && appState.savedMaps.find((map) => map.id === item.link);
   return selectionActionHtml(
@@ -281,7 +281,7 @@ const placeSettingsHtml = (place: MapItem): string =>
   );
 
 /** Les deux notes d'un lieu : celle que les joueurs lisent, et celle que le MJ garde pour lui. */
-function notesHtml(item: MapItem): string {
+export function notesHtml(item: MapItem): string {
   return (
     blockHtml(
       'Note pour les joueurs',

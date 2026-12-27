@@ -16,6 +16,7 @@ import { foldPanel } from '../panel/phone-sheet.js';
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
 import { assetDefinition } from '../../drawing/assets.js';
+import { toolOptions } from '../../models/editor.model.js';
 import { CITY_PATH_TYPES, WORLD_PATH_TYPES } from '../../models/path.model.js';
 import { pushUndo } from '../../services/history.service.js';
 import { requestMapRedraw } from '../../services/scene.service.js';
@@ -25,7 +26,7 @@ import { canBeMirrored } from '../../drawing/mirror.drawing.js';
 
 /** Montre la barre selon la sélection ; quand la sélection change sous un autre outil que Choisir, le panneau la suit. */
 export function updateSelectionBar() {
-  const on = !!(appState.selectedItem && !appState.presentationMode && appState.currentMap);
+  const on = !!(appState.selectedItem && !appState.presentationMode && !toolOptions.isPlaying && appState.currentMap);
   const key = on
     ? appState.selectedItem.kind === 'obj'
       ? appState.selectedItem.item.id

@@ -192,6 +192,7 @@ function cityDistrictChoicesHtml(): string {
 
 /** Outil « Gomme », la seule gomme : ce qu'elle efface dépend de l'étape (carte du monde) ou du réglage (plan de ville). */
 export function eraseToolOptions(world: boolean): ToolOptionsPanel {
+  if (toolOptions.isPlaying) return noteEraserOptions();
   const html =
     (world ? worldEraserHelpHtml() : cityEraserTargetHtml()) +
     `<p class="help">Un tracé n'est effacé que sous le doigt : le reste est gardé.</p>` +
@@ -199,6 +200,15 @@ export function eraseToolOptions(world: boolean): ToolOptionsPanel {
     `<p class="help">Astuce : la loupe, à côté du nom de la carte, permet aussi de supprimer un lieu ou toute une catégorie d'un coup.</p>`;
   return { title: 'Gomme', html };
 }
+
+/** Gomme du mode Jouer : elle n'efface que les notes du MJ. */
+const noteEraserOptions = (): ToolOptionsPanel => ({
+  title: 'Gomme des notes',
+  html:
+    `<p class="help">Passez le doigt sur les notes à effacer. Le reste de la carte n'est pas touché.</p>` +
+    rangeHtml('size', 'Taille', 1, 8, 1, toolOptions.brushSize, '') +
+    `<div class="btns"><button class="btn" data-act="note-eraser">Revenir aux notes</button></div>`,
+});
 
 /** Ce que gomme la gomme d'une carte du monde, à l'étape en cours. */
 function worldEraserHelpHtml(): string {
