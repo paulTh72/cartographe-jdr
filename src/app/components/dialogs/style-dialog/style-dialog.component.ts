@@ -28,6 +28,7 @@ import { runWithLoadingBadge } from '../../../shared/loading-badge.service.js';
 import { runBehindLoadingScreen } from '../../../shared/loading-screen.service.js';
 import { fillColorsPane } from '../appearance-dialog/colors-pane.component.js';
 import { fillLayoutPane } from '../layout-dialog/layout-dialog.component.js';
+import { drawIconSetPreviews } from './icon-set-previews.js';
 
 /** Terrain de chaque case de l'aperçu (cases de 16 px) : montagnes au nord-est, forêt au sud-ouest. */
 function previewCell(x: number, y: number): string {
@@ -206,6 +207,7 @@ export function fillStylePanes() {
   ).join('');
   document.querySelectorAll('#iconSet button').forEach((b: any) => b.classList.toggle('on', (appState.currentMap.icons || '') === b.dataset.v));
   list.querySelectorAll('.stcard').forEach((b: any) => preview(b.querySelector('canvas'), b.dataset.style));
+  drawIconSetPreviews();
   fillGrassSetting();
   renderLetteringChoices();
 }
@@ -214,6 +216,7 @@ export function fillStylePanes() {
 function changeStyle(styleId: string) {
   setStyle(styleId);
   renderOptionsPanel();
+  drawIconSetPreviews();
   // un autre style change sa palette de noms et parfois le cadre (Brigandine, Atlas)
   fillColorsPane();
   fillLayoutPane();
@@ -232,7 +235,10 @@ export const StyleDialogComponent: ComponentDef = {
     <p class="help">À 0, aucune herbe ; à 1, très peu ; à ${MAX_GRASS_AMOUNT}, beaucoup. Règle aussi l’herbe rase des marais (pas leurs grandes plantes). Dans le style DnD peint, seuls les marais ont de l’herbe dessinée.</p>
   </div>
   <p class="lab" style="margin-top:14px">Icônes des villes et lieux d’intérêt</p>
-  <div class="seg" id="iconSet"><button data-v="">Illustrées</button><button data-v="blason">Blasons</button></div>
+  <div class="iconsets" id="iconSet">
+    <button data-v=""><canvas></canvas><b>Illustré</b></button>
+    <button data-v="blason"><canvas></canvas><b>Blason</b></button>
+  </div>
   <p class="help">En blason : un écu aux couleurs du royaume, qui porte le signe du lieu ou l’emblème choisi dans ses réglages. Chaque style a ses écus ; celui d’une capitale porte une coiffe.</p>
 </section>
 <section class="appane" data-pane="lettering" hidden>
@@ -246,6 +252,10 @@ export const StyleDialogComponent: ComponentDef = {
 .stcard canvas{width:100%;height:auto;aspect-ratio:168/96;border-radius:8px;display:block}
 .stcard b{font-weight:700;margin-top:2px}.stcard small{color:var(--mut);font-size:12.5px;line-height:1.3}
 .stcard.on{border-color:var(--acc);background:var(--chip2)}
+.iconsets{display:flex;gap:10px;margin:8px 0}
+.iconsets button{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--chip);border:2px solid var(--line);border-radius:12px;padding:6px;color:var(--ink)}
+.iconsets canvas{width:132px;max-width:100%;height:auto;aspect-ratio:132/84;border-radius:8px;display:block}
+.iconsets button.on{border-color:var(--acc);background:var(--chip2)}
 .ltlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .ltcard{background:#efe6cf;color:#2b231e;border:2px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;line-height:1.25;white-space:nowrap;overflow:hidden}
 .ltcard small{display:block;font:12px 'Alegreya Sans',sans-serif;color:#6b5d50;margin-top:2px;white-space:normal}
