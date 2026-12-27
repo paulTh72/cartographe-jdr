@@ -1,7 +1,7 @@
 /**
  * toolbar.component
- * Barre des outils, à gauche (en bas sur téléphone). L'étape choisie en haut dit quels outils sont montrés, sur
- * une carte du monde comme sur un plan de ville ; l'outil Tracer prend le nom de ce qu'il trace à cette étape.
+ * Barre des outils, à gauche (en bas sur téléphone et tablette debout). L'étape choisie en haut dit quels outils
+ * sont montrés, sur une carte du monde comme sur un plan de ville ; l'outil Tracer prend le nom de ce qu'il trace à cette étape.
  * Le mode « Jouer » remplace les étapes par les outils de la partie, et la Gomme est toujours la dernière.
  */
 import { ComponentDef } from '../../core/component.js';
@@ -10,6 +10,7 @@ import { foldPanel } from '../panel/phone-sheet.js';
 import { traceToolTitle } from '../panel/tool-options/drawing-options.js';
 import { appState } from '../../core/state.js';
 import { $, escapeHtml } from '../../core/utils/dom.util.js';
+import { COMPACT_SCREEN } from '../../core/utils/screen.util.js';
 import { WORLD_ORNAMENT_TYPES } from '../../models/catalogue.model.js';
 import { CITY_STEPS, type CityStep } from '../../models/city-step.model.js';
 import type { MapItem } from '../../models/map.model.js';
@@ -40,6 +41,9 @@ const FIRST_PLACE = 'ville';
 /** Outils du mode Jouer. La gomme, qui n'y efface que les notes du MJ, se prend dans le panneau des notes. */
 const PLAY_TOOLS = ['main', 'fog', 'party', 'measure', 'annot', 'erase'];
 
+/** Largeur à partir de laquelle tous les outils d'une étape tiennent en bas de l'écran (tablette debout). */
+const ALL_TOOLS_FIT_WIDTH = 600;
+
 /** Sur téléphone, la barre montre ce nombre d'outils ; au-delà, les derniers vont sous « Plus ». */
 const PHONE_TOOL_COUNT = 6;
 
@@ -51,7 +55,7 @@ export function allowedTools() {
     : currentCityStep().tools;
 }
 
-const mobileQ = window.matchMedia('(max-width:760px)');
+const mobileQ = window.matchMedia(`(max-width:${ALL_TOOLS_FIT_WIDTH - 1}px)`);
 
 function toolOverflow() {
   const al = allowedTools();
@@ -211,7 +215,7 @@ export const ToolbarComponent: ComponentDef = {
 #presBtn{margin-top:8px;color:var(--acc)}
 #tools [data-tool=erase]{margin-top:8px;position:relative}
 #tools [data-tool=erase]::before{content:'';position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}
-@media(max-width:760px){#presBtn{margin-top:0}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
+@media ${COMPACT_SCREEN}{#presBtn{margin-top:0}#tools [data-tool=erase]{margin-top:0}#tools [data-tool=erase]::before{display:none}#tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.tb{flex:1;padding:6px 0;font-size:13px}}
 /* téléphone couché : tous les outils ne tiennent pas en hauteur, la barre défile */
 @media(min-width:761px) and (max-height:700px){#tools{overflow-y:auto;scrollbar-width:none}.tb{flex:none;padding:5px 2px}}
 `,

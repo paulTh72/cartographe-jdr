@@ -5,6 +5,7 @@
 import { ComponentDef } from '../../../core/component.js';
 import { appState } from '../../../core/state.js';
 import { $, escapeHtml } from '../../../core/utils/dom.util.js';
+import { PHONE_SCREEN } from '../../../core/utils/screen.util.js';
 import { CATALOGUE, ENTRY_KIND_TITLES, type CatalogueFamily, type EntryKind } from '../../../models/catalogue.model.js';
 import { rememberRecent } from '../../../services/catalogue/catalogue-shelf.service.js';
 import {
@@ -23,8 +24,8 @@ import { renderOptionsPanel } from '../../panel/panel.component.js';
 import { CATALOGUE_DIALOG_STYLES } from './catalogue-dialog.styles.js';
 import { chooseEntry } from './choose-entry.js';
 
-/** Largeur sous laquelle on est sur téléphone : le clavier y cacherait les vignettes dès l'ouverture. */
-const phoneScreen = window.matchMedia('(max-width:760px)');
+/** Téléphone et tablette : le clavier à l'écran cacherait les vignettes dès l'ouverture. */
+const onScreenKeyboard = window.matchMedia(`${PHONE_SCREEN},(pointer:coarse)`);
 
 /** Partie ouverte, et rang de la famille ouverte ; sans famille, toutes celles de la partie sont montrées. */
 let openSection: EntryKind = 'asset';
@@ -100,7 +101,7 @@ export function openCatalogue() {
   renderCatalogue();
   $('#catalogueFamilies .on').scrollIntoView({ block: 'nearest', inline: 'start' });
   // la fenêtre reçoit le clavier dans tous les cas, pour qu'Échap la ferme
-  $(phoneScreen.matches ? '#dCatalogue .dlg' : '#catalogueSearch').focus();
+  $(onScreenKeyboard.matches ? '#dCatalogue .dlg' : '#catalogueSearch').focus();
 }
 
 const closeCatalogue = () => ($('#dCatalogue').hidden = true);

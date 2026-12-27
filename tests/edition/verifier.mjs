@@ -7,7 +7,7 @@
  * Chaque scénario part d'une page neuve : annuler et rétablir, carte de région, attentes annoncées, notes, import
  * d'une carte avec ses versions, styles des monstres, sélection d'une ville au doigt, rappel du mode Main, brouillard masqué
  * pour modifier la carte, taille des éléments sur téléphone, étape Décoration,
- * bouton Retour, panneau du téléphone, mode Jouer.
+ * bouton Retour, panneau du téléphone, tablette debout et couchée, mode Jouer.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -138,6 +138,44 @@ const SCENARIOS = {
       assert.equal(await isShown('o-label'), false, 'toucher la carte la réduit');
       return page;
     },
+  'sur tablette, la carte a toute la largeur debout, et couchée quand on cache les options': async () => {
+    const page = await openWith(plainWorld({ objs: [{ id: 'v', t: 'village', x: 256, y: 192, label: 'Aubeterre' }] }), {
+        viewport: { width: 820, height: 1180 },
+        hasTouch: true,
+        isMobile: true,
+      }),
+      isShown = (selector) => page.locator(selector).isVisible(),
+      mapWidth = async () => (await page.locator('#stage').boundingBox()).width,
+      selectVillage = () =>
+        page.evaluate(async () => {
+          const { appState } = await import('/dist/app/core/state.js'),
+            { renderOptionsPanel } = await import('/dist/app/components/panel/panel.component.js');
+          appState.selectedItem = { kind: 'obj', item: appState.currentMap.objs[0] };
+          renderOptionsPanel();
+        });
+    assert.equal(await mapWidth(), 820, 'debout, les options sont en bas');
+    assert.deepEqual([await isShown('#actionsBtn'), await isShown('#panelToggle')], [true, false]);
+
+    await page.setViewportSize({ width: 1180, height: 820 });
+    assert.equal(await isShown('#panel'), true, 'couchée, les options sont à droite');
+    assert.equal(await isShown('#steps [data-step=decoration] span'), true, 'les étapes montrent leur nom');
+    await page.locator('#panelToggle').tap();
+    assert.deepEqual([await isShown('#panel'), await mapWidth()], [false, 1100]);
+    await page.evaluate(async () => {
+      const { selectPlacedItem } = await import('/dist/app/components/toolbar/toolbar.component.js'),
+        { appState } = await import('/dist/app/core/state.js');
+      selectPlacedItem(appState.currentMap.objs[0]);
+    });
+    await page.locator('#sbVar').tap();
+    assert.equal(await isShown('#panel'), true, 'Aspect remontre les options, où s’ouvre la galerie');
+
+    await page.locator('#panelToggle').tap();
+    await page.locator('#playBtn').tap();
+    assert.equal(await isShown('#panel'), false, 'Jouer laisse les options cachées');
+    await selectVillage();
+    assert.equal(await isShown('#panel'), true, 'en mode Jouer, le lieu touché montre ses notes');
+    return page;
+  },
   'en mode Jouer, toucher ou tirer un lieu ne le bouge pas, et la gomme ne prend que les notes': async () => {
     const note = { id: 'n', t: 'note', x: 256, y: 192, text: 'Embuscade', col: '#c0392b' },
       page = await openWith(

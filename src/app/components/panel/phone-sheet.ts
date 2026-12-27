@@ -1,15 +1,17 @@
 /**
  * phone-sheet
- * Sur téléphone, le panneau d'options est une feuille en bas de l'écran. Au repos, elle ne montre que l'essentiel de
- * l'outil, pour laisser la place à la carte ; on la tire vers le haut (ou on touche « Options ») pour tout voir, et
+ * Sur téléphone et sur tablette debout, le panneau d'options est une feuille en bas de l'écran. Au repos, elle ne
+ * montre que l'essentiel de l'outil, pour laisser la place à la carte ; on la tire vers le haut (ou on touche « Options ») pour tout voir, et
  * elle passe alors par-dessus la carte sans la déplacer. Sur ordinateur, le panneau est toujours entier.
  */
 import { appState } from '../../core/state.js';
 import { $ } from '../../core/utils/dom.util.js';
+import { COMPACT_SCREEN } from '../../core/utils/screen.util.js';
 import { toolOptions } from '../../models/editor.model.js';
+import { hideSidePanel } from './side-panel-toggle.js';
 
 /** Écran où le panneau devient une feuille. */
-const phoneScreen = window.matchMedia('(max-width:760px)');
+const sheetScreen = window.matchMedia(COMPACT_SCREEN);
 
 /** Le doigt tire la feuille à partir de cette distance (pixels) ; en dessous, c'est un simple toucher. */
 const SWIPE_DISTANCE = 24;
@@ -20,7 +22,7 @@ export const SHEET_HANDLE_TEMPLATE = `<button id="pCol" title="Montrer toutes le
 /** Styles de la feuille. */
 export const SHEET_STYLES = `
 #pCol,.quickacts,.sw.more{display:none}
-@media(max-width:760px){
+@media ${COMPACT_SCREEN}{
   body{position:relative}
   .sw.more{display:flex}.open-catalogue{display:none}#opts>*{scroll-margin-top:42px}
   #panel.min .msbox{flex-direction:row;overflow-x:auto;margin:0 0 6px}#panel.min .msr{flex:none}#panel.min .msr~.help{display:none}#panel.min .help{margin:0}
@@ -80,8 +82,9 @@ export function markEssentialBlocks() {
   }
 }
 
-/** Ramène la feuille à l'essentiel, ou la déplie. Sans effet visible sur ordinateur. */
+/** Ramène la feuille à l'essentiel, ou la déplie (et remontre le panneau de droite, s'il était caché). */
 export function foldPanel(folded: boolean) {
+  if (!folded) hideSidePanel(false);
   const panel = $('#panel');
   if (panel.classList.contains('min') === folded) return;
   panel.classList.toggle('min', folded);
@@ -98,7 +101,7 @@ function listenToSwipes() {
   let startY: number | null = null;
   panel.addEventListener('pointerdown', (event: PointerEvent) => {
     const canPull = panel.classList.contains('min') || (event.target as Element).closest('#pCol');
-    startY = phoneScreen.matches && canPull ? event.clientY : null;
+    startY = sheetScreen.matches && canPull ? event.clientY : null;
   });
   // sur la fenêtre : une souris sort de la feuille dès qu'elle la tire vers le haut
   window.addEventListener('pointermove', (event: PointerEvent) => {
