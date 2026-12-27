@@ -10,3 +10,6 @@ export const escapeHtml = (s) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
+
+/** Vrai quand on se sert d'abord d'une souris : les aides citent alors la molette, le clic droit et le clavier. */
+export const HAS_MOUSE = window.matchMedia('(pointer: fine)').matches;

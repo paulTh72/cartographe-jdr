@@ -46,12 +46,19 @@ function pressPanelButton(buttonName: string, buttonValue: string) {
   requestMapRedraw();
 }
 
+/** Replie le panneau sous son titre, ou le déplie (sur téléphone seulement : sur ordinateur il est toujours ouvert). */
+export function foldPanel(folded: boolean) {
+  $('#panel').classList.toggle('min', folded);
+  $('#pCol').title = folded ? 'Montrer les options' : 'Replier les options';
+  $('#pCol').setAttribute('aria-expanded', String(!folded));
+}
+
 /** Composant PanelComponent : template + styles + initialisation des interactions. */
 export const PanelComponent: ComponentDef = {
   selector: 'app-panel',
   template: `
 <aside id="panel">
-  <div class="ph"><span id="pImage"></span><div class="pheading"><h2 id="pTitle">Déplacer</h2><small id="pFamily"></small></div><span id="pStar"></span><button class="ib" id="pCol" title="Replier les options"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <div class="ph"><span id="pImage"></span><div class="pheading"><h2 id="pTitle">Déplacer</h2><small id="pFamily"></small></div><span id="pStar"></span><button class="ib" id="pCol" title="Replier les options" aria-expanded="true"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
   <div id="opts"></div>
 </aside>
 `,
@@ -117,7 +124,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .selact.dng{color:var(--red)}
 @media(max-width:760px){
   #panel{border-left:0;border-top:1px solid var(--line);max-height:36dvh;padding:8px 12px 10px}
-  #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}
+  #panel.min{max-height:none;overflow:hidden}#panel.min #opts{display:none}#panel.min #pCol svg{transform:rotate(180deg)}
   #pImage img{width:48px}.open-catalogue{margin-bottom:8px}.toolrow{margin-bottom:8px}
   .shelf .lab{display:none}
   .ph{margin-bottom:6px}.ph h2{font-size:15px}#pCol{display:grid}
@@ -165,6 +172,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
       toggleFavorite(star.dataset.star);
       renderOptionsPanel();
     });
-    $('#pCol').onclick = () => $('#panel').classList.toggle('min');
+    $('#pCol').onclick = () => foldPanel(!$('#panel').classList.contains('min'));
   },
 };

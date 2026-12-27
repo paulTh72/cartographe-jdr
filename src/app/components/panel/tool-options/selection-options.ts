@@ -4,7 +4,7 @@
  */
 import { automaticBlockHtml, blockHtml, colorsHtml, rangeHtml, segmentedHtml } from '../panel-ui.js';
 import { appState } from '../../../core/state.js';
-import { escapeHtml } from '../../../core/utils/dom.util.js';
+import { escapeHtml, HAS_MOUSE } from '../../../core/utils/dom.util.js';
 import { assetDefinition } from '../../../drawing/assets.js';
 import { WORLD_ASSETS } from '../../../drawing/world-assets.js';
 import { SETTLE } from '../../../models/asset.model.js';
@@ -92,7 +92,7 @@ function pathSelectionOptionsHtml(world: boolean): string {
     `<div class="btns blk"><button class="btn pri" data-act="p-shape">Modifier la forme (points à tirer)</button></div>` +
     blockHtml('Sinuosité', segmentedHtml('p-part', SINUOSITY_PARTS, selection.portionMode ? '1' : '0')) +
     (selection.portionMode
-      ? `<p class="help">${portionChosen ? 'Partie choisie, en orange. Glissez à nouveau pour en choisir une autre.' : '<b>Tracez un cadre</b> du doigt autour de la partie du tracé à modifier.'}</p>`
+      ? `<p class="help">${portionChosen ? 'Partie choisie, en orange. Glissez à nouveau pour en choisir une autre.' : '<b>Tracez un cadre</b> autour de la partie du tracé à modifier.'}</p>`
       : '') +
     rangeHtml('p-sin', 'Sinuosité', -100, 100, 5, sinuosity, '') +
     `<p class="help">À gauche, le tracé se redresse ; à droite, il serpente davantage. Ses deux bouts ne bougent pas.</p>` +
@@ -325,8 +325,17 @@ function multiSelectionHtml(): string {
     plural = count > 1 ? 's' : '';
   return (
     selectionHeaderHtml(`${count} élément${plural}`, 'Sélection par cadre') +
-    `<p class="help">Glissez l'un d'eux pour tout déplacer${toolOptions.multiSelect ? ' ; avec ce mode, deux doigts (ou clic droit) déplacent la carte' : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`
+    `<p class="help">Glissez l'un d'eux pour tout déplacer${toolOptions.multiSelect ? ` ; avec ce mode, ${HAS_MOUSE ? 'le clic droit déplace' : 'deux doigts déplacent'} la carte` : ''}.</p><div class="btns blk"><button class="btn" data-act="m-big">Plus grand</button><button class="btn" data-act="m-small">Plus petit</button><button class="btn" data-act="m-var">Autre aspect</button></div><div class="btns"><button class="btn pri" data-act="m-copy">Copier la zone (terrain compris)</button><button class="btn" data-act="o-dup">Dupliquer</button><button class="btn dng" data-act="o-del">Supprimer</button></div>`
   );
+}
+
+/** L'aide de l'outil Choisir : la molette et le clavier ne sont cités que là où il y en a. */
+function helpHtml(): string {
+  const zoomHelp = HAS_MOUSE ? 'utilisez la molette pour zoomer' : 'écartez deux doigts pour zoomer',
+    shortcutsHelp = HAS_MOUSE
+      ? `<p class="help">Raccourcis : les chiffres 1, 2, 3… pour les outils, dans l'ordre de la barre de gauche ; Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>`
+      : '';
+  return `<p class="help">Glissez pour vous déplacer, ${zoomHelp}.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">La <b>loupe</b>, à côté du nom de la carte, liste et retrouve tous vos lieux.</p>${shortcutsHelp}`;
 }
 
 /** Rien n'est sélectionné : le mode de sélection, la carte de région, et l'aide. */
@@ -347,9 +356,9 @@ function noSelectionHtml(world: boolean): string {
       ? `<div class="btns blk"><button class="btn${toolOptions.pasteMode ? ' pri' : ''}" data-act="paste">${toolOptions.pasteMode ? 'Touchez la carte pour coller…' : 'Coller la zone copiée'}</button></div>`
       : '') +
     (toolOptions.multiSelect
-      ? `<p class="help"><b>Tracez un cadre</b> du doigt autour des éléments à sélectionner. Deux doigts (ou clic droit) pour déplacer la carte. Sur ordinateur, Maj + glisser marche aussi en mode « Un élément ».</p>`
+      ? `<p class="help"><b>Tracez un cadre</b> autour des éléments à sélectionner. ${HAS_MOUSE ? 'Clic droit pour déplacer la carte. Maj + glisser marche aussi en mode « Un élément ».' : 'Deux doigts pour déplacer la carte.'}</p>`
       : '') +
-    `<p class="help">Glissez pour vous déplacer, pincez ou utilisez la molette pour zoomer.</p><p class="help"><b>Touchez un élément</b> (bâtiment, nom, rivière…) pour le déplacer, le renommer, le tourner ou le supprimer.</p><p class="help">La <b>loupe</b>, à côté du nom de la carte, liste et retrouve tous vos lieux.</p><p class="help">Raccourcis : les chiffres 1, 2, 3… pour les outils, dans l'ordre de la barre de gauche ; Ctrl+Z pour annuler, Suppr pour effacer la sélection.</p>` +
+    helpHtml() +
     (world
       ? `<div class="btns blk"><button class="btn${toolOptions.regionDrawMode ? ' pri' : ''}" data-act="region">${toolOptions.regionDrawMode ? 'Tracez un cadre autour de la région…' : 'Créer une carte de région détaillée'}</button></div>`
       : '')
