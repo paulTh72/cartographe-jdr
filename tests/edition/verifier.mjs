@@ -81,7 +81,13 @@ const SCENARIOS = {
     await pressBack();
     assert.equal(await isHidden('#dMaps'), true, 'Retour ferme la fenêtre');
     // fermée par sa croix, une fenêtre ne laisse rien derrière elle dans l'historique
+    await page.click('#actionsBtn');
+    await page.waitForTimeout(150);
+    await pressBack();
+    assert.equal(await isHidden('#actionsMenu'), true, 'Retour ferme le menu ⋮');
+    await page.click('#actionsBtn');
     await page.click('#styleBtn');
+    assert.equal(await isHidden('#actionsMenu'), true, 'une entrée touchée ferme le menu ⋮');
     await page.click('#dAppearance [data-close]');
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => history.state?.openLayerCount ?? 0), 0);

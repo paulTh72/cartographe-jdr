@@ -11,8 +11,8 @@ import { appState } from '../core/state.js';
 import { hideFiche } from './fiche/fiche.component.js';
 import { setPresent } from './header/header.component.js';
 
-/** Ce qui s'ouvre et se ferme avec l'attribut « hidden » : fenêtres, menu Affichage, menu Plus, fiche d'un lieu. */
-const HIDEABLE_LAYERS = '.ov, #displayMenu, #toolPop, #fiche';
+/** Ce qui s'ouvre et se ferme avec l'attribut « hidden » : fenêtres, menus « ⋮ » et Affichage, menu Plus, fiche d'un lieu. */
+const HIDEABLE_LAYERS = '.ov, #actionsMenu, #displayMenu, #toolPop, #fiche';
 
 /** Pages ajoutées à l'historique du navigateur : une par élément ouvert. */
 let addedPageCount = 0;
@@ -44,6 +44,7 @@ function closeTopLayer() {
   if (layer === $('#fiche')) return hideFiche();
   layer.hidden = true;
   if (layer === $('#displayMenu')) $('#displayBtn').setAttribute('aria-expanded', 'false');
+  if (layer === $('#actionsMenu')) $('#actionsBtn').setAttribute('aria-expanded', 'false');
 }
 
 /** L'historique a bougé : par nous, ou parce que l'utilisateur a touché Retour. */
