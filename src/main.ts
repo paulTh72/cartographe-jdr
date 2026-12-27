@@ -24,6 +24,7 @@ import { PanelComponent } from './app/components/panel/panel.component.js';
 import { SelectionBarComponent } from './app/components/selection-bar/selection-bar.component.js';
 import { FicheComponent } from './app/components/fiche/fiche.component.js';
 import { MapsDialogComponent } from './app/components/dialogs/maps-dialog/maps-dialog.component.js';
+import { NewMapDialogComponent } from './app/components/dialogs/maps-dialog/new-map-dialog.component.js';
 import { PlacesDialogComponent } from './app/components/dialogs/places-dialog/places-dialog.component.js';
 import { CatalogueDialogComponent } from './app/components/dialogs/catalogue-dialog/catalogue-dialog.component.js';
 import { ExportDialogComponent } from './app/components/dialogs/export-dialog/export-dialog.component.js';
@@ -46,7 +47,7 @@ import { AppComponent } from './app/app.component.js';
 // avant l'écran : rien ne peut être dessiné, ni enregistré, tant que les vraies cartes ne sont pas là
 await loadStoredMaps();
 
-bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PlayersBarComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, PlacesDialogComponent, CatalogueDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
+bootstrap([AppComponent, HeaderComponent, ToolbarComponent, MapCanvasComponent, PlayersBarComponent, PanelComponent, SelectionBarComponent, FicheComponent, MapsDialogComponent, NewMapDialogComponent, PlacesDialogComponent, CatalogueDialogComponent, ExportDialogComponent, AppearanceDialogComponent, StyleDialogComponent, ColorsPaneComponent, LayoutDialogComponent, LegendDialogComponent, NamesDialogComponent, OutputDialogComponent, VersionsDialogComponent, PrintDialogComponent, SaveAlertComponent]);
 
 prepareSampleMaps();
 let last = null;

@@ -13,6 +13,7 @@ export const AppComponent: ComponentDef = {
     <app-players-bar></app-players-bar>
     <app-panel></app-panel>
     <app-maps-dialog></app-maps-dialog>
+    <app-new-map-dialog></app-new-map-dialog>
     <app-places-dialog></app-places-dialog>
     <app-catalogue-dialog></app-catalogue-dialog>
     <app-export-dialog></app-export-dialog>
