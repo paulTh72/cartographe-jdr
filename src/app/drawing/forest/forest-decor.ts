@@ -1,7 +1,7 @@
 /**
  * forest-decor
- * Décor des cases de forêt et de jungle du monde : de grands arbres vus de profil,
- * deux places au plus par bloc de décor, pour que la forêt se lise d'un coup d'œil sans charger la carte.
+ * Décor des cases de forêt et de jungle du monde : des arbres vus de profil, plus petits que
+ * les montagnes, deux places au plus par bloc de décor ; presque toutes sont prises : la forêt paraît fournie.
  * Dans la forêt mélangée, les essences se regroupent en bosquets (un bruit lisse choisit l'essence du coin),
  * avec quelques arbres isolés d'une autre essence ; les forêts d'une seule essence (chênaie, pinède,
  * boulaie, peupleraie) n'ont que la leur, et la taïga n'a que des pins. Étapes : lavis sous le bois (aquarelle),
@@ -43,9 +43,9 @@ const GROVE_SIZE = 4;
 /** Part des arbres qui ignorent l'essence de leur bosquet. */
 const STRAY_TREE_CHANCE = 0.22;
 /** Part des places laissées vides : plus grand, la forêt est plus clairsemée. */
-const MISSING_TREE_CHANCE = 0.48;
-/** Même chose pour la taïga, bien plus clairsemée : deux pins pour cinq blocs environ. */
-const TAIGA_MISSING_TREE_CHANCE = 0.8;
+const MISSING_TREE_CHANCE = 0.12;
+/** Même chose pour la taïga, un peu plus clairsemée : huit pins pour cinq blocs environ. */
+const TAIGA_MISSING_TREE_CHANCE = 0.2;
 /**
  * Pied des arbres dans le bloc (16 unités), du fond vers l'avant. D'un bloc à l'autre, ces places forment un
  * quinconce régulier. Celle du fond reste à droite : le bloc suivant, dessiné après, recouvre alors le voisin
@@ -58,10 +58,10 @@ const TREE_SPOTS: [number, number][] = [
 /** Écart au hasard de la place de chaque arbre, en largeur et en hauteur : casse le quinconce. */
 const JITTER_X = 6;
 const JITTER_Y = 5;
-/** Taille d'un arbre : minimum (forêt, jungle) et écart au hasard ajouté. */
-const FOREST_TREE_SIZE = 6.9;
-const JUNGLE_TREE_SIZE = 7.2;
-const TREE_SIZE_SPREAD = 2.4;
+/** Taille d'un arbre : minimum (forêt, jungle) et écart au hasard. Plus grand, il dépasse les petites montagnes. */
+const FOREST_TREE_SIZE = 4.14;
+const JUNGLE_TREE_SIZE = 4.32;
+const TREE_SIZE_SPREAD = 1.44;
 /** Demi-largeur d'un arbre de chaque essence, en part de sa taille : plus grand, les routes repoussent les arbres plus loin. */
 const HALF_WIDTHS: Record<TreeSpecies, number> = {
   oak: 1.4,

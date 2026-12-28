@@ -39,7 +39,7 @@ const SPACE: Record<MountainSize, { beside: number; behind: number }> = {
 /** Plus grande distance, en blocs, où une montagne peut en gêner une autre. */
 const NEIGHBOR_DISTANCE = 3;
 /** Débord d'une montagne autour de son bloc, en blocs : ce qu'il faut repeindre quand elle change. */
-const REACH = { beside: 3, above: 3, below: 2 };
+const REACH = { beside: 4, above: 3, below: 2 };
 
 /** Ce que contient un bloc vide : toujours le même tableau, car on en lit des milliers. */
 const NO_MOUNTAIN: readonly PlacedMountain[] = [];
