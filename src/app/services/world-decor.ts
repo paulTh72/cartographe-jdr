@@ -35,7 +35,7 @@ const BLOCKS_REDRAWN_BELOW = 5;
 /** Blocs redessinés au-dessus : le ruisseau d'une montagne source descend de presque deux blocs, un repère décalé
  * par une route de trois. */
 const BLOCKS_REDRAWN_ABOVE = 3;
-/** Blocs redessinés de chaque côté : une grande montagne déborde de presque trois blocs, un repère décalé de quatre. */
+/** Blocs redessinés de chaque côté : une grande montagne ou un repère décalé déborde de quatre blocs. */
 const BLOCKS_REDRAWN_BESIDE = 4;
 
 /** Finesse, en parts de bloc, à laquelle on cherche l'eau des rivières sous les plantes des marais. */

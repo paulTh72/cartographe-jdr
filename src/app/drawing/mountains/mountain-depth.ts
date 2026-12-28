@@ -15,7 +15,7 @@ export const SNOWY_PEAKS = 'a';
 /** Terrains qui font une chaîne : montagnes, pics enneigés et volcans. */
 const RANGE_TERRAINS = 'mav';
 /** Unités de carte pour une unité de dessin, à la hauteur 1 : plus grand, toutes les montagnes grandissent. */
-const DRAWING_SCALE = 0.33;
+const DRAWING_SCALE = 0.396;
 /** Ce que la hauteur dans la chaîne ajoute à la taille d'une montagne, autour de la hauteur moyenne de sa taille. */
 const HEIGHT_EFFECT = 0.3;
 const USUAL_HEIGHTS: Record<MountainSize, number> = { small: 0.6, medium: 0.95, large: 1.6 };
