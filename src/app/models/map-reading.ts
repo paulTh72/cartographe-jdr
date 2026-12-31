@@ -29,6 +29,7 @@ import {
 } from './map-content-reading.js';
 import type { MapData } from './map.model.js';
 import { readParty } from './party.model.js';
+import { isRoadLook } from './road-look.model.js';
 import { STYLES } from './style.model.js';
 import { isUnknownLandsEdge } from './unknown-lands.model.js';
 
@@ -99,7 +100,7 @@ function readSettings(plainMap: PlainMap) {
 
 /** Les champs que la carte n'a que si elle s'en sert. */
 function readOptionalFields(plainMap: PlainMap, grid: MapGrid): Partial<MapData> {
-  const { cityCenter, forPlayers, lettering, unknownLandsEdge } = plainMap,
+  const { cityCenter, forPlayers, lettering, roadLook, unknownLandsEdge } = plainMap,
     isCity = grid.kind === 'city';
   return withoutAbsentFields({
     fog: readFog(plainMap.fog, grid),
@@ -111,6 +112,7 @@ function readOptionalFields(plainMap: PlainMap, grid: MapGrid): Partial<MapData>
     automaticDistricts: readAutomaticDistricts(plainMap.automaticDistricts, grid),
     cityCenter: Array.isArray(cityCenter) && cityCenter.length === 2 && cityCenter.every(Number.isFinite) && cityCenter,
     lettering: LETTERINGS[lettering as string] && lettering,
+    roadLook: !isCity && isRoadLook(roadLook) && roadLook,
     unknownLandsEdge: !isCity && isUnknownLandsEdge(unknownLandsEdge) && unknownLandsEdge,
     cityRelief: isCity && readCityRelief(plainMap.cityRelief),
     blockRoofColor: isCity && isBlockRoofColor(plainMap.blockRoofColor) && plainMap.blockRoofColor,

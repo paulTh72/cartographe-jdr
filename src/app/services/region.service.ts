@@ -123,6 +123,8 @@ export function createRegion(x0, y0, x1, y1) {
   m.shade = src.shade;
   inheritStyle(m, src);
   m.dscale = Math.max(1, Math.min(2.5, Math.round(kz * 2) / 2));
+  // la région garde les routes de sa carte : en pointillés si elle date d'avant le ruban
+  m.roadLook = src.roadLook;
   if (src.unknownLandsEdge) m.unknownLandsEdge = src.unknownLandsEdge;
   src.zones = (src.zones || []).concat({
     id: newUniqueId(),

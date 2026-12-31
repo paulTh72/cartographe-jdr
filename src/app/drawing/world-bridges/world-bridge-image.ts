@@ -7,9 +7,12 @@
 import { activeMapStyle } from '../../core/render-style.js';
 import { type BridgeKind, worldBridgeKindOf, worldBridgeLengthOf } from '../../models/bridge.model.js';
 import type { MapItem } from '../../models/map.model.js';
-import { roadOnBridge } from '../../services/bridge-road.service.js';
+import { type BridgeRoad, roadOnBridge } from '../../services/bridge-road.service.js';
 import { drawBuildingImage } from '../city-houses/building-images.js';
 import { ROAD_MARKS } from '../road-marks.js';
+import { hasRibbonRoads } from '../world-roads/earth-ribbon.js';
+import { RIBBON_SIZES } from '../world-roads/ribbon-shape.js';
+import { roadTones } from '../world-roads/road-tones.js';
 import { ShipPen } from '../ships/ship-pen.js';
 import { shipStyleFor } from '../ships/ship-tones.js';
 import type { DeckRoad } from './bridge-road.js';
@@ -63,6 +66,7 @@ const DASH_STEP = 0.5;
 function deckRoadOf(bridge: Partial<MapItem>): DeckRoad | null {
   const road = roadOnBridge(bridge);
   if (!road) return null;
+  if (hasRibbonRoads()) return deckRibbonOf(road);
   const { verge = FOOTPATH_VERGE, color, width, dash, gap } = ROAD_MARKS[road.type],
     scale = road.scale / DRAWING_SCALE;
   return {
@@ -72,6 +76,22 @@ function deckRoadOf(bridge: Partial<MapItem>): DeckRoad | null {
     dash: dash * scale,
     gap: gap * scale,
     dashStart: Math.round(road.dashStart / DRAWING_SCALE / DASH_STEP) * DASH_STEP,
+  };
+}
+
+/** Le ruban de terre d'une route ou d'un sentier, à la même largeur que sur le sol. */
+function deckRibbonOf({ type, scale: thickness }: BridgeRoad): DeckRoad {
+  const { inkHalfWidth, earthHalfWidth } = RIBBON_SIZES[type],
+    { ink, earth } = roadTones(),
+    fullScale = (2 * thickness) / DRAWING_SCALE;
+  return {
+    isRibbon: true,
+    verge: { color: ink, width: inkHalfWidth * fullScale },
+    color: earth,
+    width: earthHalfWidth * fullScale,
+    dash: 0,
+    gap: 0,
+    dashStart: 0,
   };
 }
 

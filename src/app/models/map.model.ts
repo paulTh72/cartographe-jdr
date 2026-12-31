@@ -12,6 +12,7 @@ import type { MapFog } from './fog.model.js';
 import type { HouseRoof } from './house-roof.model.js';
 import type { NameKind } from './name-colors.model.js';
 import type { MapParty } from './party.model.js';
+import { EARTH_RIBBON, type RoadLook } from './road-look.model.js';
 import type { UnknownLandsEdge } from './unknown-lands.model.js';
 
 /**
@@ -212,6 +213,8 @@ export interface MapData {
   /** Plan de ville : toit choisi pour toutes les maisons, et par quartier (code de DISTRICTS) ; voir house-roof.model. */
   houseRoof?: HouseRoof;
   districtRoofs?: Record<string, HouseRoof>;
+  /** Carte du monde : aspect des routes et des sentiers (voir road-look.model) ; absent : les pointillés d'avant. */
+  roadLook?: RoadLook;
   /** Bord des terres inconnues (voir unknown-lands.model) ; absent : le parchemin nu. */
   unknownLandsEdge?: UnknownLandsEdge;
   /** Brouillard qui cache la carte aux joueurs (voir fog.model) ; absent : tout se voit. */
@@ -244,6 +247,7 @@ export function newMap(kind: MapData['kind'], width: number, height: number, nam
     dist: kind === 'city' ? Array(width * height).fill('0') : null,
     objs: [],
     paths: [],
+    ...(kind === 'world' ? { roadLook: EARTH_RIBBON } : {}),
     created: now,
     updated: now,
   };

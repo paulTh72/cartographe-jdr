@@ -354,6 +354,37 @@ const SCENARIOS = {
     return cityPage;
   },
 
+  "une carte d'avant garde ses routes en pointillés, une nouvelle a le ruban de terre": async () => {
+    const page = await openWith(plainWorld());
+    const { olderMap, newerMap, city, readBack } = await page.evaluate(async () => {
+      const { appState } = await import('/dist/app/core/state.js'),
+        { newMap } = await import('/dist/app/models/map.model.js'),
+        { toPlain } = await import('/dist/app/models/map-writing.js'),
+        { fromPlain } = await import('/dist/app/models/map-reading.js'),
+        { drawPath } = await import('/dist/app/drawing/paths.drawing.js'),
+        // sur le tracé, entre deux pointillés d'un sentier : vide avant, de la terre avec le ruban
+        paintedShare = (map) => {
+          appState.currentMap = map;
+          const context = document.createElement('canvas').getContext('2d');
+          drawPath(context, { id: 'r', t: 'chemin', pts: [[0, 20], [100, 20]], w: 1 }, map.kind);
+          const pixels = context.getImageData(10, 20, 80, 1).data.filter((_, i) => i % 4 === 3);
+          return pixels.filter((opacity) => opacity > 200).length / pixels.length;
+        },
+        world = newMap('world', 24, 16, 'Neuve', 8);
+      return {
+        olderMap: paintedShare(appState.currentMap),
+        newerMap: paintedShare(world),
+        city: newMap('city', 24, 16, 'Ville').roadLook ?? null,
+        readBack: fromPlain(JSON.parse(JSON.stringify(toPlain(world)))).roadLook,
+      };
+    });
+    assert.ok(olderMap < 0.8);
+    assert.equal(newerMap, 1);
+    assert.equal(city, null);
+    assert.equal(readBack, 'ribbon');
+    return page;
+  },
+
   "une version d'avant l'écriture est reconnue, et laisse celle de la carte": async () => {
     const page = await openWith(plainWorld());
     const { recognized, recognizedOnceChanged, lettering } = await page.evaluate(async () => {

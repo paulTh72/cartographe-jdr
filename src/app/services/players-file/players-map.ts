@@ -88,6 +88,7 @@ export function createPlayersMap(): MapData {
     deco,
     realms: seenRealms(map, grids.realm, objs),
     lay: layoutForPlayers(map, { cells: grids.cells, paths, objs }),
+    roadLook: map.roadLook,
     unknownLandsEdge: map.unknownLandsEdge,
     cityRelief: keepSeenRelief(map, sight),
     blockRoofColor: map.blockRoofColor,

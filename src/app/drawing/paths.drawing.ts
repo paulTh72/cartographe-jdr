@@ -21,6 +21,7 @@ import { crossingKindOf } from '../models/sea-crossing.model.js';
 import { streetKindOf } from '../models/street-kind.model.js';
 import { wallStyleOf } from '../models/wall-style.model.js';
 import { ACCENT_WIDENING, ROAD_MARKS, type RoadType } from './road-marks.js';
+import { drawEarthRibbon, isRibbonRoad } from './world-roads/earth-ribbon.js';
 import { drawStyledWall } from './wall-styles/styled-wall-drawing.js';
 
 /** Passes de dessin des tracés : 0 les dessous, 1 les dessus, puis celles de l'eau profonde des rivières. */
@@ -139,6 +140,8 @@ export function drawPath(c, p, kind, pass?: number) {
   const w = p.w || 1,
     pts = p.pts;
   if (!pts || pts.length < 2) return;
+  // les routes et les sentiers du monde ; sur une carte d'avant, les pointillés plus bas
+  if (kind === 'world' && isRibbonRoad(p)) return drawEarthRibbon(c, p, pass);
   const under = UNDER[p.t];
   if (pass === 1 && under === undefined) return;
   // les passes 2 et suivantes (eau profonde) ne concernent que les rivières, sauf les échantillons de la légende

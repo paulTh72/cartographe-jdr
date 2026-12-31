@@ -1,6 +1,7 @@
 /**
  * road-marks
- * Les traits d'une route et d'un sentier de la carte du monde, les mêmes sur la terre et sur le tablier des ponts.
+ * Les pointillés d'une route et d'un sentier de la carte du monde, les mêmes sur la terre et sur le tablier des ponts.
+ * Seules les cartes d'avant le ruban de terre (`world-roads/`) les gardent.
  */
 
 /** Tracés qui portent ces traits. */
