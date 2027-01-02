@@ -44,11 +44,12 @@ import { CITY_TERRAINS, PAVING_LETTERS, UNKNOWN_LAND, WORLD_TERRAINS, isMarsh, i
 
 export const swatchPreviewCache: Record<string, any> = {};
 
-/** Les aperçus dépendent du style, de son papier et du mode d'icônes de la carte. */
+/** Les aperçus dépendent du style, de son papier, du mode d'icônes et des routes de la carte. */
 const sk = () =>
   activeMapStyle.current.id +
   (isOnWhitePaper() ? 'blanc' : '') +
-  (appState.currentMap && appState.currentMap.icons ? appState.currentMap.icons : '');
+  (appState.currentMap && appState.currentMap.icons ? appState.currentMap.icons : '') +
+  (appState.currentMap?.roadLook ?? '');
 
 /** Donne à l'aperçu les couleurs du style : gris, ou encre noire. */
 const mono = (c) => filterStylePixels(c);

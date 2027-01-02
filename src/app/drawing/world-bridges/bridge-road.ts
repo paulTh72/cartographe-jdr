@@ -1,6 +1,7 @@
 /**
  * bridge-road
- * La route peinte sur le tablier d'un pont du monde : bas-côté clair et pointillés, qui suivent la courbe du tablier.
+ * La route peinte sur le tablier d'un pont du monde, qui suit la courbe du tablier : bas-côté clair et pointillés, ou
+ * ruban de terre et son contour (`isRibbon`).
  */
 import { activeMapStyle, pathColor } from '../../core/render-style.js';
 import { ACCENT_WIDENING, type RoadMarks } from '../road-marks.js';
@@ -9,6 +10,8 @@ import { BridgeLayer, type BridgeScene, type DeckProfile } from './bridge-scene.
 /** Les traits de la route, à l'échelle du dessin, et le début d'un pointillé compté depuis le milieu du pont. */
 export interface DeckRoad extends Required<RoadMarks> {
   dashStart: number;
+  /** Ruban de terre continu : `verge` est son contour, dans des couleurs déjà prises au style de la carte. */
+  isRibbon?: boolean;
 }
 
 /** Longueur d'un pas pour suivre la courbe du tablier. */
@@ -32,6 +35,7 @@ export function paintDeckRoad(
   deck: DeckProfile,
   halfWidth: number,
 ) {
+  if (road.isRibbon) return paintDeckRibbon(scene, road, start, end, deck, halfWidth);
   const { accent } = activeMapStyle.current,
     { verge, dash, gap } = road,
     period = dash + gap,
@@ -45,6 +49,20 @@ export function paintDeckRoad(
     if (visibleStart < visibleEnd)
       strokeOnDeck(scene, visibleStart, visibleEnd, deck, accent || pathColor(road.color), width, 'round');
   }
+}
+
+/** Le ruban de terre et son contour, resserrés si le tablier est étroit. */
+function paintDeckRibbon(
+  scene: BridgeScene,
+  { verge: outline, color, width }: DeckRoad,
+  start: number,
+  end: number,
+  deck: DeckProfile,
+  halfWidth: number,
+) {
+  const outlineWidth = Math.min(outline.width, halfWidth * 2 * WIDEST_VERGE_SHARE);
+  strokeOnDeck(scene, start, end, deck, outline.color, outlineWidth, 'butt');
+  strokeOnDeck(scene, start, end, deck, color, (width * outlineWidth) / outline.width, 'butt');
 }
 
 /** Un trait au milieu du tablier, de `start` à `end`. */

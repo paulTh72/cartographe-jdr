@@ -55,7 +55,7 @@ export const toPlain = (map: MapData) => ({
   ...presentFields(map, ['lettering']),
   icons: map.icons || '',
   relief: map.relief || '',
-  ...presentFields(map, ['unknownLandsEdge']),
+  ...presentFields(map, ['roadLook', 'unknownLandsEdge']),
   ...(map.fog ? { fog: fogToPlain(map.fog) } : {}),
   ...(map.forPlayers ? { forPlayers: true } : {}),
   ...presentFields(map, ['party', ...OPTIONAL_CITY_FIELDS]),

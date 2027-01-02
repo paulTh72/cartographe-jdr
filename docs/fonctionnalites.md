@@ -17,6 +17,7 @@ qu'un résumé : **une nouveauté se décrit ici**, dans son thème, et pas dans
 
 ## Rivières et routes
 
+- **Routes et sentiers en ruban de terre** sur la carte du monde : un contour foncé, la terre, de l'ombre et de la lumière, aux couleurs de chaque style de carte ; le sentier est le même en plus fin. Le ruban passe aussi sur les ponts, et s'arrête au bord d'un gué de pierres. Les cartes créées avant ce dessin gardent leurs pointillés.
 - **Routes automatiques sinueuses** : dans l'outil *Routes*, le cadre « Faire automatiquement » relie les lieux habités par des routes et des chemins, plus ou moins sinueux selon le curseur *Sinuosité*, sans jamais entrer dans l'eau ; bouger le curseur retrace les routes automatiques déjà posées.
 - **Routes dégagées** sur la carte du monde : les arbres, les collines, les montagnes et les autres reliefs se décalent au bord des routes et des sentiers, générés ou tracés à la main, et reprennent leur place quand la route est effacée ou déplacée. Les décors posés au pinceau restent où ils sont.
 - **Traversées en bateau** entre les îles, à tracer à la main avec la *Route maritime* de l'outil *Routes* : quatre modèles au choix (tirets à la plume, points et ancres, barque en route, vaguelettes), aux couleurs de chaque style de carte. Le modèle se change aussi sur une route maritime déjà tracée, ou sur toutes à la fois. La génération automatique n'en pose jamais.

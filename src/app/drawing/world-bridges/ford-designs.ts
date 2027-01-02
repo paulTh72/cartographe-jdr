@@ -73,7 +73,7 @@ export function buildSlabFord(scene: BridgeScene) {
   addShoal(scene, 6.6);
   addPebbles(scene, 18, 8.4, 1.2);
   for (const slab of slabs) addStone(scene, slab);
-  if (road)
+  if (road && !road.isRibbon)
     scene.add(BridgeLayer.Road, 0, 0, () =>
       paintDeckRoad(scene, withoutVerge(road), -halfLength, halfLength, () => 1, ROAD_HALF_WIDTH),
     );
@@ -101,7 +101,8 @@ export function buildStakedFord(scene: BridgeScene) {
 /** Un trait de la route au milieu de chaque pierre : les pointillés ordinaires seraient coupés par leurs bords. */
 function addDashOnEachStone(scene: BridgeScene, stones: FordStone[]) {
   const { road } = scene;
-  if (!road) return;
+  // un ruban s'arrête au bord de l'eau : on passe le gué de pierre en pierre
+  if (!road || road.isRibbon) return;
   scene.add(BridgeLayer.Road, 0, 0, () => {
     for (const { u, halfLength, height } of stones) {
       const halfDash = halfLength * DASH_SHARE_OF_STONE,
